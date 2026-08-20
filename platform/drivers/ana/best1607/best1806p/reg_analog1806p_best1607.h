@@ -1,0 +1,2468 @@
+/***************************************************************************
+ *
+ * Copyright 2015-2023 BES.
+ * All rights reserved. All unpublished rights reserved.
+ *
+ * No part of this work may be used or reproduced in any form or by any
+ * means, or stored in a database or retrieval system, without prior written
+ * permission of BES.
+ *
+ * Use of this work is governed by a license granted by BES.
+ * This work contains confidential and proprietary information of
+ * BES. which is protected by copyright, trade secret,
+ * trademark and other intellectual property rights.
+ *
+ ****************************************************************************/
+#ifndef __REG_ANALOG1806P_BEST1607_H__
+#define __REG_ANALOG1806P_BEST1607_H__
+
+#include "plat_types.h"
+
+enum ANA_REG_T {
+    ANA_REG_01 = 0x01,
+    ANA_REG_02,
+    ANA_REG_03,
+    ANA_REG_04,
+    ANA_REG_05,
+    ANA_REG_06,
+    ANA_REG_07,
+    ANA_REG_08,
+    ANA_REG_09,
+    ANA_REG_0A,
+    ANA_REG_0B,
+    ANA_REG_0C,
+    ANA_REG_0D,
+    ANA_REG_0E,
+    ANA_REG_0F,
+    ANA_REG_10,
+    ANA_REG_11,
+    ANA_REG_12,
+    ANA_REG_13,
+    ANA_REG_14,
+    ANA_REG_15,
+    ANA_REG_16,
+    ANA_REG_17,
+    ANA_REG_18,
+    ANA_REG_19,
+    ANA_REG_1A,
+    ANA_REG_1B,
+    ANA_REG_1C,
+    ANA_REG_1D,
+    ANA_REG_1E,
+    ANA_REG_1F,
+    ANA_REG_20,
+    ANA_REG_21,
+    ANA_REG_22,
+    ANA_REG_23,
+    ANA_REG_24,
+    ANA_REG_25,
+    ANA_REG_26,
+    ANA_REG_27,
+    ANA_REG_28,
+    ANA_REG_29,
+    ANA_REG_2A,
+    ANA_REG_2B,
+    ANA_REG_2C,
+    ANA_REG_2D,
+    ANA_REG_2E,
+    ANA_REG_2F,
+    ANA_REG_30,
+    ANA_REG_31,
+    ANA_REG_32,
+    ANA_REG_33,
+    ANA_REG_34,
+    ANA_REG_35,
+    ANA_REG_36,
+    ANA_REG_37,
+    ANA_REG_38,
+    ANA_REG_39,
+    ANA_REG_3A,
+    ANA_REG_3B,
+    ANA_REG_3C,
+    ANA_REG_3D,
+    ANA_REG_3E,
+    ANA_REG_3F,
+    ANA_REG_40,
+    ANA_REG_41,
+    ANA_REG_42,
+    ANA_REG_43,
+    ANA_REG_44,
+    ANA_REG_45,
+    ANA_REG_46,
+    ANA_REG_47,
+    ANA_REG_48,
+    ANA_REG_49,
+    ANA_REG_4A,
+    ANA_REG_4B,
+    ANA_REG_4C,
+    ANA_REG_4D,
+    ANA_REG_4E,
+    ANA_REG_4F,
+    ANA_REG_50,
+    ANA_REG_51,
+    ANA_REG_52,
+    ANA_REG_53,
+    ANA_REG_54,
+    ANA_REG_55,
+    ANA_REG_56,
+    ANA_REG_57,
+    ANA_REG_58,
+    ANA_REG_59,
+    ANA_REG_5A,
+    ANA_REG_5B,
+    ANA_REG_5C,
+    ANA_REG_5D,
+    ANA_REG_5E,
+    ANA_REG_5F,
+    ANA_REG_60,
+    ANA_REG_61,
+    ANA_REG_62,
+    ANA_REG_63,
+    ANA_REG_64,
+    ANA_REG_65,
+    ANA_REG_66,
+    ANA_REG_67,
+    ANA_REG_68,
+    ANA_REG_69,
+    ANA_REG_6A,
+    ANA_REG_6B,
+    ANA_REG_6C,
+    ANA_REG_6D,
+    ANA_REG_6E,
+    ANA_REG_6F,
+
+    ANA_REG_100 = 0x100,
+    ANA_REG_101,
+    ANA_REG_102,
+    ANA_REG_103,
+    ANA_REG_104,
+    ANA_REG_105,
+    ANA_REG_106,
+    ANA_REG_107,
+    ANA_REG_108,
+    ANA_REG_109,
+    ANA_REG_10A,
+    ANA_REG_10B,
+    ANA_REG_10C,
+    ANA_REG_10D,
+    ANA_REG_10E,
+    ANA_REG_10F,
+    ANA_REG_110,
+    ANA_REG_111,
+    ANA_REG_112,
+    ANA_REG_113,
+    ANA_REG_114,
+    ANA_REG_115,
+    ANA_REG_116,
+    ANA_REG_117,
+    ANA_REG_118,
+    ANA_REG_119,
+    ANA_REG_11A,
+    ANA_REG_11B,
+    ANA_REG_11C,
+    ANA_REG_11D,
+    ANA_REG_11E,
+    ANA_REG_11F,
+    ANA_REG_120,
+    ANA_REG_121,
+    ANA_REG_122,
+    ANA_REG_123,
+    ANA_REG_124,
+    ANA_REG_125,
+    ANA_REG_126,
+    ANA_REG_127,
+    ANA_REG_128,
+    ANA_REG_129,
+    ANA_REG_12A,
+    ANA_REG_12B,
+    ANA_REG_12C,
+    ANA_REG_12D,
+    ANA_REG_12E,
+    ANA_REG_12F,
+    ANA_REG_130,
+    ANA_REG_131,
+    ANA_REG_132,
+    ANA_REG_133,
+    ANA_REG_134,
+    ANA_REG_135,
+    ANA_REG_136,
+    ANA_REG_137,
+    ANA_REG_138,
+    ANA_REG_139,
+    ANA_REG_13A,
+    ANA_REG_13B,
+    ANA_REG_13C,
+    ANA_REG_13D,
+    ANA_REG_13E,
+    ANA_REG_13F,
+    ANA_REG_140,
+    ANA_REG_141,
+    ANA_REG_142,
+    ANA_REG_143,
+    ANA_REG_144,
+    ANA_REG_145,
+    ANA_REG_146,
+    ANA_REG_147,
+    ANA_REG_148,
+    ANA_REG_149,
+    ANA_REG_14A,
+    ANA_REG_14B,
+    ANA_REG_14C,
+    ANA_REG_14D,
+    ANA_REG_14E,
+    ANA_REG_14F,
+    ANA_REG_150,
+    ANA_REG_151,
+    ANA_REG_152,
+    ANA_REG_153,
+    ANA_REG_154,
+    ANA_REG_155,
+    ANA_REG_156,
+    ANA_REG_157,
+    ANA_REG_158,
+    ANA_REG_159,
+    ANA_REG_15A,
+    ANA_REG_15B,
+    ANA_REG_15C,
+    ANA_REG_15D,
+    ANA_REG_15E,
+    ANA_REG_15F,
+    ANA_REG_160,
+    ANA_REG_161,
+    ANA_REG_162,
+    ANA_REG_163,
+    ANA_REG_164,
+    ANA_REG_165,
+    ANA_REG_166,
+    ANA_REG_167,
+    ANA_REG_168,
+    ANA_REG_169,
+    ANA_REG_16A,
+    ANA_REG_16B,
+    ANA_REG_16C,
+    ANA_REG_16D,
+    ANA_REG_16E,
+    ANA_REG_16F,
+    ANA_REG_170,
+    ANA_REG_171,
+    ANA_REG_172,
+    ANA_REG_173,
+    ANA_REG_174,
+    ANA_REG_175,
+    ANA_REG_176,
+    ANA_REG_177,
+    ANA_REG_178,
+    ANA_REG_179,
+    ANA_REG_17A,
+    ANA_REG_17B,
+    ANA_REG_17C,
+    ANA_REG_17D,
+    ANA_REG_17E,
+    ANA_REG_17F,
+    ANA_REG_180,
+    ANA_REG_181,
+    ANA_REG_182,
+    ANA_REG_183,
+    ANA_REG_184,
+    ANA_REG_185,
+    ANA_REG_186,
+    ANA_REG_187,
+    ANA_REG_188,
+    ANA_REG_189,
+    ANA_REG_18A,
+    ANA_REG_18B,
+    ANA_REG_18C,
+    ANA_REG_18D,
+    ANA_REG_18E,
+    ANA_REG_18F,
+    ANA_REG_190,
+    ANA_REG_191,
+    ANA_REG_192,
+    ANA_REG_193,
+    ANA_REG_194,
+    ANA_REG_195,
+    ANA_REG_196,
+    ANA_REG_197,
+    ANA_REG_198,
+    ANA_REG_199,
+    ANA_REG_19A,
+    ANA_REG_19B,
+    ANA_REG_19C,
+    ANA_REG_19D,
+    ANA_REG_19E,
+    ANA_REG_19F,
+    ANA_REG_1A0,
+    ANA_REG_1A1,
+    ANA_REG_1A2,
+    ANA_REG_1A3,
+    ANA_REG_1A4,
+    ANA_REG_1A5,
+    ANA_REG_1A6,
+    ANA_REG_1A7,
+    ANA_REG_1A8,
+    ANA_REG_1A9,
+    ANA_REG_1AA,
+    ANA_REG_1AB,
+    ANA_REG_1AC,
+    ANA_REG_1AD,
+    ANA_REG_1AE,
+    ANA_REG_1AF,
+
+    ANA_REG_200 = 0x200,
+    ANA_REG_201,
+    ANA_REG_202,
+    ANA_REG_203,
+    ANA_REG_204,
+    ANA_REG_205,
+    ANA_REG_206,
+    ANA_REG_207,
+    ANA_REG_208,
+    ANA_REG_209,
+    ANA_REG_20A,
+    ANA_REG_20B,
+    ANA_REG_20C,
+    ANA_REG_20D,
+    ANA_REG_20E,
+    ANA_REG_20F,
+    ANA_REG_210,
+    ANA_REG_211,
+    ANA_REG_212,
+};
+
+// REG_00
+#define REVID_SHIFT                         0
+#define REVID_MASK                          (0xF << REVID_SHIFT)
+#define REVID(n)                            BITFIELD_VAL(REVID, n)
+#define CHIPID_SHIFT                        4
+#define CHIPID_MASK                         (0xFFF << CHIPID_SHIFT)
+#define CHIPID(n)                           BITFIELD_VAL(CHIPID, n)
+
+// REG_01
+#define REG_CODEC_EN_ADCA                   (1 << 0)
+#define REG_CODEC_EN_ADCB                   (1 << 1)
+#define REG_CODEC_EN_ADCC                   (1 << 2)
+
+// REG_03
+#define RESERVED_DIG_15_0_SHIFT             0
+#define RESERVED_DIG_15_0_MASK              (0xFFFF << RESERVED_DIG_15_0_SHIFT)
+#define RESERVED_DIG_15_0(n)                BITFIELD_VAL(RESERVED_DIG_15_0, n)
+
+// REG_04
+#define RESERVED_DIG_31_16_SHIFT            0
+#define RESERVED_DIG_31_16_MASK             (0xFFFF << RESERVED_DIG_31_16_SHIFT)
+#define RESERVED_DIG_31_16(n)               BITFIELD_VAL(RESERVED_DIG_31_16, n)
+
+// REG_05
+#define REG_CODEC_BIAS_IBSEL_SHIFT          0
+#define REG_CODEC_BIAS_IBSEL_MASK           (0xF << REG_CODEC_BIAS_IBSEL_SHIFT)
+#define REG_CODEC_BIAS_IBSEL(n)             BITFIELD_VAL(REG_CODEC_BIAS_IBSEL, n)
+#define REG_CODEC_BIAS_IBSEL_TX_SHIFT       4
+#define REG_CODEC_BIAS_IBSEL_TX_MASK        (0xF << REG_CODEC_BIAS_IBSEL_TX_SHIFT)
+#define REG_CODEC_BIAS_IBSEL_TX(n)          BITFIELD_VAL(REG_CODEC_BIAS_IBSEL_TX, n)
+#define REG_CODEC_BIAS_IBSEL_VOICE_SHIFT    8
+#define REG_CODEC_BIAS_IBSEL_VOICE_MASK     (0xF << REG_CODEC_BIAS_IBSEL_VOICE_SHIFT)
+#define REG_CODEC_BIAS_IBSEL_VOICE(n)       BITFIELD_VAL(REG_CODEC_BIAS_IBSEL_VOICE, n)
+#define CFG_ADC_START                       (1 << 12)
+#define REG_CODEC_EN_BIAS                   (1 << 13)
+#define REG_CODEC_EN_BIAS_LP                (1 << 14)
+
+// REG_06
+#define REG_CODEC_EN_VCM                    (1 << 0)
+#define REG_CODEC_EN_VCMBUFFER              (1 << 1)
+#define REG_CODEC_LP_VCM                    (1 << 2)
+#define REG_CODEC_LP_VCM_DR                 (1 << 3)
+#define REG_CODEC_VCM_LOW_VCM_SHIFT         4
+#define REG_CODEC_VCM_LOW_VCM_MASK          (0xF << REG_CODEC_VCM_LOW_VCM_SHIFT)
+#define REG_CODEC_VCM_LOW_VCM(n)            BITFIELD_VAL(REG_CODEC_VCM_LOW_VCM, n)
+#define REG_CODEC_VCM_LOW_VCM_LP_SHIFT      8
+#define REG_CODEC_VCM_LOW_VCM_LP_MASK       (0xF << REG_CODEC_VCM_LOW_VCM_LP_SHIFT)
+#define REG_CODEC_VCM_LOW_VCM_LP(n)         BITFIELD_VAL(REG_CODEC_VCM_LOW_VCM_LP, n)
+#define REG_CODEC_VCM_LOW_VCM_LPF_SHIFT     12
+#define REG_CODEC_VCM_LOW_VCM_LPF_MASK      (0xF << REG_CODEC_VCM_LOW_VCM_LPF_SHIFT)
+#define REG_CODEC_VCM_LOW_VCM_LPF(n)        BITFIELD_VAL(REG_CODEC_VCM_LOW_VCM_LPF, n)
+
+// REG_07
+#define REG_CODEC_VCM_EN_LPF                (1 << 0)
+#define REG_CODEC_BIAS_LOWV                 (1 << 1)
+#define REG_CODEC_BIAS_LOWV_LP              (1 << 2)
+#define REG_CODEC_BUF_LOWPOWER              (1 << 3)
+#define REG_CODEC_BUF_LOWPOWER2             (1 << 4)
+#define REG_CODEC_BUF_LOWVCM_SHIFT          5
+#define REG_CODEC_BUF_LOWVCM_MASK           (0x7 << REG_CODEC_BUF_LOWVCM_SHIFT)
+#define REG_CODEC_BUF_LOWVCM(n)             BITFIELD_VAL(REG_CODEC_BUF_LOWVCM, n)
+#define REG_CODEC_VCM_BIAS_HIGHV            (1 << 8)
+#define REG_VCM_PULLDOWN                    (1 << 9)
+#define REG_EN_VCMBUFFER_ADC                (1 << 10)
+#define REG_BUF_LOWPOWER_ADC                (1 << 11)
+#define RESERVED_DIG_32                     (1 << 12)
+
+// REG_08
+#define REG_RCOSC_48M_EN_AGPIO_TEST         (1 << 1)
+#define REG_RCOSC_48M_VOUT_SEL_SHIFT        2
+#define REG_RCOSC_48M_VOUT_SEL_MASK         (0x7 << REG_RCOSC_48M_VOUT_SEL_SHIFT)
+#define REG_RCOSC_48M_VOUT_SEL(n)           BITFIELD_VAL(REG_RCOSC_48M_VOUT_SEL, n)
+#define REG_RCOSC_48M_OSC_FR_SHIFT          5
+#define REG_RCOSC_48M_OSC_FR_MASK           (0x7 << REG_RCOSC_48M_OSC_FR_SHIFT)
+#define REG_RCOSC_48M_OSC_FR(n)             BITFIELD_VAL(REG_RCOSC_48M_OSC_FR, n)
+#define REG_RCOSC_48M_PWR_BIT_SHIFT         8
+#define REG_RCOSC_48M_PWR_BIT_MASK          (0x3 << REG_RCOSC_48M_PWR_BIT_SHIFT)
+#define REG_RCOSC_48M_PWR_BIT(n)            BITFIELD_VAL(REG_RCOSC_48M_PWR_BIT, n)
+#define REG_RCOSC_48M_PWR_VBG_SHIFT         10
+#define REG_RCOSC_48M_PWR_VBG_MASK          (0x3 << REG_RCOSC_48M_PWR_VBG_SHIFT)
+#define REG_RCOSC_48M_PWR_VBG(n)            BITFIELD_VAL(REG_RCOSC_48M_PWR_VBG, n)
+#define REG_RCOSC_48M_EN_CLK_CODEC_DIG      (1 << 12)
+#define REG_RCOSC_48M_EN_CLK_PMU_DIG        (1 << 13)
+#define REG_RCOSC_48M_REF_VBG               (1 << 14)
+#define REG_RCOSC_48M_EN_DLATCH             (1 << 15)
+
+// REG_09
+#define REG_PU_RC                           (1 << 3)
+#define REG_PU_RC_DR                        (1 << 4)
+#define REG_CODEC_RC_OSC_PU_LDO             (1 << 5)
+#define REG_CODEC_RC_OSC_PU_OSC             (1 << 6)
+#define REG_RCOSC_BYPASS_COUNTER            (1 << 7)
+#define REG_RCOSC_COUNTER_SEL_SHIFT         8
+#define REG_RCOSC_COUNTER_SEL_MASK          (0x7 << REG_RCOSC_COUNTER_SEL_SHIFT)
+#define REG_RCOSC_COUNTER_SEL(n)            BITFIELD_VAL(REG_RCOSC_COUNTER_SEL, n)
+#define REG_RCOSC_EN_COUNTER_DLATCH         (1 << 11)
+
+// REG_10
+#define CHIP_ADDR_I2C_SHIFT                 0
+#define CHIP_ADDR_I2C_MASK                  (0x7F << CHIP_ADDR_I2C_SHIFT)
+#define CHIP_ADDR_I2C(n)                    BITFIELD_VAL(CHIP_ADDR_I2C, n)
+
+// REG_13
+#define REG_VCMBUFFER_ADC_IBIT_SHIFT        0
+#define REG_VCMBUFFER_ADC_IBIT_MASK         (0x7 << REG_VCMBUFFER_ADC_IBIT_SHIFT)
+#define REG_VCMBUFFER_ADC_IBIT(n)           BITFIELD_VAL(REG_VCMBUFFER_ADC_IBIT, n)
+#define REG_VCMBUFFER_ADC_RSEL              (1 << 3)
+#define REG_VCMBUFFER_IBIT_SHIFT            4
+#define REG_VCMBUFFER_IBIT_MASK             (0x7 << REG_VCMBUFFER_IBIT_SHIFT)
+#define REG_VCMBUFFER_IBIT(n)               BITFIELD_VAL(REG_VCMBUFFER_IBIT, n)
+#define REG_VCMBUFFER_RSEL                  (1 << 7)
+#define CODEC_INTF_INTR_TX_DRV_SEL_SHIFT    8
+#define CODEC_INTF_INTR_TX_DRV_SEL_MASK     (0xF << CODEC_INTF_INTR_TX_DRV_SEL_SHIFT)
+#define CODEC_INTF_INTR_TX_DRV_SEL(n)       BITFIELD_VAL(CODEC_INTF_INTR_TX_DRV_SEL, n)
+#define REG_SDO_DRV_SHIFT                   12
+#define REG_SDO_DRV_MASK                    (0x3 << REG_SDO_DRV_SHIFT)
+#define REG_SDO_DRV(n)                      BITFIELD_VAL(REG_SDO_DRV, n)
+
+// REG_14
+#define RESERVED_ANA_15_0_SHIFT             0
+#define RESERVED_ANA_15_0_MASK              (0xFFFF << RESERVED_ANA_15_0_SHIFT)
+#define RESERVED_ANA_15_0(n)                BITFIELD_VAL(RESERVED_ANA_15_0, n)
+
+// REG_15
+#define RESERVED_ANA_31_16_SHIFT            0
+#define RESERVED_ANA_31_16_MASK             (0xFFFF << RESERVED_ANA_31_16_SHIFT)
+#define RESERVED_ANA_31_16(n)               BITFIELD_VAL(RESERVED_ANA_31_16, n)
+
+// REG_16
+#define RESERVED_ANA_47_32_SHIFT            0
+#define RESERVED_ANA_47_32_MASK             (0xFFFF << RESERVED_ANA_47_32_SHIFT)
+#define RESERVED_ANA_47_32(n)               BITFIELD_VAL(RESERVED_ANA_47_32, n)
+
+// REG_17
+#define RESERVED_ANA_55_48_SHIFT            0
+#define RESERVED_ANA_55_48_MASK             (0xFF << RESERVED_ANA_55_48_SHIFT)
+#define RESERVED_ANA_55_48(n)               BITFIELD_VAL(RESERVED_ANA_55_48, n)
+
+// REG_18
+#define REG_POWER_TIMER1_SHIFT              0
+#define REG_POWER_TIMER1_MASK               (0x3F << REG_POWER_TIMER1_SHIFT)
+#define REG_POWER_TIMER1(n)                 BITFIELD_VAL(REG_POWER_TIMER1, n)
+#define REG_POWERUP                         (1 << 6)
+#define REG_PU_ANA_MASK                     (1 << 7)
+#define REG_POWER_TIMER2_SHIFT              8
+#define REG_POWER_TIMER2_MASK               (0x3F << REG_POWER_TIMER2_SHIFT)
+#define REG_POWER_TIMER2(n)                 BITFIELD_VAL(REG_POWER_TIMER2, n)
+#define REG_ISO_EN_DR                       (1 << 14)
+#define REG_ISO_EN                          (1 << 15)
+
+// REG_19
+#define REG_POWER_TIMER3_SHIFT              0
+#define REG_POWER_TIMER3_MASK               (0x3F << REG_POWER_TIMER3_SHIFT)
+#define REG_POWER_TIMER3(n)                 BITFIELD_VAL(REG_POWER_TIMER3, n)
+#define REG_ISO_EN_ANA_INF_DR               (1 << 6)
+#define REG_ISO_EN_ANA_INF                  (1 << 7)
+#define REG_POWER_TIMER4_SHIFT              8
+#define REG_POWER_TIMER4_MASK               (0x3F << REG_POWER_TIMER4_SHIFT)
+#define REG_POWER_TIMER4(n)                 BITFIELD_VAL(REG_POWER_TIMER4, n)
+#define REG_ISO_EN_ANA2CORE_DR              (1 << 14)
+#define REG_ISO_EN_ANA2CORE                 (1 << 15)
+
+// REG_1A
+#define REG_POWER_TIMER5_SHIFT              0
+#define REG_POWER_TIMER5_MASK               (0x3F << REG_POWER_TIMER5_SHIFT)
+#define REG_POWER_TIMER5(n)                 BITFIELD_VAL(REG_POWER_TIMER5, n)
+#define REG_PSW_EN_DR                       (1 << 6)
+#define REG_PSW_EN                          (1 << 7)
+#define REG_POWER_TIMER6_SHIFT              8
+#define REG_POWER_TIMER6_MASK               (0x3F << REG_POWER_TIMER6_SHIFT)
+#define REG_POWER_TIMER6(n)                 BITFIELD_VAL(REG_POWER_TIMER6, n)
+#define REG_RESET_ASSERT_DR                 (1 << 14)
+#define REG_RESET_ASSERT                    (1 << 15)
+
+// REG_1B
+#define POWER_STATE_SHIFT                   0
+#define POWER_STATE_MASK                    (0x7 << POWER_STATE_SHIFT)
+#define POWER_STATE(n)                      BITFIELD_VAL(POWER_STATE, n)
+#define REG_RCOSC_EN_CLK_INF_DIG            (1 << 3)
+
+// REG_1D
+#define REG_RCOSC_48M_FTRIM_DR              (1 << 0)
+#define RCOSC_48M_FTRIM_SHIFT               1
+#define RCOSC_48M_FTRIM_MASK                (0x3F << RCOSC_48M_FTRIM_SHIFT)
+#define RCOSC_48M_FTRIM(n)                  BITFIELD_VAL(RCOSC_48M_FTRIM, n)
+#define RCOSC_48M_FTRIM_FINE_SHIFT          7
+#define RCOSC_48M_FTRIM_FINE_MASK           (0x1F << RCOSC_48M_FTRIM_FINE_SHIFT)
+#define RCOSC_48M_FTRIM_FINE(n)             BITFIELD_VAL(RCOSC_48M_FTRIM_FINE, n)
+
+// REG_1E
+#define REG_RCOSC_48M_FTRIM_SHIFT           0
+#define REG_RCOSC_48M_FTRIM_MASK            (0x3F << REG_RCOSC_48M_FTRIM_SHIFT)
+#define REG_RCOSC_48M_FTRIM(n)              BITFIELD_VAL(REG_RCOSC_48M_FTRIM, n)
+#define REG_RCOSC_48M_FTRIM_FINE_SHIFT      6
+#define REG_RCOSC_48M_FTRIM_FINE_MASK       (0x1F << REG_RCOSC_48M_FTRIM_FINE_SHIFT)
+#define REG_RCOSC_48M_FTRIM_FINE(n)         BITFIELD_VAL(REG_RCOSC_48M_FTRIM_FINE, n)
+#define RESERVED_DIG_PD_OR                  (1 << 11)
+
+// REG_1F
+#define MIP_FUNC                            (1 << 0)
+
+// REG_21
+#define REG_GPIO_P4_RPD_SHIFT               0
+#define REG_GPIO_P4_RPD_MASK                (0xFF << REG_GPIO_P4_RPD_SHIFT)
+#define REG_GPIO_P4_RPD(n)                  BITFIELD_VAL(REG_GPIO_P4_RPD, n)
+#define REG_GPIO_P4_RPU_SHIFT               8
+#define REG_GPIO_P4_RPU_MASK                (0xFF << REG_GPIO_P4_RPU_SHIFT)
+#define REG_GPIO_P4_RPU(n)                  BITFIELD_VAL(REG_GPIO_P4_RPU, n)
+
+// REG_22
+#define REG_GPIO_P4_AIO_EN_SHIFT            0
+#define REG_GPIO_P4_AIO_EN_MASK             (0xFF << REG_GPIO_P4_AIO_EN_SHIFT)
+#define REG_GPIO_P4_AIO_EN(n)               BITFIELD_VAL(REG_GPIO_P4_AIO_EN, n)
+#define REG_GPIO_P4_OENB_SHIFT              8
+#define REG_GPIO_P4_OENB_MASK               (0xFF << REG_GPIO_P4_OENB_SHIFT)
+#define REG_GPIO_P4_OENB(n)                 BITFIELD_VAL(REG_GPIO_P4_OENB, n)
+
+// REG_23
+#define REG_GPIO_P4_DATA_OUT_SHIFT          0
+#define REG_GPIO_P4_DATA_OUT_MASK           (0xFF << REG_GPIO_P4_DATA_OUT_SHIFT)
+#define REG_GPIO_P4_DATA_OUT(n)             BITFIELD_VAL(REG_GPIO_P4_DATA_OUT, n)
+#define GPIO_P4_DATA_IN_SHIFT               8
+#define GPIO_P4_DATA_IN_MASK                (0xFF << GPIO_P4_DATA_IN_SHIFT)
+#define GPIO_P4_DATA_IN(n)                  BITFIELD_VAL(GPIO_P4_DATA_IN, n)
+
+// REG_24
+#define REG_GPIO_P5_RPD_SHIFT               0
+#define REG_GPIO_P5_RPD_MASK                (0xFF << REG_GPIO_P5_RPD_SHIFT)
+#define REG_GPIO_P5_RPD(n)                  BITFIELD_VAL(REG_GPIO_P5_RPD, n)
+#define REG_GPIO_P5_RPU_SHIFT               8
+#define REG_GPIO_P5_RPU_MASK                (0xFF << REG_GPIO_P5_RPU_SHIFT)
+#define REG_GPIO_P5_RPU(n)                  BITFIELD_VAL(REG_GPIO_P5_RPU, n)
+
+// REG_25
+#define REG_GPIO_P5_AIO_EN_SHIFT            0
+#define REG_GPIO_P5_AIO_EN_MASK             (0xFF << REG_GPIO_P5_AIO_EN_SHIFT)
+#define REG_GPIO_P5_AIO_EN(n)               BITFIELD_VAL(REG_GPIO_P5_AIO_EN, n)
+#define REG_GPIO_P5_OENB_SHIFT              8
+#define REG_GPIO_P5_OENB_MASK               (0xFF << REG_GPIO_P5_OENB_SHIFT)
+#define REG_GPIO_P5_OENB(n)                 BITFIELD_VAL(REG_GPIO_P5_OENB, n)
+
+// REG_26
+#define REG_GPIO_P5_DATA_OUT_SHIFT          0
+#define REG_GPIO_P5_DATA_OUT_MASK           (0xFF << REG_GPIO_P5_DATA_OUT_SHIFT)
+#define REG_GPIO_P5_DATA_OUT(n)             BITFIELD_VAL(REG_GPIO_P5_DATA_OUT, n)
+#define GPIO_P5_DATA_IN_SHIFT               8
+#define GPIO_P5_DATA_IN_MASK                (0xFF << GPIO_P5_DATA_IN_SHIFT)
+#define GPIO_P5_DATA_IN(n)                  BITFIELD_VAL(GPIO_P5_DATA_IN, n)
+
+// REG_27
+#define REG_GPIO_P6_RPD_SHIFT               0
+#define REG_GPIO_P6_RPD_MASK                (0xFF << REG_GPIO_P6_RPD_SHIFT)
+#define REG_GPIO_P6_RPD(n)                  BITFIELD_VAL(REG_GPIO_P6_RPD, n)
+#define REG_GPIO_P6_RPU_SHIFT               8
+#define REG_GPIO_P6_RPU_MASK                (0xFF << REG_GPIO_P6_RPU_SHIFT)
+#define REG_GPIO_P6_RPU(n)                  BITFIELD_VAL(REG_GPIO_P6_RPU, n)
+
+// REG_28
+#define REG_GPIO_P6_AIO_EN_SHIFT            0
+#define REG_GPIO_P6_AIO_EN_MASK             (0xFF << REG_GPIO_P6_AIO_EN_SHIFT)
+#define REG_GPIO_P6_AIO_EN(n)               BITFIELD_VAL(REG_GPIO_P6_AIO_EN, n)
+#define REG_GPIO_P6_OENB_SHIFT              8
+#define REG_GPIO_P6_OENB_MASK               (0xFF << REG_GPIO_P6_OENB_SHIFT)
+#define REG_GPIO_P6_OENB(n)                 BITFIELD_VAL(REG_GPIO_P6_OENB, n)
+
+// REG_29
+#define REG_GPIO_P6_DATA_OUT_SHIFT          0
+#define REG_GPIO_P6_DATA_OUT_MASK           (0xFF << REG_GPIO_P6_DATA_OUT_SHIFT)
+#define REG_GPIO_P6_DATA_OUT(n)             BITFIELD_VAL(REG_GPIO_P6_DATA_OUT, n)
+#define GPIO_P6_DATA_IN_SHIFT               8
+#define GPIO_P6_DATA_IN_MASK                (0xFF << GPIO_P6_DATA_IN_SHIFT)
+#define GPIO_P6_DATA_IN(n)                  BITFIELD_VAL(GPIO_P6_DATA_IN, n)
+
+// REG_2A
+#define REG_GPIO_P7_RPD_SHIFT               0
+#define REG_GPIO_P7_RPD_MASK                (0xFF << REG_GPIO_P7_RPD_SHIFT)
+#define REG_GPIO_P7_RPD(n)                  BITFIELD_VAL(REG_GPIO_P7_RPD, n)
+#define REG_GPIO_P7_RPU_SHIFT               8
+#define REG_GPIO_P7_RPU_MASK                (0xFF << REG_GPIO_P7_RPU_SHIFT)
+#define REG_GPIO_P7_RPU(n)                  BITFIELD_VAL(REG_GPIO_P7_RPU, n)
+
+// REG_2B
+#define REG_GPIO_P7_AIO_EN_SHIFT            0
+#define REG_GPIO_P7_AIO_EN_MASK             (0xFF << REG_GPIO_P7_AIO_EN_SHIFT)
+#define REG_GPIO_P7_AIO_EN(n)               BITFIELD_VAL(REG_GPIO_P7_AIO_EN, n)
+#define REG_GPIO_P7_OENB_SHIFT              8
+#define REG_GPIO_P7_OENB_MASK               (0xFF << REG_GPIO_P7_OENB_SHIFT)
+#define REG_GPIO_P7_OENB(n)                 BITFIELD_VAL(REG_GPIO_P7_OENB, n)
+
+// REG_2C
+#define REG_GPIO_P7_DATA_OUT_SHIFT          0
+#define REG_GPIO_P7_DATA_OUT_MASK           (0xFF << REG_GPIO_P7_DATA_OUT_SHIFT)
+#define REG_GPIO_P7_DATA_OUT(n)             BITFIELD_VAL(REG_GPIO_P7_DATA_OUT, n)
+#define GPIO_P7_DATA_IN_SHIFT               8
+#define GPIO_P7_DATA_IN_MASK                (0xFF << GPIO_P7_DATA_IN_SHIFT)
+#define GPIO_P7_DATA_IN(n)                  BITFIELD_VAL(GPIO_P7_DATA_IN, n)
+
+// REG_30
+#define REG_GPIO_P4_INTR_CLR_SHIFT          0
+#define REG_GPIO_P4_INTR_CLR_MASK           (0xFF << REG_GPIO_P4_INTR_CLR_SHIFT)
+#define REG_GPIO_P4_INTR_CLR(n)             BITFIELD_VAL(REG_GPIO_P4_INTR_CLR, n)
+#define REG_GPIO_P4_INTR_NEDG_CLR_SHIFT     8
+#define REG_GPIO_P4_INTR_NEDG_CLR_MASK      (0xFF << REG_GPIO_P4_INTR_NEDG_CLR_SHIFT)
+#define REG_GPIO_P4_INTR_NEDG_CLR(n)        BITFIELD_VAL(REG_GPIO_P4_INTR_NEDG_CLR, n)
+
+// REG_31
+#define GPIO_P4_INTR_MSK_SHIFT              0
+#define GPIO_P4_INTR_MSK_MASK               (0xFF << GPIO_P4_INTR_MSK_SHIFT)
+#define GPIO_P4_INTR_MSK(n)                 BITFIELD_VAL(GPIO_P4_INTR_MSK, n)
+#define GPIO_P4_INTR_NEDG_MSK_SHIFT         8
+#define GPIO_P4_INTR_NEDG_MSK_MASK          (0xFF << GPIO_P4_INTR_NEDG_MSK_SHIFT)
+#define GPIO_P4_INTR_NEDG_MSK(n)            BITFIELD_VAL(GPIO_P4_INTR_NEDG_MSK, n)
+
+// REG_32
+#define REG_GPIO_P4_DB_TARGET_SHIFT         0
+#define REG_GPIO_P4_DB_TARGET_MASK          (0xFF << REG_GPIO_P4_DB_TARGET_SHIFT)
+#define REG_GPIO_P4_DB_TARGET(n)            BITFIELD_VAL(REG_GPIO_P4_DB_TARGET, n)
+
+// REG_33
+#define REG_GPIO_P4_EDGE_INTR_SEL_SHIFT     0
+#define REG_GPIO_P4_EDGE_INTR_SEL_MASK      (0xFF << REG_GPIO_P4_EDGE_INTR_SEL_SHIFT)
+#define REG_GPIO_P4_EDGE_INTR_SEL(n)        BITFIELD_VAL(REG_GPIO_P4_EDGE_INTR_SEL, n)
+#define REG_GPIO_P4_LOWLVL_INTR_SEL_SHIFT   8
+#define REG_GPIO_P4_LOWLVL_INTR_SEL_MASK    (0xFF << REG_GPIO_P4_LOWLVL_INTR_SEL_SHIFT)
+#define REG_GPIO_P4_LOWLVL_INTR_SEL(n)      BITFIELD_VAL(REG_GPIO_P4_LOWLVL_INTR_SEL, n)
+
+// REG_34
+#define REG_GPIO_P4_POS_INTR_SEL_SHIFT      0
+#define REG_GPIO_P4_POS_INTR_SEL_MASK       (0xFF << REG_GPIO_P4_POS_INTR_SEL_SHIFT)
+#define REG_GPIO_P4_POS_INTR_SEL(n)         BITFIELD_VAL(REG_GPIO_P4_POS_INTR_SEL, n)
+#define REG_GPIO_P4_NEG_INTR_SEL_SHIFT      8
+#define REG_GPIO_P4_NEG_INTR_SEL_MASK       (0xFF << REG_GPIO_P4_NEG_INTR_SEL_SHIFT)
+#define REG_GPIO_P4_NEG_INTR_SEL(n)         BITFIELD_VAL(REG_GPIO_P4_NEG_INTR_SEL, n)
+
+// REG_35
+#define REG_GPIO_P4_DB_BYPASS_SHIFT         0
+#define REG_GPIO_P4_DB_BYPASS_MASK          (0xFF << REG_GPIO_P4_DB_BYPASS_SHIFT)
+#define REG_GPIO_P4_DB_BYPASS(n)            BITFIELD_VAL(REG_GPIO_P4_DB_BYPASS, n)
+#define REG_GPIO_P4_INTR_EN_SHIFT           8
+#define REG_GPIO_P4_INTR_EN_MASK            (0xFF << REG_GPIO_P4_INTR_EN_SHIFT)
+#define REG_GPIO_P4_INTR_EN(n)              BITFIELD_VAL(REG_GPIO_P4_INTR_EN, n)
+
+// REG_36
+#define GPIO_P4_INTR_MSKED_SHIFT            0
+#define GPIO_P4_INTR_MSKED_MASK             (0xFF << GPIO_P4_INTR_MSKED_SHIFT)
+#define GPIO_P4_INTR_MSKED(n)               BITFIELD_VAL(GPIO_P4_INTR_MSKED, n)
+#define GPIO_P4_NEDG_INTR_MSKED_SHIFT       8
+#define GPIO_P4_NEDG_INTR_MSKED_MASK        (0xFF << GPIO_P4_NEDG_INTR_MSKED_SHIFT)
+#define GPIO_P4_NEDG_INTR_MSKED(n)          BITFIELD_VAL(GPIO_P4_NEDG_INTR_MSKED, n)
+
+// REG_37
+#define REG_GPIO_P5_INTR_CLR_SHIFT          0
+#define REG_GPIO_P5_INTR_CLR_MASK           (0xFF << REG_GPIO_P5_INTR_CLR_SHIFT)
+#define REG_GPIO_P5_INTR_CLR(n)             BITFIELD_VAL(REG_GPIO_P5_INTR_CLR, n)
+#define REG_GPIO_P5_INTR_NEDG_CLR_SHIFT     8
+#define REG_GPIO_P5_INTR_NEDG_CLR_MASK      (0xFF << REG_GPIO_P5_INTR_NEDG_CLR_SHIFT)
+#define REG_GPIO_P5_INTR_NEDG_CLR(n)        BITFIELD_VAL(REG_GPIO_P5_INTR_NEDG_CLR, n)
+
+// REG_38
+#define GPIO_P5_INTR_MSK_SHIFT              0
+#define GPIO_P5_INTR_MSK_MASK               (0xFF << GPIO_P5_INTR_MSK_SHIFT)
+#define GPIO_P5_INTR_MSK(n)                 BITFIELD_VAL(GPIO_P5_INTR_MSK, n)
+#define GPIO_P5_INTR_NEDG_MSK_SHIFT         8
+#define GPIO_P5_INTR_NEDG_MSK_MASK          (0xFF << GPIO_P5_INTR_NEDG_MSK_SHIFT)
+#define GPIO_P5_INTR_NEDG_MSK(n)            BITFIELD_VAL(GPIO_P5_INTR_NEDG_MSK, n)
+
+// REG_39
+#define REG_GPIO_P5_DB_TARGET_SHIFT         0
+#define REG_GPIO_P5_DB_TARGET_MASK          (0xFF << REG_GPIO_P5_DB_TARGET_SHIFT)
+#define REG_GPIO_P5_DB_TARGET(n)            BITFIELD_VAL(REG_GPIO_P5_DB_TARGET, n)
+
+// REG_3A
+#define REG_GPIO_P5_EDGE_INTR_SEL_SHIFT     0
+#define REG_GPIO_P5_EDGE_INTR_SEL_MASK      (0xFF << REG_GPIO_P5_EDGE_INTR_SEL_SHIFT)
+#define REG_GPIO_P5_EDGE_INTR_SEL(n)        BITFIELD_VAL(REG_GPIO_P5_EDGE_INTR_SEL, n)
+#define REG_GPIO_P5_LOWLVL_INTR_SEL_SHIFT   8
+#define REG_GPIO_P5_LOWLVL_INTR_SEL_MASK    (0xFF << REG_GPIO_P5_LOWLVL_INTR_SEL_SHIFT)
+#define REG_GPIO_P5_LOWLVL_INTR_SEL(n)      BITFIELD_VAL(REG_GPIO_P5_LOWLVL_INTR_SEL, n)
+
+// REG_3B
+#define REG_GPIO_P5_POS_INTR_SEL_SHIFT      0
+#define REG_GPIO_P5_POS_INTR_SEL_MASK       (0xFF << REG_GPIO_P5_POS_INTR_SEL_SHIFT)
+#define REG_GPIO_P5_POS_INTR_SEL(n)         BITFIELD_VAL(REG_GPIO_P5_POS_INTR_SEL, n)
+#define REG_GPIO_P5_NEG_INTR_SEL_SHIFT      8
+#define REG_GPIO_P5_NEG_INTR_SEL_MASK       (0xFF << REG_GPIO_P5_NEG_INTR_SEL_SHIFT)
+#define REG_GPIO_P5_NEG_INTR_SEL(n)         BITFIELD_VAL(REG_GPIO_P5_NEG_INTR_SEL, n)
+
+// REG_3C
+#define REG_GPIO_P5_DB_BYPASS_SHIFT         0
+#define REG_GPIO_P5_DB_BYPASS_MASK          (0xFF << REG_GPIO_P5_DB_BYPASS_SHIFT)
+#define REG_GPIO_P5_DB_BYPASS(n)            BITFIELD_VAL(REG_GPIO_P5_DB_BYPASS, n)
+#define REG_GPIO_P5_INTR_EN_SHIFT           8
+#define REG_GPIO_P5_INTR_EN_MASK            (0xFF << REG_GPIO_P5_INTR_EN_SHIFT)
+#define REG_GPIO_P5_INTR_EN(n)              BITFIELD_VAL(REG_GPIO_P5_INTR_EN, n)
+
+// REG_3D
+#define GPIO_P5_INTR_MSKED_SHIFT            0
+#define GPIO_P5_INTR_MSKED_MASK             (0xFF << GPIO_P5_INTR_MSKED_SHIFT)
+#define GPIO_P5_INTR_MSKED(n)               BITFIELD_VAL(GPIO_P5_INTR_MSKED, n)
+#define GPIO_P5_NEDG_INTR_MSKED_SHIFT       8
+#define GPIO_P5_NEDG_INTR_MSKED_MASK        (0xFF << GPIO_P5_NEDG_INTR_MSKED_SHIFT)
+#define GPIO_P5_NEDG_INTR_MSKED(n)          BITFIELD_VAL(GPIO_P5_NEDG_INTR_MSKED, n)
+
+// REG_3E
+#define REG_GPIO_P6_INTR_CLR_SHIFT          0
+#define REG_GPIO_P6_INTR_CLR_MASK           (0xFF << REG_GPIO_P6_INTR_CLR_SHIFT)
+#define REG_GPIO_P6_INTR_CLR(n)             BITFIELD_VAL(REG_GPIO_P6_INTR_CLR, n)
+#define REG_GPIO_P6_INTR_NEDG_CLR_SHIFT     8
+#define REG_GPIO_P6_INTR_NEDG_CLR_MASK      (0xFF << REG_GPIO_P6_INTR_NEDG_CLR_SHIFT)
+#define REG_GPIO_P6_INTR_NEDG_CLR(n)        BITFIELD_VAL(REG_GPIO_P6_INTR_NEDG_CLR, n)
+
+// REG_3F
+#define GPIO_P6_INTR_MSK_SHIFT              0
+#define GPIO_P6_INTR_MSK_MASK               (0xFF << GPIO_P6_INTR_MSK_SHIFT)
+#define GPIO_P6_INTR_MSK(n)                 BITFIELD_VAL(GPIO_P6_INTR_MSK, n)
+#define GPIO_P6_INTR_NEDG_MSK_SHIFT         8
+#define GPIO_P6_INTR_NEDG_MSK_MASK          (0xFF << GPIO_P6_INTR_NEDG_MSK_SHIFT)
+#define GPIO_P6_INTR_NEDG_MSK(n)            BITFIELD_VAL(GPIO_P6_INTR_NEDG_MSK, n)
+
+// REG_40
+#define REG_GPIO_P6_DB_TARGET_SHIFT         0
+#define REG_GPIO_P6_DB_TARGET_MASK          (0xFF << REG_GPIO_P6_DB_TARGET_SHIFT)
+#define REG_GPIO_P6_DB_TARGET(n)            BITFIELD_VAL(REG_GPIO_P6_DB_TARGET, n)
+
+// REG_41
+#define REG_GPIO_P6_EDGE_INTR_SEL_SHIFT     0
+#define REG_GPIO_P6_EDGE_INTR_SEL_MASK      (0xFF << REG_GPIO_P6_EDGE_INTR_SEL_SHIFT)
+#define REG_GPIO_P6_EDGE_INTR_SEL(n)        BITFIELD_VAL(REG_GPIO_P6_EDGE_INTR_SEL, n)
+#define REG_GPIO_P6_LOWLVL_INTR_SEL_SHIFT   8
+#define REG_GPIO_P6_LOWLVL_INTR_SEL_MASK    (0xFF << REG_GPIO_P6_LOWLVL_INTR_SEL_SHIFT)
+#define REG_GPIO_P6_LOWLVL_INTR_SEL(n)      BITFIELD_VAL(REG_GPIO_P6_LOWLVL_INTR_SEL, n)
+
+// REG_42
+#define REG_GPIO_P6_POS_INTR_SEL_SHIFT      0
+#define REG_GPIO_P6_POS_INTR_SEL_MASK       (0xFF << REG_GPIO_P6_POS_INTR_SEL_SHIFT)
+#define REG_GPIO_P6_POS_INTR_SEL(n)         BITFIELD_VAL(REG_GPIO_P6_POS_INTR_SEL, n)
+#define REG_GPIO_P6_NEG_INTR_SEL_SHIFT      8
+#define REG_GPIO_P6_NEG_INTR_SEL_MASK       (0xFF << REG_GPIO_P6_NEG_INTR_SEL_SHIFT)
+#define REG_GPIO_P6_NEG_INTR_SEL(n)         BITFIELD_VAL(REG_GPIO_P6_NEG_INTR_SEL, n)
+
+// REG_43
+#define REG_GPIO_P6_DB_BYPASS_SHIFT         0
+#define REG_GPIO_P6_DB_BYPASS_MASK          (0xFF << REG_GPIO_P6_DB_BYPASS_SHIFT)
+#define REG_GPIO_P6_DB_BYPASS(n)            BITFIELD_VAL(REG_GPIO_P6_DB_BYPASS, n)
+#define REG_GPIO_P6_INTR_EN_SHIFT           8
+#define REG_GPIO_P6_INTR_EN_MASK            (0xFF << REG_GPIO_P6_INTR_EN_SHIFT)
+#define REG_GPIO_P6_INTR_EN(n)              BITFIELD_VAL(REG_GPIO_P6_INTR_EN, n)
+
+// REG_44
+#define GPIO_P6_INTR_MSKED_SHIFT            0
+#define GPIO_P6_INTR_MSKED_MASK             (0xFF << GPIO_P6_INTR_MSKED_SHIFT)
+#define GPIO_P6_INTR_MSKED(n)               BITFIELD_VAL(GPIO_P6_INTR_MSKED, n)
+#define GPIO_P6_NEDG_INTR_MSKED_SHIFT       8
+#define GPIO_P6_NEDG_INTR_MSKED_MASK        (0xFF << GPIO_P6_NEDG_INTR_MSKED_SHIFT)
+#define GPIO_P6_NEDG_INTR_MSKED(n)          BITFIELD_VAL(GPIO_P6_NEDG_INTR_MSKED, n)
+
+// REG_45
+#define REG_GPIO_P7_INTR_CLR_SHIFT          0
+#define REG_GPIO_P7_INTR_CLR_MASK           (0xFF << REG_GPIO_P7_INTR_CLR_SHIFT)
+#define REG_GPIO_P7_INTR_CLR(n)             BITFIELD_VAL(REG_GPIO_P7_INTR_CLR, n)
+#define REG_GPIO_P7_INTR_NEDG_CLR_SHIFT     8
+#define REG_GPIO_P7_INTR_NEDG_CLR_MASK      (0xFF << REG_GPIO_P7_INTR_NEDG_CLR_SHIFT)
+#define REG_GPIO_P7_INTR_NEDG_CLR(n)        BITFIELD_VAL(REG_GPIO_P7_INTR_NEDG_CLR, n)
+
+// REG_46
+#define GPIO_P7_INTR_MSK_SHIFT              0
+#define GPIO_P7_INTR_MSK_MASK               (0xFF << GPIO_P7_INTR_MSK_SHIFT)
+#define GPIO_P7_INTR_MSK(n)                 BITFIELD_VAL(GPIO_P7_INTR_MSK, n)
+#define GPIO_P7_INTR_NEDG_MSK_SHIFT         8
+#define GPIO_P7_INTR_NEDG_MSK_MASK          (0xFF << GPIO_P7_INTR_NEDG_MSK_SHIFT)
+#define GPIO_P7_INTR_NEDG_MSK(n)            BITFIELD_VAL(GPIO_P7_INTR_NEDG_MSK, n)
+
+// REG_47
+#define REG_GPIO_P7_DB_TARGET_SHIFT         0
+#define REG_GPIO_P7_DB_TARGET_MASK          (0xFF << REG_GPIO_P7_DB_TARGET_SHIFT)
+#define REG_GPIO_P7_DB_TARGET(n)            BITFIELD_VAL(REG_GPIO_P7_DB_TARGET, n)
+
+// REG_48
+#define REG_GPIO_P7_EDGE_INTR_SEL_SHIFT     0
+#define REG_GPIO_P7_EDGE_INTR_SEL_MASK      (0xFF << REG_GPIO_P7_EDGE_INTR_SEL_SHIFT)
+#define REG_GPIO_P7_EDGE_INTR_SEL(n)        BITFIELD_VAL(REG_GPIO_P7_EDGE_INTR_SEL, n)
+#define REG_GPIO_P7_LOWLVL_INTR_SEL_SHIFT   8
+#define REG_GPIO_P7_LOWLVL_INTR_SEL_MASK    (0xFF << REG_GPIO_P7_LOWLVL_INTR_SEL_SHIFT)
+#define REG_GPIO_P7_LOWLVL_INTR_SEL(n)      BITFIELD_VAL(REG_GPIO_P7_LOWLVL_INTR_SEL, n)
+
+// REG_49
+#define REG_GPIO_P7_POS_INTR_SEL_SHIFT      0
+#define REG_GPIO_P7_POS_INTR_SEL_MASK       (0xFF << REG_GPIO_P7_POS_INTR_SEL_SHIFT)
+#define REG_GPIO_P7_POS_INTR_SEL(n)         BITFIELD_VAL(REG_GPIO_P7_POS_INTR_SEL, n)
+#define REG_GPIO_P7_NEG_INTR_SEL_SHIFT      8
+#define REG_GPIO_P7_NEG_INTR_SEL_MASK       (0xFF << REG_GPIO_P7_NEG_INTR_SEL_SHIFT)
+#define REG_GPIO_P7_NEG_INTR_SEL(n)         BITFIELD_VAL(REG_GPIO_P7_NEG_INTR_SEL, n)
+
+// REG_4A
+#define REG_GPIO_P7_DB_BYPASS_SHIFT         0
+#define REG_GPIO_P7_DB_BYPASS_MASK          (0xFF << REG_GPIO_P7_DB_BYPASS_SHIFT)
+#define REG_GPIO_P7_DB_BYPASS(n)            BITFIELD_VAL(REG_GPIO_P7_DB_BYPASS, n)
+#define REG_GPIO_P7_INTR_EN_SHIFT           8
+#define REG_GPIO_P7_INTR_EN_MASK            (0xFF << REG_GPIO_P7_INTR_EN_SHIFT)
+#define REG_GPIO_P7_INTR_EN(n)              BITFIELD_VAL(REG_GPIO_P7_INTR_EN, n)
+
+// REG_4B
+#define GPIO_P7_INTR_MSKED_SHIFT            0
+#define GPIO_P7_INTR_MSKED_MASK             (0xFF << GPIO_P7_INTR_MSKED_SHIFT)
+#define GPIO_P7_INTR_MSKED(n)               BITFIELD_VAL(GPIO_P7_INTR_MSKED, n)
+#define GPIO_P7_NEDG_INTR_MSKED_SHIFT       8
+#define GPIO_P7_NEDG_INTR_MSKED_MASK        (0xFF << GPIO_P7_NEDG_INTR_MSKED_SHIFT)
+#define GPIO_P7_NEDG_INTR_MSKED(n)          BITFIELD_VAL(GPIO_P7_NEDG_INTR_MSKED, n)
+
+// REG_4C
+#define REG_GPIO_P40_IBIT_SEL_SHIFT         0
+#define REG_GPIO_P40_IBIT_SEL_MASK          (0x7 << REG_GPIO_P40_IBIT_SEL_SHIFT)
+#define REG_GPIO_P40_IBIT_SEL(n)            BITFIELD_VAL(REG_GPIO_P40_IBIT_SEL, n)
+#define REG_GPIO_P41_IBIT_SEL_SHIFT         3
+#define REG_GPIO_P41_IBIT_SEL_MASK          (0x7 << REG_GPIO_P41_IBIT_SEL_SHIFT)
+#define REG_GPIO_P41_IBIT_SEL(n)            BITFIELD_VAL(REG_GPIO_P41_IBIT_SEL, n)
+#define REG_GPIO_P42_IBIT_SEL_SHIFT         6
+#define REG_GPIO_P42_IBIT_SEL_MASK          (0x7 << REG_GPIO_P42_IBIT_SEL_SHIFT)
+#define REG_GPIO_P42_IBIT_SEL(n)            BITFIELD_VAL(REG_GPIO_P42_IBIT_SEL, n)
+#define REG_GPIO_P43_IBIT_SEL_SHIFT         9
+#define REG_GPIO_P43_IBIT_SEL_MASK          (0x7 << REG_GPIO_P43_IBIT_SEL_SHIFT)
+#define REG_GPIO_P43_IBIT_SEL(n)            BITFIELD_VAL(REG_GPIO_P43_IBIT_SEL, n)
+#define REG_GPIO_P44_IBIT_SEL_SHIFT         12
+#define REG_GPIO_P44_IBIT_SEL_MASK          (0x7 << REG_GPIO_P44_IBIT_SEL_SHIFT)
+#define REG_GPIO_P44_IBIT_SEL(n)            BITFIELD_VAL(REG_GPIO_P44_IBIT_SEL, n)
+
+// REG_4D
+#define REG_GPIO_P45_IBIT_SEL_SHIFT         0
+#define REG_GPIO_P45_IBIT_SEL_MASK          (0x7 << REG_GPIO_P45_IBIT_SEL_SHIFT)
+#define REG_GPIO_P45_IBIT_SEL(n)            BITFIELD_VAL(REG_GPIO_P45_IBIT_SEL, n)
+#define REG_GPIO_P46_IBIT_SEL_SHIFT         3
+#define REG_GPIO_P46_IBIT_SEL_MASK          (0x7 << REG_GPIO_P46_IBIT_SEL_SHIFT)
+#define REG_GPIO_P46_IBIT_SEL(n)            BITFIELD_VAL(REG_GPIO_P46_IBIT_SEL, n)
+#define REG_GPIO_P47_IBIT_SEL_SHIFT         6
+#define REG_GPIO_P47_IBIT_SEL_MASK          (0x7 << REG_GPIO_P47_IBIT_SEL_SHIFT)
+#define REG_GPIO_P47_IBIT_SEL(n)            BITFIELD_VAL(REG_GPIO_P47_IBIT_SEL, n)
+
+// REG_4E
+#define REG_GPIO_P50_IBIT_SEL_SHIFT         0
+#define REG_GPIO_P50_IBIT_SEL_MASK          (0x7 << REG_GPIO_P50_IBIT_SEL_SHIFT)
+#define REG_GPIO_P50_IBIT_SEL(n)            BITFIELD_VAL(REG_GPIO_P50_IBIT_SEL, n)
+#define REG_GPIO_P51_IBIT_SEL_SHIFT         3
+#define REG_GPIO_P51_IBIT_SEL_MASK          (0x7 << REG_GPIO_P51_IBIT_SEL_SHIFT)
+#define REG_GPIO_P51_IBIT_SEL(n)            BITFIELD_VAL(REG_GPIO_P51_IBIT_SEL, n)
+#define REG_GPIO_P52_IBIT_SEL_SHIFT         6
+#define REG_GPIO_P52_IBIT_SEL_MASK          (0x7 << REG_GPIO_P52_IBIT_SEL_SHIFT)
+#define REG_GPIO_P52_IBIT_SEL(n)            BITFIELD_VAL(REG_GPIO_P52_IBIT_SEL, n)
+#define REG_GPIO_P53_IBIT_SEL_SHIFT         9
+#define REG_GPIO_P53_IBIT_SEL_MASK          (0x7 << REG_GPIO_P53_IBIT_SEL_SHIFT)
+#define REG_GPIO_P53_IBIT_SEL(n)            BITFIELD_VAL(REG_GPIO_P53_IBIT_SEL, n)
+#define REG_GPIO_P54_IBIT_SEL_SHIFT         12
+#define REG_GPIO_P54_IBIT_SEL_MASK          (0x7 << REG_GPIO_P54_IBIT_SEL_SHIFT)
+#define REG_GPIO_P54_IBIT_SEL(n)            BITFIELD_VAL(REG_GPIO_P54_IBIT_SEL, n)
+
+// REG_4F
+#define REG_GPIO_P55_IBIT_SEL_SHIFT         0
+#define REG_GPIO_P55_IBIT_SEL_MASK          (0x7 << REG_GPIO_P55_IBIT_SEL_SHIFT)
+#define REG_GPIO_P55_IBIT_SEL(n)            BITFIELD_VAL(REG_GPIO_P55_IBIT_SEL, n)
+#define REG_GPIO_P56_IBIT_SEL_SHIFT         3
+#define REG_GPIO_P56_IBIT_SEL_MASK          (0x7 << REG_GPIO_P56_IBIT_SEL_SHIFT)
+#define REG_GPIO_P56_IBIT_SEL(n)            BITFIELD_VAL(REG_GPIO_P56_IBIT_SEL, n)
+#define REG_GPIO_P57_IBIT_SEL_SHIFT         6
+#define REG_GPIO_P57_IBIT_SEL_MASK          (0x7 << REG_GPIO_P57_IBIT_SEL_SHIFT)
+#define REG_GPIO_P57_IBIT_SEL(n)            BITFIELD_VAL(REG_GPIO_P57_IBIT_SEL, n)
+
+// REG_50
+#define REG_GPIO_P60_IBIT_SEL_SHIFT         0
+#define REG_GPIO_P60_IBIT_SEL_MASK          (0x7 << REG_GPIO_P60_IBIT_SEL_SHIFT)
+#define REG_GPIO_P60_IBIT_SEL(n)            BITFIELD_VAL(REG_GPIO_P60_IBIT_SEL, n)
+#define REG_GPIO_P61_IBIT_SEL_SHIFT         3
+#define REG_GPIO_P61_IBIT_SEL_MASK          (0x7 << REG_GPIO_P61_IBIT_SEL_SHIFT)
+#define REG_GPIO_P61_IBIT_SEL(n)            BITFIELD_VAL(REG_GPIO_P61_IBIT_SEL, n)
+#define REG_GPIO_P62_IBIT_SEL_SHIFT         6
+#define REG_GPIO_P62_IBIT_SEL_MASK          (0x7 << REG_GPIO_P62_IBIT_SEL_SHIFT)
+#define REG_GPIO_P62_IBIT_SEL(n)            BITFIELD_VAL(REG_GPIO_P62_IBIT_SEL, n)
+#define REG_GPIO_P63_IBIT_SEL_SHIFT         9
+#define REG_GPIO_P63_IBIT_SEL_MASK          (0x7 << REG_GPIO_P63_IBIT_SEL_SHIFT)
+#define REG_GPIO_P63_IBIT_SEL(n)            BITFIELD_VAL(REG_GPIO_P63_IBIT_SEL, n)
+#define REG_GPIO_P64_IBIT_SEL_SHIFT         12
+#define REG_GPIO_P64_IBIT_SEL_MASK          (0x7 << REG_GPIO_P64_IBIT_SEL_SHIFT)
+#define REG_GPIO_P64_IBIT_SEL(n)            BITFIELD_VAL(REG_GPIO_P64_IBIT_SEL, n)
+
+// REG_51
+#define REG_GPIO_P65_IBIT_SEL_SHIFT         0
+#define REG_GPIO_P65_IBIT_SEL_MASK          (0x7 << REG_GPIO_P65_IBIT_SEL_SHIFT)
+#define REG_GPIO_P65_IBIT_SEL(n)            BITFIELD_VAL(REG_GPIO_P65_IBIT_SEL, n)
+#define REG_GPIO_P66_IBIT_SEL_SHIFT         3
+#define REG_GPIO_P66_IBIT_SEL_MASK          (0x7 << REG_GPIO_P66_IBIT_SEL_SHIFT)
+#define REG_GPIO_P66_IBIT_SEL(n)            BITFIELD_VAL(REG_GPIO_P66_IBIT_SEL, n)
+#define REG_GPIO_P67_IBIT_SEL_SHIFT         6
+#define REG_GPIO_P67_IBIT_SEL_MASK          (0x7 << REG_GPIO_P67_IBIT_SEL_SHIFT)
+#define REG_GPIO_P67_IBIT_SEL(n)            BITFIELD_VAL(REG_GPIO_P67_IBIT_SEL, n)
+
+// REG_52
+#define REG_GPIO_P70_IBIT_SEL_SHIFT         0
+#define REG_GPIO_P70_IBIT_SEL_MASK          (0x7 << REG_GPIO_P70_IBIT_SEL_SHIFT)
+#define REG_GPIO_P70_IBIT_SEL(n)            BITFIELD_VAL(REG_GPIO_P70_IBIT_SEL, n)
+#define REG_GPIO_P71_IBIT_SEL_SHIFT         3
+#define REG_GPIO_P71_IBIT_SEL_MASK          (0x7 << REG_GPIO_P71_IBIT_SEL_SHIFT)
+#define REG_GPIO_P71_IBIT_SEL(n)            BITFIELD_VAL(REG_GPIO_P71_IBIT_SEL, n)
+#define REG_GPIO_P72_IBIT_SEL_SHIFT         6
+#define REG_GPIO_P72_IBIT_SEL_MASK          (0x7 << REG_GPIO_P72_IBIT_SEL_SHIFT)
+#define REG_GPIO_P72_IBIT_SEL(n)            BITFIELD_VAL(REG_GPIO_P72_IBIT_SEL, n)
+#define REG_GPIO_P73_IBIT_SEL_SHIFT         9
+#define REG_GPIO_P73_IBIT_SEL_MASK          (0x7 << REG_GPIO_P73_IBIT_SEL_SHIFT)
+#define REG_GPIO_P73_IBIT_SEL(n)            BITFIELD_VAL(REG_GPIO_P73_IBIT_SEL, n)
+#define REG_GPIO_P74_IBIT_SEL_SHIFT         12
+#define REG_GPIO_P74_IBIT_SEL_MASK          (0x7 << REG_GPIO_P74_IBIT_SEL_SHIFT)
+#define REG_GPIO_P74_IBIT_SEL(n)            BITFIELD_VAL(REG_GPIO_P74_IBIT_SEL, n)
+
+// REG_53
+#define REG_GPIO_P75_IBIT_SEL_SHIFT         0
+#define REG_GPIO_P75_IBIT_SEL_MASK          (0x7 << REG_GPIO_P75_IBIT_SEL_SHIFT)
+#define REG_GPIO_P75_IBIT_SEL(n)            BITFIELD_VAL(REG_GPIO_P75_IBIT_SEL, n)
+#define REG_GPIO_P76_IBIT_SEL_SHIFT         3
+#define REG_GPIO_P76_IBIT_SEL_MASK          (0x7 << REG_GPIO_P76_IBIT_SEL_SHIFT)
+#define REG_GPIO_P76_IBIT_SEL(n)            BITFIELD_VAL(REG_GPIO_P76_IBIT_SEL, n)
+#define REG_GPIO_P77_IBIT_SEL_SHIFT         6
+#define REG_GPIO_P77_IBIT_SEL_MASK          (0x7 << REG_GPIO_P77_IBIT_SEL_SHIFT)
+#define REG_GPIO_P77_IBIT_SEL(n)            BITFIELD_VAL(REG_GPIO_P77_IBIT_SEL, n)
+
+// REG_60
+#define REG_CFG_MIP_AON_SEL                 (1 << 0)
+#define REG_CFG_MIP_MODE_AON_SHIFT          1
+#define REG_CFG_MIP_MODE_AON_MASK           (0x7 << REG_CFG_MIP_MODE_AON_SHIFT)
+#define REG_CFG_MIP_MODE_AON(n)             BITFIELD_VAL(REG_CFG_MIP_MODE_AON, n)
+#define REG_CFG_DISP_COMFC                  (1 << 4)
+#define REG_CFG_DISP_MODE                   (1 << 5)
+#define REG_CFG_MIP_VDD1                    (1 << 6)
+#define REG_CFG_MIP_VDD2                    (1 << 7)
+#define REG_CFG_MIP_CKGEN_EN                (1 << 8)
+
+// REG_61
+#define REG_CFG_MCLK_VALUE_AON_SHIFT            0
+#define REG_CFG_MCLK_VALUE_AON_MASK             (0x3FF << REG_CFG_MCLK_VALUE_AON_SHIFT)
+#define REG_CFG_MCLK_VALUE_AON(n)               BITFIELD_VAL(REG_CFG_MCLK_VALUE_AON, n)
+
+// REG_62
+#define REG_CFG_VCOM_VALUE_AON_SHIFT            0
+#define REG_CFG_VCOM_VALUE_AON_MASK             (0x3FF << REG_CFG_VCOM_VALUE_AON_SHIFT)
+#define REG_CFG_VCOM_VALUE_AON(n)               BITFIELD_VAL(REG_CFG_VCOM_VALUE_AON, n)
+
+// REG_63
+#define REG_CFG_COMIN_VALUE_SHIFT           0
+#define REG_CFG_COMIN_VALUE_MASK            (0x3FF << REG_CFG_COMIN_VALUE_SHIFT)
+#define REG_CFG_COMIN_VALUE(n)              BITFIELD_VAL(REG_CFG_COMIN_VALUE, n)
+
+// REG_64
+#define REG_CFG_COMIN_POS_SHIFT             0
+#define REG_CFG_COMIN_POS_MASK              (0x3FF << REG_CFG_COMIN_POS_SHIFT)
+#define REG_CFG_COMIN_POS(n)                BITFIELD_VAL(REG_CFG_COMIN_POS, n)
+
+// REG_65
+#define PWM_FUNC_SHIFT                      0
+#define PWM_FUNC_MASK                       (0xFF << PWM_FUNC_SHIFT)
+#define PWM_FUNC(n)                         BITFIELD_VAL(PWM_FUNC, n)
+
+// REG_66
+#define GPIO_P4_DATA_IN_DB_SHIFT            0
+#define GPIO_P4_DATA_IN_DB_MASK             (0xFF << GPIO_P4_DATA_IN_DB_SHIFT)
+#define GPIO_P4_DATA_IN_DB(n)               BITFIELD_VAL(GPIO_P4_DATA_IN_DB, n)
+#define GPIO_P5_DATA_IN_DB_SHIFT            8
+#define GPIO_P5_DATA_IN_DB_MASK             (0xFF << GPIO_P5_DATA_IN_DB_SHIFT)
+#define GPIO_P5_DATA_IN_DB(n)               BITFIELD_VAL(GPIO_P5_DATA_IN_DB, n)
+
+// REG_67
+#define GPIO_P6_DATA_IN_DB_SHIFT            0
+#define GPIO_P6_DATA_IN_DB_MASK             (0xFF << GPIO_P6_DATA_IN_DB_SHIFT)
+#define GPIO_P6_DATA_IN_DB(n)               BITFIELD_VAL(GPIO_P6_DATA_IN_DB, n)
+#define GPIO_P7_DATA_IN_DB_SHIFT            8
+#define GPIO_P7_DATA_IN_DB_MASK             (0xFF << GPIO_P7_DATA_IN_DB_SHIFT)
+#define GPIO_P7_DATA_IN_DB(n)               BITFIELD_VAL(GPIO_P7_DATA_IN_DB, n)
+
+// REG_68
+#define REG_MEM_POWER_TIMER1_SHIFT          0
+#define REG_MEM_POWER_TIMER1_MASK           (0x3F << REG_MEM_POWER_TIMER1_SHIFT)
+#define REG_MEM_POWER_TIMER1(n)             BITFIELD_VAL(REG_MEM_POWER_TIMER1, n)
+#define REG_MEM_POWER_TIMER2_SHIFT          6
+#define REG_MEM_POWER_TIMER2_MASK           (0x3F << REG_MEM_POWER_TIMER2_SHIFT)
+#define REG_MEM_POWER_TIMER2(n)             BITFIELD_VAL(REG_MEM_POWER_TIMER2, n)
+#define REG_POWERUP_MEM                     (1 << 12)
+#define REG_ISO_EN_MEM_DR                   (1 << 13)
+#define REG_ISO_EN_MEM                      (1 << 14)
+
+// REG_69
+#define REG_MEM_POWER_TIMER3_SHIFT          0
+#define REG_MEM_POWER_TIMER3_MASK           (0x3F << REG_MEM_POWER_TIMER3_SHIFT)
+#define REG_MEM_POWER_TIMER3(n)             BITFIELD_VAL(REG_MEM_POWER_TIMER3, n)
+#define REG_MEM_POWER_TIMER4_SHIFT          6
+#define REG_MEM_POWER_TIMER4_MASK           (0x3F << REG_MEM_POWER_TIMER4_SHIFT)
+#define REG_MEM_POWER_TIMER4(n)             BITFIELD_VAL(REG_MEM_POWER_TIMER4, n)
+#define REG_PSW_EN_MEM_DR                   (1 << 12)
+#define REG_PSW_EN_MEM                      (1 << 13)
+#define REG_RESET_ASSERT_MEM_DR             (1 << 14)
+#define REG_RESET_ASSERT_MEM                (1 << 15)
+
+// REG_6A
+#define REG_MEM_POWER_TIMER5_SHIFT          0
+#define REG_MEM_POWER_TIMER5_MASK           (0x3F << REG_MEM_POWER_TIMER5_SHIFT)
+#define REG_MEM_POWER_TIMER5(n)             BITFIELD_VAL(REG_MEM_POWER_TIMER5, n)
+#define REG_MEM_POWER_TIMER6_SHIFT          6
+#define REG_MEM_POWER_TIMER6_MASK           (0x3F << REG_MEM_POWER_TIMER6_SHIFT)
+#define REG_MEM_POWER_TIMER6(n)             BITFIELD_VAL(REG_MEM_POWER_TIMER6, n)
+#define POWER_STATE_MEM_SHIFT               12
+#define POWER_STATE_MEM_MASK                (0x7 << POWER_STATE_MEM_SHIFT)
+#define POWER_STATE_MEM(n)                  BITFIELD_VAL(POWER_STATE_MEM, n)
+
+// REG_100
+#define REVID_SHIFT                         0
+#define REVID_MASK                          (0xF << REVID_SHIFT)
+#define REVID(n)                            BITFIELD_VAL(REVID, n)
+
+// REG_101
+#define REG_CODEC_TEST_SEL_SHIFT            0
+#define REG_CODEC_TEST_SEL_MASK             (0xF << REG_CODEC_TEST_SEL_SHIFT)
+#define REG_CODEC_TEST_SEL(n)               BITFIELD_VAL(REG_CODEC_TEST_SEL, n)
+#define REG_CLK12M_IF_EDGE                  (1 << 4)
+#define REG_PU_CLKMUX_LDO0P9                (1 << 5)
+#define REG_PU_OSC                          (1 << 6)
+#define REG_CLKMUX_DVDD_SEL                 (1 << 7)
+#define REG_CRYSTAL_SEL                     (1 << 8)
+#define REG_EXTPLL_SEL                      (1 << 11)
+#define REG_CODEC_IO_DRV_SEL_SHIFT          12
+#define REG_CODEC_IO_DRV_SEL_MASK           (0xF << REG_CODEC_IO_DRV_SEL_SHIFT)
+#define REG_CODEC_IO_DRV_SEL(n)             BITFIELD_VAL(REG_CODEC_IO_DRV_SEL, n)
+
+// REG_102
+#define REG_PU_LPO48MADC_INT                (1 << 0)
+#define REG_CLKMUX_LOWF_IN                  (1 << 1)
+#define REG_CODEC_TX_EN                     (1 << 2)
+#define REG_VSEL_CLKMUX_SHIFT               3
+#define REG_VSEL_CLKMUX_MASK                (0x1F << REG_VSEL_CLKMUX_SHIFT)
+#define REG_VSEL_CLKMUX(n)                  BITFIELD_VAL(REG_VSEL_CLKMUX, n)
+
+// REG_103
+#define REG_RC_CALIB_EN                     (1 << 0)
+#define REG_RC_CALIB_POLAR_SEL              (1 << 1)
+#define REG_RC_CALIB_MODE_SHIFT             2
+#define REG_RC_CALIB_MODE_MASK              (0x3 << REG_RC_CALIB_MODE_SHIFT)
+#define REG_RC_CALIB_MODE(n)                BITFIELD_VAL(REG_RC_CALIB_MODE, n)
+#define REG_RC_CALIB_CLK_REF_DIV_SHIFT      4
+#define REG_RC_CALIB_CLK_REF_DIV_MASK       (0x3F << REG_RC_CALIB_CLK_REF_DIV_SHIFT)
+#define REG_RC_CALIB_CLK_REF_DIV(n)         BITFIELD_VAL(REG_RC_CALIB_CLK_REF_DIV, n)
+#define REG_RC_CALIB_SLOW_CNT_SHIFT         10
+#define REG_RC_CALIB_SLOW_CNT_MASK          (0x3F << REG_RC_CALIB_SLOW_CNT_SHIFT)
+#define REG_RC_CALIB_SLOW_CNT(n)            BITFIELD_VAL(REG_RC_CALIB_SLOW_CNT, n)
+
+// REG_104
+#define REG_RC_CALIB_GOAL_CNT_15_0_SHIFT    0
+#define REG_RC_CALIB_GOAL_CNT_15_0_MASK     (0xFFFF << REG_RC_CALIB_GOAL_CNT_15_0_SHIFT)
+#define REG_RC_CALIB_GOAL_CNT_15_0(n)       BITFIELD_VAL(REG_RC_CALIB_GOAL_CNT_15_0, n)
+
+// REG_105
+#define REG_RC_CALIB_GOAL_CNT_16            (1 << 0)
+#define REG_RC_CALIB_REF_CNT_SHIFT          1
+#define REG_RC_CALIB_REF_CNT_MASK           (0x3FF << REG_RC_CALIB_REF_CNT_SHIFT)
+#define REG_RC_CALIB_REF_CNT(n)             BITFIELD_VAL(REG_RC_CALIB_REF_CNT, n)
+#define REG_RC_CALIB_SLOW_FINE_MASK         (1 << 11)
+#define REG_RC_CALIB_THRE_DONE_EN           (1 << 12)
+#define REG_RC_CALIB_INIT_SEL               (1 << 13)
+
+// REG_106
+#define REG_RC_CALIB_FTRIM_DR               (1 << 0)
+#define REG_RC_CALIB_FTRIM_SHIFT            1
+#define REG_RC_CALIB_FTRIM_MASK             (0x3F << REG_RC_CALIB_FTRIM_SHIFT)
+#define REG_RC_CALIB_FTRIM(n)               BITFIELD_VAL(REG_RC_CALIB_FTRIM, n)
+#define REG_RC_CALIB_FTRIM_FINE_DR          (1 << 7)
+#define REG_RC_CALIB_FTRIM_FINE_SHIFT       8
+#define REG_RC_CALIB_FTRIM_FINE_MASK        (0x1F << REG_RC_CALIB_FTRIM_FINE_SHIFT)
+#define REG_RC_CALIB_FTRIM_FINE(n)          BITFIELD_VAL(REG_RC_CALIB_FTRIM_FINE, n)
+#define REG_RC_CALIB_DONE_INTR_EN           (1 << 13)
+#define REG_RC_CALIB_DONE_INTR_MASK         (1 << 14)
+#define REG_RC_CALIB_DONE_INTR_CLR          (1 << 15)
+
+// REG_107
+#define REG_RC_CALIB_THRE_DONE_SHIFT        0
+#define REG_RC_CALIB_THRE_DONE_MASK         (0xFF << REG_RC_CALIB_THRE_DONE_SHIFT)
+#define REG_RC_CALIB_THRE_DONE(n)           BITFIELD_VAL(REG_RC_CALIB_THRE_DONE, n)
+#define EN_CLK_OSC                          (1 << 8)
+#define EN_RC_OSC_CLK                       (1 << 9)
+#define EN_CLK_OSC_CODEC                    (1 << 10)
+#define EN_CLK_OSC_RC_CALIB                 (1 << 11)
+
+// REG_108
+#define RC_CALIB_GOAL_CNT_15_0_SHIFT        0
+#define RC_CALIB_GOAL_CNT_15_0_MASK         (0xFFFF << RC_CALIB_GOAL_CNT_15_0_SHIFT)
+#define RC_CALIB_GOAL_CNT_15_0(n)           BITFIELD_VAL(RC_CALIB_GOAL_CNT_15_0, n)
+
+// REG_109
+#define RC_CALIB_FTRIM_FINE_SHIFT           0
+#define RC_CALIB_FTRIM_FINE_MASK            (0x1F << RC_CALIB_FTRIM_FINE_SHIFT)
+#define RC_CALIB_FTRIM_FINE(n)              BITFIELD_VAL(RC_CALIB_FTRIM_FINE, n)
+#define RC_CALIB_FTRIM_SHIFT                5
+#define RC_CALIB_FTRIM_MASK                 (0x3F << RC_CALIB_FTRIM_SHIFT)
+#define RC_CALIB_FTRIM(n)                   BITFIELD_VAL(RC_CALIB_FTRIM, n)
+#define RC_CALIB_STATE_SHIFT                11
+#define RC_CALIB_STATE_MASK                 (0x3 << RC_CALIB_STATE_SHIFT)
+#define RC_CALIB_STATE(n)                   BITFIELD_VAL(RC_CALIB_STATE, n)
+#define RC_CALIB_DONE_RAW_INTR              (1 << 13)
+
+#define RC_CALIB_GOAL_CNT_16                (1 << 15)
+
+// REG_10A
+#define SOFT_RESETN_CODEC_ADC               (1 << 0)
+#define SOFT_RESETN_CODEC_DAC               (1 << 1)
+
+// REG_10B
+#define RC_CALIB_DONE_INTR                  (1 << 0)
+#define ADC_FIFO_INTR                       (1 << 1)
+#define O_MIP_INTR                          (1 << 2)
+
+// REG_10C
+#define ADC_FIFO_OVERFLOW_MASK_SHIFT        0
+#define ADC_FIFO_OVERFLOW_MASK_MASK         (0x7 << ADC_FIFO_OVERFLOW_MASK_SHIFT)
+#define ADC_FIFO_OVERFLOW_MASK(n)           BITFIELD_VAL(ADC_FIFO_OVERFLOW_MASK, n)
+#define ADC_FIFO_UNDERFLOW_MASK_SHIFT       3
+#define ADC_FIFO_UNDERFLOW_MASK_MASK        (0x7 << ADC_FIFO_UNDERFLOW_MASK_SHIFT)
+#define ADC_FIFO_UNDERFLOW_MASK(n)          BITFIELD_VAL(ADC_FIFO_UNDERFLOW_MASK, n)
+#define ADC_FIFO_OVERFLOW_STATUS_SHIFT      6
+#define ADC_FIFO_OVERFLOW_STATUS_MASK       (0x7 << ADC_FIFO_OVERFLOW_STATUS_SHIFT)
+#define ADC_FIFO_OVERFLOW_STATUS(n)         BITFIELD_VAL(ADC_FIFO_OVERFLOW_STATUS, n)
+#define ADC_FIFO_UNDERFLOW_STATUS_SHIFT     9
+#define ADC_FIFO_UNDERFLOW_STATUS_MASK      (0x7 << ADC_FIFO_UNDERFLOW_STATUS_SHIFT)
+#define ADC_FIFO_UNDERFLOW_STATUS(n)        BITFIELD_VAL(ADC_FIFO_UNDERFLOW_STATUS, n)
+
+// REG_110
+#define CFG_REG_CLKMUX_DVDD_SEL             (1 << 0)
+#define CFG_VOICE2OSC                       (1 << 1)
+#define CFG_VOICE2ADCE                      (1 << 2)
+#define REG_LPO_SEL                         (1 << 3)
+#define REG_PMIC_SEL12M26M                  (1 << 4)
+#define REG_PMIC_SEL26M                     (1 << 5)
+#define REG_EN_CLKADC                       (1 << 8)
+#define REG_EN_CLK_CLASSD3M                 (1 << 9)
+#define REG_EN_CLKDAC                       (1 << 10)
+#define SOFT_RSTN_MIP                       (1 << 11)
+#define EN_CLK_ADC_SINC4_SHIFT              12
+#define EN_CLK_ADC_SINC4_MASK               (0x7 << EN_CLK_ADC_SINC4_SHIFT)
+#define EN_CLK_ADC_SINC4(n)                 BITFIELD_VAL(EN_CLK_ADC_SINC4, n)
+
+// REG_111
+#define EN_CLK_ADC_SINC1_SHIFT              0
+#define EN_CLK_ADC_SINC1_MASK               (0x7 << EN_CLK_ADC_SINC1_SHIFT)
+#define EN_CLK_ADC_SINC1(n)                 BITFIELD_VAL(EN_CLK_ADC_SINC1, n)
+#define EN_CLK_ADC_SINC2_SHIFT              3
+#define EN_CLK_ADC_SINC2_MASK               (0x7 << EN_CLK_ADC_SINC2_SHIFT)
+#define EN_CLK_ADC_SINC2(n)                 BITFIELD_VAL(EN_CLK_ADC_SINC2, n)
+#define EN_CLK_ADC_SINC3_SHIFT              6
+#define EN_CLK_ADC_SINC3_MASK               (0x7 << EN_CLK_ADC_SINC3_SHIFT)
+#define EN_CLK_ADC_SINC3(n)                 BITFIELD_VAL(EN_CLK_ADC_SINC3, n)
+#define EN_CLK_ADC_3_6_DOWN_SHIFT           9
+#define EN_CLK_ADC_3_6_DOWN_MASK            (0x7 << EN_CLK_ADC_3_6_DOWN_SHIFT)
+#define EN_CLK_ADC_3_6_DOWN(n)              BITFIELD_VAL(EN_CLK_ADC_3_6_DOWN, n)
+#define EN_CLK_ADC_HBF1_SHIFT               12
+#define EN_CLK_ADC_HBF1_MASK                (0x7 << EN_CLK_ADC_HBF1_SHIFT)
+#define EN_CLK_ADC_HBF1(n)                  BITFIELD_VAL(EN_CLK_ADC_HBF1, n)
+
+// REG_112
+#define EN_CLK_ADC_HBF2_SHIFT               0
+#define EN_CLK_ADC_HBF2_MASK                (0x7 << EN_CLK_ADC_HBF2_SHIFT)
+#define EN_CLK_ADC_HBF2(n)                  BITFIELD_VAL(EN_CLK_ADC_HBF2, n)
+#define EN_CLK_ADC_HBF3_SHIFT               3
+#define EN_CLK_ADC_HBF3_MASK                (0x7 << EN_CLK_ADC_HBF3_SHIFT)
+#define EN_CLK_ADC_HBF3(n)                  BITFIELD_VAL(EN_CLK_ADC_HBF3, n)
+#define EN_CLK_PMU_DIG                      (1 << 6)
+#define EN_CLK_ADCA_CODEC                   (1 << 7)
+#define EN_CLK_ADCB_CODEC                   (1 << 8)
+#define EN_CLK_ADCC_CODEC                   (1 << 9)
+#define EN_CLK_ADC_6M_CODEC                 (1 << 10)
+#define EN_CLK_MIP                          (1 << 11)
+#define EN_CLK_OSC_MIP                      (1 << 12)
+#define EN_CLK_RC_MIP                       (1 << 13)
+#define SEL_CLK_MIP                         (1 << 14)
+
+// REG_113
+#define CODEC_ADC_EN                        (1 << 0)
+#define CODEC_ADC_DOWN_SEL_SHIFT            1
+#define CODEC_ADC_DOWN_SEL_MASK             (0x3 << CODEC_ADC_DOWN_SEL_SHIFT)
+#define CODEC_ADC_DOWN_SEL(n)               BITFIELD_VAL(CODEC_ADC_DOWN_SEL, n)
+#define CODEC_ADC_HBF3_BYPASS               (1 << 3)
+#define CODEC_ADC_HBF2_BYPASS               (1 << 4)
+#define CODEC_ADC_HBF1_BYPASS               (1 << 5)
+#define CODEC_ADC_SINC1_CAS_SHIFT           6
+#define CODEC_ADC_SINC1_CAS_MASK            (0x3 << CODEC_ADC_SINC1_CAS_SHIFT)
+#define CODEC_ADC_SINC1_CAS(n)              BITFIELD_VAL(CODEC_ADC_SINC1_CAS, n)
+#define CODEC_ADC_SINC2_CAS_SHIFT           8
+#define CODEC_ADC_SINC2_CAS_MASK            (0x3 << CODEC_ADC_SINC2_CAS_SHIFT)
+#define CODEC_ADC_SINC2_CAS(n)              BITFIELD_VAL(CODEC_ADC_SINC2_CAS, n)
+#define CODEC_ADC_SINC3_CAS_SHIFT           10
+#define CODEC_ADC_SINC3_CAS_MASK            (0x3 << CODEC_ADC_SINC3_CAS_SHIFT)
+#define CODEC_ADC_SINC3_CAS(n)              BITFIELD_VAL(CODEC_ADC_SINC3_CAS, n)
+#define CODEC_ADC_EN_CH0                    (1 << 12)
+#define CODEC_ADC_EN_CH1                    (1 << 13)
+#define CODEC_ADC_EN_CH2                    (1 << 14)
+
+// REG_114
+#define CODEC_ADC_SIGNED_CH0                (1 << 0)
+#define CODEC_ADC_SIGNED_CH1                (1 << 1)
+#define CODEC_ADC_SIGNED_CH2                (1 << 2)
+#define CODEC_ADC_FIFO_FLUSH_CH0            (1 << 3)
+#define CODEC_ADC_FIFO_FLUSH_CH1            (1 << 4)
+#define CODEC_ADC_FIFO_FLUSH_CH2            (1 << 5)
+#define CODEC_ADC_EN_MODE                   (1 << 6)
+#define CODEC_ADC_SINC2_MODE                (1 << 7)
+#define CODEC_ADC_FIFO_THRESHOLD_SHIFT      8
+#define CODEC_ADC_FIFO_THRESHOLD_MASK       (0xF << CODEC_ADC_FIFO_THRESHOLD_SHIFT)
+#define CODEC_ADC_FIFO_THRESHOLD(n)         BITFIELD_VAL(CODEC_ADC_FIFO_THRESHOLD, n)
+#define CODEC_ADC_DC_UPDATE_CH0             (1 << 12)
+#define CODEC_ADC_DC_UPDATE_CH1             (1 << 13)
+#define CODEC_ADC_DC_UPDATE_CH2             (1 << 14)
+
+// REG_115
+#define CODEC_CI2S_EN                       (1 << 0)
+#define CODEC_CI2S_CLK_EN                   (1 << 1)
+#define CODEC_CI2S_TX_EN                    (1 << 2)
+#define CODEC_CI2S_RX_EN                    (1 << 3)
+#define CODEC_CI2S_TXCH_EN_SHIFT            4
+#define CODEC_CI2S_TXCH_EN_MASK             (0xF << CODEC_CI2S_TXCH_EN_SHIFT)
+#define CODEC_CI2S_TXCH_EN(n)               BITFIELD_VAL(CODEC_CI2S_TXCH_EN, n)
+#define CODEC_CI2S_RXCH_EN_SHIFT            8
+#define CODEC_CI2S_RXCH_EN_MASK             (0xF << CODEC_CI2S_RXCH_EN_SHIFT)
+#define CODEC_CI2S_RXCH_EN(n)               BITFIELD_VAL(CODEC_CI2S_RXCH_EN, n)
+#define CODEC_CI2S_CLK_WORD_SIZE_SHIFT      12
+#define CODEC_CI2S_CLK_WORD_SIZE_MASK       (0x3 << CODEC_CI2S_CLK_WORD_SIZE_SHIFT)
+#define CODEC_CI2S_CLK_WORD_SIZE(n)         BITFIELD_VAL(CODEC_CI2S_CLK_WORD_SIZE, n)
+#define CODEC_CI2S_MSTN_SLV_MODE            (1 << 14)
+#define CODEC_CI2S_TDM_TX_EDGE              (1 << 15)
+
+// REG_116
+#define CODEC_CI2S_TDM_EN                   (1 << 0)
+#define CODEC_CI2S_TDM_MODE                 (1 << 1)
+#define CODEC_CI2S_TDM_WS_NEGEDGE           (1 << 2)
+#define CODEC_CI2S_TDM_FRAME_WIDTH_SHIFT    3
+#define CODEC_CI2S_TDM_FRAME_WIDTH_MASK     (0x7 << CODEC_CI2S_TDM_FRAME_WIDTH_SHIFT)
+#define CODEC_CI2S_TDM_FRAME_WIDTH(n)       BITFIELD_VAL(CODEC_CI2S_TDM_FRAME_WIDTH, n)
+#define CODEC_CI2S_TDM_WS_WIDTH_SHIFT       6
+#define CODEC_CI2S_TDM_WS_WIDTH_MASK        (0x7 << CODEC_CI2S_TDM_WS_WIDTH_SHIFT)
+#define CODEC_CI2S_TDM_WS_WIDTH(n)          BITFIELD_VAL(CODEC_CI2S_TDM_WS_WIDTH, n)
+#define CODEC_CI2S_TDM_SLOT_WIDTH_SHIFT     9
+#define CODEC_CI2S_TDM_SLOT_WIDTH_MASK      (0x3 << CODEC_CI2S_TDM_SLOT_WIDTH_SHIFT)
+#define CODEC_CI2S_TDM_SLOT_WIDTH(n)        BITFIELD_VAL(CODEC_CI2S_TDM_SLOT_WIDTH, n)
+#define CODEC_CI2S_TDM_DATA_OFFSET_SHIFT    11
+#define CODEC_CI2S_TDM_DATA_OFFSET_MASK     (0x1F << CODEC_CI2S_TDM_DATA_OFFSET_SHIFT)
+#define CODEC_CI2S_TDM_DATA_OFFSET(n)       BITFIELD_VAL(CODEC_CI2S_TDM_DATA_OFFSET, n)
+
+// REG_117
+#define CODEC_CI2S_CLK_GATE_SHIFT           0
+#define CODEC_CI2S_CLK_GATE_MASK            (0x7 << CODEC_CI2S_CLK_GATE_SHIFT)
+#define CODEC_CI2S_CLK_GATE(n)              BITFIELD_VAL(CODEC_CI2S_CLK_GATE, n)
+#define CODEC_CI2S_DATA_OFFSET_SHIFT        3
+#define CODEC_CI2S_DATA_OFFSET_MASK         (0xF << CODEC_CI2S_DATA_OFFSET_SHIFT)
+#define CODEC_CI2S_DATA_OFFSET(n)           BITFIELD_VAL(CODEC_CI2S_DATA_OFFSET, n)
+#define CODEC_CI2S_RX_DM_SHIFT              7
+#define CODEC_CI2S_RX_DM_MASK               (0x7 << CODEC_CI2S_RX_DM_SHIFT)
+#define CODEC_CI2S_RX_DM(n)                 BITFIELD_VAL(CODEC_CI2S_RX_DM, n)
+#define CODEC_CI2S_TX_DM_SHIFT              10
+#define CODEC_CI2S_TX_DM_MASK               (0x7 << CODEC_CI2S_TX_DM_SHIFT)
+#define CODEC_CI2S_TX_DM(n)                 BITFIELD_VAL(CODEC_CI2S_TX_DM, n)
+#define CODEC_CI2S_RATE_SEL_SHIFT           13
+#define CODEC_CI2S_RATE_SEL_MASK            (0x7 << CODEC_CI2S_RATE_SEL_SHIFT)
+#define CODEC_CI2S_RATE_SEL(n)              BITFIELD_VAL(CODEC_CI2S_RATE_SEL, n)
+
+// REG_118
+#define EN_CLK_ADC_ANA_SHIFT                0
+#define EN_CLK_ADC_ANA_MASK                 (0x7 << EN_CLK_ADC_ANA_SHIFT)
+#define EN_CLK_ADC_ANA(n)                   BITFIELD_VAL(EN_CLK_ADC_ANA, n)
+#define EN_CLK_ADC_ANA_FREE                (1 << 3)
+#define EN_CLK_ADC_SHIFT                    4
+#define EN_CLK_ADC_MASK                     (0x7 << EN_CLK_ADC_SHIFT)
+#define EN_CLK_ADC(n)                       BITFIELD_VAL(EN_CLK_ADC, n)
+#define EN_CLK_ADC_FREE                (1 << 7)
+#define SOFT_RSTN_ADC_ANA_SHIFT             8
+#define SOFT_RSTN_ADC_ANA_MASK              (0xF << SOFT_RSTN_ADC_ANA_SHIFT)
+#define SOFT_RSTN_ADC_ANA(n)                BITFIELD_VAL(SOFT_RSTN_ADC_ANA, n)
+#define SOFT_RSTN_ADC_SHIFT                 12
+#define SOFT_RSTN_ADC_MASK                  (0xF << SOFT_RSTN_ADC_SHIFT)
+#define SOFT_RSTN_ADC(n)                    BITFIELD_VAL(SOFT_RSTN_ADC, n)
+
+// REG_119
+#define POL_ADC_ANA_SHIFT                   0
+#define POL_ADC_ANA_MASK                    (0xF << POL_ADC_ANA_SHIFT)
+#define POL_ADC_ANA(n)                      BITFIELD_VAL(POL_ADC_ANA, n)
+#define POL_CLK_CODEC_ADC                   (1 << 4)
+#define SEL_CLK_CODEC_ADC                   (1 << 5)
+#define POL_CLK_CI2S_TX                     (1 << 6)
+#define BYPASS_DIV_CLK_12M                  (1 << 7)
+#define REG_CODEC_DIV_EN                    (1 << 8)
+#define REG_CODEC_DIV_MODE                  (1 << 9)
+#define POL_CLK_OSC_ALN                     (1 << 10)
+#define SOFT_RSTN_CI2S                      (1 << 11)
+
+// REG_11A
+#define REG_CLR_ADC_FIFO_INTR               (1 << 4)
+
+// REG_11B
+#define CODEC_ADC_DC_DIN_CH0_SHIFT          0
+#define CODEC_ADC_DC_DIN_CH0_MASK           (0xFFFF << CODEC_ADC_DC_DIN_CH0_SHIFT)
+#define CODEC_ADC_DC_DIN_CH0(n)             BITFIELD_VAL(CODEC_ADC_DC_DIN_CH0, n)
+
+// REG_120
+#define CFG_DIV_CI2S_SHIFT                  0
+#define CFG_DIV_CI2S_MASK                   (0x1FF << CFG_DIV_CI2S_SHIFT)
+#define CFG_DIV_CI2S(n)                     BITFIELD_VAL(CFG_DIV_CI2S, n)
+#define BYPASS_DIV_CI2S                     (1 << 9)
+#define POL_CLK_CI2S_IN                     (1 << 10)
+#define SEL_CI2S_CLKIN                      (1 << 11)
+#define EN_CLK_CI2S                         (1 << 12)
+#define EN_CLK_CI2S_OUT                     (1 << 13)
+#define EN_SCLK_CI2S                        (1 << 14)
+#define POL_CLK_CI2S_OUT                    (1 << 15)
+
+// REG_121
+#define REG_CODEC_RESET_ADCA                (1 << 1)
+#define CFG_RESET_ADCA_DR                   (1 << 2)
+#define REG_CODEC_IDETA_EN                  (1 << 3)
+#define REG_CODEC_ADCA_CLK_SEL              (1 << 4)
+#define REG_CODEC_ADCA_CH_SEL_INT_SHIFT     5
+#define REG_CODEC_ADCA_CH_SEL_INT_MASK      (0x3 << REG_CODEC_ADCA_CH_SEL_INT_SHIFT)
+#define REG_CODEC_ADCA_CH_SEL_INT(n)        BITFIELD_VAL(REG_CODEC_ADCA_CH_SEL_INT, n)
+#define REG_CODEC_ADCA_GAIN_UPDATE          (1 << 9)
+#define REG_CODEC_ADCA_GAIN_BIT_SHIFT       10
+#define REG_CODEC_ADCA_GAIN_BIT_MASK        (0x7 << REG_CODEC_ADCA_GAIN_BIT_SHIFT)
+#define REG_CODEC_ADCA_GAIN_BIT(n)          BITFIELD_VAL(REG_CODEC_ADCA_GAIN_BIT, n)
+#define REG_CODEC_ADCA_PRE_CHARGE           (1 << 13)
+#define CFG_PRE_CHARGE_ADCA_DR              (1 << 14)
+
+// REG_122
+#define REG_CODEC_ADCA_RES_2P5K_DR          (1 << 0)
+#define REG_CODEC_ADCA_RES_2P5K_UPDATE      (1 << 1)
+#define REG_CODEC_ADCA_RES_2P5K             (1 << 2)
+#define REG_CODEC_ADCA_CAP_BIT1_SHIFT       3
+#define REG_CODEC_ADCA_CAP_BIT1_MASK        (0xF << REG_CODEC_ADCA_CAP_BIT1_SHIFT)
+#define REG_CODEC_ADCA_CAP_BIT1(n)          BITFIELD_VAL(REG_CODEC_ADCA_CAP_BIT1, n)
+#define REG_CODEC_ADCA_CAP_BIT2_SHIFT       10
+#define REG_CODEC_ADCA_CAP_BIT2_MASK        (0xF << REG_CODEC_ADCA_CAP_BIT2_SHIFT)
+#define REG_CODEC_ADCA_CAP_BIT2(n)          BITFIELD_VAL(REG_CODEC_ADCA_CAP_BIT2, n)
+
+// REG_123
+#define REG_CODEC_ADCA_CAP_BIT3_SHIFT       0
+#define REG_CODEC_ADCA_CAP_BIT3_MASK        (0xF << REG_CODEC_ADCA_CAP_BIT3_SHIFT)
+#define REG_CODEC_ADCA_CAP_BIT3(n)          BITFIELD_VAL(REG_CODEC_ADCA_CAP_BIT3, n)
+#define REG_CODEC_ADCA_OP1_IBIT_SHIFT       4
+#define REG_CODEC_ADCA_OP1_IBIT_MASK        (0x7 << REG_CODEC_ADCA_OP1_IBIT_SHIFT)
+#define REG_CODEC_ADCA_OP1_IBIT(n)          BITFIELD_VAL(REG_CODEC_ADCA_OP1_IBIT, n)
+#define REG_CODEC_ADCA_OP2_IBIT_SHIFT       7
+#define REG_CODEC_ADCA_OP2_IBIT_MASK        (0x3 << REG_CODEC_ADCA_OP2_IBIT_SHIFT)
+#define REG_CODEC_ADCA_OP2_IBIT(n)          BITFIELD_VAL(REG_CODEC_ADCA_OP2_IBIT, n)
+#define REG_CODEC_ADCA_OP3_IBIT_SHIFT       9
+#define REG_CODEC_ADCA_OP3_IBIT_MASK        (0x3 << REG_CODEC_ADCA_OP3_IBIT_SHIFT)
+#define REG_CODEC_ADCA_OP3_IBIT(n)          BITFIELD_VAL(REG_CODEC_ADCA_OP3_IBIT, n)
+#define REG_CODEC_ADCA_OP4_IBIT_SHIFT       11
+#define REG_CODEC_ADCA_OP4_IBIT_MASK        (0x3 << REG_CODEC_ADCA_OP4_IBIT_SHIFT)
+#define REG_CODEC_ADCA_OP4_IBIT(n)          BITFIELD_VAL(REG_CODEC_ADCA_OP4_IBIT, n)
+
+// REG_124
+#define REG_CODEC_ADCA_IBSEL_OFFSET_SHIFT   0
+#define REG_CODEC_ADCA_IBSEL_OFFSET_MASK    (0xF << REG_CODEC_ADCA_IBSEL_OFFSET_SHIFT)
+#define REG_CODEC_ADCA_IBSEL_OFFSET(n)      BITFIELD_VAL(REG_CODEC_ADCA_IBSEL_OFFSET, n)
+#define REG_CODEC_ADCA_IBSEL_OP1_SHIFT      4
+#define REG_CODEC_ADCA_IBSEL_OP1_MASK       (0xF << REG_CODEC_ADCA_IBSEL_OP1_SHIFT)
+#define REG_CODEC_ADCA_IBSEL_OP1(n)         BITFIELD_VAL(REG_CODEC_ADCA_IBSEL_OP1, n)
+#define REG_CODEC_ADCA_IBSEL_OP2_SHIFT      8
+#define REG_CODEC_ADCA_IBSEL_OP2_MASK       (0xF << REG_CODEC_ADCA_IBSEL_OP2_SHIFT)
+#define REG_CODEC_ADCA_IBSEL_OP2(n)         BITFIELD_VAL(REG_CODEC_ADCA_IBSEL_OP2, n)
+#define REG_CODEC_ADCA_IBSEL_OP3_SHIFT      12
+#define REG_CODEC_ADCA_IBSEL_OP3_MASK       (0xF << REG_CODEC_ADCA_IBSEL_OP3_SHIFT)
+#define REG_CODEC_ADCA_IBSEL_OP3(n)         BITFIELD_VAL(REG_CODEC_ADCA_IBSEL_OP3, n)
+
+// REG_125
+#define REG_CODEC_ADCA_IBSEL_OP4_SHIFT      0
+#define REG_CODEC_ADCA_IBSEL_OP4_MASK       (0xF << REG_CODEC_ADCA_IBSEL_OP4_SHIFT)
+#define REG_CODEC_ADCA_IBSEL_OP4(n)         BITFIELD_VAL(REG_CODEC_ADCA_IBSEL_OP4, n)
+#define REG_CODEC_ADCA_IBSEL_REG_SHIFT      4
+#define REG_CODEC_ADCA_IBSEL_REG_MASK       (0xF << REG_CODEC_ADCA_IBSEL_REG_SHIFT)
+#define REG_CODEC_ADCA_IBSEL_REG(n)         BITFIELD_VAL(REG_CODEC_ADCA_IBSEL_REG, n)
+#define REG_CODEC_ADCA_IBSEL_VCOMP_SHIFT    8
+#define REG_CODEC_ADCA_IBSEL_VCOMP_MASK     (0xF << REG_CODEC_ADCA_IBSEL_VCOMP_SHIFT)
+#define REG_CODEC_ADCA_IBSEL_VCOMP(n)       BITFIELD_VAL(REG_CODEC_ADCA_IBSEL_VCOMP, n)
+#define REG_CODEC_ADCA_IBSEL_VREF_SHIFT     12
+#define REG_CODEC_ADCA_IBSEL_VREF_MASK      (0xF << REG_CODEC_ADCA_IBSEL_VREF_SHIFT)
+#define REG_CODEC_ADCA_IBSEL_VREF(n)        BITFIELD_VAL(REG_CODEC_ADCA_IBSEL_VREF, n)
+
+// REG_126
+#define REG_CODEC_ADCA_IBSEL_DAC2_SHIFT     4
+#define REG_CODEC_ADCA_IBSEL_DAC2_MASK      (0xF << REG_CODEC_ADCA_IBSEL_DAC2_SHIFT)
+#define REG_CODEC_ADCA_IBSEL_DAC2(n)        BITFIELD_VAL(REG_CODEC_ADCA_IBSEL_DAC2, n)
+#define REG_ADCA_OFFSET_CAL_SHIFT           8
+#define REG_ADCA_OFFSET_CAL_MASK            (0x1F << REG_ADCA_OFFSET_CAL_SHIFT)
+#define REG_ADCA_OFFSET_CAL(n)              BITFIELD_VAL(REG_ADCA_OFFSET_CAL, n)
+
+// REG_127
+#define REG_CODEC_ADCA_OFFSET_BIT_SHIFT     0
+#define REG_CODEC_ADCA_OFFSET_BIT_MASK      (0x3FFF << REG_CODEC_ADCA_OFFSET_BIT_SHIFT)
+#define REG_CODEC_ADCA_OFFSET_BIT(n)        BITFIELD_VAL(REG_CODEC_ADCA_OFFSET_BIT, n)
+#define REG_ADCA_DVDD_SEL                   (1 << 14)
+
+// REG_128
+#define REG_CODEC_ADCA_VREF_SEL_SHIFT       0
+#define REG_CODEC_ADCA_VREF_SEL_MASK        (0xF << REG_CODEC_ADCA_VREF_SEL_SHIFT)
+#define REG_CODEC_ADCA_VREF_SEL(n)          BITFIELD_VAL(REG_CODEC_ADCA_VREF_SEL, n)
+#define ADCA_TIMER_RSTN_DLY_SHIFT           8
+#define ADCA_TIMER_RSTN_DLY_MASK            (0x3F << ADCA_TIMER_RSTN_DLY_SHIFT)
+#define ADCA_TIMER_RSTN_DLY(n)              BITFIELD_VAL(ADCA_TIMER_RSTN_DLY, n)
+
+// REG_129
+#define ADCA_PRE_CHARGE_TIMER_DLY_SHIFT     4
+#define ADCA_PRE_CHARGE_TIMER_DLY_MASK      (0xFF << ADCA_PRE_CHARGE_TIMER_DLY_SHIFT)
+#define ADCA_PRE_CHARGE_TIMER_DLY(n)        BITFIELD_VAL(ADCA_PRE_CHARGE_TIMER_DLY, n)
+
+// REG_12D
+#define REG_CODEC_ADCA_BUFFERN_C_SEL        (1 << 0)
+#define REG_CODEC_ADCA_BUFFERN_IBIT_SHIFT   1
+#define REG_CODEC_ADCA_BUFFERN_IBIT_MASK    (0x3 << REG_CODEC_ADCA_BUFFERN_IBIT_SHIFT)
+#define REG_CODEC_ADCA_BUFFERN_IBIT(n)      BITFIELD_VAL(REG_CODEC_ADCA_BUFFERN_IBIT, n)
+#define REG_CODEC_ADCA_BUFFERP_C_SEL        (1 << 3)
+#define REG_CODEC_ADCA_BUFFERP_IBIT_SHIFT   4
+#define REG_CODEC_ADCA_BUFFERP_IBIT_MASK    (0x3 << REG_CODEC_ADCA_BUFFERP_IBIT_SHIFT)
+#define REG_CODEC_ADCA_BUFFERP_IBIT(n)      BITFIELD_VAL(REG_CODEC_ADCA_BUFFERP_IBIT, n)
+#define REG_CODEC_ADCA_IBSEL_BIAS_BUFFER_SHIFT 6
+#define REG_CODEC_ADCA_IBSEL_BIAS_BUFFER_MASK (0xF << REG_CODEC_ADCA_IBSEL_BIAS_BUFFER_SHIFT)
+#define REG_CODEC_ADCA_IBSEL_BIAS_BUFFER(n) BITFIELD_VAL(REG_CODEC_ADCA_IBSEL_BIAS_BUFFER, n)
+#define REG_CODEC_ADCA_IBSEL_RES_VOLT_SHIFT 10
+#define REG_CODEC_ADCA_IBSEL_RES_VOLT_MASK  (0xF << REG_CODEC_ADCA_IBSEL_RES_VOLT_SHIFT)
+#define REG_CODEC_ADCA_IBSEL_RES_VOLT(n)    BITFIELD_VAL(REG_CODEC_ADCA_IBSEL_RES_VOLT, n)
+
+// REG_12E
+#define REG_CODEC_ADCA_IBSEL_VCM_DAC_SHIFT  0
+#define REG_CODEC_ADCA_IBSEL_VCM_DAC_MASK   (0xF << REG_CODEC_ADCA_IBSEL_VCM_DAC_SHIFT)
+#define REG_CODEC_ADCA_IBSEL_VCM_DAC(n)     BITFIELD_VAL(REG_CODEC_ADCA_IBSEL_VCM_DAC, n)
+#define REG_CODEC_ADCA_VCM_DAC_C_SEL        (1 << 8)
+#define REG_CODEC_ADCA_VCM_DAC_IBIT_SHIFT   9
+#define REG_CODEC_ADCA_VCM_DAC_IBIT_MASK    (0x3 << REG_CODEC_ADCA_VCM_DAC_IBIT_SHIFT)
+#define REG_CODEC_ADCA_VCM_DAC_IBIT(n)      BITFIELD_VAL(REG_CODEC_ADCA_VCM_DAC_IBIT, n)
+#define REG_CODEC_ADCA_OP1_C_SEL            (1 << 11)
+#define REG_CODEC_ADCA_OP2_C_SEL            (1 << 12)
+#define REG_CODEC_ADCA_OP3_C_SEL            (1 << 13)
+#define REG_CODEC_ADCA_OP4_C_SEL            (1 << 14)
+
+// REG_12F
+#define REG_CODEC_EN_OFF_ADCA               (1 << 4)
+#define REG_CODEC_ADCA_REG_VSEL_SHIFT       5
+#define REG_CODEC_ADCA_REG_VSEL_MASK        (0xF << REG_CODEC_ADCA_REG_VSEL_SHIFT)
+#define REG_CODEC_ADCA_REG_VSEL(n)          BITFIELD_VAL(REG_CODEC_ADCA_REG_VSEL, n)
+#define REG_ADCA_IBSEL_INPUT_CMFB_REG_SHIFT 12
+#define REG_ADCA_IBSEL_INPUT_CMFB_REG_MASK  (0xF << REG_ADCA_IBSEL_INPUT_CMFB_REG_SHIFT)
+#define REG_ADCA_IBSEL_INPUT_CMFB_REG(n)    BITFIELD_VAL(REG_ADCA_IBSEL_INPUT_CMFB_REG, n)
+
+// REG_131
+#define REG_CODEC_RESET_ADCB                (1 << 1)
+#define CFG_RESET_ADCB_DR                   (1 << 2)
+#define REG_CODEC_IDETB_EN                  (1 << 3)
+#define REG_CODEC_ADCB_CLK_SEL              (1 << 4)
+#define REG_CODEC_ADCB_CH_SEL_INT_SHIFT     5
+#define REG_CODEC_ADCB_CH_SEL_INT_MASK      (0x3 << REG_CODEC_ADCB_CH_SEL_INT_SHIFT)
+#define REG_CODEC_ADCB_CH_SEL_INT(n)        BITFIELD_VAL(REG_CODEC_ADCB_CH_SEL_INT, n)
+
+#define REG_CODEC_ADCB_GAIN_UPDATE          (1 << 9)
+#define REG_CODEC_ADCB_GAIN_BIT_SHIFT       10
+#define REG_CODEC_ADCB_GAIN_BIT_MASK        (0x7 << REG_CODEC_ADCB_GAIN_BIT_SHIFT)
+#define REG_CODEC_ADCB_GAIN_BIT(n)          BITFIELD_VAL(REG_CODEC_ADCB_GAIN_BIT, n)
+#define REG_CODEC_ADCB_PRE_CHARGE           (1 << 13)
+#define CFG_PRE_CHARGE_ADCB_DR              (1 << 14)
+
+// REG_132
+#define REG_CODEC_ADCB_RES_2P5K_DR          (1 << 0)
+#define REG_CODEC_ADCB_RES_2P5K_UPDATE      (1 << 1)
+#define REG_CODEC_ADCB_RES_2P5K             (1 << 2)
+#define REG_CODEC_ADCB_CAP_BIT1_SHIFT       3
+#define REG_CODEC_ADCB_CAP_BIT1_MASK        (0xF << REG_CODEC_ADCB_CAP_BIT1_SHIFT)
+#define REG_CODEC_ADCB_CAP_BIT1(n)          BITFIELD_VAL(REG_CODEC_ADCB_CAP_BIT1, n)
+#define REG_CODEC_ADCB_CAP_BIT2_SHIFT       10
+#define REG_CODEC_ADCB_CAP_BIT2_MASK        (0xF << REG_CODEC_ADCB_CAP_BIT2_SHIFT)
+#define REG_CODEC_ADCB_CAP_BIT2(n)          BITFIELD_VAL(REG_CODEC_ADCB_CAP_BIT2, n)
+
+// REG_133
+#define REG_CODEC_ADCB_CAP_BIT3_SHIFT       0
+#define REG_CODEC_ADCB_CAP_BIT3_MASK        (0xF << REG_CODEC_ADCB_CAP_BIT3_SHIFT)
+#define REG_CODEC_ADCB_CAP_BIT3(n)          BITFIELD_VAL(REG_CODEC_ADCB_CAP_BIT3, n)
+#define REG_CODEC_ADCB_OP1_IBIT_SHIFT       4
+#define REG_CODEC_ADCB_OP1_IBIT_MASK        (0x7 << REG_CODEC_ADCB_OP1_IBIT_SHIFT)
+#define REG_CODEC_ADCB_OP1_IBIT(n)          BITFIELD_VAL(REG_CODEC_ADCB_OP1_IBIT, n)
+#define REG_CODEC_ADCB_OP2_IBIT_SHIFT       7
+#define REG_CODEC_ADCB_OP2_IBIT_MASK        (0x3 << REG_CODEC_ADCB_OP2_IBIT_SHIFT)
+#define REG_CODEC_ADCB_OP2_IBIT(n)          BITFIELD_VAL(REG_CODEC_ADCB_OP2_IBIT, n)
+#define REG_CODEC_ADCB_OP3_IBIT_SHIFT       9
+#define REG_CODEC_ADCB_OP3_IBIT_MASK        (0x3 << REG_CODEC_ADCB_OP3_IBIT_SHIFT)
+#define REG_CODEC_ADCB_OP3_IBIT(n)          BITFIELD_VAL(REG_CODEC_ADCB_OP3_IBIT, n)
+#define REG_CODEC_ADCB_OP4_IBIT_SHIFT       11
+#define REG_CODEC_ADCB_OP4_IBIT_MASK        (0x3 << REG_CODEC_ADCB_OP4_IBIT_SHIFT)
+#define REG_CODEC_ADCB_OP4_IBIT(n)          BITFIELD_VAL(REG_CODEC_ADCB_OP4_IBIT, n)
+
+// REG_134
+#define REG_CODEC_ADCB_IBSEL_OFFSET_SHIFT   0
+#define REG_CODEC_ADCB_IBSEL_OFFSET_MASK    (0xF << REG_CODEC_ADCB_IBSEL_OFFSET_SHIFT)
+#define REG_CODEC_ADCB_IBSEL_OFFSET(n)      BITFIELD_VAL(REG_CODEC_ADCB_IBSEL_OFFSET, n)
+#define REG_CODEC_ADCB_IBSEL_OP1_SHIFT      4
+#define REG_CODEC_ADCB_IBSEL_OP1_MASK       (0xF << REG_CODEC_ADCB_IBSEL_OP1_SHIFT)
+#define REG_CODEC_ADCB_IBSEL_OP1(n)         BITFIELD_VAL(REG_CODEC_ADCB_IBSEL_OP1, n)
+#define REG_CODEC_ADCB_IBSEL_OP2_SHIFT      8
+#define REG_CODEC_ADCB_IBSEL_OP2_MASK       (0xF << REG_CODEC_ADCB_IBSEL_OP2_SHIFT)
+#define REG_CODEC_ADCB_IBSEL_OP2(n)         BITFIELD_VAL(REG_CODEC_ADCB_IBSEL_OP2, n)
+#define REG_CODEC_ADCB_IBSEL_OP3_SHIFT      12
+#define REG_CODEC_ADCB_IBSEL_OP3_MASK       (0xF << REG_CODEC_ADCB_IBSEL_OP3_SHIFT)
+#define REG_CODEC_ADCB_IBSEL_OP3(n)         BITFIELD_VAL(REG_CODEC_ADCB_IBSEL_OP3, n)
+
+// REG_135
+#define REG_CODEC_ADCB_IBSEL_OP4_SHIFT      0
+#define REG_CODEC_ADCB_IBSEL_OP4_MASK       (0xF << REG_CODEC_ADCB_IBSEL_OP4_SHIFT)
+#define REG_CODEC_ADCB_IBSEL_OP4(n)         BITFIELD_VAL(REG_CODEC_ADCB_IBSEL_OP4, n)
+#define REG_CODEC_ADCB_IBSEL_REG_SHIFT      4
+#define REG_CODEC_ADCB_IBSEL_REG_MASK       (0xF << REG_CODEC_ADCB_IBSEL_REG_SHIFT)
+#define REG_CODEC_ADCB_IBSEL_REG(n)         BITFIELD_VAL(REG_CODEC_ADCB_IBSEL_REG, n)
+#define REG_CODEC_ADCB_IBSEL_VCOMP_SHIFT    8
+#define REG_CODEC_ADCB_IBSEL_VCOMP_MASK     (0xF << REG_CODEC_ADCB_IBSEL_VCOMP_SHIFT)
+#define REG_CODEC_ADCB_IBSEL_VCOMP(n)       BITFIELD_VAL(REG_CODEC_ADCB_IBSEL_VCOMP, n)
+#define REG_CODEC_ADCB_IBSEL_VREF_SHIFT     12
+#define REG_CODEC_ADCB_IBSEL_VREF_MASK      (0xF << REG_CODEC_ADCB_IBSEL_VREF_SHIFT)
+#define REG_CODEC_ADCB_IBSEL_VREF(n)        BITFIELD_VAL(REG_CODEC_ADCB_IBSEL_VREF, n)
+
+// REG_136
+#define REG_CODEC_ADCB_IBSEL_DAC2_SHIFT     4
+#define REG_CODEC_ADCB_IBSEL_DAC2_MASK      (0xF << REG_CODEC_ADCB_IBSEL_DAC2_SHIFT)
+#define REG_CODEC_ADCB_IBSEL_DAC2(n)        BITFIELD_VAL(REG_CODEC_ADCB_IBSEL_DAC2, n)
+#define REG_ADCB_OFFSET_CAL_SHIFT           8
+#define REG_ADCB_OFFSET_CAL_MASK            (0x1F << REG_ADCB_OFFSET_CAL_SHIFT)
+#define REG_ADCB_OFFSET_CAL(n)              BITFIELD_VAL(REG_ADCB_OFFSET_CAL, n)
+
+// REG_137
+#define REG_CODEC_ADCB_OFFSET_BIT_SHIFT     0
+#define REG_CODEC_ADCB_OFFSET_BIT_MASK      (0x3FFF << REG_CODEC_ADCB_OFFSET_BIT_SHIFT)
+#define REG_CODEC_ADCB_OFFSET_BIT(n)        BITFIELD_VAL(REG_CODEC_ADCB_OFFSET_BIT, n)
+#define REG_ADCB_DVDD_SEL                   (1 << 14)
+
+// REG_138
+#define REG_CODEC_ADCB_VREF_SEL_SHIFT       0
+#define REG_CODEC_ADCB_VREF_SEL_MASK        (0xF << REG_CODEC_ADCB_VREF_SEL_SHIFT)
+#define REG_CODEC_ADCB_VREF_SEL(n)          BITFIELD_VAL(REG_CODEC_ADCB_VREF_SEL, n)
+
+#define ADCB_TIMER_RSTN_DLY_SHIFT           8
+#define ADCB_TIMER_RSTN_DLY_MASK            (0x3F << ADCB_TIMER_RSTN_DLY_SHIFT)
+#define ADCB_TIMER_RSTN_DLY(n)              BITFIELD_VAL(ADCB_TIMER_RSTN_DLY, n)
+
+// REG_139
+#define ADCB_PRE_CHARGE_TIMER_DLY_SHIFT     4
+#define ADCB_PRE_CHARGE_TIMER_DLY_MASK      (0xFF << ADCB_PRE_CHARGE_TIMER_DLY_SHIFT)
+#define ADCB_PRE_CHARGE_TIMER_DLY(n)        BITFIELD_VAL(ADCB_PRE_CHARGE_TIMER_DLY, n)
+
+// REG_13D
+#define REG_CODEC_ADCB_BUFFERN_C_SEL        (1 << 0)
+#define REG_CODEC_ADCB_BUFFERN_IBIT_SHIFT   1
+#define REG_CODEC_ADCB_BUFFERN_IBIT_MASK    (0x3 << REG_CODEC_ADCB_BUFFERN_IBIT_SHIFT)
+#define REG_CODEC_ADCB_BUFFERN_IBIT(n)      BITFIELD_VAL(REG_CODEC_ADCB_BUFFERN_IBIT, n)
+#define REG_CODEC_ADCB_BUFFERP_C_SEL        (1 << 3)
+#define REG_CODEC_ADCB_BUFFERP_IBIT_SHIFT   4
+#define REG_CODEC_ADCB_BUFFERP_IBIT_MASK    (0x3 << REG_CODEC_ADCB_BUFFERP_IBIT_SHIFT)
+#define REG_CODEC_ADCB_BUFFERP_IBIT(n)      BITFIELD_VAL(REG_CODEC_ADCB_BUFFERP_IBIT, n)
+#define REG_CODEC_ADCB_IBSEL_BIAS_BUFFER_SHIFT 6
+#define REG_CODEC_ADCB_IBSEL_BIAS_BUFFER_MASK (0xF << REG_CODEC_ADCB_IBSEL_BIAS_BUFFER_SHIFT)
+#define REG_CODEC_ADCB_IBSEL_BIAS_BUFFER(n) BITFIELD_VAL(REG_CODEC_ADCB_IBSEL_BIAS_BUFFER, n)
+#define REG_CODEC_ADCB_IBSEL_RES_VOLT_SHIFT 10
+#define REG_CODEC_ADCB_IBSEL_RES_VOLT_MASK  (0xF << REG_CODEC_ADCB_IBSEL_RES_VOLT_SHIFT)
+#define REG_CODEC_ADCB_IBSEL_RES_VOLT(n)    BITFIELD_VAL(REG_CODEC_ADCB_IBSEL_RES_VOLT, n)
+
+// REG_13E
+#define REG_CODEC_ADCB_IBSEL_VCM_DAC_SHIFT  0
+#define REG_CODEC_ADCB_IBSEL_VCM_DAC_MASK   (0xF << REG_CODEC_ADCB_IBSEL_VCM_DAC_SHIFT)
+#define REG_CODEC_ADCB_IBSEL_VCM_DAC(n)     BITFIELD_VAL(REG_CODEC_ADCB_IBSEL_VCM_DAC, n)
+
+#define REG_CODEC_ADCB_VCM_DAC_C_SEL        (1 << 8)
+#define REG_CODEC_ADCB_VCM_DAC_IBIT_SHIFT   9
+#define REG_CODEC_ADCB_VCM_DAC_IBIT_MASK    (0x3 << REG_CODEC_ADCB_VCM_DAC_IBIT_SHIFT)
+#define REG_CODEC_ADCB_VCM_DAC_IBIT(n)      BITFIELD_VAL(REG_CODEC_ADCB_VCM_DAC_IBIT, n)
+#define REG_CODEC_ADCB_OP1_C_SEL            (1 << 11)
+#define REG_CODEC_ADCB_OP2_C_SEL            (1 << 12)
+#define REG_CODEC_ADCB_OP3_C_SEL            (1 << 13)
+#define REG_CODEC_ADCB_OP4_C_SEL            (1 << 14)
+
+// REG_13F
+#define REG_CODEC_EN_OFF_ADCB               (1 << 4)
+#define REG_CODEC_ADCB_REG_VSEL_SHIFT       5
+#define REG_CODEC_ADCB_REG_VSEL_MASK        (0xF << REG_CODEC_ADCB_REG_VSEL_SHIFT)
+#define REG_CODEC_ADCB_REG_VSEL(n)          BITFIELD_VAL(REG_CODEC_ADCB_REG_VSEL, n)
+
+#define REG_ADCB_IBSEL_INPUT_CMFB_REG_SHIFT 12
+#define REG_ADCB_IBSEL_INPUT_CMFB_REG_MASK  (0xF << REG_ADCB_IBSEL_INPUT_CMFB_REG_SHIFT)
+#define REG_ADCB_IBSEL_INPUT_CMFB_REG(n)    BITFIELD_VAL(REG_ADCB_IBSEL_INPUT_CMFB_REG, n)
+
+// REG_141
+#define REG_CODEC_RESET_ADCC                (1 << 1)
+#define CFG_RESET_ADCC_DR                   (1 << 2)
+#define REG_CODEC_IDETC_EN                  (1 << 3)
+#define REG_CODEC_ADCC_CLK_SEL              (1 << 4)
+#define REG_CODEC_ADCC_CH_SEL_INT_SHIFT     5
+#define REG_CODEC_ADCC_CH_SEL_INT_MASK      (0x3 << REG_CODEC_ADCC_CH_SEL_INT_SHIFT)
+#define REG_CODEC_ADCC_CH_SEL_INT(n)        BITFIELD_VAL(REG_CODEC_ADCC_CH_SEL_INT, n)
+
+#define REG_CODEC_ADCC_GAIN_UPDATE          (1 << 9)
+#define REG_CODEC_ADCC_GAIN_BIT_SHIFT       10
+#define REG_CODEC_ADCC_GAIN_BIT_MASK        (0x7 << REG_CODEC_ADCC_GAIN_BIT_SHIFT)
+#define REG_CODEC_ADCC_GAIN_BIT(n)          BITFIELD_VAL(REG_CODEC_ADCC_GAIN_BIT, n)
+#define REG_CODEC_ADCC_PRE_CHARGE           (1 << 13)
+#define CFG_PRE_CHARGE_ADCC_DR              (1 << 14)
+
+// REG_142
+#define REG_CODEC_ADCC_RES_2P5K_DR          (1 << 0)
+#define REG_CODEC_ADCC_RES_2P5K_UPDATE      (1 << 1)
+#define REG_CODEC_ADCC_RES_2P5K             (1 << 2)
+#define REG_CODEC_ADCC_CAP_BIT1_SHIFT       3
+#define REG_CODEC_ADCC_CAP_BIT1_MASK        (0xF << REG_CODEC_ADCC_CAP_BIT1_SHIFT)
+#define REG_CODEC_ADCC_CAP_BIT1(n)          BITFIELD_VAL(REG_CODEC_ADCC_CAP_BIT1, n)
+#define REG_CODEC_ADCC_CAP_BIT2_SHIFT       10
+#define REG_CODEC_ADCC_CAP_BIT2_MASK        (0xF << REG_CODEC_ADCC_CAP_BIT2_SHIFT)
+#define REG_CODEC_ADCC_CAP_BIT2(n)          BITFIELD_VAL(REG_CODEC_ADCC_CAP_BIT2, n)
+
+// REG_143
+#define REG_CODEC_ADCC_CAP_BIT3_SHIFT       0
+#define REG_CODEC_ADCC_CAP_BIT3_MASK        (0xF << REG_CODEC_ADCC_CAP_BIT3_SHIFT)
+#define REG_CODEC_ADCC_CAP_BIT3(n)          BITFIELD_VAL(REG_CODEC_ADCC_CAP_BIT3, n)
+#define REG_CODEC_ADCC_OP1_IBIT_SHIFT       4
+#define REG_CODEC_ADCC_OP1_IBIT_MASK        (0x7 << REG_CODEC_ADCC_OP1_IBIT_SHIFT)
+#define REG_CODEC_ADCC_OP1_IBIT(n)          BITFIELD_VAL(REG_CODEC_ADCC_OP1_IBIT, n)
+#define REG_CODEC_ADCC_OP2_IBIT_SHIFT       7
+#define REG_CODEC_ADCC_OP2_IBIT_MASK        (0x3 << REG_CODEC_ADCC_OP2_IBIT_SHIFT)
+#define REG_CODEC_ADCC_OP2_IBIT(n)          BITFIELD_VAL(REG_CODEC_ADCC_OP2_IBIT, n)
+#define REG_CODEC_ADCC_OP3_IBIT_SHIFT       9
+#define REG_CODEC_ADCC_OP3_IBIT_MASK        (0x3 << REG_CODEC_ADCC_OP3_IBIT_SHIFT)
+#define REG_CODEC_ADCC_OP3_IBIT(n)          BITFIELD_VAL(REG_CODEC_ADCC_OP3_IBIT, n)
+#define REG_CODEC_ADCC_OP4_IBIT_SHIFT       11
+#define REG_CODEC_ADCC_OP4_IBIT_MASK        (0x3 << REG_CODEC_ADCC_OP4_IBIT_SHIFT)
+#define REG_CODEC_ADCC_OP4_IBIT(n)          BITFIELD_VAL(REG_CODEC_ADCC_OP4_IBIT, n)
+
+// REG_144
+#define REG_CODEC_ADCC_IBSEL_OFFSET_SHIFT   0
+#define REG_CODEC_ADCC_IBSEL_OFFSET_MASK    (0xF << REG_CODEC_ADCC_IBSEL_OFFSET_SHIFT)
+#define REG_CODEC_ADCC_IBSEL_OFFSET(n)      BITFIELD_VAL(REG_CODEC_ADCC_IBSEL_OFFSET, n)
+#define REG_CODEC_ADCC_IBSEL_OP1_SHIFT      4
+#define REG_CODEC_ADCC_IBSEL_OP1_MASK       (0xF << REG_CODEC_ADCC_IBSEL_OP1_SHIFT)
+#define REG_CODEC_ADCC_IBSEL_OP1(n)         BITFIELD_VAL(REG_CODEC_ADCC_IBSEL_OP1, n)
+#define REG_CODEC_ADCC_IBSEL_OP2_SHIFT      8
+#define REG_CODEC_ADCC_IBSEL_OP2_MASK       (0xF << REG_CODEC_ADCC_IBSEL_OP2_SHIFT)
+#define REG_CODEC_ADCC_IBSEL_OP2(n)         BITFIELD_VAL(REG_CODEC_ADCC_IBSEL_OP2, n)
+#define REG_CODEC_ADCC_IBSEL_OP3_SHIFT      12
+#define REG_CODEC_ADCC_IBSEL_OP3_MASK       (0xF << REG_CODEC_ADCC_IBSEL_OP3_SHIFT)
+#define REG_CODEC_ADCC_IBSEL_OP3(n)         BITFIELD_VAL(REG_CODEC_ADCC_IBSEL_OP3, n)
+
+// REG_145
+#define REG_CODEC_ADCC_IBSEL_OP4_SHIFT      0
+#define REG_CODEC_ADCC_IBSEL_OP4_MASK       (0xF << REG_CODEC_ADCC_IBSEL_OP4_SHIFT)
+#define REG_CODEC_ADCC_IBSEL_OP4(n)         BITFIELD_VAL(REG_CODEC_ADCC_IBSEL_OP4, n)
+#define REG_CODEC_ADCC_IBSEL_REG_SHIFT      4
+#define REG_CODEC_ADCC_IBSEL_REG_MASK       (0xF << REG_CODEC_ADCC_IBSEL_REG_SHIFT)
+#define REG_CODEC_ADCC_IBSEL_REG(n)         BITFIELD_VAL(REG_CODEC_ADCC_IBSEL_REG, n)
+#define REG_CODEC_ADCC_IBSEL_VCOMP_SHIFT    8
+#define REG_CODEC_ADCC_IBSEL_VCOMP_MASK     (0xF << REG_CODEC_ADCC_IBSEL_VCOMP_SHIFT)
+#define REG_CODEC_ADCC_IBSEL_VCOMP(n)       BITFIELD_VAL(REG_CODEC_ADCC_IBSEL_VCOMP, n)
+#define REG_CODEC_ADCC_IBSEL_VREF_SHIFT     12
+#define REG_CODEC_ADCC_IBSEL_VREF_MASK      (0xF << REG_CODEC_ADCC_IBSEL_VREF_SHIFT)
+#define REG_CODEC_ADCC_IBSEL_VREF(n)        BITFIELD_VAL(REG_CODEC_ADCC_IBSEL_VREF, n)
+
+// REG_146
+#define REG_CODEC_ADCC_IBSEL_DAC2_SHIFT     4
+#define REG_CODEC_ADCC_IBSEL_DAC2_MASK      (0xF << REG_CODEC_ADCC_IBSEL_DAC2_SHIFT)
+#define REG_CODEC_ADCC_IBSEL_DAC2(n)        BITFIELD_VAL(REG_CODEC_ADCC_IBSEL_DAC2, n)
+#define REG_ADCC_OFFSET_CAL_SHIFT           8
+#define REG_ADCC_OFFSET_CAL_MASK            (0x1F << REG_ADCC_OFFSET_CAL_SHIFT)
+#define REG_ADCC_OFFSET_CAL(n)              BITFIELD_VAL(REG_ADCC_OFFSET_CAL, n)
+
+// REG_147
+#define REG_CODEC_ADCC_OFFSET_BIT_SHIFT     0
+#define REG_CODEC_ADCC_OFFSET_BIT_MASK      (0x3FFF << REG_CODEC_ADCC_OFFSET_BIT_SHIFT)
+#define REG_CODEC_ADCC_OFFSET_BIT(n)        BITFIELD_VAL(REG_CODEC_ADCC_OFFSET_BIT, n)
+#define REG_ADCC_DVDD_SEL                   (1 << 14)
+
+// REG_148
+#define REG_CODEC_ADCC_VREF_SEL_SHIFT       0
+#define REG_CODEC_ADCC_VREF_SEL_MASK        (0xF << REG_CODEC_ADCC_VREF_SEL_SHIFT)
+#define REG_CODEC_ADCC_VREF_SEL(n)          BITFIELD_VAL(REG_CODEC_ADCC_VREF_SEL, n)
+
+#define ADCC_TIMER_RSTN_DLY_SHIFT           8
+#define ADCC_TIMER_RSTN_DLY_MASK            (0x3F << ADCC_TIMER_RSTN_DLY_SHIFT)
+#define ADCC_TIMER_RSTN_DLY(n)              BITFIELD_VAL(ADCC_TIMER_RSTN_DLY, n)
+
+// REG_149
+#define ADCC_PRE_CHARGE_TIMER_DLY_SHIFT     4
+#define ADCC_PRE_CHARGE_TIMER_DLY_MASK      (0xFF << ADCC_PRE_CHARGE_TIMER_DLY_SHIFT)
+#define ADCC_PRE_CHARGE_TIMER_DLY(n)        BITFIELD_VAL(ADCC_PRE_CHARGE_TIMER_DLY, n)
+
+// REG_14D
+#define REG_CODEC_ADCC_BUFFERN_C_SEL        (1 << 0)
+#define REG_CODEC_ADCC_BUFFERN_IBIT_SHIFT   1
+#define REG_CODEC_ADCC_BUFFERN_IBIT_MASK    (0x3 << REG_CODEC_ADCC_BUFFERN_IBIT_SHIFT)
+#define REG_CODEC_ADCC_BUFFERN_IBIT(n)      BITFIELD_VAL(REG_CODEC_ADCC_BUFFERN_IBIT, n)
+#define REG_CODEC_ADCC_BUFFERP_C_SEL        (1 << 3)
+#define REG_CODEC_ADCC_BUFFERP_IBIT_SHIFT   4
+#define REG_CODEC_ADCC_BUFFERP_IBIT_MASK    (0x3 << REG_CODEC_ADCC_BUFFERP_IBIT_SHIFT)
+#define REG_CODEC_ADCC_BUFFERP_IBIT(n)      BITFIELD_VAL(REG_CODEC_ADCC_BUFFERP_IBIT, n)
+#define REG_CODEC_ADCC_IBSEL_BIAS_BUFFER_SHIFT 6
+#define REG_CODEC_ADCC_IBSEL_BIAS_BUFFER_MASK (0xF << REG_CODEC_ADCC_IBSEL_BIAS_BUFFER_SHIFT)
+#define REG_CODEC_ADCC_IBSEL_BIAS_BUFFER(n) BITFIELD_VAL(REG_CODEC_ADCC_IBSEL_BIAS_BUFFER, n)
+#define REG_CODEC_ADCC_IBSEL_RES_VOLT_SHIFT 10
+#define REG_CODEC_ADCC_IBSEL_RES_VOLT_MASK  (0xF << REG_CODEC_ADCC_IBSEL_RES_VOLT_SHIFT)
+#define REG_CODEC_ADCC_IBSEL_RES_VOLT(n)    BITFIELD_VAL(REG_CODEC_ADCC_IBSEL_RES_VOLT, n)
+
+// REG_14E
+#define REG_CODEC_ADCC_IBSEL_VCM_DAC_SHIFT  0
+#define REG_CODEC_ADCC_IBSEL_VCM_DAC_MASK   (0xF << REG_CODEC_ADCC_IBSEL_VCM_DAC_SHIFT)
+#define REG_CODEC_ADCC_IBSEL_VCM_DAC(n)     BITFIELD_VAL(REG_CODEC_ADCC_IBSEL_VCM_DAC, n)
+
+#define REG_CODEC_ADCC_VCM_DAC_C_SEL        (1 << 8)
+#define REG_CODEC_ADCC_VCM_DAC_IBIT_SHIFT   9
+#define REG_CODEC_ADCC_VCM_DAC_IBIT_MASK    (0x3 << REG_CODEC_ADCC_VCM_DAC_IBIT_SHIFT)
+#define REG_CODEC_ADCC_VCM_DAC_IBIT(n)      BITFIELD_VAL(REG_CODEC_ADCC_VCM_DAC_IBIT, n)
+#define REG_CODEC_ADCC_OP1_C_SEL            (1 << 11)
+#define REG_CODEC_ADCC_OP2_C_SEL            (1 << 12)
+#define REG_CODEC_ADCC_OP3_C_SEL            (1 << 13)
+#define REG_CODEC_ADCC_OP4_C_SEL            (1 << 14)
+
+// REG_14F
+#define REG_CODEC_EN_OFF_ADCC               (1 << 4)
+#define REG_CODEC_ADCC_REG_VSEL_SHIFT       5
+#define REG_CODEC_ADCC_REG_VSEL_MASK        (0xF << REG_CODEC_ADCC_REG_VSEL_SHIFT)
+#define REG_CODEC_ADCC_REG_VSEL(n)          BITFIELD_VAL(REG_CODEC_ADCC_REG_VSEL, n)
+
+#define REG_ADCC_IBSEL_INPUT_CMFB_REG_SHIFT 12
+#define REG_ADCC_IBSEL_INPUT_CMFB_REG_MASK  (0xF << REG_ADCC_IBSEL_INPUT_CMFB_REG_SHIFT)
+#define REG_ADCC_IBSEL_INPUT_CMFB_REG(n)    BITFIELD_VAL(REG_ADCC_IBSEL_INPUT_CMFB_REG, n)
+
+// REG_150
+#define CODEC_ADC_DC_DIN_CH1_SHIFT          0
+#define CODEC_ADC_DC_DIN_CH1_MASK           (0xFFFF << CODEC_ADC_DC_DIN_CH1_SHIFT)
+#define CODEC_ADC_DC_DIN_CH1(n)             BITFIELD_VAL(CODEC_ADC_DC_DIN_CH1, n)
+
+// REG_151
+#define CODEC_ADC_DC_DIN_CH2_SHIFT          0
+#define CODEC_ADC_DC_DIN_CH2_MASK           (0xFFFF << CODEC_ADC_DC_DIN_CH2_SHIFT)
+#define CODEC_ADC_DC_DIN_CH2(n)             BITFIELD_VAL(CODEC_ADC_DC_DIN_CH2, n)
+
+// REG_152
+#define MIC_OUT_ADC_CH0_R_15_0_SHIFT        0
+#define MIC_OUT_ADC_CH0_R_15_0_MASK         (0xFFFF << MIC_OUT_ADC_CH0_R_15_0_SHIFT)
+#define MIC_OUT_ADC_CH0_R_15_0(n)           BITFIELD_VAL(MIC_OUT_ADC_CH0_R_15_0, n)
+
+// REG_153
+#define MIC_OUT_ADC_CH0_R_20_16_SHIFT       0
+#define MIC_OUT_ADC_CH0_R_20_16_MASK        (0x1F << MIC_OUT_ADC_CH0_R_20_16_SHIFT)
+#define MIC_OUT_ADC_CH0_R_20_16(n)          BITFIELD_VAL(MIC_OUT_ADC_CH0_R_20_16, n)
+
+// REG_154
+#define MIC_OUT_ADC_CH1_R_15_0_SHIFT        0
+#define MIC_OUT_ADC_CH1_R_15_0_MASK         (0xFFFF << MIC_OUT_ADC_CH1_R_15_0_SHIFT)
+#define MIC_OUT_ADC_CH1_R_15_0(n)           BITFIELD_VAL(MIC_OUT_ADC_CH1_R_15_0, n)
+
+// REG_155
+#define MIC_OUT_ADC_CH1_R_20_16_SHIFT       0
+#define MIC_OUT_ADC_CH1_R_20_16_MASK        (0x1F << MIC_OUT_ADC_CH1_R_20_16_SHIFT)
+#define MIC_OUT_ADC_CH1_R_20_16(n)          BITFIELD_VAL(MIC_OUT_ADC_CH1_R_20_16, n)
+
+// REG_156
+#define MIC_OUT_ADC_CH2_R_15_0_SHIFT        0
+#define MIC_OUT_ADC_CH2_R_15_0_MASK         (0xFFFF << MIC_OUT_ADC_CH2_R_15_0_SHIFT)
+#define MIC_OUT_ADC_CH2_R_15_0(n)           BITFIELD_VAL(MIC_OUT_ADC_CH2_R_15_0, n)
+
+// REG_157
+#define MIC_OUT_ADC_CH2_R_20_16_SHIFT       0
+#define MIC_OUT_ADC_CH2_R_20_16_MASK        (0x1F << MIC_OUT_ADC_CH2_R_20_16_SHIFT)
+#define MIC_OUT_ADC_CH2_R_20_16(n)          BITFIELD_VAL(MIC_OUT_ADC_CH2_R_20_16, n)
+
+// REG_158
+#define CODEC_ADC_START_CNT_SHIFT           0
+#define CODEC_ADC_START_CNT_MASK            (0x3FF << CODEC_ADC_START_CNT_SHIFT)
+#define CODEC_ADC_START_CNT(n)              BITFIELD_VAL(CODEC_ADC_START_CNT, n)
+#define REG_ADCA_IBSEL_VREFBUF_SHIFT        10
+#define REG_ADCA_IBSEL_VREFBUF_MASK         (0x3 << REG_ADCA_IBSEL_VREFBUF_SHIFT)
+#define REG_ADCA_IBSEL_VREFBUF(n)           BITFIELD_VAL(REG_ADCA_IBSEL_VREFBUF, n)
+#define REG_ADCA_VREFBUF_BIT_SHIFT          12
+#define REG_ADCA_VREFBUF_BIT_MASK           (0xF << REG_ADCA_VREFBUF_BIT_SHIFT)
+#define REG_ADCA_VREFBUF_BIT(n)             BITFIELD_VAL(REG_ADCA_VREFBUF_BIT, n)
+
+// REG_159
+#define REG_ADCB_IBSEL_VREFBUF_SHIFT        0
+#define REG_ADCB_IBSEL_VREFBUF_MASK         (0x3 << REG_ADCB_IBSEL_VREFBUF_SHIFT)
+#define REG_ADCB_IBSEL_VREFBUF(n)           BITFIELD_VAL(REG_ADCB_IBSEL_VREFBUF, n)
+#define REG_ADCB_VREFBUF_BIT_SHIFT          2
+#define REG_ADCB_VREFBUF_BIT_MASK           (0xF << REG_ADCB_VREFBUF_BIT_SHIFT)
+#define REG_ADCB_VREFBUF_BIT(n)             BITFIELD_VAL(REG_ADCB_VREFBUF_BIT, n)
+#define REG_ADCC_IBSEL_VREFBUF_SHIFT        6
+#define REG_ADCC_IBSEL_VREFBUF_MASK         (0x3 << REG_ADCC_IBSEL_VREFBUF_SHIFT)
+#define REG_ADCC_IBSEL_VREFBUF(n)           BITFIELD_VAL(REG_ADCC_IBSEL_VREFBUF, n)
+#define REG_ADCC_VREFBUF_BIT_SHIFT          8
+#define REG_ADCC_VREFBUF_BIT_MASK           (0xF << REG_ADCC_VREFBUF_BIT_SHIFT)
+#define REG_ADCC_VREFBUF_BIT(n)             BITFIELD_VAL(REG_ADCC_VREFBUF_BIT, n)
+
+// REG_15A
+#define ADC_SINC4_DSR_SHIFT                 0
+#define ADC_SINC4_DSR_MASK                  (0x3 << ADC_SINC4_DSR_SHIFT)
+#define ADC_SINC4_DSR(n)                    BITFIELD_VAL(ADC_SINC4_DSR, n)
+#define ADC_SINC4_CAS_SHIFT                 2
+#define ADC_SINC4_CAS_MASK                  (0x3 << ADC_SINC4_CAS_SHIFT)
+#define ADC_SINC4_CAS(n)                    BITFIELD_VAL(ADC_SINC4_CAS, n)
+#define ADC_GAIN_UPDATE_CH0                 (1 << 4)
+#define ADC_GAIN_SEL_CH0                    (1 << 5)
+#define ADC_GAIN_UPDATE_CH1                 (1 << 6)
+#define ADC_GAIN_SEL_CH1                    (1 << 7)
+#define ADC_GAIN_UPDATE_CH2                 (1 << 8)
+#define ADC_GAIN_SEL_CH2                    (1 << 9)
+#define SDM5B_RD_EN                         (1 << 10)
+
+// REG_15B
+#define ADC_GAIN_CH0_15_0_SHIFT             0
+#define ADC_GAIN_CH0_15_0_MASK              (0xFFFF << ADC_GAIN_CH0_15_0_SHIFT)
+#define ADC_GAIN_CH0_15_0(n)                BITFIELD_VAL(ADC_GAIN_CH0_15_0, n)
+
+// REG_15C
+#define ADC_GAIN_CH0_19_16_SHIFT            0
+#define ADC_GAIN_CH0_19_16_MASK             (0xF << ADC_GAIN_CH0_19_16_SHIFT)
+#define ADC_GAIN_CH0_19_16(n)               BITFIELD_VAL(ADC_GAIN_CH0_19_16, n)
+
+// REG_15D
+#define ADC_GAIN_CH1_15_0_SHIFT             0
+#define ADC_GAIN_CH1_15_0_MASK              (0xFFFF << ADC_GAIN_CH1_15_0_SHIFT)
+#define ADC_GAIN_CH1_15_0(n)                BITFIELD_VAL(ADC_GAIN_CH1_15_0, n)
+
+// REG_15E
+#define ADC_GAIN_CH1_19_16_SHIFT            0
+#define ADC_GAIN_CH1_19_16_MASK             (0xF << ADC_GAIN_CH1_19_16_SHIFT)
+#define ADC_GAIN_CH1_19_16(n)               BITFIELD_VAL(ADC_GAIN_CH1_19_16, n)
+
+// REG_15F
+#define ADC_GAIN_CH2_15_0_SHIFT             0
+#define ADC_GAIN_CH2_15_0_MASK              (0xFFFF << ADC_GAIN_CH2_15_0_SHIFT)
+#define ADC_GAIN_CH2_15_0(n)                BITFIELD_VAL(ADC_GAIN_CH2_15_0, n)
+
+// REG_160
+#define ADC_GAIN_CH2_19_16_SHIFT            0
+#define ADC_GAIN_CH2_19_16_MASK             (0xF << ADC_GAIN_CH2_19_16_SHIFT)
+#define ADC_GAIN_CH2_19_16(n)               BITFIELD_VAL(ADC_GAIN_CH2_19_16, n)
+
+// REG_161
+#define RESERVED_DIG_PD_15_0_SHIFT          0
+#define RESERVED_DIG_PD_15_0_MASK           (0xFFFF << RESERVED_DIG_PD_15_0_SHIFT)
+#define RESERVED_DIG_PD_15_0(n)             BITFIELD_VAL(RESERVED_DIG_PD_15_0, n)
+
+// REG_162
+#define RESERVED_DIG_PD_31_16_SHIFT         0
+#define RESERVED_DIG_PD_31_16_MASK          (0xFFFF << RESERVED_DIG_PD_31_16_SHIFT)
+#define RESERVED_DIG_PD_31_16(n)            BITFIELD_VAL(RESERVED_DIG_PD_31_16, n)
+
+// REG_163
+#define RESERVED_DIG_PD_47_32_SHIFT         0
+#define RESERVED_DIG_PD_47_32_MASK          (0xFFFF << RESERVED_DIG_PD_47_32_SHIFT)
+#define RESERVED_DIG_PD_47_32(n)            BITFIELD_VAL(RESERVED_DIG_PD_47_32, n)
+
+// REG_164
+#define RESERVED_DIG_PD_63_48_SHIFT         0
+#define RESERVED_DIG_PD_63_48_MASK          (0xFFFF << RESERVED_DIG_PD_63_48_SHIFT)
+#define RESERVED_DIG_PD_63_48(n)            BITFIELD_VAL(RESERVED_DIG_PD_63_48, n)
+
+// REG_165
+#define REG_CFG_SOFT_PU                     (1 << 0)
+
+#define REG_CFG_SOFT_PU_DR                  (1 << 2)
+
+#define REG_CFG_SMP_SEL_SHIFT               9
+#define REG_CFG_SMP_SEL_MASK                (0xF << REG_CFG_SMP_SEL_SHIFT)
+#define REG_CFG_SMP_SEL(n)                  BITFIELD_VAL(REG_CFG_SMP_SEL, n)
+
+// REG_166
+#define REG_CFG_VDD2INTB_SHIFT              0
+#define REG_CFG_VDD2INTB_MASK               (0x3FF << REG_CFG_VDD2INTB_SHIFT)
+#define REG_CFG_VDD2INTB(n)                 BITFIELD_VAL(REG_CFG_VDD2INTB, n)
+#define REG_CFG_INTB2VCOM_SHIFT             10
+#define REG_CFG_INTB2VCOM_MASK              (0x3F << REG_CFG_INTB2VCOM_SHIFT)
+#define REG_CFG_INTB2VCOM(n)                BITFIELD_VAL(REG_CFG_INTB2VCOM, n)
+
+// REG_167
+#define REG_CFG_PD2VDDOFF_SHIFT             0
+#define REG_CFG_PD2VDDOFF_MASK              (0x7F << REG_CFG_PD2VDDOFF_SHIFT)
+#define REG_CFG_PD2VDDOFF(n)                BITFIELD_VAL(REG_CFG_PD2VDDOFF, n)
+#define REG_CFG_INTB2GSP_SHIFT              7
+#define REG_CFG_INTB2GSP_MASK               (0x1F << REG_CFG_INTB2GSP_SHIFT)
+#define REG_CFG_INTB2GSP(n)                 BITFIELD_VAL(REG_CFG_INTB2GSP, n)
+
+// REG_168
+#define REG_CFG_GSP2GCK_SHIFT               0
+#define REG_CFG_GSP2GCK_MASK                (0xFF << REG_CFG_GSP2GCK_SHIFT)
+#define REG_CFG_GSP2GCK(n)                  BITFIELD_VAL(REG_CFG_GSP2GCK, n)
+#define REG_CFG_GEN2GCK_SHIFT               8
+#define REG_CFG_GEN2GCK_MASK                (0xF << REG_CFG_GEN2GCK_SHIFT)
+#define REG_CFG_GEN2GCK(n)                  BITFIELD_VAL(REG_CFG_GEN2GCK, n)
+#define REG_CFG_GCK2BSP_SHIFT               12
+#define REG_CFG_GCK2BSP_MASK                (0x3 << REG_CFG_GCK2BSP_SHIFT)
+#define REG_CFG_GCK2BSP(n)                  BITFIELD_VAL(REG_CFG_GCK2BSP, n)
+#define REG_CFG_JDI_1ST_RDEN                (1 << 14)
+
+// REG_169
+#define REG_CFG_GCK2GEN_SHIFT               0
+#define REG_CFG_GCK2GEN_MASK                (0x7F << REG_CFG_GCK2GEN_SHIFT)
+#define REG_CFG_GCK2GEN(n)                  BITFIELD_VAL(REG_CFG_GCK2GEN, n)
+#define REG_CFG_GENWIDTH_SHIFT              7
+#define REG_CFG_GENWIDTH_MASK               (0x7F << REG_CFG_GENWIDTH_SHIFT)
+#define REG_CFG_GENWIDTH(n)                 BITFIELD_VAL(REG_CFG_GENWIDTH, n)
+
+// REG_16A
+#define REG_CFG_GSPWIDTH_SHIFT              0
+#define REG_CFG_GSPWIDTH_MASK               (0xFF << REG_CFG_GSPWIDTH_SHIFT)
+#define REG_CFG_GSPWIDTH(n)                 BITFIELD_VAL(REG_CFG_GSPWIDTH, n)
+#define REG_CFG_MIP_MODE_PD_SHIFT           8
+#define REG_CFG_MIP_MODE_PD_MASK            (0x7 << REG_CFG_MIP_MODE_PD_SHIFT)
+#define REG_CFG_MIP_MODE_PD(n)              BITFIELD_VAL(REG_CFG_MIP_MODE_PD, n)
+#define REG_CFG_BSPWIDTH_SHIFT              11
+#define REG_CFG_BSPWIDTH_MASK               (0x1F << REG_CFG_BSPWIDTH_SHIFT)
+#define REG_CFG_BSPWIDTH(n)                 BITFIELD_VAL(REG_CFG_BSPWIDTH, n)
+
+// REG_16B
+#define REG_CFG_CNT_ROW_SHIFT               0
+#define REG_CFG_CNT_ROW_MASK                (0x3FF << REG_CFG_CNT_ROW_SHIFT)
+#define REG_CFG_CNT_ROW(n)                  BITFIELD_VAL(REG_CFG_CNT_ROW, n)
+
+// REG_16C
+#define REG_CFG_CNT_COL_SHIFT               0
+#define REG_CFG_CNT_COL_MASK                (0x3FF << REG_CFG_CNT_COL_SHIFT)
+#define REG_CFG_CNT_COL(n)                  BITFIELD_VAL(REG_CFG_CNT_COL, n)
+
+// REG_16D
+#define REG_CFG_QSCK_POLARITY               (1 << 0)
+#define REG_CFG_MCLK_DIV_SHIFT              1
+#define REG_CFG_MCLK_DIV_MASK               (0x3F << REG_CFG_MCLK_DIV_SHIFT)
+#define REG_CFG_MCLK_DIV(n)                 BITFIELD_VAL(REG_CFG_MCLK_DIV, n)
+#define REG_CFG_QSCK_SEL                    (1 << 7)
+#define REG_CFG_MCLK_SEL                    (1 << 8)
+#define REG_CFG_MCLK_POLARITY               (1 << 9)
+#define REG_CFG_MCLKX2_POLARITY             (1 << 10)
+#define REG_CFG_BCLK_EN                     (1 << 11)
+#define REG_CFG_BCLK_EN_DR                  (1 << 12)
+#define REG_CFG_MCLK_EN                     (1 << 13)
+#define REG_CFG_VCOM_EN                     (1 << 14)
+
+// REG_16E
+#define REG_CFG_INTR_EN_SHIFT               0
+#define REG_CFG_INTR_EN_MASK                (0xFF << REG_CFG_INTR_EN_SHIFT)
+#define REG_CFG_INTR_EN(n)                  BITFIELD_VAL(REG_CFG_INTR_EN, n)
+#define REG_CFG_MIP_RAM1_READ_STRICT        (1 << 8)
+
+// REG_16F
+#define REG_CFG_ALMST_RAM0_TH_SHIFT         0
+#define REG_CFG_ALMST_RAM0_TH_MASK          (0x3FF << REG_CFG_ALMST_RAM0_TH_SHIFT)
+#define REG_CFG_ALMST_RAM0_TH(n)            BITFIELD_VAL(REG_CFG_ALMST_RAM0_TH, n)
+
+// REG_170
+#define REG_CFG_ALMST_RAM1_TH_SHIFT         0
+#define REG_CFG_ALMST_RAM1_TH_MASK          (0x3FF << REG_CFG_ALMST_RAM1_TH_SHIFT)
+#define REG_CFG_ALMST_RAM1_TH(n)            BITFIELD_VAL(REG_CFG_ALMST_RAM1_TH, n)
+
+// REG_171
+#define REG_CFG_MCLK_VALUE_PD_SHIFT            0
+#define REG_CFG_MCLK_VALUE_PD_MASK             (0x1FFF << REG_CFG_MCLK_VALUE_PD_SHIFT)
+#define REG_CFG_MCLK_VALUE_PD(n)               BITFIELD_VAL(REG_CFG_MCLK_VALUE_PD, n)
+
+// REG_172
+#define REG_CFG_VCOM_VALUE_PD_SHIFT            0
+#define REG_CFG_VCOM_VALUE_PD_MASK             (0x7FF << REG_CFG_VCOM_VALUE_PD_SHIFT)
+#define REG_CFG_VCOM_VALUE_PD(n)               BITFIELD_VAL(REG_CFG_VCOM_VALUE_PD, n)
+
+// REG_173
+#define REG_CFG_INTR_CLR_SHIFT              0
+#define REG_CFG_INTR_CLR_MASK               (0xFF << REG_CFG_INTR_CLR_SHIFT)
+#define REG_CFG_INTR_CLR(n)                 BITFIELD_VAL(REG_CFG_INTR_CLR, n)
+
+// REG_174
+#define REG_CFG_LPO_DIV_SHIFT               0
+#define REG_CFG_LPO_DIV_MASK                (0xFF << REG_CFG_LPO_DIV_SHIFT)
+#define REG_CFG_LPO_DIV(n)                  BITFIELD_VAL(REG_CFG_LPO_DIV, n)
+
+// REG_175
+#define REG_CFG_VSYNCL_VALUE_SHIFT          0
+#define REG_CFG_VSYNCL_VALUE_MASK           (0x7 << REG_CFG_VSYNCL_VALUE_SHIFT)
+#define REG_CFG_VSYNCL_VALUE(n)             BITFIELD_VAL(REG_CFG_VSYNCL_VALUE, n)
+#define REG_CFG_VBP_VALUE_SHIFT             3
+#define REG_CFG_VBP_VALUE_MASK              (0x7 << REG_CFG_VBP_VALUE_SHIFT)
+#define REG_CFG_VBP_VALUE(n)                BITFIELD_VAL(REG_CFG_VBP_VALUE, n)
+#define REG_CFG_VFP_VALUE_SHIFT             6
+#define REG_CFG_VFP_VALUE_MASK              (0x7 << REG_CFG_VFP_VALUE_SHIFT)
+#define REG_CFG_VFP_VALUE(n)                BITFIELD_VAL(REG_CFG_VFP_VALUE, n)
+#define REG_CFG_HFP_VALUE_SHIFT             9
+#define REG_CFG_HFP_VALUE_MASK              (0x7 << REG_CFG_HFP_VALUE_SHIFT)
+#define REG_CFG_HFP_VALUE(n)                BITFIELD_VAL(REG_CFG_HFP_VALUE, n)
+#define REG_CFG_HSYNCL_VALUE_SHIFT          12
+#define REG_CFG_HSYNCL_VALUE_MASK           (0x7 << REG_CFG_HSYNCL_VALUE_SHIFT)
+#define REG_CFG_HSYNCL_VALUE(n)             BITFIELD_VAL(REG_CFG_HSYNCL_VALUE, n)
+
+// REG_176
+#define REG_CFG_HBP_VALUE_SHIFT             0
+#define REG_CFG_HBP_VALUE_MASK              (0x7 << REG_CFG_HBP_VALUE_SHIFT)
+#define REG_CFG_HBP_VALUE(n)                BITFIELD_VAL(REG_CFG_HBP_VALUE, n)
+#define REG_CFG_REVERSE_MODE                (1 << 3)
+#define REG_CFG_DISP_COMFC                  (1 << 4)
+
+// REG_177
+#define REG_CFG_COMIN_POS_SHIFT             0
+#define REG_CFG_COMIN_POS_MASK              (0x3FF << REG_CFG_COMIN_POS_SHIFT)
+#define REG_CFG_COMIN_POS(n)                BITFIELD_VAL(REG_CFG_COMIN_POS, n)
+
+// REG_178
+#define REG_CFG_COMIN_VALUE_SHIFT           0
+#define REG_CFG_COMIN_VALUE_MASK            (0x3FF << REG_CFG_COMIN_VALUE_SHIFT)
+#define REG_CFG_COMIN_VALUE(n)              BITFIELD_VAL(REG_CFG_COMIN_VALUE, n)
+
+// REG_179
+#define REG_CFG_MIP_RD_START_SHIFT          0
+#define REG_CFG_MIP_RD_START_MASK           (0x1F << REG_CFG_MIP_RD_START_SHIFT)
+#define REG_CFG_MIP_RD_START(n)             BITFIELD_VAL(REG_CFG_MIP_RD_START, n)
+
+// REG_17A
+#define RESERVED_MIP_SHIFT                  0
+#define RESERVED_MIP_MASK                   (0xFFFF << RESERVED_MIP_SHIFT)
+#define RESERVED_MIP(n)                     BITFIELD_VAL(RESERVED_MIP, n)
+
+// REG_17B
+#define REG_DBG_MIP_1_SHIFT                 0
+#define REG_DBG_MIP_1_MASK                  (0xFFFF << REG_DBG_MIP_1_SHIFT)
+#define REG_DBG_MIP_1(n)                    BITFIELD_VAL(REG_DBG_MIP_1, n)
+
+// REG_17C
+#define REG_DBG_MIP_0_SHIFT                 0
+#define REG_DBG_MIP_0_MASK                  (0xFFFF << REG_DBG_MIP_0_SHIFT)
+#define REG_DBG_MIP_0(n)                    BITFIELD_VAL(REG_DBG_MIP_0, n)
+
+// REG_17D
+#define DBG_MIP_REG0_SHIFT                  0
+#define DBG_MIP_REG0_MASK                   (0xFFFF << DBG_MIP_REG0_SHIFT)
+#define DBG_MIP_REG0(n)                     BITFIELD_VAL(DBG_MIP_REG0, n)
+
+// REG_17E
+#define REG_MIP_INTERRUPT_SHIFT             0
+#define REG_MIP_INTERRUPT_MASK              (0xFF << REG_MIP_INTERRUPT_SHIFT)
+#define REG_MIP_INTERRUPT(n)                BITFIELD_VAL(REG_MIP_INTERRUPT, n)
+
+// REG_180
+#define REG_IO2_TX_DRV_SEL_SHIFT            0
+#define REG_IO2_TX_DRV_SEL_MASK             (0x7 << REG_IO2_TX_DRV_SEL_SHIFT)
+#define REG_IO2_TX_DRV_SEL(n)               BITFIELD_VAL(REG_IO2_TX_DRV_SEL, n)
+
+// REG_181
+#define REG_CFG_RAM0_RME                    (1 << 0)
+#define REG_CFG_RAM0_RM_SHIFT               1
+#define REG_CFG_RAM0_RM_MASK                (0xF << REG_CFG_RAM0_RM_SHIFT)
+#define REG_CFG_RAM0_RM(n)                  BITFIELD_VAL(REG_CFG_RAM0_RM, n)
+#define REG_CFG_RAM0_RA_SHIFT               5
+#define REG_CFG_RAM0_RA_MASK                (0x3 << REG_CFG_RAM0_RA_SHIFT)
+#define REG_CFG_RAM0_RA(n)                  BITFIELD_VAL(REG_CFG_RAM0_RA, n)
+#define REG_CFG_RAM0_WA_SHIFT               7
+#define REG_CFG_RAM0_WA_MASK                (0x7 << REG_CFG_RAM0_WA_SHIFT)
+#define REG_CFG_RAM0_WA(n)                  BITFIELD_VAL(REG_CFG_RAM0_WA, n)
+#define REG_CFG_RAM0_WPULSE_SHIFT           10
+#define REG_CFG_RAM0_WPULSE_MASK            (0x7 << REG_CFG_RAM0_WPULSE_SHIFT)
+#define REG_CFG_RAM0_WPULSE(n)              BITFIELD_VAL(REG_CFG_RAM0_WPULSE, n)
+#define REG_CFG_RAM0_LS                     (1 << 13)
+#define REG_CFG_RAM0_TEST1                  (1 << 14)
+
+// REG_182
+#define REG_CFG_RAM1_RME                    (1 << 0)
+#define REG_CFG_RAM1_RM_SHIFT               1
+#define REG_CFG_RAM1_RM_MASK                (0xF << REG_CFG_RAM1_RM_SHIFT)
+#define REG_CFG_RAM1_RM(n)                  BITFIELD_VAL(REG_CFG_RAM1_RM, n)
+#define REG_CFG_RAM1_RA_SHIFT               5
+#define REG_CFG_RAM1_RA_MASK                (0x3 << REG_CFG_RAM1_RA_SHIFT)
+#define REG_CFG_RAM1_RA(n)                  BITFIELD_VAL(REG_CFG_RAM1_RA, n)
+#define REG_CFG_RAM1_WA_SHIFT               7
+#define REG_CFG_RAM1_WA_MASK                (0x7 << REG_CFG_RAM1_WA_SHIFT)
+#define REG_CFG_RAM1_WA(n)                  BITFIELD_VAL(REG_CFG_RAM1_WA, n)
+#define REG_CFG_RAM1_WPULSE_SHIFT           10
+#define REG_CFG_RAM1_WPULSE_MASK            (0x7 << REG_CFG_RAM1_WPULSE_SHIFT)
+#define REG_CFG_RAM1_WPULSE(n)              BITFIELD_VAL(REG_CFG_RAM1_WPULSE, n)
+#define REG_CFG_RAM1_LS                     (1 << 13)
+#define REG_CFG_RAM1_TEST1                  (1 << 14)
+
+// REG_183
+#define REG_CFG_RAMLSB_RME                  (1 << 0)
+#define REG_CFG_RAMLSB_RM_SHIFT             1
+#define REG_CFG_RAMLSB_RM_MASK              (0xF << REG_CFG_RAMLSB_RM_SHIFT)
+#define REG_CFG_RAMLSB_RM(n)                BITFIELD_VAL(REG_CFG_RAMLSB_RM, n)
+#define REG_CFG_RAMLSB_RA_SHIFT             5
+#define REG_CFG_RAMLSB_RA_MASK              (0x3 << REG_CFG_RAMLSB_RA_SHIFT)
+#define REG_CFG_RAMLSB_RA(n)                BITFIELD_VAL(REG_CFG_RAMLSB_RA, n)
+#define REG_CFG_RAMLSB_WA_SHIFT             7
+#define REG_CFG_RAMLSB_WA_MASK              (0x7 << REG_CFG_RAMLSB_WA_SHIFT)
+#define REG_CFG_RAMLSB_WA(n)                BITFIELD_VAL(REG_CFG_RAMLSB_WA, n)
+#define REG_CFG_RAMLSB_WPULSE_SHIFT         10
+#define REG_CFG_RAMLSB_WPULSE_MASK          (0x7 << REG_CFG_RAMLSB_WPULSE_SHIFT)
+#define REG_CFG_RAMLSB_WPULSE(n)            BITFIELD_VAL(REG_CFG_RAMLSB_WPULSE, n)
+#define REG_CFG_RAMLSB_LS                   (1 << 13)
+#define REG_CFG_RAMLSB_TEST1                (1 << 14)
+
+// REG_184
+#define REG_CFG_RAMLSB_DS                   (1 << 0)
+#define REG_CFG_RAMLSB_SD                   (1 << 1)
+#define REG_CFG_RAM0_DS                     (1 << 2)
+#define REG_CFG_RAM0_SD                     (1 << 3)
+#define REG_CFG_RAM1_DS                     (1 << 4)
+#define REG_CFG_RAM1_SD                     (1 << 5)
+#define REG_CFG_ROW2GEN_SHIFT               6
+#define REG_CFG_ROW2GEN_MASK                (0x7 << REG_CFG_ROW2GEN_SHIFT)
+#define REG_CFG_ROW2GEN(n)                  BITFIELD_VAL(REG_CFG_ROW2GEN, n)
+#define REG_CFG_ROW_START_SHIFT             9
+#define REG_CFG_ROW_START_MASK              (0x7 << REG_CFG_ROW_START_SHIFT)
+#define REG_CFG_ROW_START(n)                BITFIELD_VAL(REG_CFG_ROW_START, n)
+
+// REG_185
+#define REG_CFG_GCKEND_ADD_SHIFT            0
+#define REG_CFG_GCKEND_ADD_MASK             (0x7 << REG_CFG_GCKEND_ADD_SHIFT)
+#define REG_CFG_GCKEND_ADD(n)               BITFIELD_VAL(REG_CFG_GCKEND_ADD, n)
+#define REG_CFG_BCKEND_ADD_SHIFT            3
+#define REG_CFG_BCKEND_ADD_MASK             (0x7 << REG_CFG_BCKEND_ADD_SHIFT)
+#define REG_CFG_BCKEND_ADD(n)               BITFIELD_VAL(REG_CFG_BCKEND_ADD, n)
+#define REG_CFG_ROWEND_ADD_SHIFT            6
+#define REG_CFG_ROWEND_ADD_MASK             (0x7 << REG_CFG_ROWEND_ADD_SHIFT)
+#define REG_CFG_ROWEND_ADD(n)               BITFIELD_VAL(REG_CFG_ROWEND_ADD, n)
+#define REG_CFG_GENEND_ADD_SHIFT            9
+#define REG_CFG_GENEND_ADD_MASK             (0x7 << REG_CFG_GENEND_ADD_SHIFT)
+#define REG_CFG_GENEND_ADD(n)               BITFIELD_VAL(REG_CFG_GENEND_ADD, n)
+#define REG_CFG_BCKX2_COL_ADD_SHIFT         12
+#define REG_CFG_BCKX2_COL_ADD_MASK          (0xF << REG_CFG_BCKX2_COL_ADD_SHIFT)
+#define REG_CFG_BCKX2_COL_ADD(n)            BITFIELD_VAL(REG_CFG_BCKX2_COL_ADD, n)
+
+// REG_186
+#define REG_CFG_BSP_VALUE_1ST_SHIFT         0
+#define REG_CFG_BSP_VALUE_1ST_MASK          (0xFF << REG_CFG_BSP_VALUE_1ST_SHIFT)
+#define REG_CFG_BSP_VALUE_1ST(n)            BITFIELD_VAL(REG_CFG_BSP_VALUE_1ST, n)
+#define REG_CLK_PWM_DIV_SHIFT               8
+#define REG_CLK_PWM_DIV_MASK                (0x1F << REG_CLK_PWM_DIV_SHIFT)
+#define REG_CLK_PWM_DIV(n)                  BITFIELD_VAL(REG_CLK_PWM_DIV, n)
+
+// REG_187
+#define PWM_CLK_EN_SHIFT                    0
+#define PWM_CLK_EN_MASK                     (0xFF << PWM_CLK_EN_SHIFT)
+#define PWM_CLK_EN(n)                       BITFIELD_VAL(PWM_CLK_EN, n)
+#define REG_PWM_RESETN_SHIFT                8
+#define REG_PWM_RESETN_MASK                 (0xFF << REG_PWM_RESETN_SHIFT)
+#define REG_PWM_RESETN(n)                   BITFIELD_VAL(REG_PWM_RESETN, n)
+
+// REG_188
+#define PWM_SELECT_EN_SHIFT                 0
+#define PWM_SELECT_EN_MASK                  (0xFF << PWM_SELECT_EN_SHIFT)
+#define PWM_SELECT_EN(n)                    BITFIELD_VAL(PWM_SELECT_EN, n)
+#define PWM_SELECT_INV_SHIFT                8
+#define PWM_SELECT_INV_MASK                 (0xFF << PWM_SELECT_INV_SHIFT)
+#define PWM_SELECT_INV(n)                   BITFIELD_VAL(PWM_SELECT_INV, n)
+
+// REG_189
+#define REG_PWM2_BR_EN_SHIFT                0
+#define REG_PWM2_BR_EN_MASK                 (0xFF << REG_PWM2_BR_EN_SHIFT)
+#define REG_PWM2_BR_EN(n)                   BITFIELD_VAL(REG_PWM2_BR_EN, n)
+#define REG_BR_ON_KEEP_SHIFT                8
+#define REG_BR_ON_KEEP_MASK                 (0xFF << REG_BR_ON_KEEP_SHIFT)
+#define REG_BR_ON_KEEP(n)                   BITFIELD_VAL(REG_BR_ON_KEEP, n)
+
+// REG_18A
+#define REG_BR_OFF_KEEP_SHIFT               0
+#define REG_BR_OFF_KEEP_MASK                (0xFF << REG_BR_OFF_KEEP_SHIFT)
+#define REG_BR_OFF_KEEP(n)                  BITFIELD_VAL(REG_BR_OFF_KEEP, n)
+#define REG_LED0_OUT_SHIFT                  8
+#define REG_LED0_OUT_MASK                   (0xFF << REG_LED0_OUT_SHIFT)
+#define REG_LED0_OUT(n)                     BITFIELD_VAL(REG_LED0_OUT, n)
+
+// REG_18B
+#define R_PWM2_TOGGLE_15_0_SHIFT            0
+#define R_PWM2_TOGGLE_15_0_MASK             (0xFFFF << R_PWM2_TOGGLE_15_0_SHIFT)
+#define R_PWM2_TOGGLE_15_0(n)               BITFIELD_VAL(R_PWM2_TOGGLE_15_0, n)
+
+// REG_18C
+#define R_PWM2_TOGGLE_31_16_SHIFT           0
+#define R_PWM2_TOGGLE_31_16_MASK            (0xFFFF << R_PWM2_TOGGLE_31_16_SHIFT)
+#define R_PWM2_TOGGLE_31_16(n)              BITFIELD_VAL(R_PWM2_TOGGLE_31_16, n)
+
+// REG_18D
+#define R_PWM2_TOGGLE_47_32_SHIFT           0
+#define R_PWM2_TOGGLE_47_32_MASK            (0xFFFF << R_PWM2_TOGGLE_47_32_SHIFT)
+#define R_PWM2_TOGGLE_47_32(n)              BITFIELD_VAL(R_PWM2_TOGGLE_47_32, n)
+
+// REG_18E
+#define R_PWM2_TOGGLE_63_48_SHIFT           0
+#define R_PWM2_TOGGLE_63_48_MASK            (0xFFFF << R_PWM2_TOGGLE_63_48_SHIFT)
+#define R_PWM2_TOGGLE_63_48(n)              BITFIELD_VAL(R_PWM2_TOGGLE_63_48, n)
+
+// REG_18F
+#define R_PWM2_TOGGLE_79_64_SHIFT           0
+#define R_PWM2_TOGGLE_79_64_MASK            (0xFFFF << R_PWM2_TOGGLE_79_64_SHIFT)
+#define R_PWM2_TOGGLE_79_64(n)              BITFIELD_VAL(R_PWM2_TOGGLE_79_64, n)
+
+// REG_190
+#define R_PWM2_TOGGLE_95_80_SHIFT           0
+#define R_PWM2_TOGGLE_95_80_MASK            (0xFFFF << R_PWM2_TOGGLE_95_80_SHIFT)
+#define R_PWM2_TOGGLE_95_80(n)              BITFIELD_VAL(R_PWM2_TOGGLE_95_80, n)
+
+// REG_191
+#define R_PWM2_TOGGLE_111_96_SHIFT          0
+#define R_PWM2_TOGGLE_111_96_MASK           (0xFFFF << R_PWM2_TOGGLE_111_96_SHIFT)
+#define R_PWM2_TOGGLE_111_96(n)             BITFIELD_VAL(R_PWM2_TOGGLE_111_96, n)
+
+// REG_192
+#define R_PWM2_TOGGLE_127_112_SHIFT         0
+#define R_PWM2_TOGGLE_127_112_MASK          (0xFFFF << R_PWM2_TOGGLE_127_112_SHIFT)
+#define R_PWM2_TOGGLE_127_112(n)            BITFIELD_VAL(R_PWM2_TOGGLE_127_112, n)
+
+// REG_193
+#define REG_PWM2_ST1_15_0_SHIFT             0
+#define REG_PWM2_ST1_15_0_MASK              (0xFFFF << REG_PWM2_ST1_15_0_SHIFT)
+#define REG_PWM2_ST1_15_0(n)                BITFIELD_VAL(REG_PWM2_ST1_15_0, n)
+
+// REG_194
+#define REG_PWM2_ST1_31_16_SHIFT            0
+#define REG_PWM2_ST1_31_16_MASK             (0xFFFF << REG_PWM2_ST1_31_16_SHIFT)
+#define REG_PWM2_ST1_31_16(n)               BITFIELD_VAL(REG_PWM2_ST1_31_16, n)
+
+// REG_195
+#define REG_PWM2_ST1_47_32_SHIFT            0
+#define REG_PWM2_ST1_47_32_MASK             (0xFFFF << REG_PWM2_ST1_47_32_SHIFT)
+#define REG_PWM2_ST1_47_32(n)               BITFIELD_VAL(REG_PWM2_ST1_47_32, n)
+
+// REG_196
+#define REG_PWM2_ST1_63_48_SHIFT            0
+#define REG_PWM2_ST1_63_48_MASK             (0xFFFF << REG_PWM2_ST1_63_48_SHIFT)
+#define REG_PWM2_ST1_63_48(n)               BITFIELD_VAL(REG_PWM2_ST1_63_48, n)
+
+// REG_197
+#define REG_PWM2_ST1_79_64_SHIFT            0
+#define REG_PWM2_ST1_79_64_MASK             (0xFFFF << REG_PWM2_ST1_79_64_SHIFT)
+#define REG_PWM2_ST1_79_64(n)               BITFIELD_VAL(REG_PWM2_ST1_79_64, n)
+
+// REG_198
+#define REG_PWM2_ST1_95_80_SHIFT            0
+#define REG_PWM2_ST1_95_80_MASK             (0xFFFF << REG_PWM2_ST1_95_80_SHIFT)
+#define REG_PWM2_ST1_95_80(n)               BITFIELD_VAL(REG_PWM2_ST1_95_80, n)
+
+// REG_199
+#define REG_PWM2_ST1_111_96_SHIFT           0
+#define REG_PWM2_ST1_111_96_MASK            (0xFFFF << REG_PWM2_ST1_111_96_SHIFT)
+#define REG_PWM2_ST1_111_96(n)              BITFIELD_VAL(REG_PWM2_ST1_111_96, n)
+
+// REG_19A
+#define REG_PWM2_ST1_127_112_SHIFT          0
+#define REG_PWM2_ST1_127_112_MASK           (0xFFFF << REG_PWM2_ST1_127_112_SHIFT)
+#define REG_PWM2_ST1_127_112(n)             BITFIELD_VAL(REG_PWM2_ST1_127_112, n)
+
+// REG_19B
+#define SUBCNT_DATA2_7_0_SHIFT              0
+#define SUBCNT_DATA2_7_0_MASK               (0xFF << SUBCNT_DATA2_7_0_SHIFT)
+#define SUBCNT_DATA2_7_0(n)                 BITFIELD_VAL(SUBCNT_DATA2_7_0, n)
+#define SUBCNT_DATA2_15_8_SHIFT             8
+#define SUBCNT_DATA2_15_8_MASK              (0xFF << SUBCNT_DATA2_15_8_SHIFT)
+#define SUBCNT_DATA2_15_8(n)                BITFIELD_VAL(SUBCNT_DATA2_15_8, n)
+
+// REG_19C
+#define SUBCNT_DATA2_23_16_SHIFT            0
+#define SUBCNT_DATA2_23_16_MASK             (0xFF << SUBCNT_DATA2_23_16_SHIFT)
+#define SUBCNT_DATA2_23_16(n)               BITFIELD_VAL(SUBCNT_DATA2_23_16, n)
+#define SUBCNT_DATA2_31_24_SHIFT            8
+#define SUBCNT_DATA2_31_24_MASK             (0xFF << SUBCNT_DATA2_31_24_SHIFT)
+#define SUBCNT_DATA2_31_24(n)               BITFIELD_VAL(SUBCNT_DATA2_31_24, n)
+
+// REG_19D
+#define SUBCNT_DATA2_39_32_SHIFT            0
+#define SUBCNT_DATA2_39_32_MASK             (0xFF << SUBCNT_DATA2_39_32_SHIFT)
+#define SUBCNT_DATA2_39_32(n)               BITFIELD_VAL(SUBCNT_DATA2_39_32, n)
+#define SUBCNT_DATA2_47_40_SHIFT            8
+#define SUBCNT_DATA2_47_40_MASK             (0xFF << SUBCNT_DATA2_47_40_SHIFT)
+#define SUBCNT_DATA2_47_40(n)               BITFIELD_VAL(SUBCNT_DATA2_47_40, n)
+
+// REG_19E
+#define SUBCNT_DATA2_55_48_SHIFT            0
+#define SUBCNT_DATA2_55_48_MASK             (0xFF << SUBCNT_DATA2_55_48_SHIFT)
+#define SUBCNT_DATA2_55_48(n)               BITFIELD_VAL(SUBCNT_DATA2_55_48, n)
+#define SUBCNT_DATA2_63_56_SHIFT            8
+#define SUBCNT_DATA2_63_56_MASK             (0xFF << SUBCNT_DATA2_63_56_SHIFT)
+#define SUBCNT_DATA2_63_56(n)               BITFIELD_VAL(SUBCNT_DATA2_63_56, n)
+
+// REG_19F
+#define TG_SUBCNT_D2_ST_6_0_SHIFT           0
+#define TG_SUBCNT_D2_ST_6_0_MASK            (0x7F << TG_SUBCNT_D2_ST_6_0_SHIFT)
+#define TG_SUBCNT_D2_ST_6_0(n)              BITFIELD_VAL(TG_SUBCNT_D2_ST_6_0, n)
+#define TG_SUBCNT_D2_ST_13_7_SHIFT          7
+#define TG_SUBCNT_D2_ST_13_7_MASK           (0x7F << TG_SUBCNT_D2_ST_13_7_SHIFT)
+#define TG_SUBCNT_D2_ST_13_7(n)             BITFIELD_VAL(TG_SUBCNT_D2_ST_13_7, n)
+
+// REG_200
+#define TG_SUBCNT_D2_ST_20_14_SHIFT         0
+#define TG_SUBCNT_D2_ST_20_14_MASK          (0x7F << TG_SUBCNT_D2_ST_20_14_SHIFT)
+#define TG_SUBCNT_D2_ST_20_14(n)            BITFIELD_VAL(TG_SUBCNT_D2_ST_20_14, n)
+#define TG_SUBCNT_D2_ST_27_21_SHIFT         7
+#define TG_SUBCNT_D2_ST_27_21_MASK          (0x7F << TG_SUBCNT_D2_ST_27_21_SHIFT)
+#define TG_SUBCNT_D2_ST_27_21(n)            BITFIELD_VAL(TG_SUBCNT_D2_ST_27_21, n)
+
+// REG_201
+#define TG_SUBCNT_D2_ST_34_28_SHIFT         0
+#define TG_SUBCNT_D2_ST_34_28_MASK          (0x7F << TG_SUBCNT_D2_ST_34_28_SHIFT)
+#define TG_SUBCNT_D2_ST_34_28(n)            BITFIELD_VAL(TG_SUBCNT_D2_ST_34_28, n)
+#define TG_SUBCNT_D2_ST_41_35_SHIFT         7
+#define TG_SUBCNT_D2_ST_41_35_MASK          (0x7F << TG_SUBCNT_D2_ST_41_35_SHIFT)
+#define TG_SUBCNT_D2_ST_41_35(n)            BITFIELD_VAL(TG_SUBCNT_D2_ST_41_35, n)
+
+// REG_202
+#define TG_SUBCNT_D2_ST_48_42_SHIFT         0
+#define TG_SUBCNT_D2_ST_48_42_MASK          (0x7F << TG_SUBCNT_D2_ST_48_42_SHIFT)
+#define TG_SUBCNT_D2_ST_48_42(n)            BITFIELD_VAL(TG_SUBCNT_D2_ST_48_42, n)
+#define TG_SUBCNT_D2_ST_55_49_SHIFT         7
+#define TG_SUBCNT_D2_ST_55_49_MASK          (0x7F << TG_SUBCNT_D2_ST_55_49_SHIFT)
+#define TG_SUBCNT_D2_ST_55_49(n)            BITFIELD_VAL(TG_SUBCNT_D2_ST_55_49, n)
+
+// REG_203
+#define REG_CUT_OFF_ST_7_0_SHIFT            0
+#define REG_CUT_OFF_ST_7_0_MASK             (0xFF << REG_CUT_OFF_ST_7_0_SHIFT)
+#define REG_CUT_OFF_ST_7_0(n)               BITFIELD_VAL(REG_CUT_OFF_ST_7_0, n)
+#define REG_CUT_OFF_ST_15_8_SHIFT           8
+#define REG_CUT_OFF_ST_15_8_MASK            (0xFF << REG_CUT_OFF_ST_15_8_SHIFT)
+#define REG_CUT_OFF_ST_15_8(n)              BITFIELD_VAL(REG_CUT_OFF_ST_15_8, n)
+
+// REG_204
+#define REG_CUT_OFF_ST_23_16_SHIFT          0
+#define REG_CUT_OFF_ST_23_16_MASK           (0xFF << REG_CUT_OFF_ST_23_16_SHIFT)
+#define REG_CUT_OFF_ST_23_16(n)             BITFIELD_VAL(REG_CUT_OFF_ST_23_16, n)
+#define REG_CUT_OFF_ST_31_24_SHIFT          8
+#define REG_CUT_OFF_ST_31_24_MASK           (0xFF << REG_CUT_OFF_ST_31_24_SHIFT)
+#define REG_CUT_OFF_ST_31_24(n)             BITFIELD_VAL(REG_CUT_OFF_ST_31_24, n)
+
+// REG_205
+#define REG_CUT_OFF_ST_39_32_SHIFT          0
+#define REG_CUT_OFF_ST_39_32_MASK           (0xFF << REG_CUT_OFF_ST_39_32_SHIFT)
+#define REG_CUT_OFF_ST_39_32(n)             BITFIELD_VAL(REG_CUT_OFF_ST_39_32, n)
+#define REG_CUT_OFF_ST_47_40_SHIFT          8
+#define REG_CUT_OFF_ST_47_40_MASK           (0xFF << REG_CUT_OFF_ST_47_40_SHIFT)
+#define REG_CUT_OFF_ST_47_40(n)             BITFIELD_VAL(REG_CUT_OFF_ST_47_40, n)
+
+// REG_206
+#define REG_CUT_OFF_ST_55_48_SHIFT          0
+#define REG_CUT_OFF_ST_55_48_MASK           (0xFF << REG_CUT_OFF_ST_55_48_SHIFT)
+#define REG_CUT_OFF_ST_55_48(n)             BITFIELD_VAL(REG_CUT_OFF_ST_55_48, n)
+#define REG_CUT_OFF_ST_63_56_SHIFT          8
+#define REG_CUT_OFF_ST_63_56_MASK           (0xFF << REG_CUT_OFF_ST_63_56_SHIFT)
+#define REG_CUT_OFF_ST_63_56(n)             BITFIELD_VAL(REG_CUT_OFF_ST_63_56, n)
+
+// REG_207
+#define SUBCNT_DATA2_OFF_7_0_SHIFT          0
+#define SUBCNT_DATA2_OFF_7_0_MASK           (0xFF << SUBCNT_DATA2_OFF_7_0_SHIFT)
+#define SUBCNT_DATA2_OFF_7_0(n)             BITFIELD_VAL(SUBCNT_DATA2_OFF_7_0, n)
+#define SUBCNT_DATA2_OFF_15_8_SHIFT         8
+#define SUBCNT_DATA2_OFF_15_8_MASK          (0xFF << SUBCNT_DATA2_OFF_15_8_SHIFT)
+#define SUBCNT_DATA2_OFF_15_8(n)            BITFIELD_VAL(SUBCNT_DATA2_OFF_15_8, n)
+
+// REG_208
+#define SUBCNT_DATA2_OFF_23_16_SHIFT        0
+#define SUBCNT_DATA2_OFF_23_16_MASK         (0xFF << SUBCNT_DATA2_OFF_23_16_SHIFT)
+#define SUBCNT_DATA2_OFF_23_16(n)           BITFIELD_VAL(SUBCNT_DATA2_OFF_23_16, n)
+#define SUBCNT_DATA2_OFF_31_24_SHIFT        8
+#define SUBCNT_DATA2_OFF_31_24_MASK         (0xFF << SUBCNT_DATA2_OFF_31_24_SHIFT)
+#define SUBCNT_DATA2_OFF_31_24(n)           BITFIELD_VAL(SUBCNT_DATA2_OFF_31_24, n)
+
+// REG_209
+#define SUBCNT_DATA2_OFF_39_32_SHIFT        0
+#define SUBCNT_DATA2_OFF_39_32_MASK         (0xFF << SUBCNT_DATA2_OFF_39_32_SHIFT)
+#define SUBCNT_DATA2_OFF_39_32(n)           BITFIELD_VAL(SUBCNT_DATA2_OFF_39_32, n)
+#define SUBCNT_DATA2_OFF_47_40_SHIFT        8
+#define SUBCNT_DATA2_OFF_47_40_MASK         (0xFF << SUBCNT_DATA2_OFF_47_40_SHIFT)
+#define SUBCNT_DATA2_OFF_47_40(n)           BITFIELD_VAL(SUBCNT_DATA2_OFF_47_40, n)
+
+// REG_20A
+#define SUBCNT_DATA2_OFF_55_48_SHIFT        0
+#define SUBCNT_DATA2_OFF_55_48_MASK         (0xFF << SUBCNT_DATA2_OFF_55_48_SHIFT)
+#define SUBCNT_DATA2_OFF_55_48(n)           BITFIELD_VAL(SUBCNT_DATA2_OFF_55_48, n)
+#define SUBCNT_DATA2_OFF_63_56_SHIFT        8
+#define SUBCNT_DATA2_OFF_63_56_MASK         (0xFF << SUBCNT_DATA2_OFF_63_56_SHIFT)
+#define SUBCNT_DATA2_OFF_63_56(n)           BITFIELD_VAL(SUBCNT_DATA2_OFF_63_56, n)
+
+// REG_20B
+#define REG_CUT_OFF_ED_7_0_SHIFT            0
+#define REG_CUT_OFF_ED_7_0_MASK             (0xFF << REG_CUT_OFF_ED_7_0_SHIFT)
+#define REG_CUT_OFF_ED_7_0(n)               BITFIELD_VAL(REG_CUT_OFF_ED_7_0, n)
+#define REG_CUT_OFF_ED_15_8_SHIFT           8
+#define REG_CUT_OFF_ED_15_8_MASK            (0xFF << REG_CUT_OFF_ED_15_8_SHIFT)
+#define REG_CUT_OFF_ED_15_8(n)              BITFIELD_VAL(REG_CUT_OFF_ED_15_8, n)
+
+// REG_20C
+#define REG_CUT_OFF_ED_23_16_SHIFT          0
+#define REG_CUT_OFF_ED_23_16_MASK           (0xFF << REG_CUT_OFF_ED_23_16_SHIFT)
+#define REG_CUT_OFF_ED_23_16(n)             BITFIELD_VAL(REG_CUT_OFF_ED_23_16, n)
+#define REG_CUT_OFF_ED_31_24_SHIFT          8
+#define REG_CUT_OFF_ED_31_24_MASK           (0xFF << REG_CUT_OFF_ED_31_24_SHIFT)
+#define REG_CUT_OFF_ED_31_24(n)             BITFIELD_VAL(REG_CUT_OFF_ED_31_24, n)
+
+// REG_20D
+#define REG_CUT_OFF_ED_39_32_SHIFT          0
+#define REG_CUT_OFF_ED_39_32_MASK           (0xFF << REG_CUT_OFF_ED_39_32_SHIFT)
+#define REG_CUT_OFF_ED_39_32(n)             BITFIELD_VAL(REG_CUT_OFF_ED_39_32, n)
+#define REG_CUT_OFF_ED_47_40_SHIFT          8
+#define REG_CUT_OFF_ED_47_40_MASK           (0xFF << REG_CUT_OFF_ED_47_40_SHIFT)
+#define REG_CUT_OFF_ED_47_40(n)             BITFIELD_VAL(REG_CUT_OFF_ED_47_40, n)
+
+// REG_20E
+#define REG_CUT_OFF_ED_55_48_SHIFT          0
+#define REG_CUT_OFF_ED_55_48_MASK           (0xFF << REG_CUT_OFF_ED_55_48_SHIFT)
+#define REG_CUT_OFF_ED_55_48(n)             BITFIELD_VAL(REG_CUT_OFF_ED_55_48, n)
+#define REG_CUT_OFF_ED_63_56_SHIFT          8
+#define REG_CUT_OFF_ED_63_56_MASK           (0xFF << REG_CUT_OFF_ED_63_56_SHIFT)
+#define REG_CUT_OFF_ED_63_56(n)             BITFIELD_VAL(REG_CUT_OFF_ED_63_56, n)
+
+// REG_20F
+#define REG_MIN_LIGHT_ED_6_0_SHIFT          0
+#define REG_MIN_LIGHT_ED_6_0_MASK           (0x7F << REG_MIN_LIGHT_ED_6_0_SHIFT)
+#define REG_MIN_LIGHT_ED_6_0(n)             BITFIELD_VAL(REG_MIN_LIGHT_ED_6_0, n)
+#define REG_MIN_LIGHT_ED_13_7_SHIFT         7
+#define REG_MIN_LIGHT_ED_13_7_MASK          (0x7F << REG_MIN_LIGHT_ED_13_7_SHIFT)
+#define REG_MIN_LIGHT_ED_13_7(n)            BITFIELD_VAL(REG_MIN_LIGHT_ED_13_7, n)
+
+// REG_210
+#define REG_MIN_LIGHT_ED_20_14_SHIFT        0
+#define REG_MIN_LIGHT_ED_20_14_MASK         (0x7F << REG_MIN_LIGHT_ED_20_14_SHIFT)
+#define REG_MIN_LIGHT_ED_20_14(n)           BITFIELD_VAL(REG_MIN_LIGHT_ED_20_14, n)
+#define REG_MIN_LIGHT_ED_27_21_SHIFT        7
+#define REG_MIN_LIGHT_ED_27_21_MASK         (0x7F << REG_MIN_LIGHT_ED_27_21_SHIFT)
+#define REG_MIN_LIGHT_ED_27_21(n)           BITFIELD_VAL(REG_MIN_LIGHT_ED_27_21, n)
+
+// REG_211
+#define REG_MIN_LIGHT_ED_34_28_SHIFT        0
+#define REG_MIN_LIGHT_ED_34_28_MASK         (0x7F << REG_MIN_LIGHT_ED_34_28_SHIFT)
+#define REG_MIN_LIGHT_ED_34_28(n)           BITFIELD_VAL(REG_MIN_LIGHT_ED_34_28, n)
+#define REG_MIN_LIGHT_ED_41_35_SHIFT        7
+#define REG_MIN_LIGHT_ED_41_35_MASK         (0x7F << REG_MIN_LIGHT_ED_41_35_SHIFT)
+#define REG_MIN_LIGHT_ED_41_35(n)           BITFIELD_VAL(REG_MIN_LIGHT_ED_41_35, n)
+
+// REG_212
+#define REG_MIN_LIGHT_ED_48_42_SHIFT        0
+#define REG_MIN_LIGHT_ED_48_42_MASK         (0x7F << REG_MIN_LIGHT_ED_48_42_SHIFT)
+#define REG_MIN_LIGHT_ED_48_42(n)           BITFIELD_VAL(REG_MIN_LIGHT_ED_48_42, n)
+#define REG_MIN_LIGHT_ED_55_49_SHIFT        7
+#define REG_MIN_LIGHT_ED_55_49_MASK         (0x7F << REG_MIN_LIGHT_ED_55_49_SHIFT)
+#define REG_MIN_LIGHT_ED_55_49(n)           BITFIELD_VAL(REG_MIN_LIGHT_ED_55_49, n)
+
+#endif

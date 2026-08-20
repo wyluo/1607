@@ -1,0 +1,5 @@
+linux subsys drivers at cortex M side:
+1. rpmsg_mbox
+2. rpmsg service (rsc_table,rproc,rpmsg_devices, endpoint api)
+3. cortex A subsys preload related drivers(cacmu,ca-clk,ca-pmu,ca-regulater, ddr)
+4. fw main entry( loader)

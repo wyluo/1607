@@ -1,0 +1,2 @@
+#ifndef NOSTD
+#endif

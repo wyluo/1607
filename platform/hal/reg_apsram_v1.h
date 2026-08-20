@@ -1,0 +1,1012 @@
+/***************************************************************************
+ *
+ * Copyright 2015-2024 BES.
+ * All rights reserved. All unpublished rights reserved.
+ *
+ * No part of this work may be used or reproduced in any form or by any
+ * means, or stored in a database or retrieval system, without prior written
+ * permission of BES.
+ *
+ * Use of this work is governed by a license granted by BES.
+ * This work contains confidential and proprietary information of
+ * BES. which is protected by copyright, trade secret,
+ * trademark and other intellectual property rights.
+ *
+ ****************************************************************************/
+
+#ifndef __REG_APSRAM_CTRL_H__
+#define __REG_APSRAM_CTRL_H__
+
+#include "plat_types.h"
+
+struct APSRAM_CTRL_T {
+    __IO uint32_t REG_000;
+    __IO uint32_t REG_004;
+    __IO uint32_t REG_008;
+    __IO uint32_t REG_00C;
+    __IO uint32_t REG_010;
+    __IO uint32_t REG_014;
+    __IO uint32_t REG_018;
+    __IO uint32_t REG_01C;
+    __IO uint32_t REG_020;
+    __IO uint32_t REG_024;
+    __IO uint32_t REG_028;
+    __IO uint32_t REG_02C;
+    __IO uint32_t REG_030;
+    __IO uint32_t REG_034;
+    __IO uint32_t REG_038;
+    __IO uint32_t REG_03C;
+    __IO uint32_t REG_040;
+    __IO uint32_t REG_044;
+    __IO uint32_t REG_048;
+    __IO uint32_t REG_04C;
+    __IO uint32_t REG_050;
+    __IO uint32_t REG_054;
+    __IO uint32_t REG_058;
+    __IO uint32_t REG_05C;
+    __IO uint32_t REG_060;
+    __IO uint32_t REG_064;
+    __IO uint32_t REG_068;
+    __IO uint32_t REG_06C;
+    __IO uint32_t REG_070;
+    __IO uint32_t REG_074;
+    __IO uint32_t REG_078;
+    __IO uint32_t REG_07C;
+    __IO uint32_t REG_080;
+    __IO uint32_t REG_084;
+    __IO uint32_t REG_088;
+    __IO uint32_t REG_08C;
+    __IO uint32_t REG_090;
+    __IO uint32_t REG_094;
+    __IO uint32_t REG_098;
+    __IO uint32_t REG_09C;
+    __IO uint32_t REG_0A0;
+    __IO uint32_t REG_0A4;
+    __IO uint32_t REG_0A8;
+    __IO uint32_t REG_0AC;
+    __IO uint32_t REG_0B0;
+    __IO uint32_t REG_0B4;
+    __IO uint32_t REG_0B8;
+    __IO uint32_t REG_0BC;
+    __IO uint32_t REG_0C0;
+    __IO uint32_t REG_0C4;
+    __IO uint32_t REG_0C8;
+    __IO uint32_t REG_0CC;
+    __IO uint32_t REG_0D0;
+    __IO uint32_t REG_RESERVED_0C8[0xB];
+    __IO uint32_t REG_100;
+    __IO uint32_t REG_104;
+    __IO uint32_t REG_108;
+    __IO uint32_t REG_RESERVED_10C[0x3D];
+    __IO uint32_t REG_200;
+    __IO uint32_t REG_204;
+    __IO uint32_t REG_208;
+    __IO uint32_t REG_20C;
+    __IO uint32_t REG_210;
+    __IO uint32_t REG_214;
+    __IO uint32_t REG_218;
+    __IO uint32_t REG_21C;
+    __IO uint32_t REG_220;
+    __IO uint32_t REG_224;
+    __IO uint32_t REG_228;
+    __IO uint32_t REG_22C;
+    __IO uint32_t REG_230;
+    __IO uint32_t REG_234;
+    __IO uint32_t REG_238;
+    __IO uint32_t REG_23C;
+    __IO uint32_t REG_240;
+    __IO uint32_t REG_244;
+    __IO uint32_t REG_248;
+    __IO uint32_t REG_24C;
+    __IO uint32_t REG_250;
+    __IO uint32_t REG_254;
+    __IO uint32_t REG_258;
+    __IO uint32_t REG_25C;
+    __IO uint32_t REG_260;
+};
+
+struct APSRAM_SCAN_T {
+    __IO uint32_t REG_000;
+    __IO uint32_t REG_004;
+    __IO uint32_t REG_008;
+    __IO uint32_t REG_00C;
+    __IO uint32_t REG_010;
+    __IO uint32_t REG_014;
+    __IO uint32_t REG_018;
+    __IO uint32_t REG_01C;
+    __IO uint32_t REG_020;
+    __IO uint32_t REG_024;
+    __IO uint32_t REG_028;
+    __IO uint32_t REG_02C;
+    __IO uint32_t REG_RESERVED_00[0x74];
+    __IO uint32_t REG_200;
+    __IO uint32_t REG_204;
+    __IO uint32_t REG_208;
+    __IO uint32_t REG_20C;
+    __IO uint32_t REG_210;
+    __IO uint32_t REG_214;
+    __IO uint32_t REG_218;
+    __IO uint32_t REG_21C;
+    __IO uint32_t REG_220;
+    __IO uint32_t REG_224;
+    __IO uint32_t REG_228;
+    __IO uint32_t REG_22C;
+    __IO uint32_t REG_230;
+    __IO uint32_t REG_234;
+    __IO uint32_t REG_238;
+    __IO uint32_t REG_23C;
+    __IO uint32_t REG_240;
+    __IO uint32_t REG_244;
+    __IO uint32_t REG_248;
+    __IO uint32_t REG_24C;
+};
+
+struct APSRAM_MC_T {
+    __IO uint32_t REG_000;
+    __IO uint32_t REG_004;
+    __IO uint32_t REG_008;
+    __IO uint32_t REG_00C;
+    __IO uint32_t REG_010;
+    __IO uint32_t REG_014;
+    __IO uint32_t REG_018;
+    __IO uint32_t REG_01C;
+    __IO uint32_t REG_020;
+    __IO uint32_t REG_024;
+    __IO uint32_t REG_028;
+    __IO uint32_t REG_02C;
+    __IO uint32_t REG_030;
+    __IO uint32_t REG_034;
+    __IO uint32_t REG_038;
+    __IO uint32_t REG_03C;
+    __IO uint32_t REG_040;
+    __IO uint32_t REG_044;
+    __IO uint32_t REG_048;
+    __IO uint32_t REG_04C;
+    __IO uint32_t REG_050;
+    __IO uint32_t REG_054;
+    __IO uint32_t REG_058;
+    __IO uint32_t REG_05C;
+    __IO uint32_t REG_060;
+    __IO uint32_t REG_064;
+    __IO uint32_t REG_068;
+    __IO uint32_t REG_06C;
+    __IO uint32_t REG_070;
+    __IO uint32_t REG_074;
+    __IO uint32_t REG_078;
+    __IO uint32_t REG_07C;
+    __IO uint32_t REG_080;
+    __IO uint32_t REG_084;
+    __IO uint32_t REG_088;
+    __IO uint32_t REG_08C;
+    __IO uint32_t REG_090;
+    __IO uint32_t REG_094;
+    __IO uint32_t REG_098;
+    __IO uint32_t REG_09C;
+    __IO uint32_t REG_0A0;
+    __IO uint32_t REG_0A4;
+    __IO uint32_t REG_0A8;
+    __IO uint32_t REG_0AC;
+    __IO uint32_t REG_0B0;
+    __IO uint32_t REG_0B4;
+    __IO uint32_t REG_0B8;
+    __IO uint32_t REG_0BC;
+    __IO uint32_t REG_0C0;
+    __IO uint32_t REG_0C4;
+};
+
+// reg_000
+#define APSRAM_CTRL_MEMORY_WIDTH(n)                         (((n) & 0x3) << 0)
+#define APSRAM_CTRL_MEMORY_WIDTH_MASK                       (0x3 << 0)
+#define APSRAM_CTRL_MEMORY_WIDTH_SHIFT                      (0)
+#define APSRAM_CTRL_BURST_LENGTH(n)                         (((n) & 0x7) << 2)
+#define APSRAM_CTRL_BURST_LENGTH_MASK                       (0x7 << 2)
+#define APSRAM_CTRL_BURST_LENGTH_SHIFT                      (2)
+#define APSRAM_CTRL_CP_WRAP_EN                              (1 << 5)
+#define APSRAM_CTRL_PAGE_BOUNDARY(n)                        (((n) & 0x3) << 6)
+#define APSRAM_CTRL_PAGE_BOUNDARY_MASK                      (0x3 << 6)
+#define APSRAM_CTRL_PAGE_BOUNDARY_SHIFT                     (6)
+#define APSRAM_CTRL_AUTO_PRECHARGE                          (1 << 8)
+
+// reg_004
+#define APSRAM_CTRL_ENTRY_SLEEP_IDLE                        (1 << 0)
+#define APSRAM_CTRL_ENTRY_SELF_REFRESH_IDLE                 (1 << 1)
+#define APSRAM_CTRL_AUTOWAKEUP_EN                           (1 << 2)
+#define APSRAM_CTRL_REFRESH_EN                              (1 << 3)
+#define APSRAM_CTRL_PER_BANK_REFRESH                        (1 << 4)
+#define APSRAM_CTRL_REF_BANK_REORDER                        (1 << 5)
+#define APSRAM_CTRL_EXIT_MODE_SEND_NOP                      (1 << 6)
+#define APSRAM_CTRL_REG_APSRAM_RESERVED(n)                  (((n) & 0xFF) << 7)
+#define APSRAM_CTRL_REG_APSRAM_RESERVED_MASK                (0xFF << 7)
+#define APSRAM_CTRL_REG_APSRAM_RESERVED_SHIFT               (7)
+
+// reg_008
+#define APSRAM_CTRL_WB_DRAIN                                (1 << 0)
+#define APSRAM_CTRL_WB_INVALID                              (1 << 1)
+#define APSRAM_CTRL_SNP_DISABLE                             (1 << 2)
+#define APSRAM_CTRL_WB_BYPASS                               (1 << 3)
+#define APSRAM_CTRL_SNP_HIT_HALT_EN(n)                      (((n) & 0x3) << 4)
+#define APSRAM_CTRL_SNP_HIT_HALT_EN_MASK                    (0x3 << 4)
+#define APSRAM_CTRL_SNP_HIT_HALT_EN_SHIFT                   (4)
+
+// reg_00c
+#define APSRAM_CTRL_COLUMN_BITS(n)                          (((n) & 0xF) << 0)
+#define APSRAM_CTRL_COLUMN_BITS_MASK                        (0xF << 0)
+#define APSRAM_CTRL_COLUMN_BITS_SHIFT                       (0)
+#define APSRAM_CTRL_ROW_BITS(n)                             (((n) & 0xF) << 4)
+#define APSRAM_CTRL_ROW_BITS_MASK                           (0xF << 4)
+#define APSRAM_CTRL_ROW_BITS_SHIFT                          (4)
+#define APSRAM_CTRL_BANK_BITS(n)                            (((n) & 0x7) << 8)
+#define APSRAM_CTRL_BANK_BITS_MASK                          (0x7 << 8)
+#define APSRAM_CTRL_BANK_BITS_SHIFT                         (8)
+#define APSRAM_CTRL_CHIP_BITS(n)                            (((n) & 0x3) << 11)
+#define APSRAM_CTRL_CHIP_BITS_MASK                          (0x3 << 11)
+#define APSRAM_CTRL_CHIP_BITS_SHIFT                         (11)
+#define APSRAM_CTRL_CHANNEL_BITS(n)                         (((n) & 0x3) << 13)
+#define APSRAM_CTRL_CHANNEL_BITS_MASK                       (0x3 << 13)
+#define APSRAM_CTRL_CHANNEL_BITS_SHIFT                      (13)
+
+// reg_010
+#define APSRAM_CTRL_ADDRESS_DECODE(n)                       (((n) & 0x3) << 0)
+#define APSRAM_CTRL_ADDRESS_DECODE_MASK                     (0x3 << 0)
+#define APSRAM_CTRL_ADDRESS_DECODE_SHIFT                    (0)
+#define APSRAM_CTRL_STRIPE_DECODE(n)                        (((n) & 0xF) << 2)
+#define APSRAM_CTRL_STRIPE_DECODE_MASK                      (0xF << 2)
+#define APSRAM_CTRL_STRIPE_DECODE_SHIFT                     (2)
+#define APSRAM_CTRL_BANK_DECODE                             (1 << 6)
+#define APSRAM_CTRL_SUB_PAGE_RANGE                          (1 << 7)
+
+// reg_014
+#define APSRAM_CTRL_MODE_HCLK_ACCESS                        (1 << 0)
+#ifndef CHIP_BEST1607
+#define APSRAM_CTRL_PIO_MC_SEL                              (1 << 1)
+#else
+#define APSRAM_CTRL_PIO_MC_SEL(n)                           (((n) & 0x3) << 1)
+#define APSRAM_CTRL_PIO_MC_SEL_MASK                         (0x3 << 1)
+#define APSRAM_CTRL_PIO_MC_SEL_SHIFT                        (1)
+#endif
+
+// reg_018
+#define APSRAM_CTRL_T_INIT0(n)                              (((n) & 0xFFFFF) << 0)
+#define APSRAM_CTRL_T_INIT0_MASK                            (0xFFFFF << 0)
+#define APSRAM_CTRL_T_INIT0_SHIFT                           (0)
+
+// reg_01c
+#define APSRAM_CTRL_T_INIT1(n)                              (((n) & 0xFFFFF) << 0)
+#define APSRAM_CTRL_T_INIT1_MASK                            (0xFFFFF << 0)
+#define APSRAM_CTRL_T_INIT1_SHIFT                           (0)
+
+// reg_020
+#define APSRAM_CTRL_T_RCD_WR(n)                             (((n) & 0xF) << 0)
+#define APSRAM_CTRL_T_RCD_WR_MASK                           (0xF << 0)
+#define APSRAM_CTRL_T_RCD_WR_SHIFT                          (0)
+#define APSRAM_CTRL_T_RCD_RD(n)                             (((n) & 0xF) << 4)
+#define APSRAM_CTRL_T_RCD_RD_MASK                           (0xF << 4)
+#define APSRAM_CTRL_T_RCD_RD_SHIFT                          (4)
+
+// reg_024
+#define APSRAM_CTRL_T_RTP(n)                                (((n) & 0xF) << 0)
+#define APSRAM_CTRL_T_RTP_MASK                              (0xF << 0)
+#define APSRAM_CTRL_T_RTP_SHIFT                             (0)
+
+// reg_028
+#define APSRAM_CTRL_T_RRD(n)                                (((n) & 0x7) << 0)
+#define APSRAM_CTRL_T_RRD_MASK                              (0x7 << 0)
+#define APSRAM_CTRL_T_RRD_SHIFT                             (0)
+#define APSRAM_CTRL_T_RRD_REF2N(n)                          (((n) & 0x7) << 3)
+#define APSRAM_CTRL_T_RRD_REF2N_MASK                        (0x7 << 3)
+#define APSRAM_CTRL_T_RRD_REF2N_SHIFT                       (3)
+
+// reg_02c
+#define APSRAM_CTRL_T_WR(n)                                 (((n) & 0xF) << 0)
+#define APSRAM_CTRL_T_WR_MASK                               (0xF << 0)
+#define APSRAM_CTRL_T_WR_SHIFT                              (0)
+
+// reg_030
+#define APSRAM_CTRL_T_RAS(n)                                (((n) & 0x1F) << 0)
+#define APSRAM_CTRL_T_RAS_MASK                              (0x1F << 0)
+#define APSRAM_CTRL_T_RAS_SHIFT                             (0)
+
+// reg_034
+#define APSRAM_CTRL_T_RP(n)                                 (((n) & 0xF) << 0)
+#define APSRAM_CTRL_T_RP_MASK                               (0xF << 0)
+#define APSRAM_CTRL_T_RP_SHIFT                              (0)
+
+// reg_038
+#define APSRAM_CTRL_T_RC(n)                                 (((n) & 0x1F) << 0)
+#define APSRAM_CTRL_T_RC_MASK                               (0x1F << 0)
+#define APSRAM_CTRL_T_RC_SHIFT                              (0)
+
+// reg_03c
+#define APSRAM_CTRL_T_RFC(n)                                (((n) & 0x3F) << 0)
+#define APSRAM_CTRL_T_RFC_MASK                              (0x3F << 0)
+#define APSRAM_CTRL_T_RFC_SHIFT                             (0)
+
+// reg_040
+#define APSRAM_CTRL_T_RFCI(n)                               (((n) & 0x1F) << 0)
+#define APSRAM_CTRL_T_RFCI_MASK                             (0x1F << 0)
+#define APSRAM_CTRL_T_RFCI_SHIFT                            (0)
+
+// reg_044
+#define APSRAM_CTRL_T_RFI(n)                                (((n) & 0xFFFF) << 0)
+#define APSRAM_CTRL_T_RFI_MASK                              (0xFFFF << 0)
+#define APSRAM_CTRL_T_RFI_SHIFT                             (0)
+
+// reg_048
+#define APSRAM_CTRL_T_WESR(n)                               (((n) & 0x3) << 0)
+#define APSRAM_CTRL_T_WESR_MASK                             (0x3 << 0)
+#define APSRAM_CTRL_T_WESR_SHIFT                            (0)
+#define APSRAM_CTRL_T_WEHR(n)                               (((n) & 0x7) << 2)
+#define APSRAM_CTRL_T_WEHR_MASK                             (0x7 << 2)
+#define APSRAM_CTRL_T_WEHR_SHIFT                            (2)
+#define APSRAM_CTRL_T_WESW(n)                               (((n) & 0x3) << 5)
+#define APSRAM_CTRL_T_WESW_MASK                             (0x3 << 5)
+#define APSRAM_CTRL_T_WESW_SHIFT                            (5)
+#define APSRAM_CTRL_T_WEHW(n)                               (((n) & 0x3) << 7)
+#define APSRAM_CTRL_T_WEHW_MASK                             (0x3 << 7)
+#define APSRAM_CTRL_T_WEHW_SHIFT                            (7)
+
+// reg_04c
+#define APSRAM_CTRL_T_WTR(n)                                (((n) & 0x7) << 0)
+#define APSRAM_CTRL_T_WTR_MASK                              (0x7 << 0)
+#define APSRAM_CTRL_T_WTR_SHIFT                             (0)
+
+// reg_050
+#define APSRAM_CTRL_T_RTW(n)                                (((n) & 0x7) << 0)
+#define APSRAM_CTRL_T_RTW_MASK                              (0x7 << 0)
+#define APSRAM_CTRL_T_RTW_SHIFT                             (0)
+
+// reg_054
+#ifndef CHIP_BEST1607
+#define APSRAM_CTRL_T_CK2DQ(n)                              (((n) & 0x7) << 0)
+#define APSRAM_CTRL_T_CK2DQ_MASK                            (0x7 << 0)
+#else
+#define APSRAM_CTRL_T_CK2DQ(n)                              (((n) & 0xF) << 0)
+#define APSRAM_CTRL_T_CK2DQ_MASK                            (0xF << 0)
+#endif
+#define APSRAM_CTRL_T_CK2DQ_SHIFT                           (0)
+
+// reg_058
+#define APSRAM_CTRL_T_XP(n)                                 (((n) & 0x7) << 0)
+#define APSRAM_CTRL_T_XP_MASK                               (0x7 << 0)
+#define APSRAM_CTRL_T_XP_SHIFT                              (0)
+#define APSRAM_CTRL_T_SRX(n)                                (((n) & 0x3F) << 3)
+#define APSRAM_CTRL_T_SRX_MASK                              (0x3F << 3)
+#define APSRAM_CTRL_T_SRX_SHIFT                             (3)
+#define APSRAM_CTRL_T_XDPD(n)                               (((n) & 0xFFFFF) << 9)
+#define APSRAM_CTRL_T_XDPD_MASK                             (0xFFFFF << 9)
+#define APSRAM_CTRL_T_XDPD_SHIFT                            (9)
+
+// reg_05c
+#define APSRAM_CTRL_T_PD(n)                                 (((n) & 0x3F) << 0)
+#define APSRAM_CTRL_T_PD_MASK                               (0x3F << 0)
+#define APSRAM_CTRL_T_PD_SHIFT                              (0)
+#define APSRAM_CTRL_T_SRF(n)                                (((n) & 0x1FF) << 6)
+#define APSRAM_CTRL_T_SRF_MASK                              (0x1FF << 6)
+#define APSRAM_CTRL_T_SRF_SHIFT                             (6)
+#define APSRAM_CTRL_T_DPD(n)                                (((n) & 0xFFFF) << 15)
+#define APSRAM_CTRL_T_DPD_MASK                              (0xFFFF << 15)
+#define APSRAM_CTRL_T_DPD_SHIFT                             (15)
+
+// reg_060
+#define APSRAM_CTRL_QUEUE_IDLE_CYCLE(n)                     (((n) & 0xFFFFF) << 0)
+#define APSRAM_CTRL_QUEUE_IDLE_CYCLE_MASK                   (0xFFFFF << 0)
+#define APSRAM_CTRL_QUEUE_IDLE_CYCLE_SHIFT                  (0)
+
+// reg_064
+#define APSRAM_CTRL_TURN_LIMIT(n)                           (((n) & 0xF) << 0)
+#define APSRAM_CTRL_TURN_LIMIT_MASK                         (0xF << 0)
+#define APSRAM_CTRL_TURN_LIMIT_SHIFT                        (0)
+
+// reg_068
+#ifndef CHIP_BEST1607
+#define APSRAM_CTRL_RX_POS_NEG_SEL                          (1 << 0)
+#define APSRAM_CTRL_RX_DLY_SEL(n)                           (((n) & 0xF) << 1)
+#define APSRAM_CTRL_RX_DLY_SEL_MASK                         (0xF << 1)
+#define APSRAM_CTRL_RX_DLY_SEL_SHIFT                        (1)
+#else
+#define APSRAM_CTRL_RX_POS_NEG_SEL                          (1 << 0)
+#define APSRAM_CTRL_RX_CLK_SEL                              (1 << 1)
+#define APSRAM_CTRL_RX_MODE(n)                              (((n) & 0x3) << 2)
+#define APSRAM_CTRL_RX_MODE_MASK                            (0x3 << 2)
+#define APSRAM_CTRL_RX_MODE_SHIFT                           (2)
+#define APSRAM_CTRL_TX_CLK_INV                              (1 << 4)
+#define APSRAM_CTRL_TX_CLK_SEL(n)                           (((n) & 0x3) << 5)
+#define APSRAM_CTRL_TX_CLK_SEL_MASK                         (0x3 << 5)
+#define APSRAM_CTRL_TX_CLK_SEL_SHIFT                        (5)
+#define APSRAM_CTRL_RX_GATE_LAT(n)                          (((n) & 0xFFFFFF) << 7)
+#define APSRAM_CTRL_RX_GATE_LAT_MASK                        (0xFFFFFF << 7)
+#define APSRAM_CTRL_RX_GATE_LAT_SHIFT                       (7)
+#endif
+
+// reg_06c
+#define APSRAM_CTRL_RX_GATE_LAT1(n)                         (((n) & 0xFFFFFF) << 0)
+#define APSRAM_CTRL_RX_GATE_LAT1_MASK                       (0xFFFFFF << 0)
+#define APSRAM_CTRL_RX_GATE_LAT1_SHIFT                      (0)
+
+// reg_070
+#define APSRAM_CTRL_REG_RSTB_DR                             (1 << 0)
+#define APSRAM_CTRL_REG_RSTB                                (1 << 1)
+#define APSRAM_CTRL_REG_PDN_DR                              (1 << 2)
+#define APSRAM_CTRL_REG_PDN(n)                              (((n) & 0x3) << 3)
+#define APSRAM_CTRL_REG_PDN_MASK                            (0x3 << 3)
+#define APSRAM_CTRL_REG_PDN_SHIFT                           (3)
+
+// reg_074
+#define APSRAM_CTRL_MGR_CMD(n)                              (((n) & 0xFF) << 0)
+#define APSRAM_CTRL_MGR_CMD_MASK                            (0xFF << 0)
+#define APSRAM_CTRL_MGR_CMD_SHIFT                           (0)
+
+// reg_078
+#define APSRAM_CTRL_RX_DLY_SEL0(n)                          (((n) & 0x1F) << 0)
+#define APSRAM_CTRL_RX_DLY_SEL0_MASK                        (0x1F << 0)
+#define APSRAM_CTRL_RX_DLY_SEL0_SHIFT                       (0)
+#define APSRAM_CTRL_RX_DLY_SEL1(n)                          (((n) & 0x1F) << 5)
+#define APSRAM_CTRL_RX_DLY_SEL1_MASK                        (0x1F << 5)
+#define APSRAM_CTRL_RX_DLY_SEL1_SHIFT                       (5)
+#define APSRAM_CTRL_RX_DLY_SEL2(n)                          (((n) & 0x1F) << 10)
+#define APSRAM_CTRL_RX_DLY_SEL2_MASK                        (0x1F << 10)
+#define APSRAM_CTRL_RX_DLY_SEL2_SHIFT                       (10)
+#define APSRAM_CTRL_RX_DLY_SEL3(n)                          (((n) & 0x1F) << 15)
+#define APSRAM_CTRL_RX_DLY_SEL3_MASK                        (0x1F << 15)
+#define APSRAM_CTRL_RX_DLY_SEL3_SHIFT                       (15)
+
+// reg_07c
+#define APSRAM_CTRL_RX_DLY_SEL4(n)                          (((n) & 0x1F) << 0)
+#define APSRAM_CTRL_RX_DLY_SEL4_MASK                        (0x1F << 0)
+#define APSRAM_CTRL_RX_DLY_SEL4_SHIFT                       (0)
+#define APSRAM_CTRL_RX_DLY_SEL5(n)                          (((n) & 0x1F) << 5)
+#define APSRAM_CTRL_RX_DLY_SEL5_MASK                        (0x1F << 5)
+#define APSRAM_CTRL_RX_DLY_SEL5_SHIFT                       (5)
+#define APSRAM_CTRL_RX_DLY_SEL6(n)                          (((n) & 0x1F) << 10)
+#define APSRAM_CTRL_RX_DLY_SEL6_MASK                        (0x1F << 10)
+#define APSRAM_CTRL_RX_DLY_SEL6_SHIFT                       (10)
+#define APSRAM_CTRL_RX_DLY_SEL7(n)                          (((n) & 0x1F) << 15)
+#define APSRAM_CTRL_RX_DLY_SEL7_MASK                        (0x1F << 15)
+#define APSRAM_CTRL_RX_DLY_SEL7_SHIFT                       (15)
+
+// reg_080
+#define APSRAM_CTRL_RD_DF_EN                                (1 << 0)
+#define APSRAM_CTRL_RD_DF_DEC_EN                            (1 << 1)
+#define APSRAM_CTRL_WR_DM_EN                                (1 << 2)
+#define APSRAM_CTRL_WR_DM_DEC_EN                            (1 << 3)
+#define APSRAM_CTRL_RD_RIB_FIFO_POP_MERGE                   (1 << 4)
+#define APSRAM_CTRL_PREFETCH_ENABLE                         (1 << 5)
+#define APSRAM_CTRL_PREFETCH_SNP_EN                         (1 << 6)
+
+// reg_084
+#define APSRAM_CTRL_CACTIVE_OUT_M_MAN                       (1 << 0)
+#define APSRAM_CTRL_CACTIVE_OUT_H_MAN                       (1 << 1)
+
+// reg_088
+#define APSRAM_CTRL_TRANS_TIMEOUT_PRESCALAR(n)              (((n) & 0x3) << 0)
+#define APSRAM_CTRL_TRANS_TIMEOUT_PRESCALAR_MASK            (0x3 << 0)
+#define APSRAM_CTRL_TRANS_TIMEOUT_PRESCALAR_SHIFT           (0)
+#define APSRAM_CTRL_TRANS_TIMEOUT_MASK_EN                   (1 << 2)
+#define APSRAM_CTRL_TRANS_SPLIT_MASK_EN                     (1 << 3)
+
+// reg_08c
+#define APSRAM_CTRL_WB_REQ_LEVEL(n)                         (((n) & 0xF) << 0)
+#define APSRAM_CTRL_WB_REQ_LEVEL_MASK                       (0xF << 0)
+#define APSRAM_CTRL_WB_REQ_LEVEL_SHIFT                      (0)
+
+// reg_090
+#define APSRAM_CTRL_RB_BYPASS                               (1 << 0)
+#define APSRAM_CTRL_RB_SQUELCH_DR                           (1 << 1)
+#define APSRAM_CTRL_RB_SQUELCH(n)                           (((n) & 0xF) << 2)
+#define APSRAM_CTRL_RB_SQUELCH_MASK                         (0xF << 2)
+#define APSRAM_CTRL_RB_SQUELCH_SHIFT                        (2)
+#define APSRAM_CTRL_WB_SQUELCH_DR                           (1 << 6)
+#define APSRAM_CTRL_WB_SQUELCH(n)                           (((n) & 0xF) << 7)
+#define APSRAM_CTRL_WB_SQUELCH_MASK                         (0xF << 7)
+#define APSRAM_CTRL_WB_SQUELCH_SHIFT                        (7)
+
+// reg_094
+#define APSRAM_CTRL_BUS_HALT_EN                             (1 << 0)
+#define APSRAM_CTRL_BUS_HALT_STS(n)                         (((n) & 0x3) << 1)
+#define APSRAM_CTRL_BUS_HALT_STS_MASK                       (0x3 << 1)
+#define APSRAM_CTRL_BUS_HALT_STS_SHIFT                      (1)
+
+// reg_098
+#define APSRAM_CTRL_PREFETCH_LIMIT0(n)                      (((n) & 0xF) << 0)
+#define APSRAM_CTRL_PREFETCH_LIMIT0_MASK                    (0xF << 0)
+#define APSRAM_CTRL_PREFETCH_LIMIT0_SHIFT                   (0)
+#define APSRAM_CTRL_PREFETCH_LIMIT1(n)                      (((n) & 0xF) << 4)
+#define APSRAM_CTRL_PREFETCH_LIMIT1_MASK                    (0xF << 4)
+#define APSRAM_CTRL_PREFETCH_LIMIT1_SHIFT                   (4)
+
+// reg_09c
+#define APSRAM_CTRL_REG_APSRAM_RESERVED1(n)                 (((n) & 0xFFFF) << 0)
+#define APSRAM_CTRL_REG_APSRAM_RESERVED1_MASK               (0xFFFF << 0)
+#define APSRAM_CTRL_REG_APSRAM_RESERVED1_SHIFT              (0)
+
+// reg_0a0
+#define APSRAM_CTRL_WR_QOS0_PRIORITY(n)                     (((n) & 0xF) << 0)
+#define APSRAM_CTRL_WR_QOS0_PRIORITY_MASK                   (0xF << 0)
+#define APSRAM_CTRL_WR_QOS0_PRIORITY_SHIFT                  (0)
+#define APSRAM_CTRL_WR_QOS1_PRIORITY(n)                     (((n) & 0xF) << 4)
+#define APSRAM_CTRL_WR_QOS1_PRIORITY_MASK                   (0xF << 4)
+#define APSRAM_CTRL_WR_QOS1_PRIORITY_SHIFT                  (4)
+#define APSRAM_CTRL_WR_QOS2_PRIORITY(n)                     (((n) & 0xF) << 8)
+#define APSRAM_CTRL_WR_QOS2_PRIORITY_MASK                   (0xF << 8)
+#define APSRAM_CTRL_WR_QOS2_PRIORITY_SHIFT                  (8)
+#define APSRAM_CTRL_WR_QOS3_PRIORITY(n)                     (((n) & 0xF) << 12)
+#define APSRAM_CTRL_WR_QOS3_PRIORITY_MASK                   (0xF << 12)
+#define APSRAM_CTRL_WR_QOS3_PRIORITY_SHIFT                  (12)
+#define APSRAM_CTRL_WR_QOS4_PRIORITY(n)                     (((n) & 0xF) << 16)
+#define APSRAM_CTRL_WR_QOS4_PRIORITY_MASK                   (0xF << 16)
+#define APSRAM_CTRL_WR_QOS4_PRIORITY_SHIFT                  (16)
+#define APSRAM_CTRL_WR_QOS5_PRIORITY(n)                     (((n) & 0xF) << 20)
+#define APSRAM_CTRL_WR_QOS5_PRIORITY_MASK                   (0xF << 20)
+#define APSRAM_CTRL_WR_QOS5_PRIORITY_SHIFT                  (20)
+#define APSRAM_CTRL_WR_QOS6_PRIORITY(n)                     (((n) & 0xF) << 24)
+#define APSRAM_CTRL_WR_QOS6_PRIORITY_MASK                   (0xF << 24)
+#define APSRAM_CTRL_WR_QOS6_PRIORITY_SHIFT                  (24)
+#define APSRAM_CTRL_WR_QOS7_PRIORITY(n)                     (((n) & 0xF) << 28)
+#define APSRAM_CTRL_WR_QOS7_PRIORITY_MASK                   (0xF << 28)
+#define APSRAM_CTRL_WR_QOS7_PRIORITY_SHIFT                  (28)
+
+// reg_0a4
+#define APSRAM_CTRL_RD_QOS0_PRIORITY(n)                     (((n) & 0xF) << 0)
+#define APSRAM_CTRL_RD_QOS0_PRIORITY_MASK                   (0xF << 0)
+#define APSRAM_CTRL_RD_QOS0_PRIORITY_SHIFT                  (0)
+#define APSRAM_CTRL_RD_QOS1_PRIORITY(n)                     (((n) & 0xF) << 4)
+#define APSRAM_CTRL_RD_QOS1_PRIORITY_MASK                   (0xF << 4)
+#define APSRAM_CTRL_RD_QOS1_PRIORITY_SHIFT                  (4)
+#define APSRAM_CTRL_RD_QOS2_PRIORITY(n)                     (((n) & 0xF) << 8)
+#define APSRAM_CTRL_RD_QOS2_PRIORITY_MASK                   (0xF << 8)
+#define APSRAM_CTRL_RD_QOS2_PRIORITY_SHIFT                  (8)
+#define APSRAM_CTRL_RD_QOS3_PRIORITY(n)                     (((n) & 0xF) << 12)
+#define APSRAM_CTRL_RD_QOS3_PRIORITY_MASK                   (0xF << 12)
+#define APSRAM_CTRL_RD_QOS3_PRIORITY_SHIFT                  (12)
+#define APSRAM_CTRL_RD_QOS4_PRIORITY(n)                     (((n) & 0xF) << 16)
+#define APSRAM_CTRL_RD_QOS4_PRIORITY_MASK                   (0xF << 16)
+#define APSRAM_CTRL_RD_QOS4_PRIORITY_SHIFT                  (16)
+#define APSRAM_CTRL_RD_QOS5_PRIORITY(n)                     (((n) & 0xF) << 20)
+#define APSRAM_CTRL_RD_QOS5_PRIORITY_MASK                   (0xF << 20)
+#define APSRAM_CTRL_RD_QOS5_PRIORITY_SHIFT                  (20)
+#define APSRAM_CTRL_RD_QOS6_PRIORITY(n)                     (((n) & 0xF) << 24)
+#define APSRAM_CTRL_RD_QOS6_PRIORITY_MASK                   (0xF << 24)
+#define APSRAM_CTRL_RD_QOS6_PRIORITY_SHIFT                  (24)
+#define APSRAM_CTRL_RD_QOS7_PRIORITY(n)                     (((n) & 0xF) << 28)
+#define APSRAM_CTRL_RD_QOS7_PRIORITY_MASK                   (0xF << 28)
+#define APSRAM_CTRL_RD_QOS7_PRIORITY_SHIFT                  (28)
+
+// reg_0a8
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_1_16THS(n)          (((n) & 0xF) << 0)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_1_16THS_MASK        (0xF << 0)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_1_16THS_SHIFT       (0)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_2_16THS(n)          (((n) & 0xF) << 4)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_2_16THS_MASK        (0xF << 4)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_2_16THS_SHIFT       (4)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_3_16THS(n)          (((n) & 0xF) << 8)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_3_16THS_MASK        (0xF << 8)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_3_16THS_SHIFT       (8)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_4_16THS(n)          (((n) & 0xF) << 12)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_4_16THS_MASK        (0xF << 12)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_4_16THS_SHIFT       (12)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_5_16THS(n)          (((n) & 0xF) << 16)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_5_16THS_MASK        (0xF << 16)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_5_16THS_SHIFT       (16)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_6_16THS(n)          (((n) & 0xF) << 20)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_6_16THS_MASK        (0xF << 20)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_6_16THS_SHIFT       (20)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_7_16THS(n)          (((n) & 0xF) << 24)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_7_16THS_MASK        (0xF << 24)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_7_16THS_SHIFT       (24)
+
+// reg_0ac
+#define APSRAM_CTRL_CHIP_SWITCH                             (1 << 0)
+
+// reg_0b0
+#define APSRAM_CTRL_READ_FILL_PRIORITY_1_16THS(n)           (((n) & 0xF) << 0)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_1_16THS_MASK         (0xF << 0)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_1_16THS_SHIFT        (0)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_2_16THS(n)           (((n) & 0xF) << 4)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_2_16THS_MASK         (0xF << 4)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_2_16THS_SHIFT        (4)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_3_16THS(n)           (((n) & 0xF) << 8)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_3_16THS_MASK         (0xF << 8)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_3_16THS_SHIFT        (8)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_4_16THS(n)           (((n) & 0xF) << 12)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_4_16THS_MASK         (0xF << 12)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_4_16THS_SHIFT        (12)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_5_16THS(n)           (((n) & 0xF) << 16)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_5_16THS_MASK         (0xF << 16)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_5_16THS_SHIFT        (16)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_6_16THS(n)           (((n) & 0xF) << 20)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_6_16THS_MASK         (0xF << 20)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_6_16THS_SHIFT        (20)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_7_16THS(n)           (((n) & 0xF) << 24)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_7_16THS_MASK         (0xF << 24)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_7_16THS_SHIFT        (24)
+
+// reg_0b4
+#define APSRAM_CTRL_TIMEOUT_PRESCALAR_0(n)                  (((n) & 0x3) << 0)
+#define APSRAM_CTRL_TIMEOUT_PRESCALAR_0_MASK                (0x3 << 0)
+#define APSRAM_CTRL_TIMEOUT_PRESCALAR_0_SHIFT               (0)
+#define APSRAM_CTRL_TIMEOUT_PRESCALAR_1(n)                  (((n) & 0x3) << 2)
+#define APSRAM_CTRL_TIMEOUT_PRESCALAR_1_MASK                (0x3 << 2)
+#define APSRAM_CTRL_TIMEOUT_PRESCALAR_1_SHIFT               (2)
+#define APSRAM_CTRL_TIMEOUT_ESCALATE_EN_0                   (1 << 4)
+#define APSRAM_CTRL_TIMEOUT_ESCALATE_EN_1                   (1 << 5)
+
+// reg_0b8
+#define APSRAM_CTRL_WRITE_THRESHOLD_ENABLE                  (1 << 0)
+#define APSRAM_CTRL_READ_THRESHOLD_ENABLE                   (1 << 1)
+
+// reg_0bc
+#define APSRAM_CTRL_RD_PREFETCH_TOKEN_TARGET_0(n)           (((n) & 0xF) << 0)
+#define APSRAM_CTRL_RD_PREFETCH_TOKEN_TARGET_0_MASK         (0xF << 0)
+#define APSRAM_CTRL_RD_PREFETCH_TOKEN_TARGET_0_SHIFT        (0)
+#define APSRAM_CTRL_RD_PREFETCH_TOKEN_TARGET_1(n)           (((n) & 0xF) << 4)
+#define APSRAM_CTRL_RD_PREFETCH_TOKEN_TARGET_1_MASK         (0xF << 4)
+#define APSRAM_CTRL_RD_PREFETCH_TOKEN_TARGET_1_SHIFT        (4)
+#define APSRAM_CTRL_WR_PREFETCH_TOKEN_TARGET_0(n)           (((n) & 0xF) << 8)
+#define APSRAM_CTRL_WR_PREFETCH_TOKEN_TARGET_0_MASK         (0xF << 8)
+#define APSRAM_CTRL_WR_PREFETCH_TOKEN_TARGET_0_SHIFT        (8)
+#define APSRAM_CTRL_WR_PREFETCH_TOKEN_TARGET_1(n)           (((n) & 0xF) << 12)
+#define APSRAM_CTRL_WR_PREFETCH_TOKEN_TARGET_1_MASK         (0xF << 12)
+#define APSRAM_CTRL_WR_PREFETCH_TOKEN_TARGET_1_SHIFT        (12)
+
+// reg_0c0
+#define APSRAM_CTRL_WVQOS0_DR_EN                            (1 << 0)
+#define APSRAM_CTRL_WVQOS0(n)                               (((n) & 0xF) << 1)
+#define APSRAM_CTRL_WVQOS0_MASK                             (0xF << 1)
+#define APSRAM_CTRL_WVQOS0_SHIFT                            (1)
+#define APSRAM_CTRL_WVQOS1_DR_EN                            (1 << 5)
+#define APSRAM_CTRL_WVQOS1(n)                               (((n) & 0xF) << 6)
+#define APSRAM_CTRL_WVQOS1_MASK                             (0xF << 6)
+#define APSRAM_CTRL_WVQOS1_SHIFT                            (6)
+#define APSRAM_CTRL_RVQOS0_DR_EN                            (1 << 10)
+#define APSRAM_CTRL_RVQOS0(n)                               (((n) & 0xF) << 11)
+#define APSRAM_CTRL_RVQOS0_MASK                             (0xF << 11)
+#define APSRAM_CTRL_RVQOS0_SHIFT                            (11)
+#define APSRAM_CTRL_RVQOS1_DR_EN                            (1 << 15)
+#define APSRAM_CTRL_RVQOS1(n)                               (((n) & 0xF) << 16)
+#define APSRAM_CTRL_RVQOS1_MASK                             (0xF << 16)
+#define APSRAM_CTRL_RVQOS1_SHIFT                            (16)
+
+// reg_0c4
+#define APSRAM_CTRL_APSRAM_PCK_CLK_FORCE_0                  (1 << 0)
+#define APSRAM_CTRL_APSRAM_PCK_CLK_FORCE_1                  (1 << 1)
+#define APSRAM_CTRL_APSRAM_PCK_ENTRY_DELAY_0(n)             (((n) & 0xFF) << 2)
+#define APSRAM_CTRL_APSRAM_PCK_ENTRY_DELAY_0_MASK           (0xFF << 2)
+#define APSRAM_CTRL_APSRAM_PCK_ENTRY_DELAY_0_SHIFT          (2)
+#define APSRAM_CTRL_APSRAM_PCK_ENTRY_DELAY_1(n)             (((n) & 0xFF) << 10)
+#define APSRAM_CTRL_APSRAM_PCK_ENTRY_DELAY_1_MASK           (0xFF << 10)
+#define APSRAM_CTRL_APSRAM_PCK_ENTRY_DELAY_1_SHIFT          (10)
+#define APSRAM_CTRL_APSRAM_PCK_CLK_FORCE_MPC0               (1 << 18)
+#define APSRAM_CTRL_APSRAM_PCK_ENTRY_DELAY_MPC0(n)          (((n) & 0xFF) << 19)
+#define APSRAM_CTRL_APSRAM_PCK_ENTRY_DELAY_MPC0_MASK        (0xFF << 19)
+#define APSRAM_CTRL_APSRAM_PCK_ENTRY_DELAY_MPC0_SHIFT       (19)
+
+// reg_0c8
+#define APSRAM_CTRL_RX_DLY_SEL8(n)                          (((n) & 0x1F) << 0)
+#define APSRAM_CTRL_RX_DLY_SEL8_MASK                        (0x1F << 0)
+#define APSRAM_CTRL_RX_DLY_SEL8_SHIFT                       (0)
+#define APSRAM_CTRL_RX_DLY_SEL9(n)                          (((n) & 0x1F) << 5)
+#define APSRAM_CTRL_RX_DLY_SEL9_MASK                        (0x1F << 5)
+#define APSRAM_CTRL_RX_DLY_SEL9_SHIFT                       (5)
+#define APSRAM_CTRL_RX_DLY_SEL10(n)                         (((n) & 0x1F) << 10)
+#define APSRAM_CTRL_RX_DLY_SEL10_MASK                       (0x1F << 10)
+#define APSRAM_CTRL_RX_DLY_SEL10_SHIFT                      (10)
+#define APSRAM_CTRL_RX_DLY_SEL11(n)                         (((n) & 0x1F) << 15)
+#define APSRAM_CTRL_RX_DLY_SEL11_MASK                       (0x1F << 15)
+#define APSRAM_CTRL_RX_DLY_SEL11_SHIFT                      (15)
+
+// reg_0cc
+#define APSRAM_CTRL_RX_DLY_SEL12(n)                         (((n) & 0x1F) << 0)
+#define APSRAM_CTRL_RX_DLY_SEL12_MASK                       (0x1F << 0)
+#define APSRAM_CTRL_RX_DLY_SEL12_SHIFT                      (0)
+#define APSRAM_CTRL_RX_DLY_SEL13(n)                         (((n) & 0x1F) << 5)
+#define APSRAM_CTRL_RX_DLY_SEL13_MASK                       (0x1F << 5)
+#define APSRAM_CTRL_RX_DLY_SEL13_SHIFT                      (5)
+#define APSRAM_CTRL_RX_DLY_SEL14(n)                         (((n) & 0x1F) << 10)
+#define APSRAM_CTRL_RX_DLY_SEL14_MASK                       (0x1F << 10)
+#define APSRAM_CTRL_RX_DLY_SEL14_SHIFT                      (10)
+#define APSRAM_CTRL_RX_DLY_SEL15(n)                         (((n) & 0x1F) << 15)
+#define APSRAM_CTRL_RX_DLY_SEL15_MASK                       (0x1F << 15)
+#define APSRAM_CTRL_RX_DLY_SEL15_SHIFT                      (15)
+
+// reg_0d0
+#define APSRAM_CTRL_REG_APSRAM_RX_DLY_RANGE_0(n)            (((n) & 0xFF) << 0)
+#define APSRAM_CTRL_REG_APSRAM_RX_DLY_RANGE_0_MASK          (0xFF << 0)
+#define APSRAM_CTRL_REG_APSRAM_RX_DLY_RANGE_0_SHIFT         (0)
+#define APSRAM_CTRL_REG_APSRAM_RX_DLY_RANGE_1(n)            (((n) & 0xFF) << 8)
+#define APSRAM_CTRL_REG_APSRAM_RX_DLY_RANGE_1_MASK          (0xFF << 8)
+#define APSRAM_CTRL_REG_APSRAM_RX_DLY_RANGE_1_SHIFT         (8)
+#define APSRAM_CTRL_REG_RCLK0_SRC_SEL                       (1 << 16)
+#define APSRAM_CTRL_REG_RCLK1_SRC_SEL                       (1 << 17)
+#define APSRAM_CTRL_REG_APSRAM_TX_CLK0_DLY_RANGE            (1 << 18)
+#define APSRAM_CTRL_REG_APSRAM_TX_CLK1_DLY_RANGE            (1 << 19)
+#define APSRAM_CTRL_REG_APSRAM_TX_DLY_SEL_0(n)              (((n) & 0xF) << 20)
+#define APSRAM_CTRL_REG_APSRAM_TX_DLY_SEL_0_MASK            (0xF << 20)
+#define APSRAM_CTRL_REG_APSRAM_TX_DLY_SEL_0_SHIFT           (20)
+#define APSRAM_CTRL_REG_APSRAM_TX_DLY_SEL_1(n)              (((n) & 0xF) << 24)
+#define APSRAM_CTRL_REG_APSRAM_TX_DLY_SEL_1_MASK            (0xF << 24)
+#define APSRAM_CTRL_REG_APSRAM_TX_DLY_SEL_1_SHIFT           (24)
+
+// reg_0d4
+#define APSRAM_CTRL_REG_POWER0_DR                           (1 << 0)
+#define APSRAM_CTRL_REG_POWER1_DR                           (1 << 1)
+#define APSRAM_CTRL_REG_DRAM_WLACT(n)                       (((n) & 0xFF) << 2)
+#define APSRAM_CTRL_REG_DRAM_WLACT_MASK                     (0xFF << 2)
+#define APSRAM_CTRL_REG_DRAM_WLACT_SHIFT                    (2)
+#define APSRAM_CTRL_REG_DRAM_PDN(n)                         (((n) & 0x3) << 10)
+#define APSRAM_CTRL_REG_DRAM_PDN_MASK                       (0x3 << 10)
+#define APSRAM_CTRL_REG_DRAM_PDN_SHIFT                      (10)
+#define APSRAM_CTRL_REG_DRAM_RESETB                         (1 << 12)
+
+// reg_0e0
+#define APSRAM_CTRL_WIB_EMPTY                               (1 << 0)
+#define APSRAM_CTRL_WIB_COUNT(n)                            (((n) & 0x1F) << 1)
+#define APSRAM_CTRL_WIB_COUNT_MASK                          (0x1F << 1)
+#define APSRAM_CTRL_WIB_COUNT_SHIFT                         (1)
+#define APSRAM_CTRL_RIB_EMPTY                               (1 << 6)
+#define APSRAM_CTRL_RIB_COUNT(n)                            (((n) & 0x1F) << 7)
+#define APSRAM_CTRL_RIB_COUNT_MASK                          (0x1F << 7)
+#define APSRAM_CTRL_RIB_COUNT_SHIFT                         (7)
+
+// reg_0e4
+#define APSRAM_CTRL_WR_ADDR_STS(n)                          (((n) & 0xFFFFFFFF) << 0)
+#define APSRAM_CTRL_WR_ADDR_STS_MASK                        (0xFFFFFFFF << 0)
+#define APSRAM_CTRL_WR_ADDR_STS_SHIFT                       (0)
+
+// reg_0e8
+#define APSRAM_CTRL_AXI_WR_ADDR_0(n)                        (((n) & 0xFFFFFFFF) << 0)
+#define APSRAM_CTRL_AXI_WR_ADDR_0_MASK                      (0xFFFFFFFF << 0)
+#define APSRAM_CTRL_AXI_WR_ADDR_0_SHIFT                     (0)
+
+// reg_0ec
+#define APSRAM_CTRL_AXI_WR_ADDR_1(n)                        (((n) & 0xFFFFFFFF) << 0)
+#define APSRAM_CTRL_AXI_WR_ADDR_1_MASK                      (0xFFFFFFFF << 0)
+#define APSRAM_CTRL_AXI_WR_ADDR_1_SHIFT                     (0)
+
+// reg_0f0
+#define APSRAM_CTRL_AXI_RD_ADDR_0(n)                        (((n) & 0xFFFFFFFF) << 0)
+#define APSRAM_CTRL_AXI_RD_ADDR_0_MASK                      (0xFFFFFFFF << 0)
+#define APSRAM_CTRL_AXI_RD_ADDR_0_SHIFT                     (0)
+
+// reg_0f4
+#define APSRAM_CTRL_AXI_RD_ADDR_1(n)                        (((n) & 0xFFFFFFFF) << 0)
+#define APSRAM_CTRL_AXI_RD_ADDR_1_MASK                      (0xFFFFFFFF << 0)
+#define APSRAM_CTRL_AXI_RD_ADDR_1_SHIFT                     (0)
+
+// reg_0f8
+#define APSRAM_CTRL_RX_VALID_STS(n)                         (((n) & 0xFFFF) << 0)
+#define APSRAM_CTRL_RX_VALID_STS_MASK                       (0xFFFF << 0)
+#define APSRAM_CTRL_RX_VALID_STS_SHIFT                      (0)
+
+// reg_0fc
+#define APSRAM_CTRL_TPORT_SEL(n)                            (((n) & 0x3) << 0)
+#define APSRAM_CTRL_TPORT_SEL_MASK                          (0x3 << 0)
+#define APSRAM_CTRL_TPORT_SEL_SHIFT                         (0)
+
+// reg_100
+#define APSRAM_CTRL_BUSY                                    (1 << 0)
+#define APSRAM_CTRL_WB_FILL_LEVEL(n)                        (((n) & 0x1F) << 1)
+#define APSRAM_CTRL_WB_FILL_LEVEL_MASK                      (0x1F << 1)
+#define APSRAM_CTRL_WB_FILL_LEVEL_SHIFT                     (1)
+#define APSRAM_CTRL_WB_EMPTY                                (1 << 6)
+#define APSRAM_CTRL_RB_EMPTY                                (1 << 7)
+#ifndef CHIP_BEST1607
+#define APSRAM_CTRL_CP_FSM_STATE(n)                         (((n) & 0xF) << 8)
+#define APSRAM_CTRL_CP_FSM_STATE_MASK                       (0xF << 8)
+#define APSRAM_CTRL_CP_FSM_STATE_SHIFT                      (8)
+#define APSRAM_CTRL_CFG_STATUS(n)                           (((n) & 0x7) << 12)
+#define APSRAM_CTRL_CFG_STATUS_MASK                         (0x7 << 12)
+#define APSRAM_CTRL_CFG_STATUS_SHIFT                        (12)
+#define APSRAM_CTRL_RST_INIT_STATUS(n)                      (((n) & 0x3) << 15)
+#define APSRAM_CTRL_RST_INIT_STATUS_MASK                    (0x3 << 15)
+#define APSRAM_CTRL_RST_INIT_STATUS_SHIFT                   (15)
+#else
+#define APSRAM_CTRL_CP_FSM_STATE(n)                         (((n) & 0x1F) << 8)
+#define APSRAM_CTRL_CP_FSM_STATE_MASK                       (0x1F << 8)
+#define APSRAM_CTRL_CP_FSM_STATE_SHIFT                      (8)
+#define APSRAM_CTRL_CFG_STATUS_0(n)                         (((n) & 0x7) << 13)
+#define APSRAM_CTRL_CFG_STATUS_0_MASK                       (0x7 << 13)
+#define APSRAM_CTRL_CFG_STATUS_0_SHIFT                      (13)
+#define APSRAM_CTRL_CFG_STATUS_1(n)                         (((n) & 0x7) << 16)
+#define APSRAM_CTRL_CFG_STATUS_1_MASK                       (0x7 << 16)
+#define APSRAM_CTRL_CFG_STATUS_1_SHIFT                      (16)
+#define APSRAM_CTRL_RST_INIT_STATUS(n)                      (((n) & 0x3) << 19)
+#define APSRAM_CTRL_RST_INIT_STATUS_MASK                    (0x3 << 19)
+#define APSRAM_CTRL_RST_INIT_STATUS_SHIFT                   (19)
+#endif
+
+// reg_104
+#define APSRAM_CTRL_RD_ADDR_STS(n)                          (((n) & 0xFFFFFFFF) << 0)
+#define APSRAM_CTRL_RD_ADDR_STS_MASK                        (0xFFFFFFFF << 0)
+#define APSRAM_CTRL_RD_ADDR_STS_SHIFT                       (0)
+
+// reg_108
+#define APSRAM_CTRL_EN_CLK_DR                               (1 << 0)
+#define APSRAM_CTRL_PWR_UP_REQ                              (1 << 1)
+#define APSRAM_CTRL_INIT_BYPASS                             (1 << 2)
+#define APSRAM_CTRL_INIT_DONE_REQ                           (1 << 3)
+
+// reg_10c
+#define APSRAM_CTRL_WR_QOS8_PRIORITY(n)                     (((n) & 0xF) << 0)
+#define APSRAM_CTRL_WR_QOS8_PRIORITY_MASK                   (0xF << 0)
+#define APSRAM_CTRL_WR_QOS8_PRIORITY_SHIFT                  (0)
+#define APSRAM_CTRL_WR_QOS9_PRIORITY(n)                     (((n) & 0xF) << 4)
+#define APSRAM_CTRL_WR_QOS9_PRIORITY_MASK                   (0xF << 4)
+#define APSRAM_CTRL_WR_QOS9_PRIORITY_SHIFT                  (4)
+#define APSRAM_CTRL_WR_QOS10_PRIORITY(n)                    (((n) & 0xF) << 8)
+#define APSRAM_CTRL_WR_QOS10_PRIORITY_MASK                  (0xF << 8)
+#define APSRAM_CTRL_WR_QOS10_PRIORITY_SHIFT                 (8)
+#define APSRAM_CTRL_WR_QOS11_PRIORITY(n)                    (((n) & 0xF) << 12)
+#define APSRAM_CTRL_WR_QOS11_PRIORITY_MASK                  (0xF << 12)
+#define APSRAM_CTRL_WR_QOS11_PRIORITY_SHIFT                 (12)
+#define APSRAM_CTRL_WR_QOS12_PRIORITY(n)                    (((n) & 0xF) << 16)
+#define APSRAM_CTRL_WR_QOS12_PRIORITY_MASK                  (0xF << 16)
+#define APSRAM_CTRL_WR_QOS12_PRIORITY_SHIFT                 (16)
+#define APSRAM_CTRL_WR_QOS13_PRIORITY(n)                    (((n) & 0xF) << 20)
+#define APSRAM_CTRL_WR_QOS13_PRIORITY_MASK                  (0xF << 20)
+#define APSRAM_CTRL_WR_QOS13_PRIORITY_SHIFT                 (20)
+#define APSRAM_CTRL_WR_QOS14_PRIORITY(n)                    (((n) & 0xF) << 24)
+#define APSRAM_CTRL_WR_QOS14_PRIORITY_MASK                  (0xF << 24)
+#define APSRAM_CTRL_WR_QOS14_PRIORITY_SHIFT                 (24)
+#define APSRAM_CTRL_WR_QOS15_PRIORITY(n)                    (((n) & 0xF) << 28)
+#define APSRAM_CTRL_WR_QOS15_PRIORITY_MASK                  (0xF << 28)
+#define APSRAM_CTRL_WR_QOS15_PRIORITY_SHIFT                 (28)
+
+// reg_110
+#define APSRAM_CTRL_RD_QOS8_PRIORITY(n)                     (((n) & 0xF) << 0)
+#define APSRAM_CTRL_RD_QOS8_PRIORITY_MASK                   (0xF << 0)
+#define APSRAM_CTRL_RD_QOS8_PRIORITY_SHIFT                  (0)
+#define APSRAM_CTRL_RD_QOS9_PRIORITY(n)                     (((n) & 0xF) << 4)
+#define APSRAM_CTRL_RD_QOS9_PRIORITY_MASK                   (0xF << 4)
+#define APSRAM_CTRL_RD_QOS9_PRIORITY_SHIFT                  (4)
+#define APSRAM_CTRL_RD_QOS10_PRIORITY(n)                    (((n) & 0xF) << 8)
+#define APSRAM_CTRL_RD_QOS10_PRIORITY_MASK                  (0xF << 8)
+#define APSRAM_CTRL_RD_QOS10_PRIORITY_SHIFT                 (8)
+#define APSRAM_CTRL_RD_QOS11_PRIORITY(n)                    (((n) & 0xF) << 12)
+#define APSRAM_CTRL_RD_QOS11_PRIORITY_MASK                  (0xF << 12)
+#define APSRAM_CTRL_RD_QOS11_PRIORITY_SHIFT                 (12)
+#define APSRAM_CTRL_RD_QOS12_PRIORITY(n)                    (((n) & 0xF) << 16)
+#define APSRAM_CTRL_RD_QOS12_PRIORITY_MASK                  (0xF << 16)
+#define APSRAM_CTRL_RD_QOS12_PRIORITY_SHIFT                 (16)
+#define APSRAM_CTRL_RD_QOS13_PRIORITY(n)                    (((n) & 0xF) << 20)
+#define APSRAM_CTRL_RD_QOS13_PRIORITY_MASK                  (0xF << 20)
+#define APSRAM_CTRL_RD_QOS13_PRIORITY_SHIFT                 (20)
+#define APSRAM_CTRL_RD_QOS14_PRIORITY(n)                    (((n) & 0xF) << 24)
+#define APSRAM_CTRL_RD_QOS14_PRIORITY_MASK                  (0xF << 24)
+#define APSRAM_CTRL_RD_QOS14_PRIORITY_SHIFT                 (24)
+#define APSRAM_CTRL_RD_QOS15_PRIORITY(n)                    (((n) & 0xF) << 28)
+#define APSRAM_CTRL_RD_QOS15_PRIORITY_MASK                  (0xF << 28)
+#define APSRAM_CTRL_RD_QOS15_PRIORITY_SHIFT                 (28)
+
+// reg_114
+#define APSRAM_CTRL_READ_FILL_PRIORITY_8_16THS(n)           (((n) & 0xF) << 0)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_8_16THS_MASK         (0xF << 0)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_8_16THS_SHIFT        (0)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_9_16THS(n)           (((n) & 0xF) << 4)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_9_16THS_MASK         (0xF << 4)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_9_16THS_SHIFT        (4)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_10_16THS(n)          (((n) & 0xF) << 8)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_10_16THS_MASK        (0xF << 8)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_10_16THS_SHIFT       (8)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_11_16THS(n)          (((n) & 0xF) << 12)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_11_16THS_MASK        (0xF << 12)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_11_16THS_SHIFT       (12)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_12_16THS(n)          (((n) & 0xF) << 16)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_12_16THS_MASK        (0xF << 16)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_12_16THS_SHIFT       (16)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_13_16THS(n)          (((n) & 0xF) << 20)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_13_16THS_MASK        (0xF << 20)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_13_16THS_SHIFT       (20)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_14_16THS(n)          (((n) & 0xF) << 24)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_14_16THS_MASK        (0xF << 24)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_14_16THS_SHIFT       (24)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_15_16THS(n)          (((n) & 0xF) << 28)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_15_16THS_MASK        (0xF << 28)
+#define APSRAM_CTRL_READ_FILL_PRIORITY_15_16THS_SHIFT       (28)
+
+// reg_118
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_8_16THS(n)          (((n) & 0xF) << 0)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_8_16THS_MASK        (0xF << 0)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_8_16THS_SHIFT       (0)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_9_16THS(n)          (((n) & 0xF) << 4)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_9_16THS_MASK        (0xF << 4)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_9_16THS_SHIFT       (4)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_10_16THS(n)         (((n) & 0xF) << 8)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_10_16THS_MASK       (0xF << 8)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_10_16THS_SHIFT      (8)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_11_16THS(n)         (((n) & 0xF) << 12)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_11_16THS_MASK       (0xF << 12)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_11_16THS_SHIFT      (12)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_12_16THS(n)         (((n) & 0xF) << 16)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_12_16THS_MASK       (0xF << 16)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_12_16THS_SHIFT      (16)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_13_16THS(n)         (((n) & 0xF) << 20)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_13_16THS_MASK       (0xF << 20)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_13_16THS_SHIFT      (20)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_14_16THS(n)         (((n) & 0xF) << 24)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_14_16THS_MASK       (0xF << 24)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_14_16THS_SHIFT      (24)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_15_16THS(n)         (((n) & 0xF) << 28)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_15_16THS_MASK       (0xF << 28)
+#define APSRAM_CTRL_WRITE_FILL_PRIORITY_15_16THS_SHIFT      (28)
+
+// reg_11c
+#define APSRAM_CTRL_BIST_DATA_MODE                          (1 << 0)
+
+// reg_200
+#define APSRAM_CTRL_PMU_MONITOR_START                       (1 << 0)
+#define APSRAM_CTRL_PMU_MONITOR_END                         (1 << 1)
+#define APSRAM_CTRL_PMU_MONITOR_STS                         (1 << 2)
+
+// reg_204
+#define APSRAM_CTRL_PMU_TOL_MON_CLK_CYCLE0(n)               (((n) & 0xFFFFFFFF) << 0)
+#define APSRAM_CTRL_PMU_TOL_MON_CLK_CYCLE0_MASK             (0xFFFFFFFF << 0)
+#define APSRAM_CTRL_PMU_TOL_MON_CLK_CYCLE0_SHIFT            (0)
+
+// reg_208
+#define APSRAM_CTRL_PMU_TOL_MON_CLK_CYCLE1(n)               (((n) & 0xFFFFFFFF) << 0)
+#define APSRAM_CTRL_PMU_TOL_MON_CLK_CYCLE1_MASK             (0xFFFFFFFF << 0)
+#define APSRAM_CTRL_PMU_TOL_MON_CLK_CYCLE1_SHIFT            (0)
+
+// reg_20c
+#define APSRAM_CTRL_PMU_TOL_WR_DATA_BYTES0(n)               (((n) & 0xFFFFFFFF) << 0)
+#define APSRAM_CTRL_PMU_TOL_WR_DATA_BYTES0_MASK             (0xFFFFFFFF << 0)
+#define APSRAM_CTRL_PMU_TOL_WR_DATA_BYTES0_SHIFT            (0)
+
+// reg_210
+#define APSRAM_CTRL_PMU_TOL_WR_DATA_BYTES1(n)               (((n) & 0xFFFFFFFF) << 0)
+#define APSRAM_CTRL_PMU_TOL_WR_DATA_BYTES1_MASK             (0xFFFFFFFF << 0)
+#define APSRAM_CTRL_PMU_TOL_WR_DATA_BYTES1_SHIFT            (0)
+
+// reg_214
+#define APSRAM_CTRL_PMU_TOL_RD_DATA_BYTES0(n)               (((n) & 0xFFFFFFFF) << 0)
+#define APSRAM_CTRL_PMU_TOL_RD_DATA_BYTES0_MASK             (0xFFFFFFFF << 0)
+#define APSRAM_CTRL_PMU_TOL_RD_DATA_BYTES0_SHIFT            (0)
+
+// reg_218
+#define APSRAM_CTRL_PMU_TOL_RD_DATA_BYTES1(n)               (((n) & 0xFFFFFFFF) << 0)
+#define APSRAM_CTRL_PMU_TOL_RD_DATA_BYTES1_MASK             (0xFFFFFFFF << 0)
+#define APSRAM_CTRL_PMU_TOL_RD_DATA_BYTES1_SHIFT            (0)
+
+// reg_224
+#define APSRAM_CTRL_PMU_TOL_WR_ACC_NUM_TO_DIE(n)            (((n) & 0xFFFFFFFF) << 0)
+#define APSRAM_CTRL_PMU_TOL_WR_ACC_NUM_TO_DIE_MASK          (0xFFFFFFFF << 0)
+#define APSRAM_CTRL_PMU_TOL_WR_ACC_NUM_TO_DIE_SHIFT         (0)
+
+// reg_228
+#define APSRAM_CTRL_PMU_TOL_WR_CYCS_IN_MCLK_0(n)            (((n) & 0xFFFFFFFF) << 0)
+#define APSRAM_CTRL_PMU_TOL_WR_CYCS_IN_MCLK_0_MASK          (0xFFFFFFFF << 0)
+#define APSRAM_CTRL_PMU_TOL_WR_CYCS_IN_MCLK_0_SHIFT         (0)
+
+// reg_22c
+#define APSRAM_CTRL_PMU_TOL_WR_CYCS_IN_MCLK_1(n)            (((n) & 0xFFFFFFFF) << 0)
+#define APSRAM_CTRL_PMU_TOL_WR_CYCS_IN_MCLK_1_MASK          (0xFFFFFFFF << 0)
+#define APSRAM_CTRL_PMU_TOL_WR_CYCS_IN_MCLK_1_SHIFT         (0)
+
+// reg_230
+#define APSRAM_CTRL_PMU_TOL_RD_ACC_NUM_TO_DIE(n)            (((n) & 0xFFFFFFFF) << 0)
+#define APSRAM_CTRL_PMU_TOL_RD_ACC_NUM_TO_DIE_MASK          (0xFFFFFFFF << 0)
+#define APSRAM_CTRL_PMU_TOL_RD_ACC_NUM_TO_DIE_SHIFT         (0)
+
+// reg_234
+#define APSRAM_CTRL_PMU_TOL_RD_CYCS_IN_MCLK_0(n)            (((n) & 0xFFFFFFFF) << 0)
+#define APSRAM_CTRL_PMU_TOL_RD_CYCS_IN_MCLK_0_MASK          (0xFFFFFFFF << 0)
+#define APSRAM_CTRL_PMU_TOL_RD_CYCS_IN_MCLK_0_SHIFT         (0)
+
+// reg_238
+#define APSRAM_CTRL_PMU_TOL_RD_CYCS_IN_MCLK_1(n)            (((n) & 0xFFFFFFFF) << 0)
+#define APSRAM_CTRL_PMU_TOL_RD_CYCS_IN_MCLK_1_MASK          (0xFFFFFFFF << 0)
+#define APSRAM_CTRL_PMU_TOL_RD_CYCS_IN_MCLK_1_SHIFT         (0)
+
+// reg_250
+#define APSRAM_CTRL_WRITE_UNLOCK_CLR                        (1 << 0)
+
+// reg_254
+#define APSRAM_CTRL_WRITE_UNLOCK_SET                        (1 << 0)
+
+// reg_7f0
+#define APSRAM_CTRL_VERSION(n)                              (((n) & 0xFFFFFFFF) << 0)
+#define APSRAM_CTRL_VERSION_MASK                            (0xFFFFFFFF << 0)
+#define APSRAM_CTRL_VERSION_SHIFT                           (0)
+
+#endif
+

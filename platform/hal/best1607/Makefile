@@ -1,0 +1,349 @@
+cur_dir := $(dir $(lastword $(MAKEFILE_LIST)))
+
+obj-y := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.c))
+obj-y := $(obj-y:.c=.o)
+
+ifneq ($(BTH2SENS_CHAN_MSG_CNT),)
+CFLAGS_hal_bth2sens.o += -DBTH2SENS_CHAN_MSG_CNT=$(BTH2SENS_CHAN_MSG_CNT)
+endif
+
+ifneq ($(MCU2CP_CHAN_MSG_CNT),)
+ccflags-y += -DMCU2CP_CHAN_MSG_CNT=$(MCU2CP_CHAN_MSG_CNT)
+endif
+
+ifneq ($(SYS2BTH_CHAN_MSG_CNT),)
+ccflags-y += -DSYS2BTH_CHAN_MSG_CNT=$(SYS2BTH_CHAN_MSG_CNT)
+endif
+
+ifeq ($(SENSOR_ENGINE_DEBUG),1)
+CFLAGS_hal_sensor_eng_$(CHIP).o += -DSENSOR_ENGINE_DEBUG
+endif
+
+ifneq ($(SYS2SENS_CHAN_MSG_CNT),)
+CFLAGS_hal_sys2sens.o += -DSYS2SENS_CHAN_MSG_CNT=$(SYS2SENS_CHAN_MSG_CNT)
+endif
+
+ifneq ($(MCU2BTC2_CHAN_MSG_CNT),)
+CFLAGS_hal_mcu2btc2_$(CHIP).o += -DMCU2BTC2_CHAN_MSG_CNT=$(MCU2BTC2_CHAN_MSG_CNT)
+endif
+
+CFLAGS_hal_pmu_$(CHIP).o += -Iplatform/drivers/ana
+
+ifeq ($(USB_CLK_SRC_PLL),1)
+CMU_CFG_FLAGS += -DUSB_CLK_SRC_PLL
+endif
+
+ifeq ($(EMMC_USE_USBPLL),1)
+CMU_CFG_FLAGS += -DEMMC_USE_USBPLL
+endif
+ifeq ($(EMMC_USE_DSIPLL),1)
+CMU_CFG_FLAGS += -DEMMC_USE_DSIPLL
+endif
+ifeq ($(EMMC_USE_BBPLL),1)
+CMU_CFG_FLAGS += -DEMMC_USE_BBPLL
+endif
+
+ifeq ($(MEM_USE_BBPLL),1)
+CMU_CFG_FLAGS += -DMEM_USE_BBPLL
+endif
+
+ifeq ($(AUDIO_USE_BBPLL),1)
+CMU_CFG_FLAGS += -DAUDIO_USE_BBPLL
+endif
+ifeq ($(AUDIO_USE_USBPLL),1)
+CMU_CFG_FLAGS += -DAUDIO_USE_USBPLL
+endif
+
+ifeq ($(SYS_USE_USBPLL),1)
+CMU_CFG_FLAGS += -DSYS_USE_USBPLL
+endif
+ifeq ($(SYS_USE_BBPLL),1)
+CMU_CFG_FLAGS += -DSYS_USE_BBPLL
+endif
+
+ifeq ($(DSI_USE_USBPLL),1)
+CMU_CFG_FLAGS += -DDSI_USE_USBPLL
+endif
+
+ifeq ($(DSI_USE_OSCX4),1)
+CMU_CFG_FLAGS += -DDSI_USE_OSCX4
+endif
+
+ifeq ($(DSI_USE_RCX8),1)
+CMU_CFG_FLAGS += -DDSI_USE_RCX8
+endif
+
+ifeq ($(FREQ_78M_USE_PLL),1)
+CMU_CFG_FLAGS += -DFREQ_78M_USE_PLL
+endif
+
+ifneq ($(BBPLL_MHZ),)
+CMU_CFG_FLAGS += -DBBPLL_MHZ=$(BBPLL_MHZ)
+endif
+
+ifeq ($(RESAMPLE_CODEC_CLK_ANA),1)
+CMU_CFG_FLAGS += -DRESAMPLE_CODEC_CLK_ANA
+endif
+
+ifeq ($(MCU_I2C_SLAVE),1)
+CMU_CFG_FLAGS += -DMCU_I2C_SLAVE
+PSC_CFG_FLAGS += -DMCU_I2C_SLAVE
+endif
+
+ifeq ($(MCU_SPI_SLAVE),1)
+CMU_CFG_FLAGS += -DMCU_SPI_SLAVE
+IOMUX_CFG_FLAGS += -DMCU_SPI_SLAVE
+endif
+
+ifeq ($(BT_LOG_POWEROFF),1)
+PSC_CFG_FLAGS += -DBT_LOG_POWEROFF
+CMU_CFG_FLAGS += -DBT_LOG_POWEROFF
+endif
+
+ifeq ($(NO_RAM_CEN_MASK),1)
+CMU_CFG_FLAGS += -DNO_RAM_CEN_MASK
+endif
+
+ifeq ($(SLOW_SYS_BYPASS),1)
+CMU_CFG_FLAGS += -DSLOW_SYS_BYPASS
+endif
+
+ifeq ($(BTHC1_FLASH_BOOT),1)
+CMU_CFG_FLAGS += -DBTHC1_FLASH_BOOT
+endif
+
+ifeq ($(NO_CMU_SLEEP),1)
+CMU_CFG_FLAGS += -DNO_CMU_SLEEP
+endif
+
+ifeq ($(call value_zero,$(OTA_CODE_OFFSET)),y)
+# First image in flash
+SWITCH_MAIN_MCU ?= 1
+endif
+ifeq ($(call value_zero,$(OTA_BOOT_SIZE)),n)
+ifeq ($(call value_zero,$(OTA_BOOT_OFFSET)),y)
+# First OTA bootloader in flash
+SWITCH_MAIN_MCU ?= 1
+endif
+endif
+ifeq ($(SWITCH_MAIN_MCU),1)
+CMU_CFG_FLAGS += -DSWITCH_MAIN_MCU
+endif
+
+ifeq ($(JUMP_TO_ALT_FLASH),1)
+CMU_CFG_FLAGS += -DJUMP_TO_ALT_FLASH
+ifeq ($(JUMP_VIA_ROM),1)
+CMU_CFG_FLAGS += -DJUMP_VIA_ROM
+endif
+endif
+
+ifeq ($(FORCE_FLASH1_SLEEP),1)
+CMU_CFG_FLAGS += -DFORCE_FLASH1_SLEEP
+PSC_CFG_FLAGS += -DFORCE_FLASH1_SLEEP
+endif
+ifeq ($(FORCE_FLASH2_SLEEP),1)
+CMU_CFG_FLAGS += -DFORCE_FLASH2_SLEEP
+endif
+
+ifeq ($(RC_CLK_ENABLE),1)
+CMU_CFG_FLAGS += -DRC_CLK_ENABLE
+ifeq ($(RC_FAST_WAKEUP),1)
+CMU_CFG_FLAGS += -DRC_FAST_WAKEUP
+ifeq ($(GPIO_FAST_WAKEUP_POL),LOW)
+CMU_CFG_FLAGS += -DGPIO_FAST_WAKEUP_POL_LOW
+else
+CMU_CFG_FLAGS += -DGPIO_FAST_WAKEUP_POL_HIGH
+endif # GPIO_FAST_WAKEUP_POL
+ifeq ($(SLEEP_RC_SLOW_CLK),1)
+CMU_CFG_FLAGS += -DSLEEP_RC_SLOW_CLK
+else
+SLEEP_CLK_GATE ?= 1
+endif # GPIO_FAST_WAKEUP_POL
+ifeq ($(SLEEP_CLK_GATE),1)
+CMU_CFG_FLAGS += -DSLEEP_CLK_GATE
+endif
+ifeq ($(RC_SLOW_CLK_ENABLE),1)
+CMU_CFG_FLAGS += -DRC_SLOW_CLK_ENABLE
+endif
+ifneq ($(RC_SLOW_CLK_MHZ),)
+CMU_CFG_FLAGS += -DRC_SLOW_CLK_MHZ=$(RC_SLOW_CLK_MHZ)
+endif # RC_SLOW_CLK_MHZ
+endif # RC_FAST_WAKEUP
+ifeq ($(RC_SYS_DIV_2),1)
+CMU_CFG_FLAGS += -DRC_SYS_DIV_2
+endif
+endif # RC_CLK_ENABLE
+
+ifeq ($(BTH_CODEC_REQ_SYS_DMA),1)
+CMU_CFG_FLAGS += -DBTH_CODEC_REQ_SYS_DMA
+endif
+
+ifeq ($(USE_MEM_CFG),1)
+CMU_CFG_FLAGS += -DUSE_MEM_CFG
+endif
+
+ifeq ($(PMU_LOW_POWER_CLOCK),1)
+CMU_CFG_FLAGS += -DPMU_LOW_POWER_CLOCK
+endif
+
+ifeq ($(SEC_ENG_OTP_ENABLE),1)
+CMU_CFG_FLAGS += -DSEC_ENG_OTP_ENABLE
+endif
+
+ifneq ($(PSRAM_SPEED),)
+CMU_CFG_FLAGS += -DPSRAM_SPEED=$(PSRAM_SPEED)
+endif
+
+ifneq ($(APSRAM_SPEED),)
+CMU_CFG_FLAGS += -DAPSRAM_SPEED=$(APSRAM_SPEED)
+endif
+
+ifeq ($(WIFI_BT_COEX_SUPPORT),1)
+CMU_CFG_FLAGS += -DWIFI_BT_COEX_SUPPORT
+endif
+
+ifeq ($(DAC_CLASSG_ENABLE),1)
+CODEC_CFG_FLAGS += -DDAC_CLASSG_ENABLE
+endif
+
+ifeq ($(AUDIO_ANC_LOW_DELAY),1)
+CODEC_CFG_FLAGS += -DAUDIO_ANC_LOW_DELAY
+endif
+
+ifeq ($(CODEC_ADC2_DUMP_DATA), 1)
+CODEC_ADC2_DSF ?= 1
+CODEC_CFG_FLAGS += -DCODEC_ADC2_DUMP_DATA
+endif
+
+ifeq ($(CODEC_ADC3_DUMP_DATA), 1)
+CODEC_ADC3_DSF ?= 1
+CODEC_CFG_FLAGS += -DCODEC_ADC3_DUMP_DATA
+endif
+
+ifeq ($(CODEC_ADC1_DSF), 1)
+CODEC_CFG_FLAGS += -DCODEC_ADC1_DSF
+endif
+
+ifeq ($(CODEC_ADC2_DSF), 1)
+CODEC_CFG_FLAGS += -DCODEC_ADC2_DSF
+endif
+
+ifeq ($(CODEC_ADC3_DSF), 1)
+CODEC_CFG_FLAGS += -DCODEC_ADC3_DSF
+endif
+
+ifeq ($(CODEC_DAC1_USF), 1)
+CODEC_CFG_FLAGS += -DCODEC_DAC1_USF
+endif
+
+ifeq ($(DAC_DRE_ENABLE),1)
+CODEC_CFG_FLAGS += -DDAC_DRE_ENABLE
+endif
+
+ifeq ($(AUDIO_ANA_DC_CALIB_USE_COMP),1)
+CODEC_CFG_FLAGS += -DAUDIO_ANA_DC_CALIB_USE_COMP
+endif
+
+ifeq ($(AUDIO_ANA_DC_CALIB_USE_SDM1B),1)
+CODEC_CFG_FLAGS += -DAUDIO_ANA_DC_CALIB_USE_SDM1B
+endif
+
+ifeq ($(DIG_MIC_DYN_CODEC_VOLT),1)
+CODEC_CFG_FLAGS += -DDIG_MIC_DYN_CODEC_VOLT
+endif
+
+ifeq ($(ANC_DYN_CODEC_VOLT),1)
+CODEC_CFG_FLAGS += -DANC_DYN_CODEC_VOLT
+endif
+
+ifeq ($(TDM_RELAY),1)
+CODEC_CFG_FLAGS += -DTDM_RELAY
+endif
+
+ifeq ($(VAD_PSC_ON),1)
+CODEC_CFG_FLAGS += -DVAD_PSC_ON
+endif
+
+ifeq ($(JTAG_BTH),1)
+PSC_CFG_FLAGS += -DJTAG_BTH
+endif
+
+ifeq ($(JTAG_BT),1)
+PSC_CFG_FLAGS += -DJTAG_BT
+endif
+
+ifeq ($(JTAG_WIFI),1)
+PSC_CFG_FLAGS += -DJTAG_WIFI
+endif
+
+ifeq ($(JTAG_M55),1)
+PSC_CFG_FLAGS += -DJTAG_M55
+endif
+
+ifeq ($(JTAG_DSP),1)
+PSC_CFG_FLAGS += -DJTAG_DSP
+endif
+
+ifeq ($(JTAG_ENABLE),1)
+IOMUX_CFG_FLAGS += -DJTAG_ENABLE
+endif
+
+ifeq ($(JTAG_TDI_TDO_PIN),1)
+IOMUX_CFG_FLAGS += -DJTAG_TDI_TDO_PIN
+endif
+
+ifeq ($(JTAG_RESET_PIN),1)
+IOMUX_CFG_FLAGS += -DJTAG_RESET_PIN
+endif
+
+ifeq ($(IOMUX_LOCK_ENABLE),1)
+IOMUX_CFG_FLAGS += -DIOMUX_LOCK_ENABLE
+endif
+
+ifeq ($(CLKOUT_PU_OSC),1)
+IOMUX_CFG_FLAGS += -DCLKOUT_PU_OSC
+endif
+
+ifeq ($(CLKOUT_PU_RC),1)
+IOMUX_CFG_FLAGS += -DCLKOUT_PU_RC
+endif
+
+ISPI_RF_ACCESS_IN_DIFF_SUBSYS ?= 1
+ISPI_ACCESS_IN_SAME_SUBSYS ?= 0
+ifeq ($(ISPI_RF_ACCESS_IN_DIFF_SUBSYS),1)
+# Each subsys has a scenario to access rfif,other anaif are only access in a fixed subsys
+# we need a glb_lock for rfif,and a sub_lock for other anaif access
+ANAIF_CFG_FLAGS += -DISPI_RF_ACCESS_IN_DIFF_SUBSYS
+endif
+ifeq ($(ISPI_ACCESS_IN_SAME_SUBSYS),1)
+# The access scenario of a specific ANAIF is only in a fixed subsystem
+ANAIF_CFG_FLAGS += -DISPI_ACCESS_IN_SAME_SUBSYS
+endif
+
+ifneq ($(QSPILCD0_IOMUX_INDEX),)
+IOMUX_CFG_FLAGS += -DQSPILCD0_IOMUX_INDEX=$(QSPILCD0_IOMUX_INDEX)
+endif
+
+ifneq ($(QSPI_IOMUX_INDEX),)
+IOMUX_CFG_FLAGS += -DQSPI_IOMUX_INDEX=$(QSPI_IOMUX_INDEX)
+endif
+
+ifneq ($(WIFI_RF_SW_IO_SELECT),)
+IOMUX_CFG_FLAGS += -DWIFI_RF_SW_IO_SELECT=$(WIFI_RF_SW_IO_SELECT)
+endif
+
+CFLAGS_hal_analogif_$(CHIP).o += $(ANAIF_CFG_FLAGS)
+
+CFLAGS_hal_cmu_$(CHIP).o += $(CMU_CFG_FLAGS)
+CFLAGS_hal_senscmu_$(CHIP).o += $(CMU_CFG_FLAGS)
+CFLAGS_hal_bthcmu_$(CHIP).o += $(CMU_CFG_FLAGS)
+CFLAGS_hal_maincmu_$(CHIP).o += $(CMU_CFG_FLAGS)
+
+CFLAGS_hal_psc_$(CHIP).o += $(PSC_CFG_FLAGS)
+
+CFLAGS_hal_codec_$(CHIP).o += $(CODEC_CFG_FLAGS)
+CFLAGS_hal_vad_$(CHIP).o += $(CODEC_CFG_FLAGS)
+CFLAGS_hal_codec_vad_$(CHIP).o += $(CODEC_CFG_FLAGS)
+
+CFLAGS_hal_iomux_$(CHIP).o += $(IOMUX_CFG_FLAGS)
+
