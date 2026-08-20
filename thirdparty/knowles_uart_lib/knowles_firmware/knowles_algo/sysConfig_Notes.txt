@@ -1,0 +1,13 @@
+sysConfig Changes :
+
+1. Removed the 20dB gain from all the preset.
+2. Removed UTK and Voice ID, Enabled 1 2stage OEM and remaining buffer to CVQ.
+3. Added Preset 10(0x0A) for dynamic streaming
+	!Preset id: 10 ; Streaming Commands
+	0x9030 0x0001 ; Set sampling rate to 16KHz
+	0x9035 0x0010 ; Set frame length to 16ms
+	0x9034 0x0002 ; Set buffered data format to Q15
+	0x9032 0x0006 ; 
+	0x903b 0x0001 ;
+	0x9026 0x0001 ;
+

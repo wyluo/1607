@@ -1,0 +1,77 @@
+#ifndef __LFS_ADAPT_H__
+#define __LFS_ADAPT_H__
+
+#include "lfs.h"
+
+#ifdef __cplusplus
+extern "C"{
+#endif
+
+int lfs_device_open(void);
+int lfs_device_close(void);
+int lfs_test(void);
+struct lfs_config *lfs_get_config(void);
+
+#ifdef LFS_ON_FLASH
+#include "lfs_adapt_flash.h"
+#define lfs_block_device_open lfs_flash_open
+#define lfs_block_device_close lfs_flash_close
+#define lfs_block_device_read lfs_flash_read
+#define lfs_block_device_prog lfs_flash_prog
+#define lfs_block_device_erase lfs_flash_erase
+#define lfs_block_device_sync lfs_flash_sync
+#define lfs_block_device_get_read_size lfs_flash_get_read_size
+#define lfs_block_device_get_prog_size lfs_flash_get_prog_size
+#define lfs_block_device_get_block_size lfs_flash_get_block_size
+#define lfs_block_device_get_block_count lfs_flash_get_block_count
+#define lfs_block_device_get_block_cycles lfs_flash_get_block_cycles
+#define lfs_block_device_get_cache_size lfs_flash_get_cache_size
+#define lfs_block_device_get_lookahead_size lfs_flash_get_lookahead_size
+#define lfs_block_device_test lfs_flash_test
+#endif
+
+#ifdef LFS_ON_SD_CARD
+#include "lfs_adapt_sd_card.h"
+#define lfs_block_device_open lfs_sd_card_open
+#define lfs_block_device_close lfs_sd_card_close
+#define lfs_block_device_read lfs_sd_card_read
+#define lfs_block_device_prog lfs_sd_card_prog
+#define lfs_block_device_erase lfs_sd_card_erase
+#define lfs_block_device_sync lfs_sd_card_sync
+#define lfs_block_device_get_read_size lfs_sd_card_get_read_size
+#define lfs_block_device_get_prog_size lfs_sd_card_get_prog_size
+#define lfs_block_device_get_block_size lfs_sd_card_get_block_size
+#define lfs_block_device_get_block_count lfs_sd_card_get_block_count
+#define lfs_block_device_get_block_cycles lfs_sd_card_get_block_cycles
+#define lfs_block_device_get_cache_size lfs_sd_card_get_cache_size
+#define lfs_block_device_get_lookahead_size lfs_sd_card_get_lookahead_size
+#define lfs_block_device_test lsf_sd_card_test
+#endif
+
+#ifdef LFS_ON_EMMC
+#include "lfs_device_emmc.h"
+#define lfs_block_device_open fs_device_open
+#define lfs_block_device_close fs_device_close
+#define lfs_block_device_read fs_device_read
+#define lfs_block_device_prog fs_device_write
+#define lfs_block_device_erase fs_device_erase
+#define lfs_block_device_sync fs_device_sync
+#define lfs_block_device_get_read_size lfs_emmc_card_get_read_size
+#define lfs_block_device_get_prog_size lfs_emmc_card_get_prog_size
+#define lfs_block_device_get_block_size lfs_emmc_card_get_block_size
+#define lfs_block_device_get_block_count lfs_emmc_card_get_block_count
+#define lfs_block_device_get_block_cycles lfs_emmc_card_get_block_cycles
+#define lfs_block_device_get_cache_size lfs_emmc_card_get_cache_size
+#define lfs_block_device_get_lookahead_size lfs_emmc_card_get_lookahead_size
+// #define lfs_block_device_test lsf_sd_card_test
+#endif
+
+int32_t lfs_adapt_init(void);
+int32_t lfs_adapt_deinit(void);
+lfs_t* lfs_get_glfs(void);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* __LFS_ADAPT_H__ */

@@ -1,0 +1,105 @@
+/* Linker script to configure patch memory regions.
+ * Patch code linker script,becareful patch ram memory address
+ *
+ */
+MEMORY
+{
+	RAM1 (rwx) : ORIGIN = 0x68490000 + 0x100, LENGTH = 0x10000 - 0x100
+	RAM2 (rwx) : ORIGIN = 0x68490000 , LENGTH = 0x100
+	FLASH (rx) : ORIGIN = 0x0000000, LENGTH = 0x30000
+}
+
+/* Linker script to place sections and symbol values. Should be used together
+ * with other linker script that defines memory regions FLASH and RAM.
+ */
+
+SECTIONS
+{
+	.patch_ram_info :
+	{
+	    . = ALIGN(4);
+		KEEP(*(.patch_sec_num_info))
+        __patch_copy_info_start__ = .;
+		KEEP(*(.patch_copy_info))
+        __patch_copy_info_end__ = .;
+		KEEP(*(.patch_memset_info))
+	}  AT > FLASH
+}
+
+SECTIONS
+{
+	.ant_core_cb_section :
+	{
+		__ant_core_cb_section_start__ = .;
+		__ant_core_cb_section_flash_start__ = LOADADDR(.ant_core_cb_section);
+		. = ALIGN(4);
+		KEEP(*(.ant_core_cb))
+		. = ALIGN(4);
+		__ant_core_cb_section_end__ = .;
+	} > RAM2 AT > FLASH
+
+	.data :
+	{
+	    __patch_data_start__ = .;
+		__patch_flash_data_start__ = LOADADDR(.data);
+		. = ALIGN(4);
+		*(.data*)
+
+		. = ALIGN(4);
+		/* All data end */
+		__patch_data_end__ = .;
+	} > RAM1 AT > FLASH
+
+	.text :
+	{
+	    __patch_text_start__ = .;
+		__patch_flash_text_start__ = LOADADDR(.text);
+	    . = ALIGN(4);
+
+		*(.text*)
+		*(.rodata*)
+		KEEP(*(.patch_ram))
+		. = ALIGN(4);
+		__patch_text_end__ = .;
+	} > RAM1 AT > FLASH
+
+	.usr_data :
+	{
+	    __patch_usr_data_start__ = .;
+	    __patch_flash_usr_data_start__ = LOADADDR(.usr_data);
+		. = ALIGN(4);
+
+		KEEP(*(.patch_usr_param_area*))
+
+		. = ALIGN(4);
+		__patch_usr_data_end__ = .;
+
+	} > RAM1 AT > FLASH
+
+	.bss :
+	{
+		. = ALIGN(4);
+		__patch_bss_start__ = .;
+		*(.bss*)
+		*(COMMON)
+		. = ALIGN(4);
+		__patch_bss_end__ = .;
+	} > RAM1
+
+	__patch_copy_size__ = __patch_usr_data_end__ - __patch_data_start__;
+	__ant_core_cb_section_size__ =  __ant_core_cb_section_end__ - __ant_core_cb_section_start__;
+
+	__patch_text_size__ = __patch_text_end__ - __patch_text_start__;
+	__patch_data_size__ = __patch_data_end__ - __patch_data_start__;
+	__patch_usr_data_size__ = __patch_usr_data_end__ - __patch_usr_data_start__;
+
+	__patch_bss_size__ = __patch_bss_end__ - __patch_bss_start__;
+
+	__ram_patch_not_use_start__ = __patch_bss_end__;
+	__ram_patch_not_use_end__ = ORIGIN(RAM1) + LENGTH(RAM1);
+	__patch_copy_info_num__ = (__patch_copy_info_end__ - __patch_copy_info_start__) / 12;
+
+	/* Check patch size limit */
+	ASSERT(__patch_bss_end__ <= ORIGIN(RAM1) + LENGTH(RAM1), "region RAM1 overflowed RAM size")
+	ASSERT(__ant_core_cb_section_end__ <= ORIGIN(RAM2) + LENGTH(RAM2), "region RAM2 overflowed RAM size")
+}
