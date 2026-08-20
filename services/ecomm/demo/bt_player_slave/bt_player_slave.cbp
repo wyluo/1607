@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
+<CodeBlocks_project_file>
+	<FileVersion major="1" minor="6" />
+	<Project>
+		<Option title="bt_player_slave" />
+		<Option pch_mode="2" />
+		<Option compiler="gcc" />
+		<Build>
+			<Target title="Debug">
+				<Option output="bin/Debug/bt_player_slave" prefix_auto="1" extension_auto="1" />
+				<Option object_output="obj/Debug/" />
+				<Option type="1" />
+				<Option compiler="gcc" />
+				<Compiler>
+					<Add option="-g" />
+					<Add option="-DCHIP_WIN32" />
+					<Add option="-DCOMM_SLAVE" />
+					<Add option="-DECOMM_TRANSPORT_WIN32_COMPORT" />
+					<Add option="-D__BESRTX__" />
+					<Add option="-DEVF_FILE_LIKE_STREAM_IMPL" />
+					<Add directory="../../ecomm" />
+					<Add directory="../../ecomm/platform" />
+					<Add directory="../../ecomm/platform/win32_cmsisos" />
+					<Add directory="../../ecomm/transport" />
+					<Add directory="../../ecomm/transport/win32_comport" />
+					<Add directory="../../component" />
+					<Add directory="../../component/evf" />
+					<Add directory="../../component/evf/impl" />
+					<Add directory="../../api" />
+					<Add directory="../../component/eindexfifo" />
+					<Add directory="../../component/cqueue" />
+					<Add directory="../../component/eplayer" />
+					<Add directory="../../component/eplayer/platform/win" />
+					<Add directory="../../component/eplayer/mediainfo" />
+					<Add directory="../../component/eplayer/decoder" />
+					<Add directory="../../component/minimp3" />
+					<Add directory="../../component/minimp3/minimp3" />
+					<Add directory="../../component/eplayer/source" />
+				</Compiler>
+				<Linker>
+					<Add library="libwinmm.a" />
+				</Linker>
+			</Target>
+			<Target title="Release">
+				<Option output="bin/Release/bt_player_slave" prefix_auto="1" extension_auto="1" />
+				<Option object_output="obj/Release/" />
+				<Option type="1" />
+				<Option compiler="gcc" />
+				<Compiler>
+					<Add option="-O2" />
+				</Compiler>
+				<Linker>
+					<Add option="-s" />
+				</Linker>
+			</Target>
+		</Build>
+		<Compiler>
+			<Add option="-Wall" />
+		</Compiler>
+		<Unit filename="../../LICENSE.md" />
+		<Unit filename="../../README.md" />
+		<Unit filename="../../api/comm_pack.h" />
+		<Unit filename="../../api/comm_slave.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../api/comm_slave.h" />
+		<Unit filename="../../component/cqueue/cqueue.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../component/cqueue/cqueue.h" />
+		<Unit filename="../../component/eindexfifo/Makefile" />
+		<Unit filename="../../component/eindexfifo/eindexfifo.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../component/eindexfifo/eindexfifo.h" />
+		<Unit filename="../../component/eplayer/decoder/decoder_dump.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../component/eplayer/decoder/decoder_dump.h" />
+		<Unit filename="../../component/eplayer/decoder/decoder_mp3.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../component/eplayer/decoder/decoder_mp3.h" />
+		<Unit filename="../../component/eplayer/edecode.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../component/eplayer/edecode.h" />
+		<Unit filename="../../component/eplayer/edecoder.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../component/eplayer/edecoder.h" />
+		<Unit filename="../../component/eplayer/edecodetask.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../component/eplayer/edecodetask.h" />
+		<Unit filename="../../component/eplayer/ehandle.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../component/eplayer/ehandle.h" />
+		<Unit filename="../../component/eplayer/ehandlemgr.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../component/eplayer/ehandlemgr.h" />
+		<Unit filename="../../component/eplayer/emediainfo.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../component/eplayer/emediainfo.h" />
+		<Unit filename="../../component/eplayer/eplatform.h" />
+		<Unit filename="../../component/eplayer/eplayer.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../component/eplayer/eplayer.h" />
+		<Unit filename="../../component/eplayer/eplaymode.h" />
+		<Unit filename="../../component/eplayer/esink.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../component/eplayer/esink.h" />
+		<Unit filename="../../component/eplayer/esource.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../component/eplayer/esource.h" />
+		<Unit filename="../../component/eplayer/evf.h" />
+		<Unit filename="../../component/eplayer/mediainfo/mediainfo_dump.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../component/eplayer/mediainfo/mediainfo_dump.h" />
+		<Unit filename="../../component/eplayer/mediainfo/mediainfo_id3.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../component/eplayer/mediainfo/mediainfo_id3.h" />
+		<Unit filename="../../component/eplayer/mediainfo/mediainfo_mp3.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../component/eplayer/mediainfo/mediainfo_mp3.h" />
+		<Unit filename="../../component/eplayer/platform/besrtx/eplayer_besrtx.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../component/eplayer/platform/besrtx/eplayer_besrtx.h" />
+		<Unit filename="../../component/eplayer/platform/win/cmsis_os.h" />
+		<Unit filename="../../component/eplayer/platform/win/eplatform_list.h" />
+		<Unit filename="../../component/eplayer/platform/win/eplayer_win.h" />
+		<Unit filename="../../component/eplayer/source/source_evf_file.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../component/eplayer/source/source_evf_file.h" />
+		<Unit filename="../../component/eplayer/source/source_mem.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../component/eplayer/source/source_mem.h" />
+		<Unit filename="../../component/evf/Makefile" />
+		<Unit filename="../../component/evf/evf.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../component/evf/evf.h" />
+		<Unit filename="../../component/evf/impl/evf_c_file_impl.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../component/evf/impl/evf_c_file_impl.h" />
+		<Unit filename="../../component/evf/impl/evf_etrans_impl.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../component/evf/impl/evf_etrans_impl.h" />
+		<Unit filename="../../component/evf/impl/evf_fatfs_impl.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../component/evf/impl/evf_fatfs_impl.h" />
+		<Unit filename="../../component/evf/impl/evf_file_like_stream_impl.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../component/file_like_stream.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../component/file_like_stream.h" />
+		<Unit filename="../../component/stream_pusher.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../component/stream_pusher.h" />
+		<Unit filename="../../ecomm/ecomm.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../ecomm/ecomm.h" />
+		<Unit filename="../../ecomm/ecomm_channel.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../ecomm/ecomm_config.h" />
+		<Unit filename="../../ecomm/ecomm_internal_pack.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../ecomm/ecomm_internal_pack.h" />
+		<Unit filename="../../ecomm/ecomm_pack.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../ecomm/ecomm_pack.h" />
+		<Unit filename="../../ecomm/ecomm_platform.h" />
+		<Unit filename="../../ecomm/ecomm_transport.h" />
+		<Unit filename="../../ecomm/ecomm_utils.h" />
+		<Unit filename="../../ecomm/platform/bes_cmsisos/platform_bes_cmsisos.h" />
+		<Unit filename="../../ecomm/platform/ecomm_impl_cmsisos.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../ecomm/platform/eplatform_crc32.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../ecomm/platform/eplatform_crc32.h" />
+		<Unit filename="../../ecomm/platform/eplatform_list.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../ecomm/platform/eplatform_list.h" />
+		<Unit filename="../../ecomm/platform/eplatform_log.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../ecomm/platform/eplatform_log.h" />
+		<Unit filename="../../ecomm/platform/stm32_cmsisos/platform_stm32_cmsisos.h" />
+		<Unit filename="../../ecomm/platform/win32_cmsisos/cmsis_os.h" />
+		<Unit filename="../../ecomm/platform/win32_cmsisos/cmsis_os_on_win32.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../ecomm/transport/bes_spi_shm.h" />
+		<Unit filename="../../ecomm/transport/bes_spi_slave/ecomm_transport_bes_spi_slave.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../ecomm/transport/spi_device_state_machine.h" />
+		<Unit filename="../../ecomm/transport/stm32_spi_master/ecomm_transport_stm32_spi_master.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../ecomm/transport/win32_comport/comport.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../ecomm/transport/win32_comport/comport.h" />
+		<Unit filename="../../ecomm/transport/win32_comport/ecomm_transport_win32_comport_rx.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="bt_player_slave.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="bt_player_slave.layout" />
+		<Unit filename="main.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Extensions>
+			<code_completion />
+			<envvars />
+			<debugger />
+		</Extensions>
+	</Project>
+</CodeBlocks_project_file>

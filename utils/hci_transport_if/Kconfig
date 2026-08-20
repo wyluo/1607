@@ -1,0 +1,50 @@
+comment "HCI Transport Layer Options"
+
+config UTILS_HCI_TRANSPORT_ENABLE
+	bool
+	help
+	  Internal core framework for BES HCI Transport Layer.
+	  This is automatically selected when any physical interface
+	  (UART/IPC/SDIO) is enabled.
+
+config UTILS_UARTHCI_ENABLE
+	bool "UART HCI Physical Interface"
+	default n
+	select UTILS_HCI_TRANSPORT_ENABLE
+	help
+	  Enable UART-based HCI physical transport.
+
+	  This driver uses DMA and thread flags for high-performance stream
+	  parsing via the standard H4 protocol. It is commonly used for
+	  external Bluetooth controllers.
+
+config UTILS_UARTHCI_BAUD_RATE
+	int "UART HCI Default Baud Rate"
+	default 921600
+	depends on UTILS_UARTHCI_ENABLE
+	help
+	  Set the default baud rate for the UART HCI interface.
+	  Common values are 115200, 921600, or 3000000.
+
+config UTILS_INTERSYSHCI_ENABLE
+	bool "Intersys (IPC) HCI Physical Interface"
+	default y
+	select UTILS_HCI_TRANSPORT_ENABLE
+	help
+	  Enable Dual-Core IPC (Inter-Processor Communication) based HCI
+	  physical transport.
+
+	  Select this if your host stack and Bluetooth controller run on
+	  different cores of the same SoC (e.g., Asymmetric Multiprocessing).
+	  It utilizes shared memory and Mailbox/IPC hardware.
+
+config UTILS_SDIOHCI_ENABLE
+	bool "SDIO HCI Physical Interface"
+	default n
+	select UTILS_HCI_TRANSPORT_ENABLE
+	help
+	  Enable SDIO-based HCI physical transport.
+
+	  This driver utilizes block-based DMA transfers and heap allocations
+	  for high-throughput packet routing. Commonly used for Wi-Fi/BT
+	  combo chips.

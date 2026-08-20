@@ -1,0 +1,12 @@
+# SystemView A2DP Module Description File
+# Module: a2dp
+
+0   PlayerStart             codec_type=%u         | A2DP player started (0=SBC 1=AAC 2=Vendor)
+1   PlayerStop                                    | A2DP player stopped
+2   StorePacket             seq=%u len=%u         | BT stack delivered encoded packet
+3   DmaCbEnter              len=%u                | DMA playback callback enter (bt_a2dp_player_more_data)
+4   DmaCbExit                                     | DMA playback callback exit
+5   PlaybackHandlerEnter    buffer_bytes=%u       | a2dp_audio_playback_handler enter
+6   PlaybackHandlerExit                           | a2dp_audio_playback_handler exit
+7   AudioProcessEnter       len=%u                | EQ/audio process enter
+8   AudioProcessExit                              | EQ/audio process exit

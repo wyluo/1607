@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
+<CodeBlocks_project_file>
+	<FileVersion major="1" minor="6" />
+	<Project>
+		<Option title="slave_rx_test_1" />
+		<Option pch_mode="2" />
+		<Option compiler="gcc" />
+		<Build>
+			<Target title="Debug">
+				<Option output="bin/Debug/slave_rx_test_1" prefix_auto="1" extension_auto="1" />
+				<Option object_output="obj/Debug/" />
+				<Option type="1" />
+				<Option compiler="gcc" />
+				<Compiler>
+					<Add option="-g" />
+					<Add option="-DCHIP_WIN32" />
+					<Add option="-DECOMM_TRANSPORT_WIN32_COMPORT" />
+					<Add option="-DCOMM_SLAVE" />
+					<Add directory="../../../../api" />
+					<Add directory="../../../../ecomm" />
+					<Add directory="../../../../ecomm/platform" />
+					<Add directory="../../../../ecomm/platform/win32_cmsisos" />
+					<Add directory="../../../../ecomm/transport/win32_comport" />
+				</Compiler>
+				<Linker>
+					<Add library="libwinmm.a" />
+				</Linker>
+			</Target>
+			<Target title="Release">
+				<Option output="bin/Release/slave_rx_test_1" prefix_auto="1" extension_auto="1" />
+				<Option object_output="obj/Release/" />
+				<Option type="1" />
+				<Option compiler="gcc" />
+				<Compiler>
+					<Add option="-O2" />
+				</Compiler>
+				<Linker>
+					<Add option="-s" />
+				</Linker>
+			</Target>
+		</Build>
+		<Compiler>
+			<Add option="-Wall" />
+		</Compiler>
+		<Unit filename="../../../../ecomm/ecomm.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../../../ecomm/ecomm.h" />
+		<Unit filename="../../../../ecomm/ecomm_config.h" />
+		<Unit filename="../../../../ecomm/ecomm_internal_pack.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../../../ecomm/ecomm_internal_pack.h" />
+		<Unit filename="../../../../ecomm/ecomm_pack.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../../../ecomm/ecomm_pack.h" />
+		<Unit filename="../../../../ecomm/ecomm_platform.h" />
+		<Unit filename="../../../../ecomm/ecomm_transport.h" />
+		<Unit filename="../../../../ecomm/ecomm_utils.h" />
+		<Unit filename="../../../../ecomm/platform/bes_cmsisos/platform_bes_cmsisos.h" />
+		<Unit filename="../../../../ecomm/platform/ecomm_impl_cmsisos.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../../../ecomm/platform/eplatform_crc32.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../../../ecomm/platform/eplatform_crc32.h" />
+		<Unit filename="../../../../ecomm/platform/eplatform_list.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../../../ecomm/platform/eplatform_list.h" />
+		<Unit filename="../../../../ecomm/platform/eplatform_log.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../../../ecomm/platform/eplatform_log.h" />
+		<Unit filename="../../../../ecomm/platform/stm32_cmsisos/platform_stm32_cmsisos.h" />
+		<Unit filename="../../../../ecomm/platform/win32_cmsisos/cmsis_os.h" />
+		<Unit filename="../../../../ecomm/platform/win32_cmsisos/cmsis_os_on_win32.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../../../ecomm/platform/win32_cmsisos/platform_win32_cmsisos.h" />
+		<Unit filename="../../../../ecomm/transport/bes_spi_slave/ecomm_transport_bes_spi_slave.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../../../ecomm/transport/stm32_spi_master/ecomm_transport_stm32_spi_master.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../../../ecomm/transport/win32_comport/comport.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../../../ecomm/transport/win32_comport/comport.h" />
+		<Unit filename="../../../../ecomm/transport/win32_comport/ecomm_transport_win32_comport_rx.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../../comm_master.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../../comm_master.h" />
+		<Unit filename="../../../comm_pack.h" />
+		<Unit filename="../../../comm_slave.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../../comm_slave.h" />
+		<Unit filename="main.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Extensions>
+			<code_completion />
+			<envvars />
+			<debugger />
+		</Extensions>
+	</Project>
+</CodeBlocks_project_file>

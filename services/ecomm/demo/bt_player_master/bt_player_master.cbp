@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
+<CodeBlocks_project_file>
+	<FileVersion major="1" minor="6" />
+	<Project>
+		<Option title="bt_player_master" />
+		<Option pch_mode="2" />
+		<Option compiler="gcc" />
+		<Build>
+			<Target title="Debug">
+				<Option output="bin/Debug/bt_player_master" prefix_auto="1" extension_auto="1" />
+				<Option object_output="obj/Debug/" />
+				<Option type="1" />
+				<Option compiler="gcc" />
+				<Compiler>
+					<Add option="-g" />
+					<Add option="-DCHIP_WIN32" />
+					<Add option="-DCOMM_MASTER" />
+					<Add option="-DECOMM_TRANSPORT_WIN32_COMPORT" />
+					<Add directory="../../ecomm" />
+					<Add directory="../../ecomm/platform" />
+					<Add directory="../../ecomm/platform/win32_cmsisos" />
+					<Add directory="../../ecomm/transport" />
+					<Add directory="../../ecomm/transport/win32_comport" />
+					<Add directory="../../component" />
+					<Add directory="../../component/evf" />
+					<Add directory="../../component/evf/impl" />
+					<Add directory="../../api" />
+					<Add directory="../../component/eindexfifo" />
+				</Compiler>
+				<Linker>
+					<Add library="libwinmm.a" />
+				</Linker>
+			</Target>
+			<Target title="Release">
+				<Option output="bin/Release/bt_player_master" prefix_auto="1" extension_auto="1" />
+				<Option object_output="obj/Release/" />
+				<Option type="1" />
+				<Option compiler="gcc" />
+				<Compiler>
+					<Add option="-O2" />
+				</Compiler>
+				<Linker>
+					<Add option="-s" />
+				</Linker>
+			</Target>
+		</Build>
+		<Compiler>
+			<Add option="-Wall" />
+		</Compiler>
+		<Unit filename="../../LICENSE.md" />
+		<Unit filename="../../README.md" />
+		<Unit filename="../../api/comm_master.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../api/comm_master.h" />
+		<Unit filename="../../api/comm_pack.h" />
+		<Unit filename="../../api/comm_slave.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../api/comm_slave.h" />
+		<Unit filename="../../component/eindexfifo/Makefile" />
+		<Unit filename="../../component/eindexfifo/eindexfifo.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../component/eindexfifo/eindexfifo.h" />
+		<Unit filename="../../component/evf/Makefile" />
+		<Unit filename="../../component/evf/evf.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../component/evf/evf.h" />
+		<Unit filename="../../component/evf/impl/evf_c_file_impl.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../component/evf/impl/evf_c_file_impl.h" />
+		<Unit filename="../../component/evf/impl/evf_etrans_impl.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../component/evf/impl/evf_etrans_impl.h" />
+		<Unit filename="../../component/evf/impl/evf_fatfs_impl.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../component/evf/impl/evf_fatfs_impl.h" />
+		<Unit filename="../../component/file_like_stream.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../component/file_like_stream.h" />
+		<Unit filename="../../component/stream_pusher.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../component/stream_pusher.h" />
+		<Unit filename="../../ecomm/ecomm.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../ecomm/ecomm.h" />
+		<Unit filename="../../ecomm/ecomm_channel.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../ecomm/ecomm_config.h" />
+		<Unit filename="../../ecomm/ecomm_internal_pack.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../ecomm/ecomm_internal_pack.h" />
+		<Unit filename="../../ecomm/ecomm_pack.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../ecomm/ecomm_pack.h" />
+		<Unit filename="../../ecomm/ecomm_platform.h" />
+		<Unit filename="../../ecomm/ecomm_transport.h" />
+		<Unit filename="../../ecomm/ecomm_utils.h" />
+		<Unit filename="../../ecomm/platform/bes_cmsisos/platform_bes_cmsisos.h" />
+		<Unit filename="../../ecomm/platform/ecomm_impl_cmsisos.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../ecomm/platform/eplatform_crc32.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../ecomm/platform/eplatform_crc32.h" />
+		<Unit filename="../../ecomm/platform/eplatform_list.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../ecomm/platform/eplatform_list.h" />
+		<Unit filename="../../ecomm/platform/eplatform_log.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../ecomm/platform/eplatform_log.h" />
+		<Unit filename="../../ecomm/platform/stm32_cmsisos/platform_stm32_cmsisos.h" />
+		<Unit filename="../../ecomm/platform/win32_cmsisos/cmsis_os.h" />
+		<Unit filename="../../ecomm/platform/win32_cmsisos/cmsis_os_on_win32.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../ecomm/transport/bes_spi_shm.h" />
+		<Unit filename="../../ecomm/transport/bes_spi_slave/ecomm_transport_bes_spi_slave.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../ecomm/transport/spi_device_state_machine.h" />
+		<Unit filename="../../ecomm/transport/stm32_spi_master/ecomm_transport_stm32_spi_master.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../ecomm/transport/win32_comport/comport.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="../../ecomm/transport/win32_comport/comport.h" />
+		<Unit filename="../../ecomm/transport/win32_comport/ecomm_transport_win32_comport.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="bt_player_master.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="bt_player_master.layout" />
+		<Unit filename="main.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Extensions>
+			<code_completion />
+			<envvars />
+			<debugger />
+		</Extensions>
+	</Project>
+</CodeBlocks_project_file>

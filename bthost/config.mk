@@ -1,0 +1,1550 @@
+ifneq ($(BTHOST_CONFIG_PRIVATE), 1)
+#***************************** PUBLIC  CONFIG ***************************************
+#$(info BTHOST public config)
+
+# -------------------------------------------
+# Bthost stack ROM config
+# -------------------------------------------
+ifeq ($(BUILD_BTH_ROM),1)
+export BTHOST_ENABLE := 1
+KBUILD_CPPFLAGS += -DBUILD_BTH_ROM
+
+ifeq ($(BTHOST_ROM_TEST), 1)
+KBUILD_CPPFLAGS += -DBTHOST_ROM_TEST
+endif
+endif
+
+ifeq ($(BTH_IN_ROM),1)
+KBUILD_CPPFLAGS += -DBTH_IN_ROM
+export BTH_ROM_VERSION ?= 1
+KBUILD_CPPFLAGS += -DBTH_ROM_VERSION=$(BTH_ROM_VERSION)
+LIB_LDFLAGS += -Wl,--just-symbols=$(srctree)/bthost/host/src/rom/$(CHIP)_v$(BTH_ROM_VERSION)/lib/bth_rom.elf
+export BLUETOOTH_STACK_DIR_PATH = bthost/host/src/rom/$(CHIP)_v$(BTH_ROM_VERSION)/src/stack
+export BTH_SERVICE_INCLUDES += -Ibthost/host/src/rom/$(CHIP)_v$(BTH_ROM_VERSION)/adapter/inc
+endif
+
+# -------------------------------------------
+# Bthost include base path
+# -------------------------------------------
+export BLUETOOTH_STACK_DIR_PATH  ?= bthost/host/src/stack
+export BLUETOOTH_SERVICE_DIR_PATH = bthost/host/src/service
+export BLUETOOTH_VENDER_DIR_PATH  = bthost/host/src/bt_vendor
+export BLUETOOTH_PORTING_DIR_PATH = bthost/host/src/porting
+export BLUETOOTH_ADAPTER_DIR_PATH = bthost/host/src/adapter
+export BLUETOOTH_ADAPTER_PTS_PATH = bthost/host/src/pts
+export BLUETOOTH_APP_DIR_PATH     = bthost/host
+export BLUETOOTH_APPS_DIR_PATH    = bthost/apps
+export BLUETOOTH_MID_DIR_PATH     = bthost/host/src/middleware
+
+# -------------------------------------------
+# Bthost includes header file path
+# -------------------------------------------
+export BTH_STACK_INCLUDES += \
+    -I$(BLUETOOTH_STACK_DIR_PATH)/rom \
+    -I$(BLUETOOTH_STACK_DIR_PATH)/common \
+    -I$(BLUETOOTH_STACK_DIR_PATH)/common/inc \
+    -I$(BLUETOOTH_STACK_DIR_PATH)/common/patch \
+    -I$(BLUETOOTH_STACK_DIR_PATH)/bt_profiles/inc \
+    -I$(BLUETOOTH_STACK_DIR_PATH)/bt_if/inc \
+    -I$(BLUETOOTH_STACK_DIR_PATH)/ble_stack_new/inc \
+    -I$(BLUETOOTH_STACK_DIR_PATH)/ble_stack_new/lera/prototype/inc \
+    -I$(BLUETOOTH_STACK_DIR_PATH)/ble_stack_new/lera/preview/inc \
+    -I$(BLUETOOTH_STACK_DIR_PATH)/ble_if/inc
+
+export BTH_SERVICE_INCLUDES += \
+    -I$(BLUETOOTH_PORTING_DIR_PATH)/api \
+    -I$(BLUETOOTH_SERVICE_DIR_PATH)/common \
+    -I$(BLUETOOTH_SERVICE_DIR_PATH)/bt_app/inc \
+    -I$(BLUETOOTH_SERVICE_DIR_PATH)/bt_app/inc/a2dp_codecs \
+    -I$(BLUETOOTH_SERVICE_DIR_PATH)/bt_source/inc \
+    -I$(BLUETOOTH_SERVICE_DIR_PATH)/ble_app_new/inc \
+    -I$(BLUETOOTH_SERVICE_DIR_PATH)/ble_audio/aob_app/inc \
+    -I$(BLUETOOTH_SERVICE_DIR_PATH)/ble_audio/blueelf_adapter/inc \
+    -I$(BLUETOOTH_SERVICE_DIR_PATH)/iap2/service/transport \
+    -I$(BLUETOOTH_SERVICE_DIR_PATH)/iap2/service/protocol/adapter \
+    -I$(BLUETOOTH_SERVICE_DIR_PATH)/iap2/service/protocol/protocol \
+    -I$(BLUETOOTH_SERVICE_DIR_PATH)/iap2/service/features \
+    -I$(BLUETOOTH_SERVICE_DIR_PATH)/iap2/service/apple_cert \
+    -I$(BLUETOOTH_SERVICE_DIR_PATH)/iap2/itf \
+    -I$(BLUETOOTH_SERVICE_DIR_PATH)/module/config\
+    -I$(BLUETOOTH_SERVICE_DIR_PATH)/module/common/inc \
+    -I$(BLUETOOTH_SERVICE_DIR_PATH)/module/common/if \
+    -I$(BLUETOOTH_SERVICE_DIR_PATH)/module/bt/inc \
+    -I$(BLUETOOTH_SERVICE_DIR_PATH)/module/ibrt/inc \
+    -I$(BLUETOOTH_SERVICE_DIR_PATH)/module/tws/inc \
+    -I$(BLUETOOTH_SERVICE_DIR_PATH)/module/lea/api \
+    -I$(BLUETOOTH_SERVICE_DIR_PATH)/module/lea/inc \
+    -I$(BLUETOOTH_SERVICE_DIR_PATH)/module/lea/adapter_api \
+    -I$(BLUETOOTH_SERVICE_DIR_PATH)/module/walkie_talkie/inc  \
+    -I$(BLUETOOTH_SERVICE_DIR_PATH)/module/sound \
+    -I$(BLUETOOTH_SERVICE_DIR_PATH)/module/base/inc \
+    -I$(BLUETOOTH_SERVICE_DIR_PATH)/audio_policy/tws/inc \
+    -I$(BLUETOOTH_SERVICE_DIR_PATH)/audio_policy/normal/inc \
+    -I$(BLUETOOTH_SERVICE_DIR_PATH)/audio_policy/bt_focus/inc \
+    -I$(BLUETOOTH_SERVICE_DIR_PATH)/audio_policy/lea/inc \
+    -I$(BLUETOOTH_SERVICE_DIR_PATH)/audio_policy/porting/inc \
+    -I$(BLUETOOTH_VENDER_DIR_PATH)/inc \
+    -I$(BLUETOOTH_ADAPTER_PTS_PATH)
+
+export BLUETOOTH_ADAPTER_INCLUDES += \
+    -I$(BLUETOOTH_ADAPTER_DIR_PATH)/inc/adapter_service \
+    -I$(BLUETOOTH_ADAPTER_DIR_PATH)/inc/bt/common \
+    -I$(BLUETOOTH_ADAPTER_DIR_PATH)/inc/bt/source \
+    -I$(BLUETOOTH_ADAPTER_DIR_PATH)/inc/bt/a2dp \
+    -I$(BLUETOOTH_ADAPTER_DIR_PATH)/inc/bt/avrcp \
+    -I$(BLUETOOTH_ADAPTER_DIR_PATH)/inc/bt/hfp \
+    -I$(BLUETOOTH_ADAPTER_DIR_PATH)/inc/bt/hci \
+    -I$(BLUETOOTH_ADAPTER_DIR_PATH)/inc/bt/l2cap \
+    -I$(BLUETOOTH_ADAPTER_DIR_PATH)/inc/bt/sdp \
+    -I$(BLUETOOTH_ADAPTER_DIR_PATH)/inc/bt/me \
+    -I$(BLUETOOTH_ADAPTER_DIR_PATH)/inc/bt/ibrt \
+    -I$(BLUETOOTH_ADAPTER_DIR_PATH)/inc/bt/spp \
+    -I$(BLUETOOTH_ADAPTER_DIR_PATH)/inc/bt/dip \
+    -I$(BLUETOOTH_ADAPTER_DIR_PATH)/inc/bt/hid \
+    -I$(BLUETOOTH_ADAPTER_DIR_PATH)/inc/bt/map \
+    -I$(BLUETOOTH_ADAPTER_DIR_PATH)/inc/bt \
+    -I$(BLUETOOTH_ADAPTER_DIR_PATH)/inc/ble/common \
+    -I$(BLUETOOTH_ADAPTER_DIR_PATH)/inc/ble/aob \
+    -I$(BLUETOOTH_ADAPTER_DIR_PATH)/inc/ble/gap \
+    -I$(BLUETOOTH_ADAPTER_DIR_PATH)/inc/ble/gatt \
+    -I$(BLUETOOTH_ADAPTER_DIR_PATH)/inc/ble/gfps \
+    -I$(BLUETOOTH_ADAPTER_DIR_PATH)/inc/ble/tile \
+    -I$(BLUETOOTH_ADAPTER_DIR_PATH)/inc/ble/dp \
+    -I$(BLUETOOTH_ADAPTER_DIR_PATH)/inc/ble/ai \
+    -I$(BLUETOOTH_ADAPTER_DIR_PATH)/inc/ble/walkie_talkie \
+    -I$(BLUETOOTH_ADAPTER_DIR_PATH)/inc/ble \
+    -I$(BLUETOOTH_ADAPTER_DIR_PATH)/inc/nv
+
+export BTH_APP_INCLUDES =                        \
+    -I$(BLUETOOTH_APP_DIR_PATH)/src/bta/tws/legacy/earbuds_ui/inc   \
+    -I$(BLUETOOTH_APP_DIR_PATH)/src/bta/tws/enhanced/tws_ui   \
+    -I$(BLUETOOTH_APP_DIR_PATH)/src/bta/dongle/inc   \
+    -I$(BLUETOOTH_APP_DIR_PATH)/src/bta/normal/inc   \
+    -I$(BLUETOOTH_APP_DIR_PATH)/src/bta/speaker/inc  \
+    -I$(BLUETOOTH_APP_DIR_PATH)/src/bta/bta/wmic/inc \
+    -I$(BLUETOOTH_APP_DIR_PATH)/src/bta/wmic/api     \
+    -I$(BLUETOOTH_APP_DIR_PATH)/src/bta/wmic/inc     \
+    -I$(BLUETOOTH_APP_DIR_PATH)/inc/base         \
+    -I$(BLUETOOTH_APP_DIR_PATH)/inc/base/am      \
+    -I$(BLUETOOTH_APP_DIR_PATH)/inc/base/bt      \
+    -I$(BLUETOOTH_APP_DIR_PATH)/inc/base/le      \
+    -I$(BLUETOOTH_APP_DIR_PATH)/inc/base/lea     \
+    -I$(BLUETOOTH_APP_DIR_PATH)/inc/base/tws     \
+    -I$(BLUETOOTH_APP_DIR_PATH)/inc/bta/bt       \
+    -I$(BLUETOOTH_APP_DIR_PATH)/inc/bta/dongle   \
+    -I$(BLUETOOTH_APP_DIR_PATH)/inc/bta/normal   \
+    -I$(BLUETOOTH_APP_DIR_PATH)/inc/bta/sound    \
+    -I$(BLUETOOTH_APP_DIR_PATH)/inc/bta/tws      \
+    -I$(BLUETOOTH_APP_DIR_PATH)/inc/bta/wmic     \
+    -I$(BLUETOOTH_APP_DIR_PATH)/inc/service      \
+    -I$(BLUETOOTH_APP_DIR_PATH)/inc/service/bt   \
+    -I$(BLUETOOTH_APP_DIR_PATH)/inc/service/tws  \
+    -I$(BLUETOOTH_APP_DIR_PATH)/inc/service/le   \
+    -I$(BLUETOOTH_APP_DIR_PATH)/inc/service/lea  \
+    -I$(BLUETOOTH_APP_DIR_PATH)/inc/service/am   \
+    -I$(BLUETOOTH_APP_DIR_PATH)/inc/service/iap2
+
+export BTH_APPS_INCLUDES = \
+    -I$(BLUETOOTH_APPS_DIR_PATH)/bta_apps/config/tws_only   \
+    -I$(BLUETOOTH_APPS_DIR_PATH)/bta_apps/config/non_tws   \
+    -I$(BLUETOOTH_APPS_DIR_PATH)/bta_apps/config/le   \
+    -I$(BLUETOOTH_APPS_DIR_PATH)/bta_apps/bta_test   \
+    -I$(BLUETOOTH_APPS_DIR_PATH)/bta_apps/config/bt/a2dp_codecs  \
+    -I$(BLUETOOTH_APPS_DIR_PATH)/bta_apps/config/bt/a2dp_codecs/inc  \
+    -I$(BLUETOOTH_APPS_DIR_PATH)/bta_apps/config/a2dp_codecs  \
+    -I$(BLUETOOTH_APPS_DIR_PATH)/bta_apps/config/a2dp_codecs/inc  \
+    -I$(BLUETOOTH_APPS_DIR_PATH)/bta_apps/adapter/earbuds/vv/aud_adapter  \
+    -I$(BLUETOOTH_APPS_DIR_PATH)/bta_apps/adapter/earbuds/vv/bt_adapter  \
+    -I$(BLUETOOTH_APPS_DIR_PATH)/bta_apps/adapter/hm/earbuds/inc  \
+    -I$(BLUETOOTH_APPS_DIR_PATH)/bta_apps/earbuds/inc \
+    -I$(BLUETOOTH_APPS_DIR_PATH)/bta_apps/glasses/inc \
+    -I$(BLUETOOTH_APPS_DIR_PATH)/bta_apps/glasses/src \
+    -I$(BLUETOOTH_APPS_DIR_PATH)/bta_apps/dongle/inc  \
+    -I$(BLUETOOTH_APPS_DIR_PATH)/bta_apps/headset/src \
+    -I$(BLUETOOTH_APPS_DIR_PATH)/bta_apps/headset/inc \
+    -I$(BLUETOOTH_APPS_DIR_PATH)/bta_apps/sound/inc   \
+    -I$(BLUETOOTH_APPS_DIR_PATH)/bta_apps/wmic/inc    \
+    -I$(BLUETOOTH_APPS_DIR_PATH)/bta_apps/deprecated/inc   \
+    -I$(BLUETOOTH_APPS_DIR_PATH)/bta_apps/ble_only/inc   \
+    -I$(BLUETOOTH_APPS_DIR_PATH)/framework_apps/watch/factory_test  \
+    -I$(BLUETOOTH_APPS_DIR_PATH)/framework_apps/watch/bt_spp \
+    -I$(BLUETOOTH_APPS_DIR_PATH)/framework_apps/watch/bt_app \
+    -I$(BLUETOOTH_APPS_DIR_PATH)/framework_apps/watch/bt_app/le_dis \
+    -I$(BLUETOOTH_APPS_DIR_PATH)/framework_apps/watch/bt_app/le_hrp \
+    -I$(BLUETOOTH_APPS_DIR_PATH)/framework_apps/watch/bt_app/le_batt \
+    -I$(BLUETOOTH_APPS_DIR_PATH)/framework_apps/watch/bt_app/le_cppc \
+    -I$(BLUETOOTH_APPS_DIR_PATH)/framework_apps/watch/bt_app/le_cscpc \
+    -I$(BLUETOOTH_APPS_DIR_PATH)/framework_apps/watch/bt_app/le_ancc \
+    -I$(BLUETOOTH_APPS_DIR_PATH)/framework_apps/watch/bt_app/le_scanner \
+    -I$(BLUETOOTH_APPS_DIR_PATH)/framework_apps/watch/bt_app/bt_utils
+
+export BTH_MID_INCLUDES = \
+    -I$(BLUETOOTH_MID_DIR_PATH)/api  \
+
+export BLUETOOTH_ADAPTER_INCLUDES += \
+    $(BTH_STACK_INCLUDES)     \
+    $(BTH_SERVICE_INCLUDES)   \
+    $(BTH_MID_INCLUDES)       \
+    $(BTH_APP_INCLUDES)       \
+    $(BTH_APPS_INCLUDES)
+
+ifeq ($(BTHOST_ENABLE),1)
+# -------------------------------------------
+# BT service features config
+# -------------------------------------------
+export BT_SERVICE_ENABLE ?= 1
+ifeq ($(BT_SERVICE_ENABLE),1)
+KBUILD_CPPFLAGS += -DBT_SERVICE_ENABLE
+
+export BTHOST_USE_IBRT ?= 1
+ifeq ($(BTHOST_USE_IBRT),1)
+export IBRT ?= 1
+export IBRT_UI ?= 1
+export BES_AUD ?= 1
+ifeq ($(IBRT_UI),1)
+KBUILD_CPPFLAGS += -DIBRT_UI
+endif #IBRT_UI
+endif #BTHOST_USE_IBRT
+
+# ****************************************** #
+# BT_SVC_FW_PRODUCT Optional:
+#     BT_SVC_FW_PRODUCT_DONGLE
+#     BT_SVC_FW_PRODUCT_EARBUDS
+#     BT_SVC_FW_PRODUCT_HEADSET
+#     BT_SVC_FW_PRODUCT_GLASSES
+#     BT_SVC_FW_PRODUCT_SPEAKER
+#     BT_SVC_FW_PRODUCT_WATCH
+#     BT_SVC_FW_PRODUCT_WIRELESSMIC
+# ****************************************** #
+export BT_SVC_FW_PRODUCT ?= BT_SVC_FW_PRODUCT_EARBUDS
+
+ifeq ($(BLE_ONLY_ENABLED),1)
+export BT_SVC_FW_PRODUCT ?= BT_SVC_FW_PRODUCT_BLE_ONLY
+endif
+
+ifeq ($(BTHOST_MIDDLEWARE),)
+ifneq ($(BT_FRAMEWORK),1)
+export BT_SVC_FW_PRODUCT ?= BT_SVC_FW_PRODUCT_BLE_ONLY
+endif
+endif
+
+ifeq ($(BT_SVC_FW_PRODUCT),BT_SVC_FW_PRODUCT_EARBUDS)
+BT_SVC_MODULE_BT_ENABLED := 1
+BT_SVC_MODULE_TWS_ENABLED := 1
+BT_SVC_MODULE_IBRT_ENABLED := 1
+endif
+
+ifeq ($(BT_SVC_FW_PRODUCT),BT_SVC_FW_PRODUCT_HEADSET)
+BT_SVC_MODULE_BT_ENABLED := 0
+BT_SVC_MODULE_TWS_ENABLED := 0
+BT_SVC_MODULE_IBRT_ENABLED := 0
+endif
+
+ifeq ($(BT_SVC_FW_PRODUCT),BT_SVC_FW_PRODUCT_GLASSES)
+BT_SVC_MODULE_BT_ENABLED := 0
+BT_SVC_MODULE_TWS_ENABLED := 0
+BT_SVC_MODULE_IBRT_ENABLED := 0
+endif
+
+ifeq ($(BT_SVC_FW_PRODUCT),BT_SVC_FW_PRODUCT_SPEAKER)
+BT_SVC_MODULE_BT_ENABLED := 0
+BT_SVC_MODULE_TWS_ENABLED := 0
+BT_SVC_MODULE_IBRT_ENABLED := 0
+endif
+
+ifeq ($(BT_SVC_FW_PRODUCT),BT_SVC_FW_PRODUCT_DONGLE)
+BT_SVC_MODULE_BT_ENABLED := 1
+BT_SVC_MODULE_TWS_ENABLED := 0
+BT_SVC_MODULE_IBRT_ENABLED := 0
+endif
+
+ifeq ($(BT_SVC_FW_PRODUCT),BT_SVC_FW_PRODUCT_WIRELESSMIC)
+BT_SVC_MODULE_BT_ENABLED := 1
+BT_SVC_MODULE_TWS_ENABLED := 0
+BT_SVC_MODULE_IBRT_ENABLED := 0
+endif
+
+ifneq ($(BT_SVC_FW_PRODUCT),)
+export BT_SVC_FW_ENABLED ?= 1
+KBUILD_CPPFLAGS += -D$(BT_SVC_FW_PRODUCT)
+endif
+
+# -------------------------------------------
+# module config
+# -------------------------------------------
+export BT_SVC_MODULE_ENABLED ?= 0
+export BT_SVC_MODULE_BT_ENABLED ?= 1
+ifeq ($(BT_SVC_MODULE_BT_ENABLED),1)
+BT_SVC_MODULE_ENABLED := 1
+KBUILD_CPPFLAGS += -DBT_SVC_MODULE_BT_ENABLED
+endif #BT_SVC_MODULE_BT_ENABLED
+
+export BT_SVC_MODULE_TWS_ENABLED ?= 1
+ifeq ($(BT_SVC_MODULE_TWS_ENABLED),1)
+BT_SVC_MODULE_ENABLED := 1
+KBUILD_CPPFLAGS += -DBT_SVC_MODULE_TWS_ENABLED
+
+export BT_SVC_MODULE_TWS_BLE_SEAMLESS_SWITCH ?= 0
+ifeq ($(BT_SVC_MODULE_TWS_BLE_SEAMLESS_SWITCH),1)
+KBUILD_CPPFLAGS += -DBT_SVC_MODULE_TWS_BLE_SEAMLESS_SWITCH
+endif #BT_SVC_MODULE_TWS_BLE_SEAMLESS_SWITCH
+endif #BT_SVC_MODULE_TWS_ENABLED
+
+export BT_SVC_MODULE_IBRT_ENABLED ?= 1
+ifeq ($(BT_SVC_MODULE_IBRT_ENABLED),1)
+BT_SVC_MODULE_ENABLED := 1
+KBUILD_CPPFLAGS += -DBT_SVC_MODULE_IBRT_ENABLED
+endif #BT_SVC_MODULE_IBRT_ENABLED
+
+export BT_SVC_MODULE_LEA_ENABLED ?= 0
+ifeq ($(BLE_AUDIO_ENABLED),1)
+BT_SVC_MODULE_LEA_ENABLED := 1
+endif
+
+ifeq ($(BT_SVC_MODULE_LEA_ENABLED),1)
+BT_SVC_MODULE_ENABLED := 1
+KBUILD_CPPFLAGS += -DBT_SVC_MODULE_LEA_ENABLED
+
+BLE ?= 1  # ENABLE BTHOST BLE FEATURE
+BLE_AUDIO_ENABLED ?= 1 #ENABLE BTHOST BLE AUDIO FEATURE
+
+export BT_SVC_MODULE_LEA_BC_SRC_ENABLED ?= 0
+ifeq ($(BT_SVC_MODULE_LEA_BC_SRC_ENABLED),1)
+KBUILD_CPPFLAGS += -DBT_SVC_MODULE_LEA_BC_SRC_ENABLED
+export APP_BLE_BIS_SRC_ENABLE := 1
+export BT_SERVICE_HEAP_SIZE ?= 4*1024
+export AUDIO_OUTPUT_ROUTE_SELECT := 1
+export PLAYBACK_FORCE_48K=1
+export ISO_BUF_NB ?= 20
+export ISO_BUF_SIZE ?= 250
+endif #BT_SVC_MODULE_LEA_BC_SRC_ENABLED
+
+endif #BT_SVC_MODULE_LEA_ENABLED
+
+export BT_SVC_MODULE_WT_ENABLED ?= 0
+ifeq ($(BT_SVC_MODULE_WT_ENABLED),1)
+BT_SVC_MODULE_ENABLED := 1
+KBUILD_CPPFLAGS += -DBT_SVC_MODULE_WT_ENABLED
+endif #BT_SVC_MODULE_WT_ENABLED
+
+endif #BT_SERVICE_ENABLE
+
+# -------------------------------------------
+# Bthost middleware config
+# -------------------------------------------
+ifneq ($(BTHOST_MIDDLEWARE),)
+KBUILD_CPPFLAGS += -DBTHOST_MIDDLEWARE
+KBUILD_CPPFLAGS += -DBTHOST_MIDDLEWARE_$(BTHOST_MIDDLEWARE)
+endif
+
+# -------------------------------------------
+# Enable only ble
+# -------------------------------------------
+export BLE_ONLY_ENABLED ?= 0
+ifeq ($(BLE_ONLY_ENABLED),1)
+export override BT_A2DP_SUPPORT := 0
+export override BT_AVRCP_SUPPORT := 0
+export override BT_HFP_SUPPORT := 0
+export override BT_SPP_SUPPORT := 0
+export override BT_DIP_SUPPORT := 0
+export override BT_HID_DEVICE := 0
+export override BT_PBAP_SUPPORT := 0
+export override BT_OPP_SUPPORT := 0
+export override BT_MAP_SUPPORT := 0
+export override BT_PAN_SUPPORT := 0
+export override SUPPORT_SIRI := 0
+export override IBRT := 0
+export override IBRT_UI := 0
+export override BT_WATCH_APP := 0
+export override BT_SOURCE := 0
+export override BT_HFP_AG_ROLE := 0
+export override BT_A2DP_SRC_ROLE := 0
+export override BT_AVRCP_TG_ROLE := 0
+export override GATT_OVER_BR_EDR := 0
+export override CTKD_ENABLE := 0
+export override IS_CTKD_OVER_BR_EDR_ENABLED := 0
+KBUILD_CPPFLAGS += -UIBRT
+KBUILD_CPPFLAGS += -UIBRT_UI
+KBUILD_CPPFLAGS += -UBT_WATCH_APP
+KBUILD_CPPFLAGS += -UBT_SOURCE
+KBUILD_CPPFLAGS += -U__GATT_OVER_BR_EDR__
+KBUILD_CPPFLAGS += -UCTKD_ENABLE
+KBUILD_CPPFLAGS += -UIS_CTKD_OVER_BR_EDR_ENABLED
+KBUILD_CPPFLAGS += -DBLE_ONLY_ENABLED
+KBUILD_CPPFLAGS += -DBLE_POWER_LEVEL_0
+endif
+
+export BT_DEVICE_NUM ?= 2
+KBUILD_CPPFLAGS += -DBT_DEVICE_NUM=$(BT_DEVICE_NUM)
+
+ifeq ($(BESBT_STACK_SIZE),)
+ifeq ($(BLE),1)
+KBUILD_CPPFLAGS += -DBESBT_STACK_SIZE=1024*8+512
+else
+KBUILD_CPPFLAGS += -DBESBT_STACK_SIZE=1024*5+512
+endif
+else
+KBUILD_CPPFLAGS += -DBESBT_STACK_SIZE=$(BESBT_STACK_SIZE)
+endif
+
+export BT_ADDR_PRINT_CONFIG ?= 0
+ifeq ($(BT_ADDR_PRINT_CONFIG),1)
+KBUILD_CPPFLAGS += -DBT_ADDR_OUTPUT_PRINT_NUM=2
+else
+KBUILD_CPPFLAGS += -DBT_ADDR_OUTPUT_PRINT_NUM=6
+endif
+
+ifeq ($(CTKD_ENABLE),1)
+export CTKD_ENABLE
+KBUILD_CPPFLAGS += -DCTKD_ENABLE
+endif
+
+export IS_CTKD_OVER_BR_EDR_ENABLED ?= 0
+ifeq ($(IS_CTKD_OVER_BR_EDR_ENABLED),1)
+KBUILD_CPPFLAGS += -DIS_CTKD_OVER_BR_EDR_ENABLED
+endif
+
+export GATT_OVER_BR_EDR ?= 0
+ifeq ($(GATT_OVER_BR_EDR),1)
+KBUILD_CPPFLAGS += -D__GATT_OVER_BR_EDR__
+endif
+
+export BT_STACK_LOG_DISABLE ?= 0
+ifeq ($(BT_STACK_LOG_DISABLE),1)
+KBUILD_CPPFLAGS += -DBT_STACK_LOG_DISABLE
+endif
+
+export BT_SOURCE ?= 0
+ifeq ($(BT_SOURCE),1)
+KBUILD_CPPFLAGS += -DBT_SOURCE
+KBUILD_CPPFLAGS += -DBT_AVRCP_TG_ROLE
+KBUILD_CPPFLAGS += -DBT_A2DP_SRC_ROLE
+endif
+
+export MULTIPOINT_DUAL_SLAVE ?= 1
+ifeq ($(MULTIPOINT_DUAL_SLAVE),1)
+KBUILD_CPPFLAGS += -DMULTIPOINT_DUAL_SLAVE
+endif
+
+export A2DP_SOURCE_TEST ?= 0
+ifeq ($(A2DP_SOURCE_TEST),1)
+KBUILD_CPPFLAGS += -DA2DP_SOURCE_TEST
+endif
+
+export BT_SOURCE_SIMU ?= 0
+ifeq ($(BT_SOURCE_SIMU),1)
+KBUILD_CPPFLAGS += -DBT_SOURCE_SIMU
+endif
+
+ifeq ($(APP_I2S_A2DP_SOURCE),1)
+KBUILD_CPPFLAGS += -DAPP_I2S_A2DP_SOURCE
+export A2DP_AVDTP_CP ?= 1
+endif
+
+ifeq ($(APP_USB_A2DP_SOURCE),1)
+KBUILD_CPPFLAGS += -DAPP_USB_A2DP_SOURCE
+export A2DP_AVDTP_CP ?= 1
+endif
+
+ifeq ($(APP_LINEIN_A2DP_SOURCE),1)
+KBUILD_CPPFLAGS += -DAPP_LINEIN_A2DP_SOURCE
+export A2DP_AVDTP_CP ?= 1
+endif
+
+ifeq ($(A2DP_SOURCE_AAC_ON),1)
+KBUILD_CPPFLAGS += -DA2DP_SOURCE_AAC_ON
+KBUILD_CPPFLAGS += -D__A2DP_AVDTP_CP__
+endif
+
+ifeq ($(A2DP_SOURCE_LHDC_ON),1)
+KBUILD_CPPFLAGS += -DA2DP_SOURCE_LHDC_ON
+KBUILD_CPPFLAGS += -DFLASH_UNIQUE_ID
+#KBUILD_CPPFLAGS += -DA2DP_ENCODE_CP_ACCEL
+##KBUILD_CPPFLAGS += -DA2DP_TRACE_ENCODE_CP_ACCEL
+ifeq ($(filter thirdparty/audio_codec_lib/liblhdc-enc/, $(core-y)),)
+core-y += thirdparty/audio_codec_lib/liblhdc-enc/
+endif
+endif
+
+ifeq ($(A2DP_SOURCE_LHDCV5_ON),1)
+KBUILD_CPPFLAGS += -DA2DP_SOURCE_LHDCV5_ON
+KBUILD_CPPFLAGS += -DFLASH_UNIQUE_ID
+#KBUILD_CPPFLAGS += -DA2DP_ENCODE_CP_ACCEL
+#KBUILD_CPPFLAGS += -DA2DP_TRACE_ENCODE_CP_ACCEL
+ifeq ($(filter thirdparty/audio_codec_lib/liblhdcv5-enc/, $(core-y)),)
+core-y += thirdparty/audio_codec_lib/liblhdcv5-enc/
+endif
+endif
+
+ifeq ($(A2DP_SOURCE_MIHC_ON),1)
+KBUILD_CPPFLAGS += -DA2DP_SOURCE_MIHC_ON
+KBUILD_CPPFLAGS += -DFLASH_UNIQUE_ID
+#KBUILD_CPPFLAGS += -DA2DP_ENCODE_CP_ACCEL
+#KBUILD_CPPFLAGS += -DA2DP_TRACE_ENCODE_CP_ACCEL
+ifeq ($(filter thirdparty/audio_codec_lib/libmihc-enc/, $(core-y)),)
+core-y += thirdparty/audio_codec_lib/libmihc-enc/
+endif
+export MIHC_V2_ENABLED ?= 1
+ifeq ($(MIHC_V2_ENABLED),1)
+KBUILD_CPPFLAGS += -DMIHC_V2_ENABLED
+endif
+endif
+
+ifeq ($(USE_SAFE_DISCONNECT),1)
+KBUILD_CPPFLAGS += -DUSE_SAFE_DISCONNECT
+endif
+
+# ---------------------------
+#  A2DP features
+# ---------------------------
+export BTA_AV_CO_SBC_MAX_BITPOOL ?= 53
+export BT_A2DP_SUPPORT ?= 1
+ifeq ($(BT_A2DP_SUPPORT),1)
+KBUILD_CPPFLAGS += -DBT_A2DP_SUPPORT
+KBUILD_CPPFLAGS += -DBTA_AV_CO_SBC_MAX_BITPOOL=$(BTA_AV_CO_SBC_MAX_BITPOOL)
+
+export A2DP_STREAM_DETECT_NO_DECODE ?= 0
+ifeq ($(A2DP_STREAM_DETECT_NO_DECODE),1)
+KBUILD_CPPFLAGS += -DA2DP_STREAM_DETECT_NO_DECODE
+endif
+
+export MAX_AAC_BITRATE ?= 256000
+KBUILD_CPPFLAGS += -DMAX_AAC_BITRATE=$(MAX_AAC_BITRATE)
+
+export A2DP_AAC_ON ?= 0
+ifeq ($(A2DP_AAC_ON),1)
+KBUILD_CPPFLAGS += -DA2DP_AAC_ON
+KBUILD_CPPFLAGS += -D__ACC_FRAGMENT_COMPATIBLE__
+# export A2DP_AAC_PLC_ENABLED ?= 1
+endif
+
+export A2DP_LHDC_ON ?= 0
+ifeq ($(A2DP_LHDC_ON),1)
+# export A2DP_LHDC_PLC_ENABLED ?= 1
+KBUILD_CPPFLAGS += -DA2DP_LHDC_ON
+export A2DP_LHDC_V3 ?= 0
+ifeq ($(A2DP_LHDC_V3),1)
+KBUILD_CPPFLAGS += -DA2DP_LHDC_V3
+export FLASH_UNIQUE_ID ?= 1
+endif
+ifeq ($(filter thirdparty/audio_codec_lib/liblhdc-dec/, $(core-y)),)
+core-y += thirdparty/audio_codec_lib/liblhdc-dec/
+endif
+endif
+
+export A2DP_LHDCV5_ON ?= 0
+ifeq ($(A2DP_LHDCV5_ON),1)
+# export A2DP_LHDC_PLC_ENABLED ?= 1
+KBUILD_CPPFLAGS += -DA2DP_LHDCV5_ON
+export FLASH_UNIQUE_ID ?= 1
+ifeq ($(filter thirdparty/audio_codec_lib/liblhdcv5-dec/, $(core-y)),)
+core-y += thirdparty/audio_codec_lib/liblhdcv5-dec/
+endif
+endif
+
+export A2DP_MIHC_ON ?= 0
+ifeq ($(A2DP_MIHC_ON),1)
+KBUILD_CPPFLAGS += -DA2DP_MIHC_ON
+ifeq ($(filter thirdparty/audio_codec_lib/libmihc-dec/, $(core-y)),)
+core-y += thirdparty/audio_codec_lib/libmihc-dec/
+endif
+endif
+
+export A2DP_SCALABLE_ON ?= 0
+ifeq ($(A2DP_SCALABLE_ON),1)
+KBUILD_CPPFLAGS += -DA2DP_SCALABLE_ON
+KBUILD_CPPFLAGS += -DGLOBAL_SRAM_KISS_FFT
+KBUILD_CPPFLAGS += -DA2DP_SCALABLE_SSC_SUPPORT
+#KBUILD_CPPFLAGS += -DA2DP_SCALABLE_UHQ_SUPPORT
+ifeq ($(filter thirdparty/audio_codec_lib/scalable/, $(core-y)),)
+ifneq ($(AUDIO_CODEC_LIB_SCALABLE_ENABLE),1)
+core-y += thirdparty/audio_codec_lib/scalable/
+endif
+endif
+endif
+
+export A2DP_LDAC_ON ?= 0
+ifeq ($(A2DP_LDAC_ON),1)
+KBUILD_CPPFLAGS += -DA2DP_LDAC_ON
+ifeq ($(filter thirdparty/audio_codec_lib/ldac/, $(core-y)),)
+core-y += thirdparty/audio_codec_lib/ldac/
+endif
+# export A2DP_LDAC_PLC_ENABLED ?= 1
+export LIBM_ALL_IN_RAM := 1
+ifeq ($(FREEMAN_ENABLED_STERO),1)
+export A2DP_LDAC_BCO ?= 0
+export ALLOW_WARNING ?= 1
+endif
+endif
+
+export A2DP_LC3_ON ?= 0
+ifeq ($(A2DP_LC3_ON),1)
+KBUILD_CPPFLAGS += -DA2DP_LC3_ON
+endif
+
+export A2DP_L2HC_ON ?= 0
+ifeq ($(A2DP_L2HC_ON),1)
+KBUILD_CPPFLAGS += -DA2DP_L2HC_ON
+endif
+
+endif #BT_A2DP_SUPPORT
+
+# ---------------------------
+# HFP features
+# ---------------------------
+export BT_HFP_SUPPORT ?= 1
+ifeq ($(BT_HFP_SUPPORT),1)
+KBUILD_CPPFLAGS += -DBT_HFP_SUPPORT
+
+ifeq ($(HFP_SUPPORT_LC3_SWB),1)
+KBUILD_CPPFLAGS += -DHFP_SUPPORT_LC3_SWB
+endif
+
+ifeq ($(BT_HFP_AG_ROLE),1)
+KBUILD_CPPFLAGS += -DBT_HFP_AG_ROLE
+endif
+
+ifeq ($(SUPPORT_BATTERY_REPORT),1)
+KBUILD_CPPFLAGS += -DSUPPORT_BATTERY_REPORT
+endif
+
+ifeq ($(SUPPORT_HF_INDICATORS),1)
+KBUILD_CPPFLAGS += -DSUPPORT_HF_INDICATORS
+endif
+
+endif #BT_HFP_SUPPORT
+
+export CFG_SCO_OVER_HCI ?= 0
+ifeq ($(CFG_SCO_OVER_HCI),1)
+KBUILD_CPPFLAGS += -DCFG_SCO_OVER_HCI
+endif
+
+export BT_AVRCP_SUPPORT ?= 1
+ifeq ($(BT_AVRCP_SUPPORT),1)
+KBUILD_CPPFLAGS += -DBT_AVRCP_SUPPORT
+endif
+
+export mHDT_SUPPORT ?= 0
+ifeq ($(mHDT_SUPPORT),1)
+KBUILD_CPPFLAGS += -DmHDT_SUPPORT=1
+endif
+
+export BT_SPP_SUPPORT ?= 1
+ifeq ($(BT_SPP_SUPPORT),1)
+KBUILD_CPPFLAGS += -DBT_SPP_SUPPORT
+endif
+
+export BT_PBAP_SUPPORT ?= 0
+ifeq ($(BT_PBAP_SUPPORT),1)
+KBUILD_CPPFLAGS += -DBT_PBAP_SUPPORT
+KBUILD_CPPFLAGS += -DBT_OBEX_SUPPORT
+endif
+
+export BT_DIP_SUPPORT ?= 0
+ifeq ($(BT_DIP_SUPPORT),1)
+KBUILD_CPPFLAGS += -DBT_DIP_SUPPORT
+endif
+
+export BT_HID_DEVICE ?= 0
+ifeq ($(BT_HID_DEVICE),1)
+KBUILD_CPPFLAGS += -DBT_HID_DEVICE
+endif
+
+export BT_HID_HOST ?= 0
+ifeq ($(BT_HID_HOST),1)
+KBUILD_CPPFLAGS += -DBT_HID_HOST
+endif
+
+export BT_HID_HEAD_TRACKER_PROTOCOL ?= 0
+ifeq ($(BT_HID_HEAD_TRACKER_PROTOCOL),1)
+KBUILD_CPPFLAGS += -DBT_HID_HEAD_TRACKER_PROTOCOL
+endif
+
+export BT_HID_REPORT_MODE_MEDIAKEY ?= 0
+ifeq ($(BT_HID_REPORT_MODE_MEDIAKEY),1)
+KBUILD_CPPFLAGS += -DBT_HID_REPORT_MODE_MEDIAKEY
+endif
+
+export BT_HID_REPORT_MODE_MOUSE ?= 0
+ifeq ($(BT_HID_REPORT_MODE_MOUSE),1)
+KBUILD_CPPFLAGS += -DBT_HID_REPORT_MODE_MOUSE
+endif
+
+export HOGP_HEAD_TRACKER_PROTOCOL ?= 0
+ifeq ($(HOGP_HEAD_TRACKER_PROTOCOL),1)
+KBUILD_CPPFLAGS += -DHOGP_HEAD_TRACKER_PROTOCOL
+endif
+
+export BT_OPP_SUPPORT ?= 0
+ifeq ($(BT_OPP_SUPPORT),1)
+KBUILD_CPPFLAGS += -DBT_OPP_SUPPORT
+KBUILD_CPPFLAGS += -DBT_OBEX_SUPPORT
+endif
+
+export BT_PAN_SUPPORT ?= 0
+ifeq ($(BT_PAN_SUPPORT),1)
+KBUILD_CPPFLAGS += -DBT_PAN_SUPPORT
+KBUILD_CPPFLAGS += -DBT_BNEP_SUPPORT
+endif
+
+export BT_MAP_SUPPORT ?= 0
+ifeq ($(BT_MAP_SUPPORT),1)
+KBUILD_CPPFLAGS += -DBT_MAP_SUPPORT
+KBUILD_CPPFLAGS += -DBT_OBEX_SUPPORT
+endif
+
+ifeq ($(BT_PLD_SIMU),master)
+KBUILD_CPPFLAGS += -DPLD_SIMU_MASTER
+endif
+
+ifeq ($(BT_PLD_SIMU),slave)
+KBUILD_CPPFLAGS += -DPLD_SIMU_SLAVE
+endif
+
+ifeq ($(IBRT),1)
+KBUILD_CPPFLAGS += -DIBRT
+
+ifeq ($(IBRT_UI),1)
+KBUILD_CPPFLAGS += -DIBRT_UI
+endif
+endif
+
+KBUILD_CPPFLAGS += -DAPP_TWS_CTRL_BUFFER_MAX_LEN=672
+
+# IBRT_RIGHT_MASTER==1 means right bud is master, otherwise left bud is master
+export IBRT_RIGHT_MASTER ?= 1
+ifeq ($(IBRT_RIGHT_MASTER),1)
+KBUILD_CPPFLAGS += -DIBRT_RIGHT_MASTER
+endif
+
+export IBRT_SEARCH_UI ?= 0
+ifeq ($(IBRT_SEARCH_UI),1)
+KBUILD_CPPFLAGS += -DIBRT_SEARCH_UI
+endif
+
+# After moving to FREEMAN_ENABLED_STERO for avoid IBRT_UI_MASTER_ON_TWS_DISCONNECTED=1 but not define DIBRT_UI_MASTER_ON_TWS_DISCONNECTED
+export IBRT_UI_MASTER_ON_TWS_DISCONNECTED ?= 0
+ifeq ($(IBRT_UI_MASTER_ON_TWS_DISCONNECTED),1)
+KBUILD_CPPFLAGS += -DIBRT_UI_MASTER_ON_TWS_DISCONNECTED
+endif
+
+export POWER_ON_OPEN_BOX_ENABLED ?= 0
+ifeq ($(POWER_ON_OPEN_BOX_ENABLED),1)
+IGNORE_POWER_ON_KEY_DURING_BOOT_UP ?= 1
+KBUILD_CPPFLAGS += -DPOWER_ON_OPEN_BOX_ENABLED
+endif
+
+ifeq ($(BLE),1)
+KBUILD_CPPFLAGS += -D__IAG_BLE_INCLUDE__
+export BLE_CONNECTION_MAX ?= 2
+KBUILD_CPPFLAGS += -DBLE_CONNECTION_MAX=$(BLE_CONNECTION_MAX)
+
+export APPEARANCE_VALUE ?= 0
+KBUILD_CPPFLAGS += -DAPPEARANCE_VALUE=$(APPEARANCE_VALUE)
+
+export BLE_HOST_SUPPORT := 1
+ifeq ($(BLE_HOST_SUPPORT), 1)
+KBUILD_CPPFLAGS += -DBLE_HOST_SUPPORT
+endif
+
+export CFG_APP_DATAPATH_SERVER ?= 1
+ifeq ($(CFG_APP_DATAPATH_SERVER),1)
+KBUILD_CPPFLAGS += -DCFG_APP_DATAPATH_SERVER
+endif # CFG_APP_DATAPATH_SERVER
+
+export CFG_APP_DATAPATH_CLIENT ?= 0
+ifeq ($(CFG_APP_DATAPATH_CLIENT),1)
+KBUILD_CPPFLAGS += -DCFG_APP_DATAPATH_CLIENT
+#datapath server must be enabled when datapath client is enabled
+CFG_APP_DATAPATH_SERVER ?= 1
+endif # CFG_APP_DATAPATH_CLIENT
+
+export BLE_WALKIE_TALKIE ?= 0
+ifeq ($(BLE_WALKIE_TALKIE),1)
+KBUILD_CPPFLAGS += -DBLE_WALKIE_TALKIE
+export WT_AUTO_BUILD_NET ?= 0
+ifeq ($(WT_AUTO_BUILD_NET),1)
+KBUILD_CPPFLAGS += -DWT_AUTO_BUILD_NET
+endif
+endif
+
+export AOB_UC_TEST ?= 0
+ifeq ($(AOB_UC_TEST),1)
+KBUILD_CPPFLAGS += -DAOB_UC_TEST
+endif
+
+
+export BLE_AUDIO_STEREO_CHANNEL_OVER_ONE_CIS ?= 0
+ifneq ($(BLE_AUDIO_STEREO_CHANNEL_OVER_ONE_CIS),0)
+KBUILD_CPPFLAGS += -DBLE_AUDIO_STEREO_CHANNEL_OVER_ONE_CIS
+endif
+
+export BLE_AUDIO_STEREO_CHAN_OVER_CIS_CNT ?= 0
+ifneq ($(BLE_AUDIO_STEREO_CHAN_OVER_CIS_CNT),0)
+KBUILD_CPPFLAGS += -DBLE_AUDIO_STEREO_CHAN_OVER_CIS_CNT=$(BLE_AUDIO_STEREO_CHAN_OVER_CIS_CNT)
+endif
+
+export AOB_LOW_LATENCY_MODE ?= 0
+ifeq ($(AOB_LOW_LATENCY_MODE),1)
+KBUILD_CPPFLAGS += -DAOB_LOW_LATENCY_MODE
+endif
+
+ifeq ($(BT_BLEAUDIO_COEXIST),1)
+KBUILD_CPPFLAGS += -DBT_BLEAUDIO_COEXIST
+endif
+
+export BLE_ISO_ENABLED ?= 0
+ifeq ($(BLE_ISO_ENABLED),1)
+KBUILD_CPPFLAGS += -DBLE_ISO_ENABLED=1
+export ISO_BEARER_SUPPORT := 1
+KBUILD_CPPFLAGS += -DISO_BEARER_SUPPORT=1
+ifeq ($(BLE_AUDIO_ENABLED),1)
+$(error BLE_AUDIO_ENABLED and BLE_ISO_ENABLED cannot be enabled together.)
+endif
+endif
+
+export BLE_AUDIO_ENABLED ?= 0
+ifeq ($(BLE_AUDIO_ENABLED),1)
+export ISO_BEARER_SUPPORT ?= 1
+KBUILD_CPPFLAGS += -DBLE_AUDIO_ENABLED=1
+export BLE_AUDIO_CONNECTION_CNT ?= $(BLE_CONNECTION_MAX)
+KBUILD_CPPFLAGS += -DBLE_AUDIO_CONNECTION_CNT=$(BLE_AUDIO_CONNECTION_CNT)
+
+export LC3PLUS_SUPPORT ?= 0
+ifeq ($(LC3PLUS_SUPPORT),1)
+KBUILD_CPPFLAGS += -DLC3PLUS_SUPPORT
+endif
+
+export LEA_LHDC ?= 0
+ifeq ($(LEA_LHDC),1)
+KBUILD_CPPFLAGS += -DLEA_LHDC
+endif
+
+export AOB_MOBILE_ENABLED ?= 0
+ifeq ($(AOB_MOBILE_ENABLED),1)
+KBUILD_CPPFLAGS += -DAOB_MOBILE_ENABLED
+endif
+
+export BIS_SELFSCAN_ENABLED ?= 0
+ifeq ($(BIS_SELFSCAN_ENABLED),1)
+KBUILD_CPPFLAGS += -DBIS_SELFSCAN_ENABLED=1
+endif
+
+else  #BLE_AUDIO_ENABLED
+
+KBUILD_CPPFLAGS += -DBLE_AUDIO_ENABLED=0
+KBUILD_CPPFLAGS += -DBLE_AUDIO_CONNECTION_CNT=0
+
+endif #BLE_AUDIO_ENABLED
+
+
+export PREVIEW_LERA ?= 0
+export BLE_CS_ENABLED ?= 0
+export CS_HEAP_DEBUG ?= 0
+export BLE_RAP_CLIENT_ENABLED ?= 0
+export BLE_RAP_SERVER_ENABLED ?= 0
+
+ifneq ($(BTHOST_MIDDLEWARE),)
+PREVIEW_LERA = 1
+endif
+
+ifeq ($(PREVIEW_LERA),1)
+KBUILD_CPPFLAGS += -DPREVIEW_LERA
+endif
+
+endif  #BLE
+
+endif #BTHOST_ENABLE
+#***************************** PUBLIC  CONFIG END ***********************************
+else
+#***************************** PRIVATE CONFIG ***************************************
+#$(info BTHOST private config)
+
+# -------------------------------------------
+# BR/EDR features
+# -------------------------------------------
+
+ifeq ($(SOURCE_TRACE_RX),1)
+KBUILD_CPPFLAGS += -D__SOURCE_TRACE_RX__
+endif
+
+ifeq ($(BT_MULTI_SOURCE),1)
+KBUILD_CPPFLAGS += -DBT_MULTI_SOURCE
+endif
+
+#----- A2DP features -----#
+ifeq ($(A2DP_AVDTP_CP),1)
+KBUILD_CPPFLAGS += -D__A2DP_AVDTP_CP__
+endif
+
+export BT_DONT_AUTO_PLAY_BG_A2DP ?= 0
+ifeq ($(BT_DONT_AUTO_PLAY_BG_A2DP),1)
+KBUILD_CPPFLAGS += -DBT_DONT_AUTO_PLAY_BG_A2DP
+endif
+
+export A2DP_PROMPT_PLAY_ONLY_AVRCP_PLAY_RECEIVED ?= 1
+ifeq ($(A2DP_PROMPT_PLAY_ONLY_AVRCP_PLAY_RECEIVED),1)
+KBUILD_CPPFLAGS += -DA2DP_PROMPT_PLAY_ONLY_AVRCP_PLAY_RECEIVED
+endif
+
+export A2DP_DELAY_PROMPT_PLAY ?= 0
+ifeq ($(A2DP_DELAY_PROMPT_PLAY),1)
+KBUILD_CPPFLAGS += -DA2DP_DELAY_PROMPT_PLAY
+endif
+
+export A2DP_LC3_HR ?= 0
+ifeq ($(A2DP_LC3_HR),1)
+KBUILD_CPPFLAGS += -DA2DP_LC3_HR
+endif
+
+ifeq ($(A2DP_SOURCE_AUTO_START),1)
+KBUILD_CPPFLAGS += -DA2DP_SOURCE_AUTO_START
+endif
+
+ifeq ($(BT_A2DP_SINK_SOURCE_BOTH_SUPPORT),1)
+KBUILD_CPPFLAGS += -DBT_A2DP_SINK_SOURCE_BOTH_SUPPORT
+endif
+
+ifeq ($(A2DP_SOURCE_AAC_ON),1)
+KBUILD_CPPFLAGS += -DA2DP_SOURCE_AAC_ON
+KBUILD_CPPFLAGS += -D__A2DP_AVDTP_CP__
+export SMF_A2DP_SOURCE_AAC_ON ?= 0
+ifeq ($(SMF_A2DP_SOURCE_AAC_ON),1)
+KBUILD_CPPFLAGS += -DSMF_A2DP_SOURCE_AAC_ON
+endif
+endif
+
+export BT_HFP_DONT_SUPPORT_CLI_FEATURE ?= 0
+ifeq ($(BT_HFP_DONT_SUPPORT_CLI_FEATURE),1)
+KBUILD_CPPFLAGS += -DBT_HFP_DONT_SUPPORT_CLI_FEATURE
+endif
+
+export BT_HFP_DONT_SUPPORT_ENHANCED_CALL_FEATURE ?= 0
+ifeq ($(BT_HFP_DONT_SUPPORT_ENHANCED_CALL_FEATURE),1)
+KBUILD_CPPFLAGS += -DBT_HFP_DONT_SUPPORT_ENHANCED_CALL_FEATURE
+endif
+
+export BT_HFP_DONT_SUPPORT_3WAY_CALL_FEATURE ?= 0
+ifeq ($(BT_HFP_DONT_SUPPORT_3WAY_CALL_FEATURE),1)
+KBUILD_CPPFLAGS += -DBT_HFP_DONT_SUPPORT_3WAY_CALL_FEATURE
+endif
+
+export BT_HFP_SUPPORT_HF_INDICATORS_FEATURE ?= 1
+ifeq ($(BT_HFP_SUPPORT_HF_INDICATORS_FEATURE),1)
+KBUILD_CPPFLAGS += -DBT_HFP_SUPPORT_HF_INDICATORS_FEATURE
+endif
+
+export BT_HFP_DONT_SUPPORT_APPLE_HF_AT_COMMAND ?= 0
+ifeq ($(BT_HFP_DONT_SUPPORT_APPLE_HF_AT_COMMAND),1)
+KBUILD_CPPFLAGS += -DBT_HFP_DONT_SUPPORT_APPLE_HF_AT_COMMAND
+endif
+
+export SCO_FORCE_CVSD ?= 0
+ifeq ($(SCO_FORCE_CVSD),1)
+KBUILD_CPPFLAGS += -DSCO_FORCE_CVSD
+endif
+
+ifeq ($(AUTO_ACCEPT_SECOND_SCO),1)
+KBUILD_CPPFLAGS += -DAUTO_ACCEPT_SECOND_SCO
+endif
+
+ifeq ($(BT_HFP_AG_ROLE),1)
+ifeq ($(HFP_AG_SCO_AUTO_CONN),1)
+KBUILD_CPPFLAGS += -DHFP_AG_SCO_AUTO_CONN
+endif
+
+ifeq ($(HFP_AG_TEST),1)
+KBUILD_CPPFLAGS += -DHFP_AG_TEST
+endif
+endif # BT_HFP_AG_ROLE
+
+export BT_LOCAL_PLAYER_DISABLE ?= 0
+ifeq ($(BT_LOCAL_PLAYER_DISABLE),1)
+KBUILD_CPPFLAGS += -DBT_LOCAL_PLAYER_DISABLE
+endif
+
+ifeq ($(filter -DBT_DEVICE_NUM%,$(KBUILD_CPPFLAGS)),)
+export BT_DEVICE_NUM ?= 2
+KBUILD_CPPFLAGS += -DBT_DEVICE_NUM=$(BT_DEVICE_NUM)
+endif
+
+ifeq ($(filter -DBTM_MAX_LINK_NUMS%,$(KBUILD_CPPFLAGS)),)
+export BTM_MAX_LINK_NUMS := $(shell echo $$(($(BT_DEVICE_NUM) + 1)))
+KBUILD_CPPFLAGS += -DBTM_MAX_LINK_NUMS=$(BTM_MAX_LINK_NUMS)
+endif
+
+#----- Other features -----#
+export SPP_SERVICE_NUM ?= 5
+KBUILD_CPPFLAGS += -DSPP_SERVICE_NUM=$(SPP_SERVICE_NUM)
+
+export BT_PBAP_SUPPORT ?= 0
+ifeq ($(BT_PBAP_SUPPORT),1)
+KBUILD_CPPFLAGS += -DBT_PBAP_SUPPORT
+KBUILD_CPPFLAGS += -DBT_OBEX_SUPPORT
+endif
+
+export BT_BROWSING_SUPPORT ?= 0
+ifeq ($(BT_BROWSING_SUPPORT),1)
+KBUILD_CPPFLAGS += -DBT_OBEX_SUPPORT
+KBUILD_CPPFLAGS += -DBT_BROWSING_SUPPORT
+KBUILD_CPPFLAGS += -DAVRCP_TRACK_CHANGED
+endif
+
+ifeq ($(HSP_ENABLE),1)
+KBUILD_CPPFLAGS += -DHSP_ENABLE
+endif
+
+export BT_STACK_LOG_DISABLE ?= 0
+ifeq ($(BT_STACK_LOG_DISABLE),1)
+KBUILD_CPPFLAGS += -DBT_STACK_LOG_DISABLE
+endif
+
+export BT_KEEP_ONE_STREAM_CLOSE_CONNECTED_A2DP ?= 0
+ifeq ($(BT_KEEP_ONE_STREAM_CLOSE_CONNECTED_A2DP),1)
+KBUILD_CPPFLAGS += -DBT_KEEP_ONE_STREAM_CLOSE_CONNECTED_A2DP
+endif
+
+export BT_DONT_AUTO_REPORT_DELAY_REPORT ?= 0
+ifeq ($(BT_DONT_AUTO_REPORT_DELAY_REPORT),1)
+KBUILD_CPPFLAGS += -DBT_DONT_AUTO_REPORT_DELAY_REPORT
+endif
+
+export BT_DISC_ACL_AFTER_AUTH_KEY_MISSING ?= 0
+ifeq ($(BT_DISC_ACL_AFTER_AUTH_KEY_MISSING),1)
+KBUILD_CPPFLAGS += -DBT_DISC_ACL_AFTER_AUTH_KEY_MISSING
+endif
+
+export BT_DISABLE_INITIAL_ROLE_SWITCH ?= 0
+ifeq ($(BT_DISABLE_INITIAL_ROLE_SWITCH),1)
+KBUILD_CPPFLAGS += -DBT_DISABLE_INITIAL_ROLE_SWITCH
+endif
+
+export USE_PAGE_SCAN_REPETITION_MODE_R1 ?= 0
+ifeq ($(USE_PAGE_SCAN_REPETITION_MODE_R1),1)
+KBUILD_CPPFLAGS += -DUSE_PAGE_SCAN_REPETITION_MODE_R1
+endif
+
+export SUPPORT_ME_MEDIATOR ?= 0
+ifeq ($(CHIP_HAS_SUPPORT_ME_MEDIATOR),1)
+export SUPPORT_ME_MEDIATOR := 1
+KBUILD_CPPFLAGS += -DSUPPORT_ME_MEDIATOR
+endif
+
+export ENHANCED_TWS_UI_ENABLED ?= 1
+
+ifeq ($(APP_SOUND_ENABLE),1)
+export ENHANCED_TWS_UI_ENABLED := 0
+endif
+
+ifeq ($(ENHANCED_TWS_UI_ENABLED),1)
+KBUILD_CPPFLAGS += -DENHANCED_TWS_UI_ENABLED
+endif
+
+# -------------------------------------------
+# BLE features
+# -------------------------------------------
+ifeq ($(BLE),1)
+
+export CS_ALGO_ENABLED ?= 0
+ifeq ($(CS_ALGO_ENABLED),1)
+KBUILD_CPPFLAGS += -DCS_ALGO_ENABLED=1
+endif
+
+export BLE_ADV_NOT_START_DEFAULT ?= 1
+ifeq ($(BLE_ADV_NOT_START_DEFAULT),1)
+KBUILD_CPPFLAGS += -DBLE_ADV_NOT_START_DEFAULT
+endif
+
+export HDTP_LE_SUPPORT ?= 0
+ifeq ($(HDTP_LE_SUPPORT),1)
+KBUILD_CPPFLAGS += -DHDTP_LE_SUPPORT=1
+override HDT_LE_SUPPORT := 1
+endif
+
+export HDT_LE_SUPPORT ?= 0
+ifeq ($(HDT_LE_SUPPORT),1)
+KBUILD_CPPFLAGS += -DHDT_LE_SUPPORT=1
+endif
+
+export SHP_LE_SUPPORT ?= 0
+ifeq ($(SHP_LE_SUPPORT),1)
+KBUILD_CPPFLAGS += -DSHP_LE_SUPPORT=1
+export BLE_PRF_APCS := 1
+endif
+
+export DSA_LE_SUPPORT ?= 0
+ifeq ($(DSA_LE_SUPPORT),1)
+KBUILD_CPPFLAGS += -DDSA_LE_SUPPORT=1
+endif
+
+export SCI_LE_SUPPORT ?= 0
+ifeq ($(SCI_LE_SUPPORT),1)
+KBUILD_CPPFLAGS += -DSCI_LE_SUPPORT=1
+endif
+
+export VAP_LE_SUPPORT ?= 0
+ifeq ($(VAP_LE_SUPPORT),1)
+KBUILD_CPPFLAGS += -DVAP_LE_SUPPORT=1
+endif
+
+# BLE Throughput Test
+export BLE_THROUGHPUT_TEST ?= 0
+ifeq ($(BLE_THROUGHPUT_TEST),1)
+KBUILD_CPPFLAGS += -DBLE_THROUGHPUT_TEST=1
+endif
+
+# BLE profiles enable flag
+export IS_USE_CUSTOM_BLE_DATAPATH_PROFILE_UUID_ENABLED ?= 0
+ifeq ($(IS_USE_CUSTOM_BLE_DATAPATH_PROFILE_UUID_ENABLED), 1)
+KBUILD_CPPFLAGS += -DIS_USE_CUSTOM_BLE_DATAPATH_PROFILE_UUID_ENABLED
+endif
+
+export BLE_PERIPHERAL_ONLY ?= 0
+ifeq ($(BLE_PERIPHERAL_ONLY),1)
+KBUILD_CPPFLAGS += -DBLE_PERIPHERAL_ONLY
+endif #BLE_PERIPHERAL_ONLY
+
+export BLE_GATT_CLIENT_DISABLE ?= 0
+ifeq ($(BLE_GATT_CLIENT_DISABLE),1)
+KBUILD_CPPFLAGS += -DBLE_GATT_CLIENT_DISABLE
+endif #BLE_GATT_CLIENT_DISABLE
+
+export BT_LOG_SIMPLIFY ?= 0
+ifeq ($(BT_LOG_SIMPLIFY),1)
+KBUILD_CPPFLAGS += -DBT_LOG_SIMPLIFY
+endif #BT_LOG_SIMPLIFY
+
+export BLE_GATT_CLIENT_CACHE ?= 1
+ifeq ($(BLE_GATT_CLIENT_CACHE),1)
+KBUILD_CPPFLAGS += -DBLE_GATT_CLIENT_CACHE
+endif #BLE_GATT_CLIENT_CACHE
+
+export BLE_USE_TWS_SYNC ?= 1
+ifeq ($(BLE_USE_TWS_SYNC),1)
+KBUILD_CPPFLAGS += -DBLE_USE_TWS_SYNC
+endif #BLE_USE_TWS_SYNC
+
+export BLE_SEEMLESS_ENABLED ?= $(BT_SVC_MODULE_TWS_BLE_SEAMLESS_SWITCH)
+ifeq ($(BLE_SEEMLESS_ENABLED),1)
+KBUILD_CPPFLAGS += -DBLE_SEEMLESS_ENABLED=1
+endif
+
+ifeq ($(BLE_SEEMLESS_ENABLED)_$(BT_SVC_MODULE_TWS_ENABLED),0_1)
+ifneq ($(BLE_AUDIO_ENABLED),1)
+export BLE_ROLESWITCH_ENABLED := 1
+KBUILD_CPPFLAGS += -DBLE_ROLESWITCH_ENABLED=1
+endif
+endif
+
+# Microsoft swift pair
+export SWIFT_ENABLE ?= 0
+ifeq ($(SWIFT_ENABLE),1)
+KBUILD_CPPFLAGS += -DSWIFT_ENABLED
+endif # SWIFT_ENABLE
+
+export BLE_SEC_ACCEPT_BY_CUSTOMER ?= 0
+ifeq ($(BLE_SEC_ACCEPT_BY_CUSTOMER),1)
+KBUILD_CPPFLAGS += -DBLE_SEC_ACCEPT_BY_CUSTOMER
+endif
+
+export IS_BLE_ACTIVITY_COUNT_MORE_THAN_THREE ?= 0
+ifeq ($(IS_BLE_ACTIVITY_COUNT_MORE_THAN_THREE),1)
+KBUILD_CPPFLAGS += -DIS_BLE_ACTIVITY_COUNT_MORE_THAN_THREE
+endif
+
+#----- BLE profile features -----#
+export CFG_APP_DATAPATH_SERVER ?= 1
+ifeq ($(CFG_APP_DATAPATH_SERVER),1)
+KBUILD_CPPFLAGS += -DCFG_APP_DATAPATH_SERVER
+endif
+
+## ANC service
+export BLE_PRF_ANCS ?= 0
+ifeq ($(BLE_PRF_ANCS),1)
+KBUILD_CPPFLAGS += -DANCS_ENABLED
+endif
+
+export BLE_PRF_ANCC ?= 0
+ifeq ($(BLE_PRF_ANCC),1)
+KBUILD_CPPFLAGS += -DANCC_ENABLED
+endif
+
+# AMS service
+export BLE_PRF_AMS ?= 0
+ifeq ($(BLE_PRF_AMS),1)
+KBUILD_CPPFLAGS += -DAMS_ENABLED
+endif
+export BLE_PRF_AMSC ?= 0
+ifeq ($(BLE_PRF_AMSC),1)
+KBUILD_CPPFLAGS += -DAMSC_ENABLED
+endif
+
+# BMS service
+export BLE_PRF_BMS ?= 0
+ifeq ($(BLE_PRF_BMS),1)
+KBUILD_CPPFLAGS += -DBMS_ENABLED
+endif
+export BLE_PRF_BMSC ?= 0
+ifeq ($(BLE_PRF_BMSC),1)
+KBUILD_CPPFLAGS += -DBMSC_ENABLED
+endif
+
+## HID service
+export BLE_PRF_HID ?= 0
+ifeq ($(BLE_PRF_HID),1)
+KBUILD_CPPFLAGS += -DBLE_HID_ENABLE
+endif
+export BLE_PRF_HID_HOST ?= 0
+ifeq ($(BLE_PRF_HID_HOST),1)
+KBUILD_CPPFLAGS += -DBLE_HID_HOST
+endif
+
+## HID OVER GATT PROFILE
+export BLE_PRF_HOGPBH ?= 0
+ifeq ($(BLE_PRF_HOGPBH),1)
+KBUILD_CPPFLAGS += -DBLE_HOGPBH_ENABLE
+KBUILD_CPPFLAGS += -DBLE_BATT_CLIENT_ENABLE
+KBUILD_CPPFLAGS += -DBLE_DISC_ENABLE
+endif
+
+export BLE_PRF_HOGPRH ?= 0
+ifeq ($(BLE_PRF_HOGPRH),1)
+KBUILD_CPPFLAGS += -DBLE_HOGPRH_ENABLE
+KBUILD_CPPFLAGS += -DBLE_BATT_CLIENT_ENABLE
+KBUILD_CPPFLAGS += -DBLE_DISC_ENABLE
+endif
+
+## BATT service
+export BLE_PRF_BATT ?= 0
+ifeq ($(BLE_PRF_BATT),1)
+KBUILD_CPPFLAGS += -DBLE_BATT_ENABLE
+endif
+
+## DIS service
+export BLE_PRF_DIP ?= 0
+ifeq ($(BLE_PRF_DIP),1)
+KBUILD_CPPFLAGS += -DBLE_DIP_ENABLE
+endif
+
+## IAS service
+export BLE_PRF_IAS ?= 0
+ifeq ($(BLE_PRF_IAS),1)
+KBUILD_CPPFLAGS += -DBLE_IAS_ENABLED
+endif
+
+## APCS service
+export BLE_PRF_APCS ?= 0
+ifeq ($(BLE_PRF_APCS),1)
+KBUILD_CPPFLAGS += -DBLE_APCS_ENABLED
+endif
+
+## Cycling Power Sensor
+export BLE_CPW_SENSOR ?= 0
+ifeq ($(BLE_CPW_SENSOR),1)
+KBUILD_CPPFLAGS += -DBLE_CPS_ENABLED
+endif
+
+## Cycling Power Sensor
+export BLE_CPW_CONTROLLER ?= 0
+ifeq ($(BLE_CPW_CONTROLLER),1)
+KBUILD_CPPFLAGS += -DBLE_CPC_ENABLED
+endif
+
+## Fitness Machine Service
+export BLE_FTMS ?= 0
+ifeq ($(BLE_FTMS),1)
+export BLE_UDP_ENABLE ?= 1
+ifeq ($(BLE_UDP_ENABLE),1)
+KBUILD_CPPFLAGS += -DBLE_UDP_ENABLE
+endif
+KBUILD_CPPFLAGS += -DBLE_FTMS_ENABLED
+endif
+
+## Fitness Machine Service collector
+export BLE_FTMC ?= 0
+ifeq ($(BLE_FTMC),1)
+KBUILD_CPPFLAGS += -DBLE_FTMC_ENABLED
+endif
+
+## Heart Rate Sensor
+export BLE_HRPS_ENABLE ?= 0
+ifeq ($(BLE_HRPS_ENABLE),1)
+KBUILD_CPPFLAGS += -DBLE_HRPS_ENABLED
+endif
+
+## Heart Rate Collector
+export BLE_HRPC_ENABLE ?= 0
+ifeq ($(BLE_HRPC_ENABLE),1)
+KBUILD_CPPFLAGS += -DBLE_HRPC_ENABLED
+endif
+
+export BLE_CSCPS_ENABLE ?= 0
+ifeq ($(BLE_CSCPS_ENABLE),1)
+KBUILD_CPPFLAGS += -DBLE_CSCPS_ENABLED
+endif
+
+export BLE_CSCPC_ENABLE ?= 0
+ifeq ($(BLE_CSCPC_ENABLE),1)
+KBUILD_CPPFLAGS += -DBLE_CSCPC_ENABLED
+endif
+
+export BLE_PRF_TXP ?= 0
+ifeq ($(BLE_PRF_TXP),1)
+KBUILD_CPPFLAGS += -DBLE_TXP_ENABLED
+endif
+
+## old stack cfg
+KBUILD_CPPFLAGS += -DBES_BLE_ACTIVITY_MAX=11
+KBUILD_CPPFLAGS += -DBLE_STACK_PORTING_CHANGES
+
+ifeq ($(CFG_LE_PWR_CTRL),1)
+KBUILD_CPPFLAGS += -DCFG_LE_PWR_CTRL
+endif
+
+ifeq ($(GFPS_ENABLE),1)
+KBUILD_CPPFLAGS += -DCFG_APP_SEC
+endif
+
+export USE_MS_AS_BLE_ADV_INTERVAL_UNIT ?= 1
+ifeq ($(USE_MS_AS_BLE_ADV_INTERVAL_UNIT),1)
+KBUILD_CPPFLAGS += -DUSE_MS_AS_BLE_ADV_INTERVAL_UNIT
+endif
+
+ifeq ($(AOB_MOBILE_ENABLED),1)
+KBUILD_CPPFLAGS += -DBLE_AUDIO_IS_SUPPORT_CENTRAL_ROLE
+endif
+
+export IO_CAPABILITY_NO_INPUT_NO_OUTPUT_MITM_FALSE ?= 0
+ifeq ($(IO_CAPABILITY_NO_INPUT_NO_OUTPUT_MITM_FALSE),1)
+KBUILD_CPPFLAGS += -DIO_CAPABILITY_NO_INPUT_NO_OUTPUT_MITM_FALSE
+endif
+
+ifeq ($(CFG_APP_MESH),1)
+KBUILD_CPPFLAGS += -DCFG_APP_MESH
+endif # CFG_APP_MESH
+
+ifeq ($(CFG_APP_HT),1)
+KBUILD_CPPFLAGS += -DCFG_APP_HT
+endif # CFG_APP_HT
+
+ifeq ($(CFG_APP_HR),1)
+KBUILD_CPPFLAGS += -DCFG_APP_HR
+endif # CFG_APP_HR
+
+ifeq ($(CFG_AHITL),1)
+KBUILD_CPPFLAGS += -DCFG_AHITL
+endif # Application Host Interface
+
+ifeq ($(CFG_CON_CTE_REQ),1)
+KBUILD_CPPFLAGS += -DCFG_CON_CTE_REQ
+endif
+
+ifeq ($(CFG_CON_CTE_RSP),1)
+KBUILD_CPPFLAGS += -DCFG_CON_CTE_RSP
+endif
+
+ifeq ($(CFG_CONLESS_CTE_TX),1)
+KBUILD_CPPFLAGS += -DCFG_CONLESS_CTE_TX
+endif
+
+ifeq ($(CFG_CONLESS_CTE_RX),1)
+KBUILD_CPPFLAGS += -DCFG_CONLESS_CTE_RX
+endif
+
+ifeq ($(CFG_AOD),1)
+KBUILD_CPPFLAGS += -DCFG_AOD
+endif
+
+export CFG_AOA ?= 0
+ifeq ($(CFG_AOA),1)
+KBUILD_CPPFLAGS += -DCFG_AOA
+endif
+
+export CFG_SUBRATE ?= 0
+ifeq ($(CFG_SUBRATE),1)
+KBUILD_CPPFLAGS += -DCFG_SUBRATE
+endif
+
+export BES_SAS ?= 0
+ifeq ($(BES_SAS),1)
+KBUILD_CPPFLAGS += -DCFG_APP_SAS_SERVER
+endif
+
+export BES_MOBILE_SAS ?= 0
+ifeq ($(BES_MOBILE_SAS),1)
+KBUILD_CPPFLAGS += -DBES_MOBILE_SAS
+endif
+
+ifeq ($(BLE_WATCH_ADAPTER),1)
+KBUILD_CPPFLAGS += -DBLE_WATCH_ADAPTER
+endif
+
+ifeq ($(GATT_RATE_TESTC),1)
+KBUILD_CPPFLAGS += -DGATT_RATE_TESTC
+GATT_RATE_TESTS := 0
+endif # GATT_RATE_TESTC
+
+ifeq ($(GATT_RATE_TESTS),1)
+KBUILD_CPPFLAGS += -DGATT_RATE_TESTS
+endif # GATT_RATE_TESTS
+
+
+#----- BLE audio features -----#
+ifeq ($(BLE_AUDIO_ENABLED),1)
+
+export BLE_AUDIO_FRAME_DUR_7_5MS ?= 0
+ifeq ($(BLE_AUDIO_FRAME_DUR_7_5MS),1)
+KBUILD_CPPFLAGS += -DBLE_AUDIO_FRAME_DUR_7_5MS
+endif
+
+export ISO_BEARER_SUPPORT ?= 1
+ifeq ($(ISO_BEARER_SUPPORT),1)
+KBUILD_CPPFLAGS += -DISO_BEARER_SUPPORT
+endif
+
+export AOB_SPLIT_PAC_RECORD_INTO_FOUR_RECORDS ?= 0
+ifeq ($(AOB_SPLIT_PAC_RECORD_INTO_FOUR_RECORDS),1)
+KBUILD_CPPFLAGS += -DAOB_SPLIT_PAC_RECORD_INTO_FOUR_RECORDS
+endif
+
+export APP_BLE_BIS_DELEG_ENABLE ?= 1
+export APP_BLE_BIS_SINK_ENABLE ?= 1
+ifeq ($(AOB_MOBILE_ENABLED),1)
+export APP_BLE_BIS_SRC_ENABLE ?= 1
+export APP_BLE_BIS_ASSIST_ENABLE ?= 1
+else
+export APP_BLE_BIS_SRC_ENABLE ?= 0
+export APP_BLE_BIS_ASSIST_ENABLE ?= 0
+endif #AOB_MOBILE_ENABLED
+
+export CFG_BAP_BC := 0
+ifeq ($(APP_BLE_BIS_SRC_ENABLE),1)
+KBUILD_CPPFLAGS += -DAPP_BLE_BIS_SRC_ENABLE
+CFG_BAP_BC := 1
+endif #APP_BLE_BIS_SRC_ENABLE
+
+ifeq ($(APP_BLE_BIS_ASSIST_ENABLE),1)
+KBUILD_CPPFLAGS += -DAPP_BLE_BIS_ASSIST_ENABLE
+CFG_BAP_BC := 1
+endif #APP_BLE_BIS_ASSIST_ENABLE
+
+ifeq ($(APP_BLE_BIS_DELEG_ENABLE),1)
+KBUILD_CPPFLAGS += -DAPP_BLE_BIS_DELEG_ENABLE
+CFG_BAP_BC := 1
+endif #APP_BLE_BIS_DELEG_ENABLE
+
+ifeq ($(APP_BLE_BIS_SINK_ENABLE),1)
+KBUILD_CPPFLAGS += -DAPP_BLE_BIS_SINK_ENABLE
+CFG_BAP_BC := 1
+endif #APP_BLE_BIS_SINK_ENABLE
+
+ifeq ($(CFG_BAP_BC),1)
+KBUILD_CPPFLAGS += -DCFG_BAP_BC
+endif
+
+export BLE_LEGACY_APP_ENABLED ?= $(BT_SVC_MODULE_TWS_ENABLED)
+ifeq ($(BLE_LEGACY_APP_ENABLED),1)
+KBUILD_CPPFLAGS += -DBLE_LEGACY_APP_ENABLED=1
+endif
+
+export LEA_CAPTURE_SUPPORT ?= 1
+ifeq ($(LEA_CAPTURE_SUPPORT),1)
+KBUILD_CPPFLAGS += -DLEA_CAPTURE_SUPPORT
+endif
+
+export AOB_GMAP_ENABLED ?= 0
+ifneq ($(AOB_GMAP_ENABLED),0)
+KBUILD_CPPFLAGS += -DAOB_GMAP_ENABLED=$(AOB_GMAP_ENABLED)
+endif
+
+endif #BLE_AUDIO_ENABLED
+endif #BLE
+
+ifeq ($(NEW_LEA_PLAYER),1)
+KBUILD_CPPFLAGS += -DNEW_LEA_PLAYER
+export LEA_PLAYER_PATH = shared_apps/lea_player
+else
+export LEA_PLAYER_PATH = services/lea_player
+endif #NEW_LEA_PLAYER
+
+# -------------------------------------------
+#  bqb test support
+# -------------------------------------------
+export BQB_PROFILE_TEST ?= 0
+ifeq ($(BQB_PROFILE_TEST),1)
+KBUILD_CPPFLAGS += -DBQB_PROFILE_TEST
+endif
+
+# -------------------------------------------
+#  middleware features
+# -------------------------------------------
+export BTHOST_MIDDLEWARE ?=
+
+# -------------------------------------------
+# nearlink features
+# -------------------------------------------
+export NEARLINK_HOST_SUPPORT ?= 0
+ifeq ($(NEARLINK_HOST_SUPPORT),1)
+KBUILD_CPPFLAGS += -DNEARLINK_HOST_SUPPORT
+endif
+
+export NEAR_DIP_SUPPORT ?= 0
+ifeq ($(NEAR_DIP_SUPPORT),1)
+KBUILD_CPPFLAGS += -DNEAR_DIP_SUPPORT
+endif
+
+export NEAR_BATT_SUPPORT ?= 0
+ifeq ($(NEAR_BATT_SUPPORT),1)
+KBUILD_CPPFLAGS += -DNEAR_BATT_SUPPORT
+endif
+
+export NEAR_SPP_SUPPORT ?= 0
+ifeq ($(NEAR_SPP_SUPPORT),1)
+KBUILD_CPPFLAGS += -DNEAR_SPP_SUPPORT
+endif
+
+export NEAR_HID_DEVICE_SUPPORT ?= 0
+ifeq ($(NEAR_HID_DEVICE_SUPPORT),1)
+KBUILD_CPPFLAGS += -DNEAR_HID_DEVICE_SUPPORT
+endif
+
+export NEAR_HID_HOST_SUPPORT ?= 0
+ifeq ($(NEAR_HID_HOST_SUPPORT),1)
+KBUILD_CPPFLAGS += -DNEAR_HID_HOST_SUPPORT
+endif
+
+export CUSTOMER_ADAPTER_VV_SUPPORT ?= 0
+ifeq ($(CUSTOMER_ADAPTER_VV_SUPPORT),1)
+KBUILD_CPPFLAGS += -DCUSTOMER_ADAPTER_VV_SUPPORT
+endif
+
+export CUSTOMER_ADAPTER_HM_SUPPORT ?= 0
+ifeq ($(CUSTOMER_ADAPTER_HM_SUPPORT),1)
+KBUILD_CPPFLAGS += -DCUSTOMER_ADAPTER_HM_SUPPORT
+endif
+
+export CUSTOMER_ADAPTER_OPPO_SUPPORT ?= 0
+ifeq ($(CUSTOMER_ADAPTER_OPPO_SUPPORT),1)
+KBUILD_CPPFLAGS += -DCUSTOMER_ADAPTER_OPPO_SUPPORT
+endif
+
+NEAR_APP_DIR_PATH := bthost/host/src/service/near_app
+NEAR_STACK_DIR_PATH := bthost/host/src/stack/nearlink
+
+export NEAR_STACK_INCLUDES := \
+    -I$(NEAR_APP_DIR_PATH)/inc \
+    -I$(NEAR_STACK_DIR_PATH)/inc
+
+BTHOST_LOGGER_HCI_LEVEL     ?= LOGGER_LEVEL_INFO
+BTHOST_LOGGER_TEST_LEVEL    ?= LOGGER_LEVEL_INFO
+BTHOST_LOGGER_STACK_LEVEL   ?= LOGGER_LEVEL_INFO
+BTHOST_LOGGER_SERVICE_LEVEL ?= LOGGER_LEVEL_INFO
+BTHOST_LOGGER_BTH_MID_LEVEL ?= LOGGER_LEVEL_DEBUG
+
+KBUILD_CPPFLAGS += -DHCI_LEVEL=$(BTHOST_LOGGER_HCI_LEVEL)
+KBUILD_CPPFLAGS += -DTEST_LEVEL=$(BTHOST_LOGGER_TEST_LEVEL)
+KBUILD_CPPFLAGS += -DSTACK_LEVEL=$(BTHOST_LOGGER_STACK_LEVEL)
+KBUILD_CPPFLAGS += -DSERVICE_LEVEL=$(BTHOST_LOGGER_SERVICE_LEVEL)
+KBUILD_CPPFLAGS += -DBTH_MID_LEVEL=$(BTHOST_LOGGER_BTH_MID_LEVEL)
+#***************************** PRIVATE CONFIG END ***********************************
+endif
