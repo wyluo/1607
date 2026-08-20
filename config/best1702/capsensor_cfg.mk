@@ -1,0 +1,18 @@
+#### CAP CONFIG ######
+export CAPSENSOR_AT_MCU ?= 1
+
+export CHIP_CAPSENSOR_VER ?= 2
+
+export CAP_CHNL_BONDING_WITH_GPIO ?=0
+
+export CAPSENSOR_TOUCH ?= 1
+
+export CAPSENSOR_WEAR ?= 1
+
+export CAPSENSOR_SLIDE ?= 1
+
+export CAPSENSOR_TRACE_DEBUG ?= 0
+
+export CAPSENSOR_SPP_SERVER ?= 0
+
+export CAPSENSOR_USE_RC ?= 1

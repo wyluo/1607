@@ -1,0 +1,430 @@
+ # -------------------------------------------
+# BT features config
+# -------------------------------------------
+
+ifeq ($(BTHOST_CONFIG),1)
+# -------------------------------------------
+# BT driver features
+# -------------------------------------------
+export INTERSYS_NO_THREAD ?= 0
+export INTERSYS_DEBUG ?= 0
+ifeq ($(INTERSYS_DEBUG),1)
+KBUILD_CPPFLAGS += -DINTERSYS_DEBUG=1
+endif
+
+# -------------------------------------------
+# BT audio features
+# -------------------------------------------
+export PROFILE_DEBUG ?= 0
+ifeq ($(PROFILE_DEBUG),1)
+KBUILD_CPPFLAGS += -DXA_DEBUG=1
+endif
+
+export TWS_PROMPT_SYNC ?= 0
+ifeq ($(TWS_PROMPT_SYNC), 1)
+export MIX_AUDIO_PROMPT_WITH_A2DP_MEDIA_ENABLED ?= 1
+KBUILD_CPPFLAGS += -DTWS_PROMPT_SYNC
+endif
+
+export AUDIO_PROMPT_USE_DAC2ORDAC3_ENABLED ?= 0
+ifneq ($(filter 2 3,$(CHIP_HAS_DAC_FIFO)),)
+export AUDIO_PROMPT_USE_DAC2ORDAC3_ENABLED := 1
+endif
+ifeq ($(ANC_ASSIST_PILOT_TONE_ALWAYS_ON),1)
+export AUDIO_PROMPT_USE_DAC2ORDAC3_ENABLED := 0
+endif
+
+export PROMPT_SELF_MANAGEMENT ?= 0
+ifeq ($(PROMPT_SELF_MANAGEMENT),1)
+export HAS_BT_SYNC ?= 1
+export AUDIO_PROMPT_USE_DAC2ORDAC3_ENABLED ?= 1
+KBUILD_CPPFLAGS += -DPROMPT_SELF_MANAGEMENT
+endif
+
+ifeq ($(AUDIO_PROMPT_USE_DAC2ORDAC3_ENABLED),1)
+export MIX_AUDIO_PROMPT_WITH_A2DP_MEDIA_ENABLED := 0
+export AUDIO_OUTPUT_DAC2 := 1
+ifneq ($(filter best2300a best1305,$(CHIP)),)
+export APP_AUDIO_DELAY_AFTER_OPEN_FOR_TRIGGER := 1
+endif
+endif
+
+ifeq ($(MIX_AUDIO_PROMPT_WITH_A2DP_MEDIA_ENABLED),1)
+KBUILD_CPPFLAGS += -DMIX_AUDIO_PROMPT_WITH_A2DP_MEDIA_ENABLED
+export RESAMPLE_ANY_SAMPLE_RATE ?= 1
+export AUDIO_OUTPUT_SW_GAIN := 1
+endif
+
+ifeq ($(PROMPT_CTRL_ANC),1)
+export PROMPT_CTRL_ANC
+endif
+
+ifeq ($(ANC_PROMPT_CTRL_MUSIC),1)
+export ANC_PROMPT_CTRL_MUSIC
+endif
+
+export AUDIO_SPECTRUM ?= 0
+ifeq ($(AUDIO_SPECTRUM),1)
+KBUILD_CPPFLAGS += -D__AUDIO_SPECTRUM__
+KBUILD_CPPFLAGS += -DGLOBAL_SRAM_KISS_FFT
+endif
+
+export MEDIA_PLAY_24BIT ?= 1
+
+export GFPS_BR_EDR_SEC_CONN_SWITCH_ENABLED ?= 1
+ifeq ($(GFPS_BR_EDR_SEC_CONN_SWITCH_ENABLED),1)
+KBUILD_CPPFLAGS += -DGFPS_BR_EDR_SEC_CONN_SWITCH_ENABLED
+endif
+
+# ---------------------------
+# A2DP features
+# ---------------------------
+ifeq ($(BT_A2DP_SUPPORT),1)
+ifeq ($(IS_USE_MIXING_FRQ_FOR_A2DP_STREAMING),1)
+KBUILD_CPPFLAGS += -DIS_USE_MIXING_FRQ_FOR_A2DP_STREAMING
+endif #IS_USE_MIXING_FRQ_FOR_A2DP_STREAMING
+
+export A2DP_DSP ?= 0
+ifeq ($(A2DP_DSP),1)
+KBUILD_CPPFLAGS += -DA2DP_DSP
+endif
+
+export A2DP_SBC_PLC_ENABLED ?= 0
+
+export A2DP_CP_ACCEL ?= 0
+ifeq ($(A2DP_CP_ACCEL),1)
+KBUILD_CPPFLAGS += -DA2DP_CP_ACCEL
+endif
+
+export IS_DISABLE_A2DP_ALGORITHM_PLAYBACK_SPEED_TUNING ?= 0
+ifeq ($(IS_DISABLE_A2DP_ALGORITHM_PLAYBACK_SPEED_TUNING),1)
+KBUILD_CPPFLAGS += -DIS_DISABLE_A2DP_ALGORITHM_PLAYBACK_SPEED_TUNING
+endif
+
+endif #BT_A2DP_SUPPORT
+
+# ---------------------------
+# IBRT features
+# ---------------------------
+ifeq ($(IBRT),1)
+KBUILD_CPPFLAGS += -D__A2DP_AUDIO_SYNC_FIX_DIFF_NOPID__
+export TRACE_GLOBAL_TAG ?= 1
+endif
+
+export IBRT_TESTMODE ?= 0
+ifeq ($(IBRT_TESTMODE),1)
+KBUILD_CPPFLAGS += -D__IBRT_IBRT_TESTMODE__
+endif
+
+# ---------------------------
+# BT audio features
+# ---------------------------
+ifeq ($(BT_ANC),1)
+KBUILD_CPPFLAGS += -D__BT_ANC__
+endif
+
+ifneq ($(filter-out 2M 3M,$(BT_RF_PREFER)),)
+$(error Invalid BT_RF_PREFER=$(BT_RF_PREFER))
+endif
+ifneq ($(BT_RF_PREFER),)
+RF_PREFER := $(subst .,P,$(BT_RF_PREFER))
+KBUILD_CPPFLAGS += -D__$(RF_PREFER)_PACK__
+endif
+
+ifeq ($(HIGH_EFFICIENCY_TX_PWR_CTRL),1)
+KBUILD_CPPFLAGS += -DHIGH_EFFICIENCY_TX_PWR_CTRL
+endif #HIGH_EFFICIENCY_TX_PWR_CTRL
+
+ifeq ($(HIGH_EFFICIENCY_RX_IDX_CTRL),1)
+KBUILD_CPPFLAGS += -DHIGH_EFFICIENCY_RX_IDX_CTRL
+endif # ifeq ($(HIGH_EFFICIENCY_RX_IDX_CTRL),1)
+
+export AUDIO_SCO_BTPCM_CHANNEL ?= 1
+ifeq ($(AUDIO_SCO_BTPCM_CHANNEL),1)
+KBUILD_CPPFLAGS += -D_SCO_BTPCM_CHANNEL_
+endif
+
+export BT_ONE_BRING_TWO ?= 0
+ifeq ($(BT_ONE_BRING_TWO),1)
+KBUILD_CPPFLAGS += -D__BT_ONE_BRING_TWO__
+endif
+
+ifeq ($(LOCAL_AUDIO_SUPPORT),1)
+KBUILD_CPPFLAGS += -DLOCAL_AUDIO_SUPPORT
+endif
+
+export BT_DONT_PLAY_MUTE_WHEN_A2DP_STUCK_PATCH ?= 0
+ifeq ($(BT_DONT_PLAY_MUTE_WHEN_A2DP_STUCK_PATCH),1)
+KBUILD_CPPFLAGS += -DBT_DONT_PLAY_MUTE_WHEN_A2DP_STUCK_PATCH
+endif
+
+export IS_ALWAYS_KEEP_A2DP_TARGET_BUFFER_COUNT ?= 0
+ifeq ($(IS_ALWAYS_KEEP_A2DP_TARGET_BUFFER_COUNT),1)
+KBUILD_CPPFLAGS += -DIS_ALWAYS_KEEP_A2DP_TARGET_BUFFER_COUNT
+endif
+
+export A2DP_PLAYER_USE_BT_TRIGGER ?= 1
+ifeq ($(A2DP_PLAYER_USE_BT_TRIGGER),1)
+KBUILD_CPPFLAGS += -D__A2DP_PLAYER_USE_BT_TRIGGER__
+endif
+
+export AUDIO_OUTPUT_ROUTE_SELECT ?= 0
+ifeq ($(AUDIO_OUTPUT_ROUTE_SELECT),1)
+KBUILD_CPPFLAGS += -DAUDIO_OUTPUT_ROUTE_SELECT
+endif
+
+export BT_ALWAYS_IN_DISCOVERABLE_MODE ?= 0
+ifeq ($(BT_ALWAYS_IN_DISCOVERABLE_MODE),1)
+KBUILD_CPPFLAGS += -DBT_ALWAYS_IN_DISCOVERABLE_MODE
+endif
+
+export GAF_DSP ?= 0
+ifeq ($(GAF_DSP),1)
+KBUILD_CPPFLAGS += -DGAF_DSP
+endif
+
+ifneq ($(filter 1,$(A2DP_LC3_ON) $(BLE_AUDIO_ENABLED) $(SCO_LC3_ON)),)
+export LC3_CODEC_ON ?= 1
+endif
+
+export SCO_CP_ACCEL ?= 0
+ifeq ($(SCO_CP_ACCEL),1)
+KBUILD_CPPFLAGS += -DSCO_CP_ACCEL
+# spx fft will share buffer which is not fit for dual cores.
+KBUILD_CPPFLAGS += -DUSE_CMSIS_F32_FFT
+export SCO_CP_ACCEL_FIFO ?= 0
+endif
+
+export SCO_TRACE_CP_ACCEL ?= 0
+ifeq ($(SCO_TRACE_CP_ACCEL),1)
+KBUILD_CPPFLAGS += -DSCO_TRACE_CP_ACCEL
+endif
+
+export TX_RX_PCM_MASK ?= 0
+ifeq ($(TX_RX_PCM_MASK),1)
+KBUILD_CPPFLAGS += -DTX_RX_PCM_MASK
+endif
+
+export PCM_PRIVATE_DATA_FLAG ?= 0
+ifeq ($(PCM_PRIVATE_DATA_FLAG),1)
+KBUILD_CPPFLAGS += -DPCM_PRIVATE_DATA_FLAG
+endif
+
+export PCM_FAST_MODE ?= 0
+ifeq ($(PCM_FAST_MODE),1)
+KBUILD_CPPFLAGS += -DPCM_FAST_MODE
+endif
+
+export LOW_DELAY_SCO ?= 0
+ifeq ($(LOW_DELAY_SCO),1)
+KBUILD_CPPFLAGS += -DLOW_DELAY_SCO
+endif
+
+export CVSD_BYPASS ?= 0
+ifeq ($(CVSD_BYPASS),1)
+KBUILD_CPPFLAGS += -DCVSD_BYPASS
+endif
+
+export SCO_DMA_SNAPSHOT ?= 0
+ifeq ($(CHIP_HAS_SCO_DMA_SNAPSHOT),1)
+export SCO_DMA_SNAPSHOT := 1
+KBUILD_CPPFLAGS += -DSCO_DMA_SNAPSHOT
+endif
+
+export BT_CLK_UNIT_IN_HSLOT ?= 0
+ifeq ($(CHIP_BT_CLK_UNIT_IN_HSLOT),1)
+export BT_CLK_UNIT_IN_HSLOT := 1
+KBUILD_CPPFLAGS += -DBT_CLK_UNIT_IN_HSLOT
+endif
+
+export MULTI_DMA_TC ?= 0
+ifeq ($(CHIP_HAS_MULTI_DMA_TC),1)
+export MULTI_DMA_TC := 1
+KBUILD_CPPFLAGS += -DMULTI_DMA_TC
+endif
+
+export SCO_OPTIMIZE_FOR_RAM ?= 0
+ifeq ($(SCO_OPTIMIZE_FOR_RAM),1)
+KBUILD_CPPFLAGS += -DSCO_OPTIMIZE_FOR_RAM
+endif
+
+export SW_IIR_PROMPT_EQ_PROCESS ?= 0
+ifeq ($(SW_IIR_PROMPT_EQ_PROCESS),1)
+ifeq ($(SW_IIR_EQ_PROCESS),1)
+$(error SW_IIR_PROMPT_EQ_PROCESS and SW_IIR_EQ_PROCESS cannot be enabled at the same time)
+endif
+endif
+
+ifeq ($(SUPPORT_SIRI),1)
+KBUILD_CPPFLAGS += -DSUPPORT_SIRI
+endif
+
+ifeq ($(INTERCONNECTION),1)
+export INTERCONNECTION
+KBUILD_CPPFLAGS += -D__INTERCONNECTION__
+endif
+
+export INTERACTION ?= 0
+ifeq ($(INTERACTION),1)
+KBUILD_CPPFLAGS += -D__INTERACTION__
+endif
+
+export INTERACTION_FASTPAIR ?= 0
+ifeq ($(INTERACTION_FASTPAIR),1)
+KBUILD_CPPFLAGS += -D__INTERACTION_FASTPAIR__
+KBUILD_CPPFLAGS += -D__INTERACTION_CUSTOMER_AT_COMMAND__
+endif
+
+export IS_TWS_IBRT_DEBUG_SYSTEM_ENABLED ?= 0
+ifeq ($(IS_TWS_IBRT_DEBUG_SYSTEM_ENABLED),1)
+KBUILD_CPPFLAGS += -DIS_TWS_IBRT_DEBUG_SYSTEM_ENABLED
+endif
+
+export IS_BLE_AUDIO_DEBUG_INFO_COLLECTOR_ENABLED ?= 0
+ifeq ($(IS_BLE_AUDIO_DEBUG_INFO_COLLECTOR_ENABLED),1)
+KBUILD_CPPFLAGS += -DIS_BLE_AUDIO_DEBUG_INFO_COLLECTOR_ENABLED
+endif
+
+export POWER_ON_ENTER_TWS_PAIRING_ENABLED ?= 0
+ifeq ($(POWER_ON_ENTER_TWS_PAIRING_ENABLED),1)
+IGNORE_POWER_ON_KEY_DURING_BOOT_UP ?= 1
+KBUILD_CPPFLAGS += -DPOWER_ON_ENTER_TWS_PAIRING_ENABLED
+endif
+
+export POWER_ON_ENTER_FREEMAN_PAIRING_ENABLED ?= 0
+ifeq ($(POWER_ON_ENTER_FREEMAN_PAIRING_ENABLED),1)
+IGNORE_POWER_ON_KEY_DURING_BOOT_UP ?= 1
+KBUILD_CPPFLAGS += -DPOWER_ON_ENTER_FREEMAN_PAIRING_ENABLED
+endif
+
+export POWER_ON_ENTER_BOTH_SCAN_MODE ?= 0
+ifeq ($(POWER_ON_ENTER_BOTH_SCAN_MODE),1)
+KBUILD_CPPFLAGS += -DPOWER_ON_ENTER_BOTH_SCAN_MODE
+endif
+
+ifeq ($(BTUSB_AUDIO_MODE),1)
+export BTUSB_AUDIO_MODE
+KBUILD_CPPFLAGS += -DBTUSB_AUDIO_MODE
+endif
+
+ifeq ($(BT_USB_AUDIO_DUAL_MODE),1)
+export BT_USB_AUDIO_DUAL_MODE
+KBUILD_CPPFLAGS += -DBT_USB_AUDIO_DUAL_MODE
+endif
+
+ifeq ($(TWS_RS_WITHOUT_MOBILE),1)
+KBUILD_CPPFLAGS += -DTWS_RS_WITHOUT_MOBILE
+endif
+
+ifeq ($(TWS_RS_BY_BTC),1)
+KBUILD_CPPFLAGS += -D__BES_FA_MODE__
+KBUILD_CPPFLAGS += -DTWS_RS_BY_BTC
+endif
+
+# -------------------------------------------
+# BLE features
+# -------------------------------------------
+ifeq ($(GOOGLE_SERVICE_ENABLE), 1)
+export BISTO_ENABLE := 1
+export GFPS_ENABLE := 1
+export BISTO_IOS_DISABLE := 1
+endif
+
+ifeq ($(BISTO_ENABLE),1)
+export BISTO_ENABLE
+export CRASH_REBOOT ?= 1
+export FLASH_SUSPEND := 1
+endif # BISTO_ENABLE
+
+# 1 to enable BLE, 0 to disable BLE
+export BLE ?= 0
+
+BLE_SWITCH := \
+    $(BISTO_ENABLE) \
+    $(GFPS_ENABLE) \
+    $(AMA_VOICE) \
+    $(DMA_VOICE) \
+    $(CUSTOMIZE_VOICE) \
+    $(GMA_VOICE) \
+    $(SMART_VOICE) \
+    $(TENCENT_VOICE) \
+    $(TILE_DATAPATH_ENABLED) \
+    $(BLE_ONLY_ENABLED)
+
+ifneq ($(filter 1, $(BLE_SWITCH)),)
+export BLE := 1
+endif
+
+ifeq ($(BLE),1)
+# SASS feature
+export SASS_ENABLE ?= 0
+ifeq ($(GFPS_ENABLE),1)
+KBUILD_CPPFLAGS += -DGFPS_ENABLED
+ifeq ($(SASS_ENABLE),1)
+KBUILD_CPPFLAGS += -DSASS_ENABLED
+endif
+endif # GFPS_ENABLED
+
+ifeq ($(AOB_CODEC_CP),1)
+KBUILD_CPPFLAGS += -DAOB_CODEC_CP
+endif
+
+ifeq ($(BLE_AUDIO_ENABLED),1)
+
+export BLE_AUDIO_IS_USE_24_BIT_DEPTH ?= 1
+ifeq ($(BLE_AUDIO_IS_USE_24_BIT_DEPTH),1)
+KBUILD_CPPFLAGS += -D__BLE_AUDIO_24BIT__
+export SPEECH_TX_24BIT := 1
+export SPEECH_RX_24BIT := 1
+endif
+
+export BLE_AUDIO_USE_TWO_MIC_SRC_FOR_DONGLE ?= 0
+ifeq ($(BLE_AUDIO_USE_TWO_MIC_SRC_FOR_DONGLE),1)
+KBUILD_CPPFLAGS += -DBLE_AUDIO_USE_TWO_MIC_SRC_FOR_DONGLE
+endif
+
+endif #BLE_AUDIO_ENABLED
+endif # BLE
+
+export NEW_LEA_PLAYER ?= 1
+ifeq ($(NEW_LEA_PLAYER),1)
+KBUILD_CPPFLAGS += -DNEW_LEA_PLAYER
+ifneq ($(filter 1,$(GAF_DECODER_CROSS_CORE_USE_M55) $(GAF_ENCODER_CROSS_CORE_USE_M55)),)
+export APP_RPC_ENABLE := 1
+export APP_RPC_BTH_M55_EN := 1
+endif
+endif # NEW_LEA_PLAYER
+export LEA_PLAYER_PATH = shared_apps/lea_player
+
+# vvvvvvvvvvvvvvvvvvvvvvvvvvvvv
+# BT source features
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+export BT_WATCH_APP ?= 0
+ifeq ($(BT_WATCH_APP),1)
+KBUILD_CPPFLAGS += -DBT_WATCH_APP
+export BT_SOURCE ?= 1
+endif # !BT_WATCH_APP
+
+# vvvvvvvvvvvvvvvvvvvvvvvvvvvvv
+# unknow features
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ifeq ($(FPGA_A2DP_SINK),1)
+KBUILD_CPPFLAGS += -DFPGA_A2DP_SINK
+endif
+
+ifeq ($(CHIP_ROM_UTILS_VER),)
+$(warning "CHIP_ROM_UTILS_VER must be defined, CHIP after BEST1501")
+$(warning "use \"export CHIP_ROM_UTILS_VER := 2\", other use \"export CHIP_ROM_UTILS_VER := 1\"")
+export CHIP_ROM_UTILS_VER := 1
+endif
+KBUILD_CPPFLAGS += -DROM_UTILS_VER=$(CHIP_ROM_UTILS_VER)
+
+export BTHOST_ENABLE ?= 1
+
+ifneq ($(wildcard $(CURDIR)/../../bthost/config.mk),)
+include bthost/config.mk
+endif
+
+KBUILD_CPPFLAGS += -DBTH_BSP_HCI_NEW
+
+endif #BTHOST_CONFIG

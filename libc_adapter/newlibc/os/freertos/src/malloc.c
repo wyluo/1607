@@ -1,0 +1,101 @@
+/*
+ * Copyright (c) 2021 Bestechnic (Shanghai) Co., Ltd. All rights reserved.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#include <malloc.h>
+#include <stdint.h>
+#include <string.h>
+#include "FreeRTOS.h"
+
+extern void *pvPortMalloc( size_t xWantedSize );
+extern void *pvPortRealloc( uint8_t *srcaddr, size_t xNewSize );
+
+size_t __wrap__malloc_usable_size_r(struct _reent *reent, void *aptr)
+{
+    return xPortGetFreeHeapSize();
+}
+
+void *__wrap__malloc_r(struct _reent *reent, size_t nbytes)
+{
+    if (nbytes == 0) {
+        return NULL;
+    }
+
+    return pvPortMalloc(nbytes);
+}
+
+void *__wrap__memalign_r(struct _reent *reent, size_t align, size_t nbytes)
+{
+    if (nbytes == 0) {
+        return NULL;
+    }
+
+    return pvPortMalloc(nbytes);
+}
+
+void *__wrap__realloc_r(struct _reent *reent, void *aptr, size_t nbytes)
+{
+    if (aptr == NULL) {
+        return pvPortMalloc(nbytes);
+    }
+
+    if (nbytes == 0) {
+        vPortFree(aptr);
+        return NULL;
+    }
+
+    return pvPortRealloc(aptr, nbytes);
+}
+
+void *__wrap__calloc_r(struct _reent *reent, size_t nitems, size_t size)
+{
+    size_t real_size;
+    void *ptr = NULL;
+
+    if (nitems == 0 || size == 0) {
+        return NULL;
+    }
+
+    real_size = (size_t)(nitems * size);
+    ptr = pvPortMalloc(real_size);
+    if (ptr != NULL) {
+        (void)memset(ptr, 0, real_size);
+    }
+    return ptr;
+}
+
+void __wrap__free_r(struct _reent *reent, void *aptr)
+{
+    if (aptr == NULL) {
+        return;
+    }
+
+    vPortFree(aptr);
+}
+
+void *zalloc(size_t size)
+{
+    void *ptr = NULL;
+
+    if (size == 0) {
+        return NULL;
+    }
+
+    ptr = pvPortMalloc(size);
+    if (ptr != NULL) {
+        (void)memset(ptr, 0, size);
+    }
+    return ptr;
+}
+
