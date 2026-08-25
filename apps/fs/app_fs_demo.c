@@ -83,6 +83,7 @@ static void norflash_fs_test(void)
     TRACE(0, "---------%s ends---------", __func__);
 }
 
+#ifdef NANDFLASH_SUPPORT
 static void nandflash_fs_test(void)
 {
     int32_t ret;
@@ -145,7 +146,9 @@ static void nandflash_fs_test(void)
     umount(mount_path);
     TRACE(0, "---------%s ends---------", __func__);
 }
+#endif /* NANDFLASH_SUPPORT */
 
+#ifdef EMMC_ENABLE
 static void emmc_fs_test(void)
 {
     int32_t ret;
@@ -208,6 +211,7 @@ static void emmc_fs_test(void)
     umount(mount_path);
     TRACE(0, "---------%s ends---------", __func__);
 }
+#endif /* EMMC_ENABLE */
 
 void fs_demo_test(const char* param, uint32_t len)
 {
