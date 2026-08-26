@@ -1,0 +1,5 @@
+interface:
+  display_name: "BES Dongle Development"
+  short_description: "维护、诊断和扩展 BES SDK 的 dongle 模块"
+  default_prompt: "Use $bes-dongle-development to analyze and implement a dongle module change safely."
+

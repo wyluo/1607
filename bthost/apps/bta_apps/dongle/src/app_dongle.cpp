@@ -30,7 +30,7 @@ extern void app_dongle_test_deinit(void);
 
 /***************************** macro defination *******************************/
 #define APP_BT_DONGLE_SOURCE            1   // dongle as source send audio to sink
-#define APP_BT_DONGLE_SINK              1   // dongle as sink receive audio from source
+#define APP_BT_DONGLE_SINK              1   // disable uplink audio from source to dongle
 
 #define APP_BT_DONGLE_INPUT_TYPE        BTA_DONGLE_DATA_PATH_USB
 #define APP_BT_DONGLE_OUTPUT_TYPE       BTA_DONGLE_DATA_PATH_LEA_UC
@@ -438,8 +438,8 @@ void app_dongle_dev_start_stream(uint8_t* addr)
     bta_dongle_stream_start_param_t stream_param = {0};
 
     memcpy(stream_param.addr, addr, sizeof(stream_param.addr));
-    stream_param.source = 1;
-    stream_param.sink   = 1;
+    stream_param.source = APP_BT_DONGLE_SOURCE;
+    stream_param.sink   = APP_BT_DONGLE_SINK;
     stream_param.cig_id = 0;
     bta_dongle_stream_start(&stream_param);
 }
