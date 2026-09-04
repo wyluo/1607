@@ -111,7 +111,7 @@ struct ble_cps_db_cfg
 
 /**
  ****************************************************************************************
- * @brief Initilization of Cycling Power Sensor and register gatt service
+ * @brief Initialization of Cycling Power Sensor and register gatt service
  *
  * @param[in] p_init_cfg        @see struct ble_cps_db_cfg
  * @param[in] p_cb              @see ble_cps_cb_t

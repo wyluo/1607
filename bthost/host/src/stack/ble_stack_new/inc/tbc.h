@@ -122,7 +122,7 @@ typedef struct tbc_init_cfg
 /**
  * @brief Telephone bearer client initilization
  *
- * @param  p_init_cfg  Initilization configuration
+ * @param  p_init_cfg  Initialization configuration
  * @param  p_cb        Event callbacks
  *
  * @return int         status

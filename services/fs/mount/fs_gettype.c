@@ -49,30 +49,67 @@
 
 FAR const char *fs_gettype(FAR struct statfs *statbuf)
 {
-    FAR const char *fstype;
+  FAR const char *fstype;
 
-    /* Get the file system type */
+  /* Get the file system type */
 
-    switch (statbuf->f_type) {
-
+    switch (statbuf->f_type)
+    {
 #ifdef CONFIG_FS_FATFS
-        case FATFS_SUPER_MAGIC:
-            fstype = "fatfs";
-            break;
+      case FATFS_SUPER_MAGIC:
+        fstype = "fatfs";
+        break;
+#endif
+
+#ifdef CONFIG_FS_ROMFS
+      case ROMFS_MAGIC:
+        fstype = "romfs";
+        break;
+#endif
+
+#ifdef CONFIG_FS_TMPFS
+      case TMPFS_MAGIC:
+        fstype = "tmpfs";
+        break;
 #endif
 
 #ifdef CONFIG_FS_LITTLEFS
-        case LITTLEFS_SUPER_MAGIC:
-            fstype = "littlefs";
-            break;
+      case LITTLEFS_SUPER_MAGIC:
+        fstype = "littlefs";
+        break;
 #endif
 
-        default:
-            fstype = "Unrecognized";
-            break;
+#ifdef CONFIG_FS_YAFFS
+      case YAFFS_SUPER_MAGIC:
+        fstype = "yaffs";
+        break;
+#endif
+
+#ifdef CONFIG_FS_PROCFS
+      case PROCFS_MAGIC:
+        fstype = "procfs";
+        break;
+#endif
+
+#ifdef CONFIG_FS_RPMSGFS
+      case RPMSGFS_MAGIC:
+        fstype = "rpmsgfs";
+        break;
+#endif
+
+#ifdef CONFIG_FS_ZIPFS
+      case ZIPFS_MAGIC:
+        fstype = "zipfs";
+        break;
+#endif
+
+      default:
+        fstype = "Unrecognized";
+        break;
     }
 
-    return fstype;
+  return fstype;
 }
+
 
 #endif /* !CONFIG_DISABLE_MOUNTPOINT && CONFIG_FS_PROCFS */

@@ -617,6 +617,8 @@ typedef struct {
     uint8_t pairing_lvl;
     uint8_t addr_type;
     uint8_t addr[BTIF_BD_ADDR_SIZE];
+    uint8_t enc_key[16];
+    uint8_t enc_key_size;
 } connect_encrypt_handled_t;
 
 typedef struct {

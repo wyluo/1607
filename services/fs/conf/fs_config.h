@@ -41,6 +41,9 @@ enum
  ****************************************************************************/
 #define FAR
 #define CODE
+#define IOBJ
+#define IPTR
+
 #ifndef DEBUGASSERT
 #define DEBUGASSERT(x) ASSERT((x), "%s %d", __func__, __LINE__)
 #endif
@@ -106,6 +109,30 @@ extern uint32_t g_fs_trmask;
 #endif
 
 /****************************************************************************
+ * fixed parameter for YAFFS
+ ****************************************************************************/
+#define CONFIG_YAFFS_DEBUG               1
+#define CONFIG_FS_YAFFS_RESERVED_BLOCKS  5
+#define CONFIG_FS_YAFFS_CHUNK_CACHE      20
+#define CONFIG_FS_YAFFS_REFRESH_PERIOD   1000
+
+/****************************************************************************
+ * fixed parameter for ZIPFS
+ ****************************************************************************/
+#define CONFIG_ZIPFS_SEEK_BUFSIZE       256
+
+
+/****************************************************************************
+ * fixed parameter for tmpfs
+ ****************************************************************************/
+#define CONFIG_FS_TMPFS_BLOCKSIZE              512
+#define CONFIG_FS_TMPFS_DIRECTORY_ALLOCGUARD   64
+#define CONFIG_FS_TMPFS_DIRECTORY_FREEGUARD    128
+#define CONFIG_FS_TMPFS_FILE_ALLOCGUARD        512
+#define CONFIG_FS_TMPFS_FILE_FREEGUARD         1024
+
+
+/****************************************************************************
  * fixed parameter for PARTITION
  ****************************************************************************/
 #define CONFIG_GPT_PARTITION
@@ -126,6 +153,50 @@ extern uint32_t g_fs_trmask;
  ****************************************************************************/
 #define CONFIG_RAMMTD_BLOCKSIZE 256
 #define CONFIG_RAMMTD_ERASESIZE 512
+
+
+/****************************************************************************
+ * file system cache conf to improve performance
+ ****************************************************************************/
+#define CONFIG_FS_CACHE_SEGMENTATION_NUM_MAX    5
+
+/****************************************************************************
+ * file system cache conf for emmc
+ ****************************************************************************/
+#define CONFIG_FS_EMMC_CACHE_LEN     32*1024
+#define CONFIG_FS_EMMC_CACHE_SEG_NUM 2
+#define CONFIG_FS_EMMC_CACHE_CODE(cache_seg) {cache_seg[0] = 10000; cache_seg[1] = 10000;}
+
+/****************************************************************************
+ * file system cache conf for sdmmc
+ ****************************************************************************/
+#define CONFIG_FS_SDMMC_CACHE_LEN     32*1024
+#define CONFIG_FS_SDMMC_CACHE_SEG_NUM 2
+#define CONFIG_FS_SDMMC_CACHE_CODE(cache_seg) {cache_seg[0] = 3866624; cache_seg[1] = 3866624;}
+
+/****************************************************************************
+ * sys/select.h
+ ****************************************************************************/
+#define _SYS_SELECT_H
+
+/****************************************************************************
+ * file system nor flash parttition
+ ****************************************************************************/
+#define MAX_NORFLASH_NUM      4
+#define MAX_NORFLASH_PART_NUM 4
+
+/****************************************************************************
+ * fixed parameter for procfs
+ ****************************************************************************/
+#define CONFIG_FS_PROCFS                 1
+#define CONFIG_FS_PROCFS_EXCLUDE_PROCESS 1
+#define CONFIG_FS_PROCFS_REGISTER        1
+#define CONFIG_NSH_PROC_MOUNTPOINT       "/proc"
+
+/****************************************************************************
+ * fixed parameter for romfs
+ ****************************************************************************/
+#define CONFIG_FS_ROMFS_CACHE_FILE_NSECTORS 8
 
 /****************************************************************************
  * Pre-processor Compiler

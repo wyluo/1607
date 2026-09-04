@@ -98,7 +98,7 @@ struct hac_prf_svc_info
 /**
  * @brief Hearing Access Profile Client initilization
  *
- * @param  p_init_cfg  Initilization configuration
+ * @param  p_init_cfg  Initialization configuration
  * @param  p_evt_cb    Event callbacks
  *
  * @return int         status

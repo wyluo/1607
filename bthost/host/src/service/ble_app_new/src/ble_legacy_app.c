@@ -278,6 +278,14 @@ bool ble_legacy_app_preapre_advertising(ble_adv_activity_t *adv, ble_adv_mgr_sta
                         p_legacy_app_info->adv_user, adv->user);
             return false;
         }
+
+        // If upper start adv without lower prepare peer address
+        if (is_nv_master == false &&
+                BLE_LEGACY_APP_IS_ADDR_ZERO(&p_legacy_app_info->peer_addr_gen_rpa))
+        {
+            // Clear adv param (suppose func fills adv param each time)
+            app_ble_clean_adv_param(adv_param);
+        }
     }
 
     // If upper do not fill any value, so use default prepare

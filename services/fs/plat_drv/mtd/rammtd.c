@@ -522,6 +522,7 @@ FAR struct mtd_dev_s *rammtd_initialize(FAR uint8_t *start, size_t size)
  ****************************************************************************/
 int bes_ram_slotinitialize(int minor)
 {
+#ifdef RAMDEV_MTD_SUPPORT
     int ret;
     struct mtd_dev_s *mtd = NULL;
     uint8_t *buff = NULL;
@@ -543,5 +544,6 @@ int bes_ram_slotinitialize(int minor)
         AOS_FS_TRACE(0, FS_ERR_TAG"register_mtddriver error, ret: %d", __FS_ERR_WHERE__, ret);
         return ret;
     }
+#endif
     return 0;
 }

@@ -421,6 +421,18 @@ void bta_dongle_lea_uc_event_cb_handler(uint8_t* param, int len)
             event_report.param.lea_uc_evt.ase_state.direction = event->param.ase_state.direction;
             event_report.param.lea_uc_evt.ase_state.ase_state = event->param.ase_state.ase_state;
         } break;
+        case BTS_LEA_UC_CLI_EVENT_CIS_QUALITY:
+        {
+            event_report.event = BTA_DONGLE_EVENT_LEA_UC_EVENT;
+            event_report.param.lea_uc_evt.con_idx = event->param.cis_quality.con_idx;
+            event_report.param.lea_uc_evt.event = BTA_DONGLE_LEA_UC_EVT_CIS_QUALITY;
+            event_report.param.lea_uc_evt.cis_quality.status = event->param.cis_quality.status;
+            event_report.param.lea_uc_evt.cis_quality.cis_hdl = event->param.cis_quality.cis_hdl;
+            event_report.param.lea_uc_evt.cis_quality.ase_id_sink = event->param.cis_quality.ase_id_sink;
+            event_report.param.lea_uc_evt.cis_quality.ase_id_src = event->param.cis_quality.ase_id_src;
+            event_report.param.lea_uc_evt.cis_quality.quality =
+                                    *(bta_dongle_lea_iso_quality_t *)&(event->param.cis_quality.quality);
+        } break;
         default:
             break;
     }

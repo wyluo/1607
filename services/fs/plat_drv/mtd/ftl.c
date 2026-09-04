@@ -403,13 +403,14 @@ static ssize_t ftl_mtd_erase(FAR struct ftl_struct_s *dev, off_t startblock)
     {
       if (startblock >= dev->lpcount)
         {
+          AOS_FS_TRACE(0, FS_ERR_TAG"no space", __FS_DEBUG_WHERE__);
           return -ENOSPC;
         }
 
       ret = MTD_ERASE(dev->mtd, dev->lptable[startblock], 1);
-      if (ret == 1)
+      if (ret == 0)
         {
-          return ret;
+          return 1;
         }
 
       MTD_MARKBAD(dev->mtd, dev->lptable[startblock]);
@@ -896,3 +897,32 @@ int ftl_initialize(int minor, FAR struct mtd_dev_s *mtd)
   snprintf(path, DEV_NAME_MAX, "/dev/mtdblock%d", minor);
   return ftl_initialize_by_path(path, mtd);
 }
+
+/****************************************************************************
+ * Name: ftl_uninitialize
+ *
+ * Description:
+ *   UnInitialize to provide a block driver wrapper around an MTD interface
+ *
+ * Input Parameters:
+ *   minor - The minor device number.  The MTD block device will be
+ *           registered as as /dev/mtdblockN where N is the minor number.
+ *
+ ****************************************************************************/
+
+int ftl_uninitialize(int minor)
+{
+  char path[DEV_NAME_MAX];
+
+#ifdef CONFIG_DEBUG_FEATURES
+  /* Sanity check */
+
+  if (minor < 0 || minor > 255)
+    {
+      return -EINVAL;
+    }
+#endif
+  snprintf(path, DEV_NAME_MAX, "/dev/mtdblock%d", minor);
+  return unregister_blockdriver(path);
+}
+

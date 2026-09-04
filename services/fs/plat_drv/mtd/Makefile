@@ -33,3 +33,6 @@ ccflags-y  += -Ithirdparty/dhara_lib \
               -Iplatform/drivers/nandflash
 endif
 
+ifeq ($(RAMDEV_MTD_SUPPORT), 1)
+ccflags-y += -DRAMDEV_MTD_SUPPORT
+endif

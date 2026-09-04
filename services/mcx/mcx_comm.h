@@ -39,7 +39,7 @@ extern "C" {
 
 #define MCX_VERSION_MAJOR 1
 #define MCX_VERSION_MINOR 3
-#define MCX_VERSION_PATCH 2
+#define MCX_VERSION_PATCH 3
 
 #define MCX_VERSION(a, b, c) (((a) << 16) | ((b) << 8) | (c))
 #define MCX_VERSION_CODE     MCX_VERSION(MCX_VERSION_MAJOR, MCX_VERSION_MINOR, MCX_VERSION_PATCH)

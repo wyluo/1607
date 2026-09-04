@@ -25,6 +25,9 @@
 #include <time.h>
 #include <string.h>
 #include <assert.h>
+#ifdef AOS_FS_USE_HAL_RTC_TIME
+#include "pmu.h"
+#endif
 #include "conf/fs_config.h"
 #include "conf/fs_memory.h"
 #include "conf/fs_mutex.h"
@@ -35,6 +38,8 @@
 #include "fs/ioctl.h"
 #include "fs/statfs.h"
 #include "inode/inode.h"
+#include "system_utils.h"
+#include "fs/fatfs_attr.h"
 
 #define DIR DIR_
 #include "ff.h"
@@ -186,6 +191,20 @@ const struct mountpt_operations fatfs_operations = {
 /****************************************************************************
  * Private Functions
  ****************************************************************************/
+
+static time_t fatfs_timegm_get(struct tm *gm)
+{
+    time_t sec;
+    struct RTC_CALENDAR_FORMAT_T cur_time;
+    cur_time.year = gm->tm_year + 1900;
+    cur_time.month = gm->tm_mon + 1;
+    cur_time.day = gm->tm_mday;
+    cur_time.hour = gm->tm_hour;
+    cur_time.minute = gm->tm_min;
+    cur_time.second = gm->tm_sec;
+    sec = rtc_calendar_to_unix(&cur_time);
+    return sec;
+}
 
 static BYTE fatfs_alloc_slot(FAR struct inode *drv)
 {
@@ -625,8 +644,7 @@ static int fatfs_stat_i(FAR const char *path, FAR struct stat *buf)
     gm.tm_hour    = fno.ftime >> 11;
     gm.tm_min     = (fno.ftime >> 5) & 0x3f;
     gm.tm_sec     = (fno.ftime & 0x1f) << 1;
-    //buf->st_mtime = timegm(&gm);
-    time(&buf->st_mtime);
+    buf->st_mtime = fatfs_timegm_get(&gm);
     buf->st_atime = buf->st_mtime;
     buf->st_ctime = buf->st_mtime;
 
@@ -904,6 +922,10 @@ static int fatfs_readdir(FAR struct inode *mountpt,
         entry->d_type = DTYPE_DIRECTORY;
     } else {
         entry->d_type = DTYPE_FILE;
+    }
+
+    if (fno.fattrib & AM_HID) {
+        AOS_FS_TRACE(1, FS_DEBUG_TAG"%s hidden file", __FS_ERR_WHERE__, entry->d_name);
     }
 
     strlcpy(entry->d_name, fno.fname, sizeof(entry->d_name));
@@ -1516,6 +1538,9 @@ DRESULT disk_ioctl(BYTE pdrv, BYTE cmd, void *buff)
 
     DEBUGASSERT(pdrv < FF_VOLUMES);
     drv = g_drv[pdrv].drv;
+    LBA_t *sec = (LBA_t*)buff;
+    uint32_t block[2];
+
     switch (cmd) {
         case CTRL_SYNC: {
             if (drv->u.i_bops->ioctl) {
@@ -1548,6 +1573,23 @@ DRESULT disk_ioctl(BYTE pdrv, BYTE cmd, void *buff)
             }
         }
         break;
+
+        case CTRL_TRIM : {
+            block[0] = (uint32_t)sec[0] * g_drv[pdrv].ratio;
+            block[1] = (uint32_t)sec[1] * g_drv[pdrv].ratio + g_drv[pdrv].ratio - 1;
+            AOS_FS_TRACE(1, "%s:%d trim[%u,%u] trim[%u,%u] radio=%d", __FUNCTION__, __LINE__,
+                (uint32_t)sec[0], (uint32_t)sec[1], block[0], block[1],  g_drv[pdrv].ratio);
+            if (drv->u.i_bops->ioctl) {
+                ret = drv->u.i_bops->ioctl(drv, BIOC_BLKTRIM, (unsigned long)(&block[0]));
+            }
+            if (ret == -ENOTTY) {
+                ret = 0;
+            }
+        }
+        break;
+
+        default:
+        break;
     };
 
     return ret < 0 ? RES_ERROR : RES_OK;
@@ -1565,13 +1607,24 @@ DRESULT disk_ioctl(BYTE pdrv, BYTE cmd, void *buff)
 DWORD get_fattime(void)
 {
     struct tm gm;
-    time_t now;
     WORD fdate;
     WORD ftime;
 
+#ifndef AOS_FS_USE_HAL_RTC_TIME
+    time_t now;
     now = time(NULL);
     gmtime_r(&now, &gm);
-
+#else
+    struct RTC_CALENDAR_FORMAT_T cur_time;
+    extern int pmu_rtc_calendar_get(struct RTC_CALENDAR_FORMAT_T *calendar_get);
+    pmu_rtc_calendar_get(&cur_time);
+    gm.tm_year = cur_time.year - 1900;
+    gm.tm_mon = cur_time.month - 1;
+    gm.tm_mday = cur_time.day;
+    gm.tm_hour = cur_time.hour;
+    gm.tm_min = cur_time.minute;
+    gm.tm_sec = cur_time.second;
+#endif
     fdate = ((gm.tm_year - 80) << 9) | ((gm.tm_mon + 1) << 5) | gm.tm_mday;
     ftime = (gm.tm_hour << 11) | (gm.tm_min << 5) | (gm.tm_sec >> 1);
     return (fdate << 16) | ftime;
@@ -1605,3 +1658,65 @@ void ff_memfree(void *mblock)
     fs_mm_free(mblock);
 }
 #endif
+
+int fatfs_chmod(struct inode *mountpt, const char *relpath, fatfs_attrib_t attrib, fatfs_attrib_t mask)
+{
+    int ret = FS_ERROR;
+#if FF_USE_CHMOD && !FF_FS_READONLY
+    FAR struct fatfs_mountpt_s *fs;
+    char path[strlen(relpath) + 3];
+
+    /* Get the mountpoint private data from the inode structure */
+    fs = mountpt->i_private;
+    fs_mutex_lock(fs->lock);
+    path[0] = '0' + fs->pdrv;
+    path[1] = ':';
+    path[2] = '\0';
+    ret = f_chmod(strcat(path, relpath), attrib, mask);
+    fs_mutex_unlock(fs->lock);
+#endif
+    return ret;
+}
+
+int fatfs_setlabel(struct inode *mountpt, char *volume)
+{
+    int ret = FS_ERROR;
+#if FF_USE_LABEL
+#if !FF_FS_READONLY
+    FAR struct fatfs_mountpt_s *fs;
+    char path[strlen(volume) + 3];
+
+    /* Get the mountpoint private data from the inode structure */
+    fs = mountpt->i_private;
+    fs_mutex_lock(fs->lock);
+    path[0] = '0' + fs->pdrv;
+    path[1] = ':';
+    path[2] = '\0';
+    ret = f_setlabel(strcat(path, volume));
+    fs_mutex_unlock(fs->lock);
+#endif
+#endif
+    return ret;
+}
+
+int fatfs_getlabel(struct inode *mountpt, char *volume, uint32_t *volumeid)
+{
+    int ret = FS_ERROR;
+#if FF_USE_LABEL
+#if !FF_FS_READONLY
+    FAR struct fatfs_mountpt_s *fs;
+    char path[strlen(volume) + 3];
+
+    /* Get the mountpoint private data from the inode structure */
+    fs = mountpt->i_private;
+    fs_mutex_lock(fs->lock);
+    path[0] = '0' + fs->pdrv;
+    path[1] = ':';
+    path[2] = '\0';
+    ret = f_getlabel(path, volume, volumeid);
+    fs_mutex_unlock(fs->lock);
+#endif
+#endif
+    return ret;
+}
+

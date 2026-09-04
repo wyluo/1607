@@ -105,7 +105,7 @@ extern int app_shp_server_deinit(void);
 /* ble audio gaf tmap (Telephony and Media AUdio profile) init */
 extern int app_tmap_client_init(void);
 extern int app_tmap_client_deinit(void);
-extern int app_tmap_server_init(uint16_t);
+extern int app_tmap_server_init(uint16_t role_bf, uint16_t feat_bf);
 extern int app_tmap_server_deinit(void);
 #endif /// APP_GAF_TMAP_ENABLE
 /*VAP*/
@@ -174,13 +174,17 @@ void app_gaf_earbuds_init(app_bap_capa_srv_dir_t *sink_capa_info, app_bap_capa_s
 #endif
 
 #if APP_GAF_TMAP_ENABLE
+    uint16_t feat_bf = 0;
     role_bf = GAF_TMAP_ROLE_ALLSUPP_MASK & (~GAF_TMAP_ROLE_CG_BIT);
     role_bf &= ~GAF_TMAP_ROLE_UMS_BIT;
 #ifndef LEA_CAPTURE_SUPPORT
     role_bf &= ~GAF_TMAP_ROLE_CT_BIT;
 #endif // LEA_CAPTURE_SUPPORT
+#if (DSA_LE_SUPPORT)
+    feat_bf = GAF_TMAP_FEAT_ALLSUPP_MASK;
+#endif
     // TMAP services init on earbuds
-    app_tmap_server_init(role_bf);
+    app_tmap_server_init(role_bf, feat_bf);
 #ifdef AOB_MOBILE_ENABLED
     app_tmap_client_init();
 #endif
@@ -289,10 +293,14 @@ void app_gaf_mobile_init(void)
 #endif
 
 #if APP_GAF_TMAP_ENABLE
+    uint16_t feat_bf = 0;
     uint16_t role_bf = GAF_TMAP_ROLE_ALLSUPP_MASK & (~GAF_TMAP_ROLE_CT_BIT);
     role_bf &= ~GAF_TMAP_ROLE_UMR_BIT;
+#if (DSA_LE_SUPPORT)
+    feat_bf = GAF_TMAP_FEAT_ALLSUPP_MASK;
+#endif
     // TMAP services init on mobile
-    app_tmap_server_init(role_bf);
+    app_tmap_server_init(role_bf, feat_bf);
 #ifdef AOB_MOBILE_ENABLED
     app_tmap_client_init();
 #endif

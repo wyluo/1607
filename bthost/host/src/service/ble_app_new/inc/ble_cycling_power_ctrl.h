@@ -175,7 +175,7 @@ typedef struct ble_cpc_cb
 
 /**
  ****************************************************************************************
- * @brief Initilization of Cylcing Power Controller and register service.
+ * @brief Initialization of Cylcing Power Controller and register service.
  *
  * @param[in] p_cb        @see ble_cpc_cb_t
  *

@@ -15,14 +15,15 @@
  ****************************************************************************/
 #ifndef __BLE_FINDMY_H__
 #define __BLE_FINDMY_H__
-#include "gatt_service.h"
-#include "app_ble.h"
+#include "bta_gatt_api.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 #define FINDMY_PREF_MTU             (512)
-#define FINDMY_SERVICE_UUID         0xFD44
+#define FINDMY_SERVICE_UUID         (0xFD44)
+
+#define ACCE_NONOWNER_SEND_LEN_MAX  (2 + 64)
 
 typedef enum {
     BLE_FINDMY_SRV_PAIRING_CTRL = 0,
@@ -65,16 +66,18 @@ typedef enum {
 } ble_findmy_event_e;
 
 typedef struct {
-    uint8_t productData[8];
-    char manuName[64];
-    char modelName[64];
-    uint8_t category[8];
-    uint32_t capability;
-    uint32_t fwVer;
-    uint32_t findmyVer;
-    uint8_t batteryType;
-    uint8_t batteryLevel;
-    uint8_t irk[16];
+    uint8_t     productData[8];
+    char        manuName[64];
+    char        modelName[64];
+    uint8_t     category[8];
+    uint32_t    protocolImplVer;
+    uint32_t    capability;
+    uint32_t    fwVer;
+    uint32_t    findmyVer;
+    uint8_t     batteryType;
+    uint8_t     batteryLevel;
+    uint8_t     networkId;
+    uint8_t     irk[16];
 } ble_findmy_dev_info_t;
 
 typedef struct {
@@ -94,24 +97,30 @@ typedef uint8_t (*ble_findmy_event_cb)(ble_findmy_event_param_t *entry);
 
 void ble_findmy_register_event_callback(ble_findmy_event_cb func);
 
-bt_status_t ble_findmy_send_pairing_data(uint8_t conidx, const uint8_t *value, uint16_t len);
+void ble_findmy_init_dev_info(ble_findmy_dev_info_t *devInfo);
 
-bt_status_t ble_findmy_send_config_data(uint8_t conidx, const uint8_t *value, uint16_t len);
+int ble_findmy_send_pairing_data(uint8_t conidx, const uint8_t *value, uint16_t len);
 
-bt_status_t ble_findmy_send_nonowner_data(uint8_t conidx, const uint8_t *value, uint16_t len);
+int ble_findmy_send_config_data(uint8_t conidx, const uint8_t *value, uint16_t len);
 
-bt_status_t ble_findmy_send_paired_owner_data(uint8_t conidx, const uint8_t *value, uint16_t len);
+int ble_findmy_send_nonowner_data(uint8_t conidx, const uint8_t *value, uint16_t len);
 
-bt_status_t ble_findmy_send_debug_data(uint8_t conidx, const uint8_t *value, uint16_t len);
+int ble_findmy_send_paired_owner_data(uint8_t conidx, const uint8_t *value, uint16_t len);
 
-void ble_findmy_init(app_ble_adv_activity_func advFunc, ble_findmy_event_cb evtCb, ble_findmy_dev_info_t *devInfo);
+int ble_findmy_send_debug_data(uint8_t conidx, const uint8_t *value, uint16_t len);
+
+void ble_findmy_adv_refresh(void);
+
+void ble_findmy_adv_stop(void);
 
 void ble_findmy_enter_paired_mode(uint8_t conidx);
 
 void ble_findmy_notify_pair_complete_handler(uint8_t conidx, uint8_t *addr);
 
+void ble_findmy_notify_encrypt_complete_handler(uint8_t conidx, uint8_t *addr, uint8_t *ltk);
+
 #ifdef __cplusplus
-    }
+}
 #endif
 
 #endif /* __BLE_FINDMY_H__ */

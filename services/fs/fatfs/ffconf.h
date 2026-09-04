@@ -72,7 +72,7 @@ extern "C" {
 /  (0:Disable or 1:Enable) Also FF_FS_READONLY needs to be 0 to enable this option. */
 
 
-#define FF_USE_LABEL	0
+#define FF_USE_LABEL	1
 /* This option switches volume label functions, f_getlabel() and f_setlabel().
 /  (0:Disable or 1:Enable) */
 
@@ -219,7 +219,7 @@ extern "C" {
 
 
 #define FF_MIN_SS		512
-#define FF_MAX_SS		(512 * CONFIG_FS_FATFS_SECTOR_RATIO)
+#define FF_MAX_SS		(4096 * CONFIG_FS_FATFS_SECTOR_RATIO)
 /* This set of options configures the range of sector size to be supported. (512,
 /  1024, 2048 or 4096) Always set both 512 for most systems, generic memory card and
 /  harddisk, but a larger value may be required for on-board flash memory and some

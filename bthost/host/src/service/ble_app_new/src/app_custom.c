@@ -29,10 +29,6 @@
 #include "bts_tws_api.h"
 #endif
 
-#ifdef FINDMY_ENABLED
-#include "ble_findmy.h"
-#endif
-
 #if (BLE_LEGACY_APP_ENABLED)
 #include "ble_legacy_app.h"
 #endif
@@ -270,11 +266,6 @@ static void app_ble_customif_mtu_exechange_event_handler(ble_event_t *event, voi
 
 static void app_ble_customif_pair_complete_event_handler(ble_event_t *event, void *output)
 {
-#ifdef FINDMY_ENABLED
-    uint8_t conidx = event->p.pair_cmp_handled.conidx;
-    uint8_t *addr = event->p.pair_cmp_handled.initiator.identity_address.addr;;
-    ble_findmy_notify_pair_complete_handler(conidx, addr);
-#endif
     if (g_ble_link_event_callback)
     {
         g_ble_link_event_callback(event->p, event->evt_type);
@@ -570,7 +561,8 @@ void app_ble_custom_adv_write_param(BLE_ADV_ACTIVITY_USER_E actv_user, BLE_ADV_U
                                     ADV_MODE_E adv_mode,
                                     int8_t tx_power_dbm,
                                     const uint8_t *adv_data, uint8_t adv_data_size,
-                                    const uint8_t *scan_rsp_data, uint8_t scan_rsp_data_size, ble_adv_usage_e usage)
+                                    const uint8_t *scan_rsp_data, uint8_t scan_rsp_data_size,
+                                    ble_adv_usage_e usage, uint16_t duration)
 {
     CUSTOMER_ADV_PARAM_T custom_input = {0};
     CUSTOMER_ADV_PARAM_T *custom = &custom_input;
@@ -654,6 +646,7 @@ void app_ble_custom_adv_write_param(BLE_ADV_ACTIVITY_USER_E actv_user, BLE_ADV_U
     custom->PeriodicIntervalMax = 0;
     custom->advType = adv_type;
     custom->advMode = adv_mode;
+    custom->duration = duration;
 
     if (adv_data && adv_data_size)
     {
@@ -684,7 +677,8 @@ void app_ble_custom_adv_write_data(BLE_ADV_ACTIVITY_USER_E actv_user,
                                    is_custom_adv_flags, type, local_addr,
                                    peer_addr, adv_interval, adv_type, adv_mode,
                                    tx_power_dbm, adv_data, adv_data_size,
-                                   scan_rsp_data, scan_rsp_data_size, BLE_ADV_USAGE_LE_TRANSPARENT);
+                                   scan_rsp_data, scan_rsp_data_size,
+                                   BLE_ADV_USAGE_LE_TRANSPARENT, 0);
 }
 
 void app_ble_custom_adv_set_filter_policy(BLE_ADV_ACTIVITY_USER_E actv_user, uint8_t filter_policy)
@@ -786,6 +780,8 @@ static bool app_custom_adv_activity_prepare(BLE_ADV_ACTIVITY_USER_E actv_user, b
     adv->adv_param.use_legacy_pdu = legacy_adv;
     adv->adv_param.include_tx_power_data = true;
     adv->adv_param.own_addr_use_rpa = (custom->localAddrType > BLE_OWN_RANDOM);
+
+    adv->adv_param.own_addr_type = (bt_addr_type_t)custom->localAddrType;
     adv->adv_param.use_fake_btc_rpa_when_no_irk_exist = true;
     adv->adv_param.peer_type = (bt_addr_type_t)custom->peerAddr.addr_type;
     adv->adv_param.peer_addr = *(bt_bdaddr_t *)custom->peerAddr.addr;

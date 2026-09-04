@@ -459,11 +459,13 @@ static void bts_lea_evt_audio_connected_cb(uint8_t con_lid, uint8_t *remote_addr
     {
         LOG_D("%s report ble_audio_connected to ui",__func__);
         AOB_EVENT_MOB_STATE_T evt;
+        memset(&evt, 0, sizeof(evt));
         const bts_ble_audio_event_cb_t *p_cbs = bts_lea_get_audio_event_cbs();
         evt.header.type = AOB_EVENT_MOB_CONNECTION_STATE;
         evt.evt_type = BLE_MOB_AUD_ATTR_BOND;
         evt.conidx = con_lid;
         evt.state.acl_state = AOB_ACL_ATTR_BOND;
+        memcpy(evt.peer_bdaddr.addr, (uint8_t *)remote_addr, sizeof(ble_bdaddr_t));
         bts_lea_event_notify((AOB_EVENT_HEADER_T *)&evt);
         bts_lea_audio_event_notify_gfps((AOB_EVENT_HEADER_T *)&evt);
         if (p_cbs && p_cbs->mob_acl_state_changed)
@@ -699,9 +701,6 @@ void app_custom_ui_lea_ctx_init()
     aob_conn_register_core_evt_callback(&ble_audio_core_event_callback);
 
 #ifdef AOB_MOBILE_ENABLED
-#ifndef BLE_AUDIO_CENTRAL_APP_ENABLED
     bt_svc_lea_uc_client_core_register_event_cb(&ble_audio_mobile_core_event_callback);
-#endif
-
 #endif
 }

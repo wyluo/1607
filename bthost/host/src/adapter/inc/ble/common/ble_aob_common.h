@@ -301,10 +301,6 @@ typedef struct
 /// Structure for BAP_UC_SRV_CIS_STATE indication message
 typedef struct
 {
-    /// Indication code (@see enum bap_uc_srv_ind_code)
-    uint16_t ind_code;
-    /// Stream local index
-    uint8_t stream_lid;
     /// Connection local index of LE connection the CIS is bound with
     uint8_t con_lid;
     /// ASE local index for Sink direction
@@ -317,14 +313,32 @@ typedef struct
     uint8_t cis_id;
     /// Connection handle allocated by the controller
     /// GAP_INVALID_CONHDL means that the CIS is not established
-    uint16_t conhdl;
+    uint16_t cis_hdl;
     /// Group configuration\n
-    /// Meaningful only if conhdl is not GAP_INVALID_CONHDL
+    /// Meaningful only if cis_hdl is not GAP_INVALID_CONHDL
     AOB_UG_CONFIG_T cig_config;
     /// Stream configuration\n
-    /// Meaningful only if conhdl is not GAP_INVALID_CONHDL
+    /// Meaningful only if cis_hdl is not GAP_INVALID_CONHDL
     AOB_US_CONFIG_T cis_config;
 } AOB_UC_SRV_CIS_INFO_T;
+
+typedef struct
+{
+    /// Number of packets transmitted and unacked
+    uint32_t tx_unacked_packets;
+    /// Number of flushed transmitted packets
+    uint32_t tx_flushed_packets;
+    /// Number of packets transmitted during last subevent
+    uint32_t tx_last_subevent_packets;
+    /// Number of retransmitted packets
+    uint32_t retx_packets;
+    /// Number of packets received with a CRC error
+    uint32_t crc_error_packets;
+    /// Number of unreceived packets
+    uint32_t rx_unrx_packets;
+    /// Number of duplicate packets received
+    uint32_t duplicate_packets;
+} AOB_ISO_QUALITY_INFO_T;
 
 /// Codec Identifier
 typedef struct
@@ -1100,6 +1114,8 @@ typedef struct
     void (*pacs_supp_context_report)(uint8_t con_lid, uint16_t sink_context, uint16_t src_context);
     void (*pacs_aud_location_report)(uint8_t con_lid, uint8_t direction, uint32_t audio_location_bf);
     void (*ascs_ase_state_report)(uint8_t con_lid, uint8_t direction, uint8_t ase_id, uint8_t ase_state);
+    void (*ascs_cis_quality_report)(uint8_t con_lid, uint16_t status, uint16_t cis_hdl,
+                                    uint8_t ase_id_sink, uint8_t ase_id_src, const AOB_ISO_QUALITY_INFO_T *quality);
 } BLE_AUD_MOB_CORE_EVT_CB_T;
 #endif  ///AOB_MOBILE_ENABLED
 

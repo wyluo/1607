@@ -152,6 +152,7 @@ typedef enum
     BTS_LEA_UC_CLI_EVENT_SUPP_CONTEXT,
     BTS_LEA_UC_CLI_EVENT_AUD_LOCATION,
     BTS_LEA_UC_CLI_EVENT_ASE_STATE,
+    BTS_LEA_UC_CLI_EVENT_CIS_QUALITY,
 } BT_SVC_LEA_UC_CLI_EVENT_E;
 
 typedef struct
@@ -195,7 +196,7 @@ typedef struct
     int     status;
 } bts_lea_uc_cli_event_stream_t;
 
-/// Codec Capabilities parameters structure
+// Codec Capabilities parameters structure
 typedef struct
 {
     uint16_t sampling_freq_bf;
@@ -216,7 +217,7 @@ typedef struct
     uint8_t direction;
     // Total record num in this pac
     uint8_t total_num;
-    /// Codec Capa info
+    // Codec Capa info
     uint8_t codec_id[5];
     bts_lea_uc_cli_capa_t basic;
     uint16_t preferred_contexts;
@@ -256,6 +257,40 @@ typedef struct
 
 typedef struct
 {
+    // Number of packets transmitted and unacked
+    uint32_t tx_unacked_packets;
+    // Number of flushed transmitted packets
+    uint32_t tx_flushed_packets;
+    // Number of packets transmitted during last subevent
+    uint32_t tx_last_subevent_packets;
+    // Number of retransmitted packets
+    uint32_t retx_packets;
+    // Number of packets received with a CRC error
+    uint32_t crc_error_packets;
+    // Number of unreceived packets
+    uint32_t rx_unrx_packets;
+    // Number of duplicate packets received
+    uint32_t duplicate_packets;
+} bts_lea_uc_cli_iso_quality_t;
+
+typedef struct
+{
+    // Return status
+    uint16_t status;
+    // CIS handle
+    uint16_t cis_hdl;
+    // Connection index
+    uint8_t con_idx;
+    // ASE ID Sink
+    uint8_t ase_id_sink;
+    // ASE ID Source
+    uint8_t ase_id_src;
+    // CIS quality
+    bts_lea_uc_cli_iso_quality_t quality;
+} bts_lea_uc_cli_event_cis_qual_t;
+
+typedef struct
+{
     // event type, see@BT_SVC_LEA_UC_CLI_EVENT_E
     uint8_t event_type;
     union
@@ -270,6 +305,7 @@ typedef struct
         bts_lea_uc_cli_event_ctx_t supp_context;
         bts_lea_uc_cli_event_location_t aud_location;
         bts_lea_uc_cli_event_ase_state_t ase_state;
+        bts_lea_uc_cli_event_cis_qual_t cis_quality;
     } param;
 } bt_svc_lea_uc_cli_event_t;
 
@@ -353,5 +389,7 @@ int bts_lea_uc_cli_reconfig(bt_svc_lea_uc_cli_input_param_t *audio_in, bt_svc_le
 int bts_lea_uc_cli_discovery(const uint8_t *ble_addr);
 
 int bts_lea_uc_cli_release_all_stream(void);
+
+int bts_lea_uc_cli_read_cis_quality(const uint8_t *ble_addr, uint8_t ase_id);
 
 #endif //__BT_SVC_LEA_API_H__

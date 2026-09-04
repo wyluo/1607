@@ -81,6 +81,9 @@ extern const struct mountpt_operations fatfs_operations;
 #ifdef CONFIG_FS_LITTLEFS
 extern const struct mountpt_operations g_littlefs_operations;
 #endif
+#ifdef CONFIG_FS_ROMFS
+extern const struct mountpt_operations g_romfs_operations;
+#endif
 
 extern const struct mountpt_operations g_bes_nofs_operations;
 
@@ -92,6 +95,9 @@ static const struct fsmap_t g_bdfsmap[] = {
     { "littlefs", &g_littlefs_operations },
 #endif
     { "besnofs", &g_bes_nofs_operations },
+#ifdef CONFIG_FS_ROMFS
+    { "romfs", &g_romfs_operations },
+#endif
     { NULL,   NULL },
 };
 #endif /* BDFS_SUPPORT */
@@ -154,7 +160,7 @@ extern const struct mountpt_operations g_unionfs_operations;
 extern const struct mountpt_operations g_rpmsgfs_ops;
 #endif
 #ifdef CONFIG_FS_ZIPFS
-extern const struct mountpt_operations zipfs_operations;
+extern const struct mountpt_operations g_zipfs_operations;
 #endif
 static const struct fsmap_t g_nonbdfsmap[] = {
 #ifdef CONFIG_FS_TMPFS
@@ -185,7 +191,7 @@ static const struct fsmap_t g_nonbdfsmap[] = {
     { "rpmsgfs", &g_rpmsgfs_ops },
 #endif
 #ifdef CONFIG_FS_ZIPFS
-    { "zipfs", &zipfs_operations},
+    { "zipfs", &g_zipfs_operations},
 #endif
     { NULL, NULL },
 };
@@ -459,6 +465,7 @@ errout:
 
 void aosfs_initialize(void)
 {
+    int ret = 0;
     if (g_fs_init == 0) {
         fs_heap_init();
         files_initlist(files_getlist());
@@ -466,6 +473,8 @@ void aosfs_initialize(void)
         inode_initialize();
         drivers_initialize();
         g_fs_init = 1;
+        ret = bes_aos_mount(NULL, CONFIG_NSH_PROC_MOUNTPOINT, "procfs", 0, NULL);
+        DEBUGASSERT(ret == 0);
     }
 }
 

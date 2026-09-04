@@ -2631,6 +2631,28 @@ static void aob_media_set_phy_rates_pkt_fmt(const char *cmdParam, uint32_t cmdPa
 }
 #endif /* HDT_LE_SUPPORT */
 
+#if (HDTP_LE_SUPPORT)
+static void aob_media_hdtp_test_fd0d(const char *cmdParam, uint32_t cmdParam_len)
+{
+    // 01 0D FD .. 08
+    uint8_t cmd_len = 0;
+    uint8_t param[10] = {0x08};
+
+    _str_to_hex(cmdParam, &param[1], sizeof(param[1]));
+
+    if (param[1] > sizeof(param) - 2)
+    {
+        return;
+    }
+
+    _str_to_hex(cmdParam + 2, &param[2], param[1]);
+
+    cmd_len = 2 + param[1];
+
+    gap_send_raw_hci_cmd(0xFD0D, param, cmd_len, NULL, NULL);
+}
+#endif /* HDTP_LE_SUPPORT */
+
 #ifdef APP_BLE_BIS_SRC_ENABLE
 static void bap_test_start_bis_src_grp(const char *cmdParam, uint32_t cmdParam_len)
 {
@@ -8266,6 +8288,10 @@ static const app_ble_test_with_param_handler_t g_app_ble_test_cmd_with_param_tab
 #if (HDT_LE_SUPPORT)
     {"uc_cli_set_phy_rate_fmt",     aob_media_set_phy_rates_pkt_fmt},
 #endif /* HDT_LE_SUPPORT */
+
+#if (HDTP_LE_SUPPORT)
+    {"uc_cli_hdtp_test_fd0d",       aob_media_hdtp_test_fd0d}, // uc_cli_hdtp_test_fd0d|05 01 (CIS HDL 2 Bytes) 16 00
+#endif /* HDTP_LE_SUPPORT */
 
 #ifdef APP_BLE_BIS_SRC_ENABLE
     {"bc_src_start_grp",            bap_test_start_bis_src_grp},

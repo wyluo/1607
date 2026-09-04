@@ -8,17 +8,17 @@
 /*****   Macro Definition of Relative Offset of Variables   *****/
 
 // ld_acl_env_tag/rssi_record
-#define OFF_RR_IN_LAET_LD                                             0X10E
+#define OFF_RR_IN_LAET_LD                                             0X11A
 // ld_acl_env_tag/last_sync_bit_off
-#define OFF_LSBO_IN_LAET_LD                                           0XF6
+#define OFF_LSBO_IN_LAET_LD                                           0X102
 // ld_acl_env_tag/t_poll
-#define OFF_TP_IN_LAET_LD                                             0X118
+#define OFF_TP_IN_LAET_LD                                             0X124
 // ld_acl_env_tag/last_sync_clk_off
-#define OFF_LSCO_IN_LAET_LD                                           0XE0
+#define OFF_LSCO_IN_LAET_LD                                           0XEC
 // ld_acl_env_tag/rxbit_1us
-#define OFF_R1_IN_LAET_LD                                             0XF2
+#define OFF_R1_IN_LAET_LD                                             0XFE
 // ld_acl_env_tag/allowed_edr_packet_types
-#define OFF_AEPT_IN_LAET_LD                                           0X110
+#define OFF_AEPT_IN_LAET_LD                                           0X11C
 // bt_util_buf_env_tag/acl_rx_free
 #define OFF_ARF_IN_BUBET_BT                                           0X14
 // bt_util_buf_env_tag/acl_tx_free
@@ -64,19 +64,19 @@
 // lld_cis_env/grp_hdl
 #define OFF_GH_IN_LCE_LLD                                             0X1A
 // lld_cig_env/anchor/hs
-#define OFF_H_IN_LCE_LLD_0                                            0X5C
+#define OFF_H_IN_LCE_LLD_0                                            0X64
 // lld_cig_env/anchor/hus
-#define OFF_H_IN_LCE_LLD_1                                            0X60
+#define OFF_H_IN_LCE_LLD_1                                            0X68
 // lld_cig_env/iso_interval
-#define OFF_II_IN_LCE_LLD                                             0X9E
+#define OFF_II_IN_LCE_LLD                                             0XA6
 // lld_bis_env/grp_hdl
-#define OFF_GH_IN_LBE_LLD                                             0X3C
+#define OFF_GH_IN_LBE_LLD                                             0X24
 // lld_big_env/anchor/hs
-#define OFF_H_IN_LBE_LLD_0                                            0XCC
+#define OFF_H_IN_LBE_LLD_0                                            0XDC
 // lld_big_env/anchor/hus
-#define OFF_H_IN_LBE_LLD_1                                            0XD0
+#define OFF_H_IN_LBE_LLD_1                                            0XE0
 // lld_big_env/iso_interval
-#define OFF_II_IN_LBE_LLD                                             0X104
+#define OFF_II_IN_LBE_LLD                                             0X114
 // dbg_bt_common_setting_t2/bt_master_sleep_en
 #define OFF_BMSE_IN_DBCST_DBG                                         0X27
 // dbg_bt_common_setting_t2/bt_master_tx_silence_en
@@ -90,17 +90,19 @@
 // dbg_bt_common_setting_t2/esco_reject_6slots_enable
 #define OFF_ER6E_IN_DBCST_DBG                                         0X77
 // ld_acl_env_tag/cur_txpwr_idx
-#define OFF_CTI_IN_LAET_LD                                            0X184
+#define OFF_CTI_IN_LAET_LD                                            0X190
 // rwip_rf_api/ble_txpwr_max
 #define OFF_BTM_IN_RRA_RWIP                                           0X66
 // lld_con_env/next_ts
-#define OFF_NT_IN_LCE_LLD                                             0X110
+#define OFF_NT_IN_LCE_LLD                                             0X114
 // lld_con_env/interval
-#define OFF_I_IN_LCE_LLD                                              0X138
+#define OFF_I_IN_LCE_LLD                                              0X13C
 // lld_con_env/evt_cnt
-#define OFF_EC_IN_LCE_LLD                                             0X14A
+#define OFF_EC_IN_LCE_LLD                                             0X14E
+// lld_con_env/evt_inc
+#define OFF_EI_IN_LCE_LLD                                             0X150
 // lld_con_env_tag/tx_pwr_lvl
-#define OFF_TPL_IN_LCET_LLD                                           0X175
+#define OFF_TPL_IN_LCET_LLD                                           0X17B
 // lc_env/link/Role
 #define OFF_R_IN_LE_LC                                                0X3A
 // dbg_bt_common_setting_t2/en_sec_con_base_on_le_aud_sup
@@ -154,21 +156,21 @@
 // dbg_bt_common_setting_t2/ble_frame_space_min
 #define OFF_BFSM_IN_DBCST_DBG                                         0X49
 // llc_env/rem_ver/compid
-#define OFF_C_IN_LE_LLC                                               0X7E
+#define OFF_C_IN_LE_LLC                                               0X82
 // dbg_bt_sche_setting_coex_cis/acl_interv_in_cis_mode
 #define OFF_AIICM_IN_DBSSCC_DBG                                       0X4
 // dbg_bt_sche_setting_coex_bis/acl_interv_in_bis_mode
 #define OFF_AIIBM_IN_DBSSCB_DBG                                       0X4
 // ld_acl_env_tag/rssi_avg_cnt_thr
-#define OFF_RACT_IN_LAET_LD                                           0X180
+#define OFF_RACT_IN_LAET_LD                                           0X18C
 // ld_acl_env_tag/he_tx_pwr_ctrl_en
-#define OFF_HTPCE_IN_LAET_LD                                          0X181
+#define OFF_HTPCE_IN_LAET_LD                                          0X18D
 // ld_acl_env_tag/fake_txpwr_idx
-#define OFF_FTI_IN_LAET_LD                                            0X183
+#define OFF_FTI_IN_LAET_LD                                            0X18F
 // ld_acl_env_tag/he_tx_pwr_ctrl_high_thr
-#define OFF_HTPCHT_IN_LAET_LD                                         0X185
+#define OFF_HTPCHT_IN_LAET_LD                                         0X191
 // ld_acl_env_tag/he_tx_pwr_ctrl_low_thr
-#define OFF_HTPCLT_IN_LAET_LD                                         0X186
+#define OFF_HTPCLT_IN_LAET_LD                                         0X192
 // dbg_bt_common_setting_t2/one_musiclink_gap
 #define OFF_OMG_IN_DBCST_DBG                                          0X5C
 // dbg_bt_common_setting_t2/page_no_prio_inc
@@ -191,92 +193,101 @@
 #define OFF_DCM_IN_DBCST_DBG                                          0X41
 // dbg_bt_common_setting_t2/pscan_no_prio_inc
 #define OFF_PNPI_IN_DBCST_DBG_1                                       0X12
+// dbg_bt_common_setting_t2/multi_cis_sch_plan_en
+#define OFF_MCSPE_IN_DBCST_DBG                                        0X37
+// dbg_bt_common_setting_t2/multi_cis_iso_interval
+#define OFF_MCII_IN_DBCST_DBG                                         0X38
 // ld_acl_env_tag/bttx_3m_type_disable
-#define OFF_B3TD_IN_LAET_LD                                           0X1EB
+#define OFF_B3TD_IN_LAET_LD                                           0X1F7
+// dbg_bt_common_setting_t2/le_acl_sch_duration
+#define OFF_LASD_IN_DBCST_DBG                                         0X84
 
 
-#define HCI_FC_ENV_ADDR                                               0XC0009C70
-#define LD_ACL_ENV_ADDR                                               0XC0005390
-#define BT_UTIL_BUF_ENV_ADDR                                          0XC0004DD4
-#define BLE_UTIL_BUF_ENV_ADDR                                         0XC0005924
-#define DBG_STATE_ADDR                                                0XC0009F98
-#define LC_STATE_ADDR                                                 0XC00052D8
-#define LD_SCO_ENV_ADDR                                               0XC0005888
-#define RX_MONITOR_ADDR                                               0XC000AA7C
-#define LC_ENV_ADDR                                                   0XC0005280
-#define LM_ENV_ADDR                                                   0XC0004F40
-#define HCI_ENV_ADDR                                                  0XC0009A44
-#define LC_SCO_ENV_ADDR                                               0XC000525C
-#define LLM_ENV_ADDR                                                  0XC000791C
-#define LD_ENV_ADDR                                                   0XC0005324
+#define HCI_FC_ENV_ADDR                                               0XC0009C68
+#define LD_ACL_ENV_ADDR                                               0XC00052CC
+#define BT_UTIL_BUF_ENV_ADDR                                          0XC0004D10
+#define BLE_UTIL_BUF_ENV_ADDR                                         0XC0005860
+#define DBG_STATE_ADDR                                                0XC0009F94
+#define LC_STATE_ADDR                                                 0XC0005214
+#define LD_SCO_ENV_ADDR                                               0XC00057C4
+#define RX_MONITOR_ADDR                                               0XC000AA78
+#define LC_ENV_ADDR                                                   0XC00051BC
+#define LM_ENV_ADDR                                                   0XC0004E7C
+#define HCI_ENV_ADDR                                                  0XC0009A3C
+#define LC_SCO_ENV_ADDR                                               0XC0005198
+#define LLM_ENV_ADDR                                                  0XC00078F8
+#define LD_ENV_ADDR                                                   0XC0005260
 #define RWIP_ENV_ADDR                                                 0XC000AB7C
-#define BLE_RX_MONITOR_ADDR                                           0XC000A9DF
-#define LLC_ENV_ADDR                                                  0XC00088AC
-#define RWIP_RF_ADDR                                                  0XC000AAD8
-#define RF_RX_GAIN_FIXED_TBL_ADDR                                     0XC000A952
-#define HCI_DBG_EBQ_TEST_MODE_ADDR                                    0XC0009FB0
-#define DBG_BT_COMMON_SETTING_ADDR                                    0XC0009D3C
-#define DBG_BT_SCHE_SETTING_ADDR                                      0XC0009E34
-#define DBG_BT_IBRT_SETTING_ADDR                                      0XC0009E18
-#define DBG_BT_HW_FEAT_SETTING_ADDR                                   0XC0009DF0
-#define HCI_DBG_SET_SW_RSSI_ADDR                                      0XC0009FE8
-#define RF_RX_GAIN_THS_TBL_LE_ADDR                                    0XC0004B58
-#define RF_RX_GAIN_THS_TBL_LE_2M_ADDR                                 0XC0004B76
+#define BLE_RX_MONITOR_ADDR                                           0XC000A9DB
+#define LLC_ENV_ADDR                                                  0XC0008854
+#define RWIP_RF_ADDR                                                  0XC000AAD4
+#define RF_RX_GAIN_FIXED_TBL_ADDR                                     0XC000A94E
+#define HCI_DBG_EBQ_TEST_MODE_ADDR                                    0XC0009FAC
+#define DBG_BT_COMMON_SETTING_ADDR                                    0XC0009D34
+#define DBG_BT_SCHE_SETTING_ADDR                                      0XC0009E30
+#define DBG_BT_IBRT_SETTING_ADDR                                      0XC0009E14
+#define DBG_BT_HW_FEAT_SETTING_ADDR                                   0XC0009DEC
+#define HCI_DBG_SET_SW_RSSI_ADDR                                      0XC0009FE4
+#define RF_RX_GAIN_THS_TBL_LE_ADDR                                    0XC0004A80
+#define RF_RX_GAIN_THS_TBL_LE_2M_ADDR                                 0XC0004A9E
 #define PCM_NEED_START_FLAG_ADDR                                      0XC00042B4
-#define RF_RX_GAIN_THS_TBL_BT_3M_ADDR                                 0XC000A95E
-#define LLM_LOCAL_LE_FEATS_ADDR                                       0XC00043EE
-#define RF_RX_GAIN_THS_TBL_BT_ADDR                                    0XC0004A86
-#define DBG_BT_COMMON_SETTING_T2_ADDR                                 0XC0009D6C
-#define LLD_CON_ENV_ADDR                                              0XC0008E30
-#define LLD_ISO_ENV_ADDR                                              0XC0008E80
-#define __STACKLIMIT_ADDR                                             0XC000B4B0
-#define MASTER_CON_SUPPORT_LE_AUDIO_ADDR                              0XC000529C
-#define SCH_PROG_DBG_ENV_ADDR                                         0XC0009898
-#define RF_RX_GAIN_THS_TBL_ECC_ADDR                                   0XC0004AC2
+#define RF_RX_GAIN_THS_TBL_BT_3M_ADDR                                 0XC000A95A
+#define LLM_LOCAL_LE_FEATS_ADDR                                       0XC00043B1
+#define RF_RX_GAIN_THS_TBL_BT_ADDR                                    0XC00049EA
+#define DBG_BT_COMMON_SETTING_T2_ADDR                                 0XC0009D64
+#define LLD_CON_ENV_ADDR                                              0XC0008E2C
+#define LLD_ISO_ENV_ADDR                                              0XC0008E7C
+#define __STACKLIMIT_ADDR                                             0XC000B658
+#define MASTER_CON_SUPPORT_LE_AUDIO_ADDR                              0XC00051D8
+#define SCH_PROG_DBG_ENV_ADDR                                         0XC0009890
+#define RF_RX_GAIN_THS_TBL_ECC_ADDR                                   0XC0004A26
 #define RX_MONITOR_3M_RXGAIN_ADDR                                     0XC00042B8
-#define LLD_PER_ADV_ENV_ADDR                                          0XC0008D7C
-#define LE_CON_SKIP_3_INTERVAL_ADDR                                   0XC0008E2C
-#define LLD_BIS_ENV_ADDR                                              0XC0009560
-#define LLD_BIG_ENV_ADDR                                              0XC0009550
-#define LLD_CIS_ENV_ADDR                                              0XC00094FC
-#define LLD_CIG_ENV_ADDR                                              0XC00094EC
+#define LLD_PER_ADV_ENV_ADDR                                          0XC0008D78
+#define LE_CON_SKIP_3_INTERVAL_ADDR                                   0XC0008E28
+#define LLD_BIS_ENV_ADDR                                              0XC000955C
+#define LLD_BIG_ENV_ADDR                                              0XC000954C
+#define LLD_CIS_ENV_ADDR                                              0XC00094F8
+#define LLD_CIG_ENV_ADDR                                              0XC00094E8
 #define SENS2BT_EN_ADDR                                               0XC0004090
-#define DBG_BT_SCHE_SETTING_COEX_CIS_ADDR                             0XC0009E5A
-#define DBG_BT_SCHE_SETTING_COEX_BIS_ADDR                             0XC0009E4C
-#define REPLACE_MOBILE_LE_LINK_ID_ADDR                                0XC000483C
-#define REPLACE_MOBILE_LE_LINK_ID_VALID_ADDR                          0XC0008950
-#define LLI_ENV_ADDR                                                  0XC00087CC
-#define LLI_CIS_ENV_ADDR                                              0XC000885C
+#define DBG_BT_SCHE_SETTING_COEX_CIS_ADDR                             0XC0009E56
+#define DBG_BT_SCHE_SETTING_COEX_BIS_ADDR                             0XC0009E48
+#define REPLACE_MOBILE_LE_LINK_ID_ADDR                                0XC00047BC
+#define REPLACE_MOBILE_LE_LINK_ID_VALID_ADDR                          0XC00088F8
+#define LLI_ENV_ADDR                                                  0XC0008774
+#define LLI_CIS_ENV_ADDR                                              0XC0008804
 #define CONTROLLER_VERISON_ADDR                                       0XC00040A0
-#define LE_CON_SKIP_3_INTERVAL_ADDR                                   0XC0008E2C
-#define LE_CON_CHECK_ADDR_EN_ADDR                                     0XC00043FC
-#define TUNING_OFFSET_ADDR                                            0XC000954C
-#define DBG_BT_TXRX_GAIN_SETTING_ADDR                                 0XC0009E68
+#define LE_CON_CHECK_ADDR_EN_ADDR                                     0XC00043C0
+#define TUNING_OFFSET_ADDR                                            0XC0009548
+#define DBG_BT_TXRX_GAIN_SETTING_ADDR                                 0XC0009E64
 
-//commit 8f7fae03f885e4e44c9a42d87f9f599de296664f
-//Author: xiaolongxu <xiaolongxu@bestechnic.com>
-//Date:   Mon May 18 20:57:35 2026 +0800
-//    [SLE_CIS]:reverse sched_timing air encoding.(cover hisi)
+//commit 2c3ffa479d98fd6b2484dd6c89f4f4eb3ae9c1a4
+//Author: yongzhang <yongzhang@bestechnic.com>
+//Date:   Wed Aug 26 10:59:29 2026 +0800
+//    FIX(COEX) Fix BT central role TDD wrong & remove unused sco_link_id
 //    
-//    Change-Id: Ida7a3aa5579f68615033335c09d11dd3642701e7
+//    - ld_acl_coex_realtime_slot_required: central role prefers tdd_expected, falls back to conn tdd
+//    - ld_acl_rsw_end: central role prefers central_tdd after role switch
+//    - remove unused ld_acl_env_tag::sco_link_id field (SCO link uses sco_par->sco_link_id)
+//    
+//    Change-Id: I2690ed8be67ce6d21587be4fe4aaa4af5dda397c
 
 #ifndef  BT_CONTROLLER_COMMIT_ID
-#define  BT_CONTROLLER_COMMIT_ID                            "commit 8f7fae03f885e4e44c9a42d87f9f599de296664f"
+#define  BT_CONTROLLER_COMMIT_ID                            "commit 2c3ffa479d98fd6b2484dd6c89f4f4eb3ae9c1a4"
 #endif
 #ifndef  BT_CONTROLLER_COMMIT_AUTHOR
-#define  BT_CONTROLLER_COMMIT_AUTHOR                        "Author: xiaolongxu <xiaolongxu@bestechnic.com>"
+#define  BT_CONTROLLER_COMMIT_AUTHOR                        "Author: yongzhang <yongzhang@bestechnic.com>"
 #endif
 #ifndef  BT_CONTROLLER_COMMIT_DATE
-#define  BT_CONTROLLER_COMMIT_DATE                          "Date:   Mon May 18 20:57:35 2026 +0800"
+#define  BT_CONTROLLER_COMMIT_DATE                          "Date:   Wed Aug 26 10:59:29 2026 +0800"
 #endif
 #ifndef  BT_CONTROLLER_COMMIT_MESSAGE
-#define  BT_CONTROLLER_COMMIT_MESSAGE                       "[SLE_CIS]:reverse sched_timing air encoding.(cover hisi)  Change-Id: Ida7a3aa5579f68615033335c09d11dd3642701e7 "
+#define  BT_CONTROLLER_COMMIT_MESSAGE                       "FIX(COEX) Fix BT central role TDD wrong & remove unused sco_link_id  - ld_acl_coex_realtime_slot_required: central role prefers tdd_expected, falls back to conn tdd - ld_acl_rsw_end: central role prefers central_tdd after role switch - remove unused ld_acl_env_tag::sco_link_id field (SCO link uses sco_par->sco_link_id)  Change-Id: I2690ed8be67ce6d21587be4fe4aaa4af5dda397c "
 #endif
 #ifndef  BT_CONTROLLER_BUILD_TIME
-#define  BT_CONTROLLER_BUILD_TIME                           "2026-05-19 17:27:48"
+#define  BT_CONTROLLER_BUILD_TIME                           "2026-08-26 13:59:15"
 #endif
 #ifndef  BT_CONTROLLER_BUILD_OWNER
-#define  BT_CONTROLLER_BUILD_OWNER                          "TianxuWu"
+#define  BT_CONTROLLER_BUILD_OWNER                          "kaifeng"
 #endif
 
 #endif

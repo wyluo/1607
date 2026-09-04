@@ -4710,15 +4710,7 @@ static int app_bt_audio_handle_sco_req(uint8_t device_id)
         }
         return APP_BT_SCO_ACCEPT_REQUEST;
     }
-#ifdef BLE_AUDIO_CENTRAL_APP_ENABLED
-        if(app_audio_get_curr_audio_focus_type() == USAGE_FLEXIBLE)
-        {
-            DEBUG_INFO(1, "d%x dongle dev handle sco_request!", device_id);
-            app_bt_audio_sco_request_to_play(curr_device);
-            app_bt_audio_wait_this_sco_become_connected(device_id, true);
-            return APP_BT_SCO_LET_UPPER_LAYER_HANDLE;
-        }
-#endif
+
 handle_2nd_sco_request:
     return app_bt_handle_second_sco_request(device_id);
 }

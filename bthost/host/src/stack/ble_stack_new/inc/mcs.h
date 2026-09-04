@@ -102,12 +102,12 @@ typedef struct mcs_search_cp_operation
     uint8_t param[GAF_ARRAY_EMPTY];
 } mcs_mcp_search_op_t;
 
-/*FUCNTION DECLARATION*/
+/*FUNCTION DECLARATION*/
 /**
  * @brief Media control server initilization
  *
  * @param  mcs_init_cfg
- *                     Initilization confiuration
+ *                     Initialization configuration
  * @param  mcs_evt_cb  Event callbacks
  *
  * @return int         status
@@ -125,7 +125,7 @@ int mcs_deinit(void);
  * @brief Media control server add mcs instant
  *
  * @param  p_mcs_inst_cfg
- *                     Initilization confiuration
+ *                     Initialization configuration
  * @param  p_media_lid_ret
  *                     Media local index return
  *

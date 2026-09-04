@@ -857,7 +857,7 @@ static void app_bap_ascs_cb_cis_status_ind(enum bap_uc_srv_cis_evt cis_evt, uint
         .cig_id = cig_id,
         .cis_id = cis_id,
         .con_lid = con_lid,
-        .conhdl = cis_hdl,
+        .cis_hdl = cis_hdl,
         .reason = (uint8_t)err_code,
         .ase_lid_sink = APP_GAF_INVALID_ANY_LID,
         .ase_lid_src = APP_GAF_INVALID_ANY_LID,
@@ -1137,6 +1137,10 @@ int app_bap_uc_srv_init(void)
 #if (DSA_LE_SUPPORT)
         .fast_enable_cmd_support = true,
         .streaming_fast_en_support = true,
+        .max_sdu_size_sink_supp = APP_BAP_DFT_ASCS_SDU_SIZE_SINK_MAX,
+        .max_sdu_size_src_supp = APP_BAP_DFT_ASCS_SDU_SIZE_SRC_MAX,
+        .max_trans_latency_ms_sink_supp = APP_BAP_DFT_ASCS_TR_LATENCY_MS_SINK_MAX,
+        .max_trans_latency_ms_src_supp = APP_BAP_DFT_ASCS_TR_LATENCY_MS_SRC_MAX,
 #endif /* DSA_LE_SUPPORT */
     };
 

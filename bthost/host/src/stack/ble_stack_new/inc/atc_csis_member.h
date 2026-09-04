@@ -127,7 +127,7 @@ typedef struct
 /**
  * @brief ATC set member initilization
  *
- * @param  p_cfg       Initilization configuration
+ * @param  p_cfg       Initialization configuration
  * @param  p_cb        Event callbacks
  * @param  set_lid_ret Set local index return
  *

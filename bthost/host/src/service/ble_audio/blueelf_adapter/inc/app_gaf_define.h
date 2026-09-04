@@ -891,8 +891,14 @@ typedef struct
 {
     ///Cmd return status
     uint16_t status;
+    /// CIS handle
+    uint16_t cis_hdl;
+    /// Connction local index
+    uint8_t con_lid;
     /// ASE local index
-    uint8_t ase_lid;
+    uint8_t ase_lid_sink;
+    /// ASE local index
+    uint8_t ase_lid_src;
     /// Number of packets transmitted and unacked
     uint32_t tx_unacked_packets;
     /// Number of flushed transmitted packets
@@ -907,7 +913,7 @@ typedef struct
     uint32_t rx_unrx_packets;
     /// Number of duplicate packets received
     uint32_t duplicate_packets;
-} __attribute__((__packed__)) app_gaf_iso_quality_rpt_evt_t;
+} app_gaf_iso_quality_rpt_evt_t;
 
 typedef struct app_gaf_iso_tx_sync_dbg_info
 {
@@ -1491,6 +1497,25 @@ enum gaf_tmap_role_bf
     GAF_TMAP_ROLE_RFU_MASK = 0xFFC0,
 };
 
+/// TMAP Feature characteristic bit field meaning
+enum gaf_tmap_feat_bf
+{
+    /// Indicate if Server supports HR Audio Level 0 (= 1) or not - Bit
+    GAF_TMAP_FEAT_HR_AUD_LVL_0_BIT = CO_BIT(0),
+    /// Indicate if Server supports HR Audio Level 1 (= 1) or not - Bit
+    GAF_TMAP_FEAT_HR_AUD_LVL_1_BIT = CO_BIT(1),
+    /// Indicate if Server supports HR Audio ABR (= 1) or not - Bit
+    GAF_TMAP_FEAT_HR_AUD_ABR_BIT = CO_BIT(2),
+    /// Indicate if Server supports Lossless Audio (= 1) or not - Bit
+    GAF_TMAP_FEAT_LOSSLESS_AUD_BIT = CO_BIT(3),
+    /// Indicate if Server supports Adaptive Lossless (= 1) or not - Bit
+    GAF_TMAP_FEAT_ADPT_LL_AUD_BIT = CO_BIT(4),
+    /// Mask indicating that all features are supported
+    GAF_TMAP_FEAT_ALLSUPP_MASK = 0x001F,
+    /// Mask indicating RFU bits
+    GAF_TMAP_FEAT_RFU_MASK = 0xFFE0,
+};
+
 /// Characteristic type values for Gaming Audio Service
 enum gaf_gmap_char_type
 {
@@ -1785,10 +1810,6 @@ typedef struct
 /// Structure for BAP_UC_SRV_CIS_STATE indication message
 typedef struct
 {
-    /// Indication code (@see enum bap_uc_srv_ind_code)
-    uint16_t ind_code;
-    /// Stream local index
-    uint8_t stream_lid;
     /// Connection local index of LE connection the CIS is bound with
     uint8_t con_lid;
     /// ASE local index for Sink direction
@@ -1801,12 +1822,12 @@ typedef struct
     uint8_t cis_id;
     /// Connection handle allocated by the controller
     /// GAP_INVALID_CONHDL means that the CIS is not established
-    uint16_t conhdl;
+    uint16_t cis_hdl;
     /// Group configuration\n
-    /// Meaningful only if conhdl is not GAP_INVALID_CONHDL
+    /// Meaningful only if cis_hdl is not GAP_INVALID_CONHDL
     app_gaf_iap_ug_config_t cig_config;
     /// Stream configuration\n
-    /// Meaningful only if conhdl is not GAP_INVALID_CONHDL
+    /// Meaningful only if cis_hdl is not GAP_INVALID_CONHDL
     app_gaf_iap_us_config_t cis_config;
     /// status
     uint8_t status;
@@ -4476,11 +4497,22 @@ typedef struct app_gaf_tmap_role_evt
 {
     /// Status
     uint16_t status;
-    /// Connection local index of LE connection the TMAP is read with
+    /// Connection local index of LE connection the TMAP Role is read with
     uint8_t con_lid;
     /// TMAP Role @see gaf_tmap_role_bf
     uint16_t role_bf;
 } app_gaf_tmap_role_evt_t;
+
+/// Structure command complete event
+typedef struct app_gaf_tmap_feat_evt
+{
+    /// Status
+    uint16_t status;
+    /// Connection local index of LE connection the TMAP Feat is read with
+    uint8_t con_lid;
+    /// TMAP Feat @see gaf_tmap_feat_bf
+    uint16_t feat_bf;
+} app_gaf_tmap_feat_evt_t;
 
 typedef enum
 {
@@ -4679,6 +4711,7 @@ typedef enum
 
     // TMAP event
     APP_TMAP_ROLE_READ_CMP_IND              = GAF_BUILD_ID(APP_GAF_TMAP_MODULE, 0x0),
+    APP_TMAP_FEAT_READ_CMP_IND              = GAF_BUILD_ID(APP_GAF_TMAP_MODULE, 0x1),
 
     APP_GAF_EVENT_LAST                      = 0xFFFF
 } app_gaf_evt_e;
@@ -4714,6 +4747,7 @@ typedef enum
     APP_GAF_ASCC_ASE_FOUND_IND              = GAF_BUILD_ID(APP_GAF_ASCC_MODULE, 0x5),
     APP_GAF_ASCC_CIS_GRP_STATE_IND          = GAF_BUILD_ID(APP_GAF_ASCC_MODULE, 0x6),
     APP_GAF_ASCC_CMD_CMP_IND                = GAF_BUILD_ID(APP_GAF_ASCC_MODULE, 0x7),
+    APP_GAF_ASCC_CIS_QUALITY_IND            = GAF_BUILD_ID(APP_GAF_ASCC_MODULE, 0x8),
 
     APP_GAF_PACC_PAC_RECORD_IND             = GAF_BUILD_ID(APP_GAF_PACC_MODULE, 0x0),
     APP_GAF_PACC_LOCATION_IND               = GAF_BUILD_ID(APP_GAF_PACC_MODULE, 0x1),

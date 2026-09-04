@@ -41,9 +41,21 @@ extern void app_ble_hrps_init(void);
 extern void app_ble_hrps_deinit(void);
 #endif /// BLE_HRPS_ENABLED
 
+#if defined (FINDMY_ENABLED)
+extern "C" void app_ble_findmy_init(void);
+extern "C" void app_ble_findmy_deinit(void);
+extern "C" void ble_findmy_notify_pair_complete_handler(uint8_t conidx, uint8_t *addr);
+extern "C" void ble_findmy_notify_encrypt_complete_handler(uint8_t conidx, uint8_t *addr, uint8_t *ltk);
+#endif /// FINDMY_ENABLED
+
 static struct app_ble_mgr_environment
 {
     app_ble_mgr_adv_report_cb adv_report_cb;
+
+#if (BLE_AUDIO_ENABLED)
+    uint32_t cis_connected_total_bf;
+    uint32_t cis_bigger_than_5ms_bf;
+#endif /* BLE_AUDIO_ENABLED */
 
 } app_ble_mgr_env = {0};
 
@@ -59,7 +71,10 @@ static void app_ble_mgr_global_handler_ind(bt_ble_conn_evt_t *event, void *p_ret
     }
     else if (BT_BLE_CONNECT_ENCRYPT_EVENT == event->evt_type)
     {
-
+#if (FINDMY_ENABLED)
+        bt_connect_encrypt_handled_t *connect_encrypt = &(event->p.connect_encrypt_handled);
+        ble_findmy_notify_encrypt_complete_handler(connect_encrypt->conidx, connect_encrypt->addr, connect_encrypt->enc_key);
+#endif
     }
     else if (BT_BLE_CONN_PARAM_UPDATE_REQ_EVENT == event->evt_type)
     {
@@ -108,7 +123,10 @@ static void app_ble_mgr_global_handler_ind(bt_ble_conn_evt_t *event, void *p_ret
     }
     else if (BT_BLE_SMP_PAIRING_CMP_EVENT == event->evt_type)
     {
-
+#if (FINDMY_ENABLED)
+        bt_pair_complete_handled_t *pair_cmp = &(event->p.pairing_cmp_handled);
+        ble_findmy_notify_pair_complete_handler(pair_cmp->conidx, pair_cmp->initiator.identity_address.addr);
+#endif
     }
     else if (BT_BLE_SCAN_DATA_REPORT_EVENT == event->evt_type)
     {
@@ -147,6 +165,49 @@ static void app_ble_mgr_global_handler_ind(bt_ble_conn_evt_t *event, void *p_ret
     }
 }
 
+#if (BLE_AUDIO_ENABLED)
+static void app_ble_mgr_lea_evt_handler_ind(const bt_lea_evt_packet_t *evt_pkt)
+{
+    const bt_lea_evt_header_t *header = (bt_lea_evt_header_t *)evt_pkt;
+
+    switch (header->type)
+    {
+        case BT_LEA_EVT_CIS_ESTABLISHED_IND:
+        {
+            const bt_lea_cis_info_t *p = evt_pkt->lea_cis_established_ind.p_cis_estb;
+            uint32_t cis_mask = (1 << (p->cis_id  + (p->con_lid * 8)));
+
+            if (app_ble_mgr_env.cis_connected_total_bf == 0)
+            {
+                TRACE(0, "Any cis is established");
+            }
+
+            app_ble_mgr_env.cis_connected_total_bf |= cis_mask;
+
+            if (p->cig_config.iso_intv_frames > 4)
+            {
+                app_ble_mgr_env.cis_bigger_than_5ms_bf |= cis_mask;
+            }
+        }
+        break;
+        case BT_LEA_EVT_CIS_DISCONNECTED_IND:
+        {
+            const bt_lea_evt_cis_disconnected_ind_t *p = &(evt_pkt->lea_cis_disconnected_ind);
+            uint32_t cis_mask = (1 << (p->cis_id  + (p->con_lid * 8)));
+
+            if (app_ble_mgr_env.cis_connected_total_bf != 0)
+            {
+                app_ble_mgr_env.cis_connected_total_bf &= ~cis_mask;
+                app_ble_mgr_env.cis_bigger_than_5ms_bf &= ~cis_mask;
+            }
+        }
+        break;
+        default:
+        break;
+    }
+}
+#endif /* BLE_AUDIO_ENABLED */
+
 void app_ble_mgr_init(uint16_t appearance)
 {
     bta_ble_register_event_callback(app_ble_mgr_global_handler_ind);
@@ -159,9 +220,14 @@ void app_ble_mgr_init(uint16_t appearance)
     bta_ble_set_device_config(&cfg);
 
 #if (BLE_AUDIO_ENABLED)
+    bta_lea_register_event_callback(app_ble_mgr_lea_evt_handler_ind);
+
     bt_lea_dev_cfg_t lea_cfg =
     {
-        .init_capa_pref_context_bf = 0x0000,
+        // Unspecified Audio context preferred
+        .init_capa_pref_context_bf = BT_LEA_CONTEXT_TYPE_UNSPECIFIED_BIT,
+        // Default using encrypted SIRK
+        .disable_sirk_in_encrypted = false,
     };
 
     bta_lea_set_device_config(&lea_cfg);
@@ -183,6 +249,9 @@ void app_ble_mgr_init(uint16_t appearance)
     app_ble_hrps_init();
 #endif
 
+#if defined (FINDMY_ENABLED)
+    app_ble_findmy_init();
+#endif
 }
 
 void app_ble_mgr_deinit(void)
@@ -203,6 +272,10 @@ void app_ble_mgr_deinit(void)
 
 #if defined (BLE_HRPS_ENABLED)
     app_ble_hrps_deinit();
+#endif
+
+#if defined (FINDMY_ENABLED)
+    app_ble_findmy_deinit();
 #endif
 }
 

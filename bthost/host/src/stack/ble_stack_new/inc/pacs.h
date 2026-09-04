@@ -114,7 +114,7 @@ typedef struct pacs_init_cfg
  * @brief Published Audio capability server initilization
  *
  * @param  pacs_init_cfg
- *                     Initilization configuration
+ *                     Initialization configuration
  * @param  pacs_evt_cb Event callbacks
  *
  * @return int         status

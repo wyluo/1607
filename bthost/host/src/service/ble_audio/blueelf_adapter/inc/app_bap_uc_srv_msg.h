@@ -48,6 +48,20 @@
 #define APP_BAP_DFT_ASCS_TEST_UPD_OFFSET_1_25MS   (0x20)
 #define APP_BAP_DFT_ASCS_TEST_FAST_UPDATE_FLAG    (0x00)
 
+#if defined (LEA_LHDC)
+#define APP_BAP_DFT_ASCS_SDU_SIZE_SINK_MAX        (2 * 1000)
+#define APP_BAP_DFT_ASCS_SDU_SIZE_SRC_MAX         (2 * 500)
+#elif defined (LC3PLUS_SUPPORT)
+#define APP_BAP_DFT_ASCS_SDU_SIZE_SINK_MAX        (2 * 310)
+#define APP_BAP_DFT_ASCS_SDU_SIZE_SRC_MAX         (2 * 200)
+#else
+#define APP_BAP_DFT_ASCS_SDU_SIZE_SINK_MAX        (2 * 155)
+#define APP_BAP_DFT_ASCS_SDU_SIZE_SRC_MAX         (2 * 80)
+#endif
+
+#define APP_BAP_DFT_ASCS_TR_LATENCY_MS_SINK_MAX   (100)
+#define APP_BAP_DFT_ASCS_TR_LATENCY_MS_SRC_MAX    (20)
+
 /*
  * ENUMERATE
  ****************************************************************************************

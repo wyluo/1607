@@ -3,13 +3,13 @@
     echo USAGE:
     echo e.g :
     echo "**************    build     **************"
-    echo ./tools/cust/build_1702_cmd_plaud.sh best1702 best1702_ibrt cp_decode_customer anc_open null null interval=7.5
+    echo ./tools/cust/build_1702_cmd_001.sh best1702 best1702_ibrt cp_decode_customer null  null null null interval=7.5
 
     echo ""
     echo "**************    release     **************"
     echo ""
 
-    echo ./tools/cust/build_1702_cmd_plaud.sh best1702 best1702_ibrt cp_decode_customer anc_open null null release interval=7.5
+    echo ./tools/cust/build_1702_cmd_001.sh best1702 best1702_ibrt cp_decode_customer null null null release interval=7.5
 
     echo ""
     echo "**************    opt start    **************"
@@ -58,6 +58,9 @@ ROLE=${10}
 echo "param opt:"
 echo "CHIPID=$CHIPID TARGET_LIST=$TARGET_LIST TARGET_CUSTOMER=$TARGET_CUSTOMER ANC_OPEN=$ANC_OPEN STEREO_OPEN=$STEREO_OPEN INCLUDE_FINDMY=$INCLUDE_FINDMY RELEASE=$RELEASE AUTO_TEST=$AUTO_TEST COMPRESS_OTA=$COMPRESS_OTA ROLE=$ROLE"
 
+# parallel jobs for all make stages (all cores by default; cap via env if needed, e.g. BUILD_JOBS=16 ./this.sh ...)
+BUILD_JOBS=${BUILD_JOBS:-$(nproc)}
+
 TARGET_DIR="config/"$TARGET_LIST
 TARGET_NAME="$TARGET_LIST"
 
@@ -66,7 +69,6 @@ CP_PREFIX="out/${TARGET_LIST}/${TARGET_LIST}"
 DATE=`date +%F | sed 's/-//g'`
 commitid=`git rev-parse --short HEAD`
 #bes lib dir
-#一个编译脚本两个lib，避免lib冲突覆盖
 if [[ $ROLE == "dongle" ]];
 then
 LIB_DIR_CFG="BES_LIB_DIR=lib/bes/$CHIPID/1702_02"
@@ -91,10 +93,6 @@ then
     gen_lib="GEN_LIB=1"
     LIB_DIR=lib/bes/
     rm build_err.log
-    if [[ $CFG_TAR != "YES" ]];
-    then
-         rm -rf $LIB_DIR
-    fi
     # rm out -rf
 fi
 
@@ -238,7 +236,7 @@ BTH_CP_SUBSYS1_CFG="CP_SUBSYS1_TRC_TO_MCU=1 CP1_AS_SUBSYS=1 CROSS_CORE_CP_SUBSYS
 
 BTH_CP_SUBSYS2_CFG="CP2_AS_SUBSYS=1 CP_SUBSYS2_TRC_TO_MCU=1 M55C3_MAIN_RAM_USE_SYS_RAM=1 CROSS_CORE_CP_SUBSYS2=1"
 
-bootloader_build="T=prod_test/ota_copy  DEBUG=1 -j8 CHIP=$CHIPID ${OTA_COPY_OFFSET_CFG} $gen_lib ${CFG_CLEAN} ${CFG_ALLCLEAN} ${LIB_DIR_CFG}"
+bootloader_build="T=prod_test/ota_copy  DEBUG=1 -j${BUILD_JOBS} CHIP=$CHIPID ${OTA_COPY_OFFSET_CFG} $gen_lib ${CFG_CLEAN} ${CFG_ALLCLEAN} ${LIB_DIR_CFG}"
 
 # GEMINI_CFG="BISTO_ENABLE=1 GSOUND_HOTWORD_ENABLE=1 GSOUND_HOTWORD_EXTERNAL=1 GSOUND_HOTWORD_ON_CORE=DSP"
 
@@ -265,7 +263,7 @@ GAF_DECODER_CROSS_CORE_USE_M55=1 GAF_ENCODER_CROSS_CORE_USE_M55=1 APP_DSP_M55=1 
 
 CP_CUSTOMER_CFG="${MCPP_CP_CFG} ${CP_PSAP_SW_CFG}"
 
-cp_subsys_build="T=cp_subsys CHIP=$CHIPID NOAPP=0 NOSTD=0 -j8 \
+cp_subsys_build="T=cp_subsys CHIP=$CHIPID NOAPP=0 NOSTD=0 -j${BUILD_JOBS} \
 ${CP_DECODE_DECODER_CFG} \
 ${CP_CUSTOMER_CFG} \
 ${GEMINI_CFG} \
@@ -276,11 +274,11 @@ SPEECH_LIB=1 ${CFG_LST} ${CFG_CLEAN} ${CFG_ALLCLEAN}"
 
 cp_subsys1_build="T=cp_subsys1 CHIP=$CHIPID ${MCPP_CP1_CFG} CROSS_CORE_CP_SUBSYS1=1 CHIP_SUBSYS_M55C2=1 CP_SUBSYS1_TRC_TO_MCU=1 ${CP1_DEFAULT_CFG} NOSTD=0 NOAPP=0 USE_MEM_CFG=1 \
 ${LIB_DIR_CFG} \
-${CFG_LST} ${CFG_CLEAN} ${CFG_ALLCLEAN} -j8"
+${CFG_LST} ${CFG_CLEAN} ${CFG_ALLCLEAN} -j${BUILD_JOBS}"
 
 CP2_CUSTOMER_CFG="${CP2_PSAP_SW_CFG}"
 CP2_COREBRIDGE_CFG="NOAPP=0 CROSS_CORE_CP_SUBSYS2=1 ${MCPP_CP2_CFG}"
-cp_subsys2_build="T=cp_subsys2 CHIP=$CHIPID NOSTD=0 NO_OVERLAY=1 -j8 \
+cp_subsys2_build="T=cp_subsys2 CHIP=$CHIPID NOSTD=0 NO_OVERLAY=1 -j${BUILD_JOBS} \
 ${CP2_CUSTOMER_CFG} \
 ${LIB_DIR_CFG} \
 ${CP1_DEFAULT_CFG} M55C3_MAIN_RAM_USE_SYS_RAM=1 CHIP_SUBSYS_M55C3=1 CP_SUBSYS2_TRC_TO_MCU=1 ${CFG_LST} ${CFG_CLEAN} ${CFG_ALLCLEAN}"
@@ -298,7 +296,7 @@ ${BTH_CP_SUBSYS_CFG} \
 ${BTH_CP_SUBSYS1_CFG} \
 ${GEMINI_CFG} \
 ${GFPS_CFG} \
-${BTH_DEFAULT_CFG} -j8 \
+${BTH_DEFAULT_CFG} -j${BUILD_JOBS} \
 ${CFG_I2C_DEBUG} \
 ${CFG_LST} \
 ${BTH_BLE_PRF_CFG} \
@@ -338,7 +336,7 @@ USB_AS_DONGLE=1 LEA_LHDC=0 BLE_AUDIO_IS_USE_24_BIT_DEPTH=0 NO_OVERLAY=0 LIST_NUM
 TRACE_BUF_SIZE=40*1024 BLE_USB_AUDIO_IS_DONGLE_ROLE=1 AUDIO_RESAMPLE=0 ULL_AUDIO_DUMP=0 AUDIO_DEBUG=0 \
 A2DP_DECODER_CROSS_CORE_USE_M55=0 APP_DSP_M55=1 APP_RPC_ENABLE=1 APP_RPC_BTH_M55_EN=1 LC3_OPT=1 DMA_RPC_SVR_CORE=CP2 \
 M55C1_AS_MAIN_MCU=1 CHIP_DMA_CFG_IDX=1 CHIP_SUBSYS_M55C1=1 A2DP_DECODER_CROSS_CORE=0 INTERSYS_RX_DMA_SPEEDUP=1 RTOS_IN_RAM=1 \
-GAF_CODEC_CROSS_CORE=1 GAF_DECODER_CROSS_CORE_USE_M55=1 GAF_ENCODER_CROSS_CORE_USE_M55=1 AUDIO_BUFFER_SIZE=90*1024 -j8"
+GAF_CODEC_CROSS_CORE=1 GAF_DECODER_CROSS_CORE_USE_M55=1 GAF_ENCODER_CROSS_CORE_USE_M55=1 AUDIO_BUFFER_SIZE=90*1024 -j${BUILD_JOBS}"
 fi
 
 if [[ $ROLE == "headset" ]];
@@ -356,7 +354,7 @@ ${CFG_HDT} \
 POWER_ON_ENTER_TWS_PAIRING_ENABLED=0 POWER_ON_ENTER_FREEMAN_PAIRING_ENABLED=1 BLE_AUDIO_STEREO_CHAN_OVER_CIS_CNT=1 NO_WDT=1 CROSS_CORE_HEAP_SIZE=0x12000 APP_TRACE_RX_ENABLE=1 HOST_GEN_ECDH_KEY=1 \
 OS_TASKCNT=30 BLE_AUDIO_ENABLED=1 LEA_LHDC=0 BLE_AUDIO_IS_USE_24_BIT_DEPTH=0 NO_OVERLAY=0 LIST_NUM=30 HW_AGC=0 NEW_SWAGC_MODE=0 TRACE_BUF_SIZE=40*1024 \
 BLE_USB_AUDIO_IS_HEADSET_ROLE=1 BT_SVC_FW_PRODUCT=BT_SVC_FW_PRODUCT_HEADSET FREEMAN_ENABLED_STERO=1 \
-AUDIO_RESAMPLE=0 INTERSYS_RX_DMA_SPEEDUP=1 RTOS_IN_RAM=1 LC3_OPT=1 -j8"
+AUDIO_RESAMPLE=0 INTERSYS_RX_DMA_SPEEDUP=1 RTOS_IN_RAM=1 LC3_OPT=1 -j${BUILD_JOBS}"
 fi
 
 if [[ $INCLUDE_FINDMY == "findmy" ]];
@@ -388,11 +386,10 @@ fi
 
 function release()
 {
-make $cp_subsys_build GEN_LIB=1 -j8
-make $cp_subsys1_build GEN_LIB=1 -j8
-make $cp_subsys2_build GEN_LIB=1 -j8
-make $bth_build_cmd GEN_LIB=1 -j8
-make $bth_build_cmd GEN_LIB=1  FREEMAN_ENABLED_STERO=1 -j8
+make $cp_subsys_build GEN_LIB=1 -j${BUILD_JOBS}
+make $cp_subsys1_build GEN_LIB=1 -j${BUILD_JOBS}
+make $cp_subsys2_build GEN_LIB=1 -j${BUILD_JOBS}
+make $bth_build_cmd GEN_LIB=1 -j${BUILD_JOBS}
 
 if [[ $CHIPID == "best1702" ]];
 then
@@ -412,6 +409,15 @@ then
 target_info="release "
 release
 fi
+
+##################################### prebuilt libs pre-check (common) #####################################
+source "$(dirname "$0")/lib_check.sh"
+bes_lib_check "bootloader" "${bootloader_build}"
+bes_lib_check "cp_subsys" "${cp_subsys_build}"
+bes_lib_check "cp_subsys1" "${cp_subsys1_build}"
+bes_lib_check "cp_subsys2" "${cp_subsys2_build}"
+bes_lib_check "bth" "${bth_build_cmd}"
+bes_lib_check_finish
 
 make $bootloader_build
 make $cp_subsys_build

@@ -54,6 +54,10 @@
 #include "gfps.h"
 #endif
 
+#ifdef FINDMY_ENABLED
+#include "findmy_internal.h"
+#endif
+
 #ifdef __AI_VOICE__
 #include "ai_spp.h"
 #endif

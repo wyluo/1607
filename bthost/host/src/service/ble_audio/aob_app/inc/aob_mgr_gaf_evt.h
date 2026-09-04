@@ -418,6 +418,7 @@ typedef struct
     void (*media_ase_found_cb)(uint8_t con_lid, uint8_t ase_lid, uint8_t direction);
     void (*media_cis_group_state_change_cb)(bool isCreate, uint8_t ase_lid, uint16_t status, uint8_t grp_lid);
     void (*media_mic_state_cb)(uint8_t mute);
+    void (*media_cis_quality_report_cb)(const app_gaf_iso_quality_rpt_evt_t *iso_quality);
 } media_mobile_event_handler_t;
 #endif
 
@@ -539,6 +540,7 @@ typedef struct
 typedef struct
 {
     void (*tmap_role_value_read_cmp_cb)(uint8_t con_lid, uint16_t status, uint16_t role_bf);
+    void (*tmap_feat_value_read_cmp_cb)(uint8_t con_lid, uint16_t status, uint16_t feat_bf);
 } tmap_event_handler_t;
 
 #ifdef AOB_MOBILE_ENABLED

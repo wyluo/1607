@@ -135,7 +135,7 @@ typedef struct pacc_init_cfg
 /**
  * @brief Published Audio capability client initilization
  *
- * @param  p_init_cfg  Initilization configuration
+ * @param  p_init_cfg  Initialization configuration
  * @param  p_cb        Event callbacks
  *
  * @return int         status

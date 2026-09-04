@@ -262,6 +262,14 @@ typedef struct bap_uc_srv_init_cfg
     bool fast_enable_cmd_support;
     /// Fast enable while streaming support
     bool streaming_fast_en_support;
+    /// Max SDU size sink support
+    uint16_t max_sdu_size_sink_supp;
+    /// Max SDU size src support
+    uint16_t max_sdu_size_src_supp;
+    /// Max Trans latency in ms sink support
+    uint16_t max_trans_latency_ms_sink_supp;
+    /// Max Trans latency in ms src support
+    uint16_t max_trans_latency_ms_src_supp;
 } bap_uc_srv_init_cfg_t;
 
 #endif /// (BAP_ASCS_ENABLE)
@@ -279,7 +287,7 @@ typedef pacs_init_cfg_t bap_uc_srv_capa_init_cfg_t;
  * @brief BAP unicast server initilization
  *
  * @param  p_init_cfg
- *                 Initilization configuration
+ *                 Initialization configuration
  * @param  p_evt_cb
  *                 Event callbacks
  *

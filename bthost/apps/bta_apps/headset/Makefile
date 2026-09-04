@@ -12,6 +12,7 @@ subdir-ccflags-y += \
     $(BLUETOOTH_ADAPTER_INCLUDES) \
     -Ithirdparty/userapi \
     -Ithirdparty/audio_codec_lib/liblhdc-dec/inc \
+    -Ithirdparty/ios-find-my/inc \
     -Imultimedia/inc/audio/process/resample/include \
     -Iservices/resources \
     -Iplatform/drivers/bt \

@@ -414,6 +414,13 @@ CUSTOM_CMD_RET_STATUS_E BLE_custom_command_receive_data(uint8_t* ptrData, uint32
 {
     TRACE(1,"Receive length %d data: ", dataLength);
     DUMP8("0x%02x ", ptrData, dataLength);
+
+    // check whether the packet is long enough to hold the cmdCode before dereference
+    if (dataLength < sizeof(((BLE_CUSTOM_CMD_PAYLOAD_T *)0)->cmdCode))
+    {
+        return PARAMETER_LENGTH_TOO_SHORT;
+    }
+
     BLE_CUSTOM_CMD_PAYLOAD_T* pPayload = (BLE_CUSTOM_CMD_PAYLOAD_T *)ptrData;
 
     if ((OP_START_RAW_DATA_XFER == pPayload->cmdCode) ||

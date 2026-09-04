@@ -424,6 +424,8 @@ typedef struct l2cap_conn {
     l2cap_enfc_pend_t *enfc_out;
     uint8_t le_acl_tx_phy;
     uint16_t le_suggest_tx_size;
+    // Will be used to rebuild next err pkt
+    const void *prev_l2cap_data;
 }l2cap_conn_t;
 
 btif_l2cap_config_t l2cap_config_get(void);

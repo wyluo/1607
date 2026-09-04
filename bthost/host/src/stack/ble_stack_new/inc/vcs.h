@@ -82,7 +82,7 @@ typedef struct vcs_volume_cfg
  * @brief Volume Control server initilization
  *
  * @param  vcs_init_cfg
- *                     Initilization configuration
+ *                     Initialization configuration
  * @param  vcs_evt_cb  Event callbacks
  *
  * @return int         status

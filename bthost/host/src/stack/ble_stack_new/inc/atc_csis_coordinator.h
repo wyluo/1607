@@ -27,7 +27,7 @@
 #define CSISC_CONNECTION_MAX            (GAF_CONNECTION_MAX)
 
 /**
- * @brief ATC Coordinator Initilization
+ * @brief ATC Coordinator Initialization
  *
  * @return int         status
  */

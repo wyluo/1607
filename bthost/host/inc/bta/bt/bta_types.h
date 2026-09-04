@@ -72,7 +72,7 @@ typedef enum {
     BTA_BT_SLEEP_GAF_WIRELESS_CLI,
     BTA_BT_SLEEP_GAF_DATAPATH_BLE,
     BTA_BT_SLEEP_GAF_PATH_USB,
-    BTA_BT_SLEEP_ULL_BIS,
+    BTA_BT_SLEEP_ULL_TRANS,
     // add new user
     BTA_BT_SLEEP_MAX_USER,
 } bta_sleep_user_t;

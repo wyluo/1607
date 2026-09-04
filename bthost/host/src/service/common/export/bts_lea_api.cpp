@@ -71,6 +71,7 @@ void bts_lea_event_callback_register(const bt_lea_evt_callback cb)
     BTS_LEA_CHECK_SIZE_TYPE(bt_lea_evt_call_incoming_num_inf_ind_t, sizeof(AOB_EVENT_CALL_INCOMING_NUM_INF_IND_T));
     BTS_LEA_CHECK_SIZE_TYPE(bt_lea_evt_call_svc_changed_ind_t, sizeof(AOB_EVENT_CALL_SVC_CHANGED_IND_T));
     BTS_LEA_CHECK_SIZE_TYPE(bt_lea_evt_call_action_result_ind_t, sizeof(AOB_EVENT_CALL_ACTION_RESULT_IND_T));
+    BTS_LEA_CHECK_SIZE_TYPE(bt_lea_cis_info_t, sizeof(AOB_UC_SRV_CIS_INFO_T));
     BTS_LEA_CHECK_SIZE_TYPE(bt_lea_evt_cis_established_ind_t, sizeof(AOB_EVENT_CIS_ESTABLISHED_IND_T));
     BTS_LEA_CHECK_SIZE_TYPE(bt_lea_evt_cis_disconnected_ind_t, sizeof(AOB_EVENT_CIS_DISCONNECTED_IND_T));
     BTS_LEA_CHECK_SIZE_TYPE(bt_lea_evt_cis_rejected_ind_t, sizeof(AOB_EVENT_CIS_REJECTED_IND_T));
@@ -191,13 +192,6 @@ void bts_lea_csip_get_rsi(bt_lea_rsi_t *rsi)
 {
 #if BLE_AUDIO_ENABLED
     aob_csip_if_get_rsi_data(rsi->data);
-#endif
-}
-
-void bts_lea_csip_set_sirk_encrypted(bool encrypted)
-{
-#if BLE_AUDIO_ENABLED
-    aob_csip_if_set_sirk_encrypted(encrypted);
 #endif
 }
 
@@ -948,6 +942,11 @@ int bts_lea_set_device_config(const bt_lea_dev_cfg_t *p_cfg)
     if (p_cfg->audio_location_src_bf != 0)
     {
         aob_pacs_set_supp_audio_location(BT_LEA_DIRECTION_SRC, p_cfg->audio_location_src_bf);
+    }
+
+    if (p_cfg->disable_sirk_in_encrypted != false)
+    {
+        aob_csip_if_set_sirk_encrypted(false);
     }
 
     return 0;

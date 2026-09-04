@@ -143,7 +143,6 @@ ssize_t bes_aos_read(int fd, FAR void *buf, size_t nbytes)
  *   end-of-file condition, or -1 on failure with errno set appropriately.
  *
  ****************************************************************************/
-
 #ifdef AOS_FS_POSIX
 ssize_t read(int fd, FAR void *buf, size_t nbytes)
 {

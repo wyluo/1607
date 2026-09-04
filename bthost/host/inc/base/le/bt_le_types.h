@@ -46,6 +46,20 @@ typedef enum
     BT_BLE_GAP_CODED_PHY_PREFER_S8_CODING = 0x02,
     BT_BLE_GAP_CODED_PHY_REQUIR_S2_CODING = 0x03,
     BT_BLE_GAP_CODED_PHY_REQUIR_S8_CODING = 0x04,
+    /// Below are prefer rate bits
+    BT_BLE_GAP_HDT_PHY_PREFER_BIT_HDT_2    = 0x04,
+    BT_BLE_GAP_HDT_PHY_PREFER_BIT_HDT_3    = 0x08,
+    BT_BLE_GAP_HDT_PHY_PREFER_BIT_HDT_4    = 0x10,
+    BT_BLE_GAP_HDT_PHY_PREFER_BIT_HDT_6    = 0x20,
+    BT_BLE_GAP_HDT_PHY_PREFER_BIT_HDT_7_5  = 0x40,
+    /// Below is prefer mic length 64 bits bit
+    BT_BLE_GAP_HDT_PHY_PREFER_BIT_MIC_64   = 0x80,
+    /// Below are prefer packet format bits
+    BT_BLE_GAP_HDT_PHY_PREFER_PKT_FMT_ANY  = 0x0000,
+    BT_BLE_GAP_HDT_PHY_PREFER_PKT_FMT_0    = 0x0100,
+    BT_BLE_GAP_HDT_PHY_PREFER_PKT_FMT_1    = 0x0200,
+
+    BT_BLE_GAP_PHY_OPT_PREFER_MASK         = 0x3FF,
 } bt_ble_gap_coded_phy_prefer_t;
 
 typedef enum
@@ -281,6 +295,8 @@ typedef struct
     uint8_t pairing_lvl;
     uint8_t addr_type;
     uint8_t addr[BT_BLE_GAP_ADDR_LEN];
+    uint8_t enc_key[BT_BLE_GAP_KEY_LEN];
+    uint8_t enc_key_size;
 } bt_connect_encrypt_handled_t;
 
 typedef struct
@@ -746,6 +762,8 @@ typedef struct
     bt_ble_gap_adv_mode_t adv_mode;
     /// Transmit power level for advertising (dBm)
     int8_t tx_power_dbm;
+    /// Advertising duration, unit: 10ms. 0 means unlimited, advertising will not auto‑stop by duration
+    uint16_t duration_10ms;
     /// Pointer to advertising data payload
     const uint8_t *adv_data;
     /// Advertising data length (bytes)

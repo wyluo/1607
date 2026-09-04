@@ -13,14 +13,11 @@
  * trademark and other intellectual property rights.
  *
  ****************************************************************************/
-
-#if defined(UTILS_ESHELL_EN) && defined(__SYS_AS_MAIN__)
 #if defined(AOS_FS_ENABLE)
 
 #include <stdio.h>
 #include <stdlib.h>
 #include "eshell.h"
-#include "app_eshell.h"
 #include "plat_types.h"
 #include "hal_timer.h"
 #include "crc_c.h"
@@ -46,10 +43,56 @@ typedef enum fs_cmd {
     FS_CMD_RWORDER,
     FS_CMD_MOUNT,
     FS_CMD_UMOUNT,
-    FS_CMD_SHOW
+    FS_CMD_SHOW,
+    FS_CMD_RWRATE1,
 } fs_cmd_e;
 
-static int fs_safe_read(FILE *fd, char *buff, int32_t total_len, int32_t single_size)
+int fs_safe_read(int fd, char *buff, int32_t total_len, int32_t single_size)
+{
+    if (fd < 0 || buff == NULL) {
+        return -1;
+    }
+
+    int32_t read_len = 0;
+    memset(buff, 0, total_len);
+    while (total_len > 0) {
+        int32_t tmp;
+        int32_t res;
+        tmp = total_len > single_size ? single_size : total_len;
+        res = read(fd, buff + read_len, tmp);
+        if (res != tmp) {
+            eshell_putstring("%s fail: res=%d\r\n", __func__, res);
+            break;
+        }
+        total_len -= tmp;
+        read_len += tmp;
+    }
+    return read_len;
+}
+
+static int fs_safe_write(int fd, char *buff, int32_t total_len, int32_t single_size)
+{
+    if (fd < 0 || buff == NULL) {
+        return -1;
+    }
+
+    int32_t written_len = 0;
+    while (total_len > 0) {
+        int32_t tmp;
+        int32_t res;
+        tmp = total_len > single_size ? single_size : total_len;
+        res = write(fd, buff + written_len, tmp);
+        if (res != tmp) {
+            eshell_putstring("%s fail: res=%d\r\n", __func__, res);
+            break;
+        }
+        total_len -= tmp;
+        written_len += tmp;
+    }
+    return written_len;
+}
+
+static int fs_safe_fread(FILE *fd, char *buff, int32_t total_len, int32_t single_size)
 {
     if (fd == NULL || buff == NULL) {
         return -1;
@@ -72,7 +115,7 @@ static int fs_safe_read(FILE *fd, char *buff, int32_t total_len, int32_t single_
     return read_len;
 }
 
-static int fs_safe_write(FILE *fd, char *buff, int32_t total_len, int32_t single_size)
+static int fs_safe_fwrite(FILE *fd, char *buff, int32_t total_len, int32_t single_size)
 {
     if (fd == NULL || buff == NULL) {
         return -1;
@@ -94,6 +137,7 @@ static int fs_safe_write(FILE *fd, char *buff, int32_t total_len, int32_t single
     return written_len;
 }
 
+
 static int fs_file_builder(const char *path, char *buff, int len, int truncate)
 {
     if (buff == NULL || len <= 0) {
@@ -113,7 +157,7 @@ static int fs_file_builder(const char *path, char *buff, int len, int truncate)
     }
 
     int32_t written_len = 0;
-    written_len = fs_safe_write(fd, buff, len, MIN_BUFF_SIZE);
+    written_len = fs_safe_fwrite(fd, buff, len, MIN_BUFF_SIZE);
     if (written_len != len){
         eshell_putstring("%s %s fail\r\n", __func__, path);
         fclose(fd);
@@ -150,6 +194,83 @@ static void fs_string_builder(char *dest, uint32_t len)
 
 static void fs_rate_write(int32_t single_size)
 {
+    int fd;
+    fd = open(g_rate_name, O_RDWR | O_CREAT | O_APPEND);
+    if (fd < 0) {
+        eshell_putstring("%s fail: open err, path=%s\r\n", __func__, g_rate_name);
+        return;
+    }
+
+    int32_t write_len = 0;
+    int32_t total_len = FS_RATE_BASE_LENGTH;
+    memset(g_buff, 'M', MAX_BUFF_SIZE);
+    uint32_t tvbegin = hal_sys_timer_get();
+    while(total_len > 0) {
+        uint32_t tmp;
+        uint32_t res;
+        tmp = total_len > MAX_BUFF_SIZE ? MAX_BUFF_SIZE : total_len;
+        res = fs_safe_write(fd, g_buff, tmp, single_size);
+        if (res != tmp) {
+            break;
+        }
+        total_len -= res;
+        write_len += res;
+    }
+    close(fd);
+    uint32_t tvdone = hal_sys_timer_get();
+    if (total_len > 0) {
+        eshell_putstring("%s fail: not writing enough data\r\n", __func__);
+        return;
+    }
+    uint32_t ms = TICKS_TO_MS(tvdone - tvbegin);
+    if (ms == 0)
+        ms = 1;
+    eshell_putstring("%s:  sec=%d size=%d(B) rate=%d(KB/s) \r\n",
+        __FUNCTION__, single_size, write_len, write_len / ms);
+    return;
+}
+
+static void fs_rate_read(int32_t single_size)
+{
+    int fd;
+    fd = open(g_rate_name, O_RDONLY);
+    if (fd < 0) {
+        eshell_putstring("%s fail: open err, path=%s\r\n", __func__, g_rate_name);
+        return;
+    }
+
+    int32_t read_len = 0;
+    int32_t total_len = FS_RATE_BASE_LENGTH;
+    uint32_t tvbegin = hal_sys_timer_get();
+    while (total_len > 0) {
+        int32_t res;
+        int32_t tmp;
+        tmp = total_len > single_size ? single_size : total_len;
+        res = read(fd, g_buff, tmp);
+        if (res <= 0 ) {
+            eshell_putstring("%s fail: res=%d\r\n", __func__, res);
+            break;
+        }
+        total_len -= tmp;
+        read_len += tmp;
+    }
+    close(fd);
+    uint32_t tvdone = hal_sys_timer_get();
+    if (total_len > 0) {
+        eshell_putstring("%s fail: not reading enough data leftlen:%d read_len:%d\r\n",
+            __func__, total_len, read_len);
+        return;
+    }
+    uint32_t ms = TICKS_TO_MS(tvdone - tvbegin);
+    if (ms == 0)
+        ms = 1;
+    eshell_putstring("%s:  sec=%d size=%d(B) rate=%d(KB/s) \r\n",
+        __FUNCTION__, single_size, read_len, read_len / ms);
+    return;
+}
+
+static void fs_rate_fwrite(int32_t single_size)
+{
     FILE *fd;
     fd = fopen(g_rate_name, "ab+");
     if (fd == NULL) {
@@ -165,7 +286,7 @@ static void fs_rate_write(int32_t single_size)
         uint32_t tmp;
         uint32_t res;
         tmp = total_len > MAX_BUFF_SIZE ? MAX_BUFF_SIZE : total_len;
-        res = fs_safe_write(fd, g_buff, tmp, single_size);
+        res = fs_safe_fwrite(fd, g_buff, tmp, single_size);
         if (res != tmp) {
             break;
         }
@@ -186,7 +307,7 @@ static void fs_rate_write(int32_t single_size)
     return;
 }
 
-static void fs_rate_read(int32_t single_size)
+static void fs_rate_fread(int32_t single_size)
 {
     FILE *fd;
     fd = fopen(g_rate_name, "r");
@@ -225,6 +346,7 @@ static void fs_rate_read(int32_t single_size)
     return;
 }
 
+
 static void fs_write_check(int32_t sec_size, int32_t truncate)
 {
     if (sec_size < MIN_BUFF_SIZE || sec_size > MAX_BUFF_SIZE) {
@@ -261,7 +383,7 @@ static void fs_write_check(int32_t sec_size, int32_t truncate)
     }
     fseek(fd, result.st_size - total_len, SEEK_SET);
     memset(g_buff, '\0', MAX_BUFF_SIZE + 1);
-    read_len = fs_safe_read(fd, g_buff, total_len, sec_size);
+    read_len = fs_safe_fread(fd, g_buff, total_len, sec_size);
     fclose(fd);
 
     unsigned long r_crc;
@@ -278,7 +400,24 @@ static void utest_fs_rate(int32_t sec_size)
 {
     int32_t secs[] = {128, 512, 1024, 2048, 4096, 8192, 16384, 32768};
     if (sec_size < MIN_BUFF_SIZE || sec_size > MAX_BUFF_SIZE) {
-        for (uint32_t i = 0; i < sizeof(secs)/sizeof(int); i++) {
+        for (uint32_t i = 0; i < ARRAY_SIZE(secs); i++) {
+            remove(g_rate_name);
+            fs_rate_fwrite(secs[i]);
+            fs_rate_fread(secs[i]);
+        }
+        return;
+    }
+    remove(g_rate_name);
+    fs_rate_fwrite(sec_size);
+    fs_rate_fread(sec_size);
+    return;
+}
+
+static void utest_fs_rate_nolibc(int32_t sec_size)
+{
+    int32_t secs[] = {128, 512, 1024, 2048, 4096, 8192, 16384, 32768};
+    if (sec_size < MIN_BUFF_SIZE || sec_size > MAX_BUFF_SIZE) {
+        for (uint32_t i = 0; i < ARRAY_SIZE(secs); i++) {
             remove(g_rate_name);
             fs_rate_write(secs[i]);
             fs_rate_read(secs[i]);
@@ -384,9 +523,9 @@ static void utest_fs_show_file(char *path)
     while (read_len < result.st_size) {
         memset(buff, '\0', sizeof(buff));
         if (result.st_size - read_len > 1024)
-            read_len_tmp = fs_safe_read(fp, buff, 1024, 1024);
+            read_len_tmp = fs_safe_fread(fp, buff, 1024, 1024);
         else
-            read_len_tmp = fs_safe_read(fp, buff, result.st_size, result.st_size);
+            read_len_tmp = fs_safe_fread(fp, buff, result.st_size, result.st_size);
         if (read_len_tmp <= 0) {
             break;
         }
@@ -421,7 +560,9 @@ static int32_t utest_fs_cmd(char *cmd)
         return FS_CMD_UNKNOWN;
     }
 
-    if (strncmp(cmd, "rate", strlen("rate")) == 0)
+    if (strncmp(cmd, "rate1", strlen("rate1")) == 0)
+        return FS_CMD_RWRATE1;
+    else if (strncmp(cmd, "rate", strlen("rate")) == 0)
         return FS_CMD_RWRATE;
     else if (strncmp(cmd, "exact", strlen("exact")) == 0)
         return FS_CMD_RWEXACT;
@@ -446,11 +587,12 @@ static void utest_fs_usage(void)
     eshell_putstring("Usage: Basic interface test of file system.\r\n"
                      "       The param size range is between %d and %d.\r\n",
          MIN_BUFF_SIZE, MAX_BUFF_SIZE);
-    eshell_putstring("  utest_fs   rate size - Rate test about write and read\r\n");
-    eshell_putstring("            exact size - Conformance test about write and read\r\n");
-    eshell_putstring("             rand time - Random test about write and read\r\n");
-    eshell_putstring("           cyclic time - Cyclic test about write and read\r\n");
-    eshell_putstring("            order time - Order test about write and read\r\n");
+    eshell_putstring("  utest_fs   rate size - Rate test about fwrite and fread\r\n");
+    eshell_putstring("  utest_fs  rate1 size - Rate test about write and read\r\n");
+    eshell_putstring("            exact size - Conformance test about fwrite and fread\r\n");
+    eshell_putstring("             rand time - Random test about fwrite and fread\r\n");
+    eshell_putstring("           cyclic time - Cyclic test about fwrite and fread\r\n");
+    eshell_putstring("            order time - Order test about fwrite and fread\r\n");
     eshell_putstring("            show  path - Show file content\r\n");
     eshell_putstring("            mount source target filesystemtype - mount fs\r\n");
     eshell_putstring("           umount target - umount fs\r\n");
@@ -511,6 +653,11 @@ static void utest_fs(int argc, char *argv[])
             utest_fs_show_file(name);
             break;
 
+        case FS_CMD_RWRATE1:
+            len = atoi(argv[2]);
+            utest_fs_rate_nolibc(len);
+            break;
+
         default:
             goto usage;
     }
@@ -524,5 +671,4 @@ usage:
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_UNIT_TEST, "utest_fs", "Testing file system performance.",
                    utest_fs);
 
-#endif
 #endif

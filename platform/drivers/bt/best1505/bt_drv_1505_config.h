@@ -247,7 +247,7 @@
 #define HBHDT_TXPWRUP_CNT   (0x26)
 #define HDT_TXPATHDLY_CNT   (0x04)
 #define HDT_RFRXTMDA_CNT    (0x0c)
-#define HDT_RXPATHDLY_CNT   (0x0a)
+#define HDT_RXPATHDLY_CNT   (0x0e)
 #define HBHDT_RXPWRUP_CNT   (0x1E)
 
 #define HDTP_REDIODLY_TXPWRDN_CNT   (0x0d)

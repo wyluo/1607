@@ -1697,10 +1697,24 @@ static void aob_mgr_gaf_tmap_role_value_ind(void *event)
     }
 }
 
+static void aob_mgr_gaf_tmap_feat_value_ind(void *event)
+{
+    app_gaf_tmap_feat_evt_t *p_feat_evt = (app_gaf_tmap_feat_evt_t *)event;
+
+    LOG_D("app_gaf event handle: %04x, %s", APP_TMAP_FEAT_READ_CMP_IND, __func__);
+
+    if (NULL != aob_mgr_tmap_event_handler.tmap_feat_value_read_cmp_cb)
+    {
+        aob_mgr_tmap_event_handler.tmap_feat_value_read_cmp_cb(p_feat_evt->con_lid,
+                                                               p_feat_evt->status, p_feat_evt->feat_bf);
+    }
+}
+
 const aob_app_gaf_evt_cb_t aob_mgr_gaf_tmap_evt_cb_list[] =
 {
     // TMAP event callback function
     {APP_TMAP_ROLE_READ_CMP_IND,            aob_mgr_gaf_tmap_role_value_ind},
+    {APP_TMAP_FEAT_READ_CMP_IND,            aob_mgr_gaf_tmap_feat_value_ind},
 };
 
 void aob_mgr_gaf_evt_handle(uint16_t id, void *event_id)

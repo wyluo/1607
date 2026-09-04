@@ -150,7 +150,7 @@ uint16_t ble_cscps_ctnl_pt_rsp_send(uint8_t conidx, uint8_t op_code, uint8_t res
 
 /**
  ****************************************************************************************
- * @brief Initilization of Cycling Speed and Cadence Profile and register gatt service
+ * @brief Initialization of Cycling Speed and Cadence Profile and register gatt service
  *
  * @param[in] cscps_cfg                 @see struct cscps_db_cfg
  * @param[in] cscps_upper_cb            @see cscps_cb_t

@@ -44,8 +44,6 @@ bool bts_lea_csip_set_device_numbers(uint8_t dev_num);
 
 uint8_t bts_lea_csip_get_device_numbers(void);
 
-void bts_lea_csip_set_sirk_encrypted(bool encrypted);
-
 bool bts_lea_csip_is_use_custom_sirk(void);
 
 void bts_lea_csip_get_rsi(bt_lea_rsi_t *rsi);

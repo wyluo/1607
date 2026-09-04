@@ -372,12 +372,12 @@ typedef struct bap_uc_cli_ascc_init_cfg
 } bap_uc_cli_ascc_init_cfg_t;
 #endif /// (BAP_ASCC_ENABLE)
 
-/*FUCNTION DECLARATION*/
+/*FUNCTION DECLARATION*/
 #if (BAP_ASCC_ENABLE)
 /**
  * @brief BAP unicast client initilization
  *
- * @param  p_init_cfg  Initilization configuration
+ * @param  p_init_cfg  Initialization configuration
  * @param  p_cb        Event callbacks
  *
  * @return int         status
@@ -517,7 +517,7 @@ int bap_uc_cli_update_configuration(bool cp_write_reliable, uint8_t cis_retry_cn
 #endif
 #endif /// (BAP_ASCC_ENABLE)
 
-/*FUCNTION DECLARATION REDEFINE*/
+/*FUNCTION DECLARATION REDEFINE*/
 #define bap_uc_cli_pacc_init(p_init_cfg, p_cb)          pacc_init((pacc_init_cfg_t *)p_init_cfg, (pacc_evt_cb_t *)p_cb)
 #define bap_uc_cli_pacc_deinit()                        pacc_deinit()
 #define bap_uc_cli_pacs_discovery(con_lid)              pacc_service_discovery((uint8_t)con_lid)

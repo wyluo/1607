@@ -280,10 +280,6 @@ typedef struct
 /// Structure for BAP_UC_SRV_CIS_STATE indication message
 typedef struct
 {
-    /// Indication code (@see enum bap_uc_srv_ind_code)
-    uint16_t ind_code;
-    /// Stream local index
-    uint8_t stream_lid;
     /// Connection local index of LE connection the CIS is bound with
     uint8_t con_lid;
     /// ASE local index for Sink direction
@@ -295,13 +291,13 @@ typedef struct
     /// CIS ID
     uint8_t cis_id;
     /// Connection handle allocated by the controller
-    /// GAP_INVALID_CONHDL means that the CIS is not established
-    uint16_t conhdl;
+    /// BT_INVALID_HANDLE means that the CIS is not established
+    uint16_t cis_hdl;
     /// Group configuration\n
-    /// Meaningful only if conhdl is not GAP_INVALID_CONHDL
+    /// Meaningful only if cis_hdl is not BT_INVALID_HANDLE
     bt_lea_cig_cfg_t cig_config;
     /// Stream configuration\n
-    /// Meaningful only if conhdl is not GAP_INVALID_CONHDL
+    /// Meaningful only if cis_hdl is not BT_INVALID_HANDLE
     bt_lea_cis_cfg_t cis_config;
 } bt_lea_cis_info_t;
 
@@ -925,6 +921,8 @@ typedef struct
     /// Capabilities Prefered Context Type @see bt_lea_context_type_t
     /// Can only be set once if the device is ready to init
     uint16_t init_capa_pref_context_bf;
+    /// Disable encrypted SIRK and use plaintext SIRK
+    bool disable_sirk_in_encrypted;
 } bt_lea_dev_cfg_t;
 
 /**

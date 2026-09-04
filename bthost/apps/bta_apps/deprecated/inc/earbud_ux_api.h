@@ -80,12 +80,6 @@ typedef struct
 
 typedef struct
 {
-    bool (*accept_incoming_conn_req_hook)(const bt_bdaddr_t *addr, const uint8_t *cod);
-    bool (*accept_extra_incoming_conn_req_hook)(const bt_bdaddr_t *incoming_addr, const uint8_t *cod, bt_bdaddr_t *steal_addr);
-} ibrt_ext_conn_policy_cb_t;
-
-typedef struct
-{
     void (*ibrt_mgr_pairing_mode_entry_hook)();
     void (*ibrt_mgr_pairing_mode_exit_hook)();
 #ifdef BT_SVC_FW_PRODUCT_EARBUDS
@@ -103,8 +97,6 @@ void app_bta_earbuds_deprecated_init();
 void app_ibrt_if_register_link_status_changed_client_callback(APP_IBRT_IF_LINK_STATUS_CHANGED_CALLBACK* cbs);
 
 void app_ibrt_if_register_mgr_status_changed_client_callback(ibrt_mgr_status_changed_cb_t* cbs);
-
-void app_ibrt_if_register_ext_conn_policy_client_callback(ibrt_ext_conn_policy_cb_t* cbs);
 
 void app_ibrt_if_bt_set_local_dev_name(const uint8_t *dev_name, unsigned char len);
 

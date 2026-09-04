@@ -36,7 +36,6 @@
 
 /*This type represents the state of the MTD device.*/
 typedef struct nand_dev_s {
-    int flashId;
     struct mtd_dev_s mtd; /* interface */
     uint32_t total_size;  /* total size */
     uint32_t block_size;  /* block to erase */
@@ -48,6 +47,7 @@ typedef struct nand_dev_s {
     uint32_t spare_size;
     uint32_t die_num;
     void     *mlock;
+    int flashId;
 } nand_dev_s;
 
 static int fs_nand_log2(unsigned int val)
@@ -243,10 +243,34 @@ static int nand_ioctl(FAR struct mtd_dev_s *dev, int cmd, unsigned long arg)
  ****************************************************************************/
 
 /****************************************************************************
+ * Name: nandmtd_uninitialize
+ *
+ * Description:
+ *   delete a nand MTD device instance.
+ *
+ * Input Parameters:
+ *   mtd - mtd device
+ *
+ ****************************************************************************/
+void nandmtd_uninitialize(struct mtd_dev_s *mtd)
+{
+    struct nand_dev_s *priv;
+
+    if (mtd == NULL)
+        return;
+    priv = (struct nand_dev_s *)mtd;
+    nandflash_close(priv->flashId);
+    fs_mutex_delete(priv->mlock);
+    fs_mm_free(priv);
+    return;
+}
+
+
+/****************************************************************************
  * Name: nandtd_initialize
  *
  * Description:
- *   Create and initialize a RAM MTD device instance.
+ *   Create and initialize a nand MTD device instance.
  *
  * Input Parameters:
  *   start - Address of the beginning of the allocated RAM regions.
@@ -315,6 +339,49 @@ struct mtd_dev_s *nanmtd_initialize(int flashid)
     priv->mtd.name    = "nandmtd";
     priv->mtd.priv    = priv;
     return &priv->mtd;
+}
+#endif
+
+/****************************************************************************
+ * Name: bes_nand_slotinitialize_ftl
+ *
+ * Description:
+ *   Create and initialize a NAND MTD FTL.
+ *
+ * Input Parameters:
+ *   minor - The nand minor device number.  The nand device will be
+ *     registered as /nandN where N is the minor number
+ *   flashid  - The nand flashid.
+ *
+ ****************************************************************************/
+#ifdef NANDFLASH_SUPPORT
+int bes_nand_slotinitialize_ftl(int minor, int flashid)
+{
+    struct mtd_dev_s *mtd = NULL;
+    int ret = -1;
+    char nandbch[32];
+    char nandftl[32];
+    aosfs_initialize();
+    mtd = nanmtd_initialize(flashid);
+    if (mtd == NULL) {
+        AOS_FS_TRACE(0, FS_ERR_TAG"nanmtd_initialize error", __FS_ERR_WHERE__);
+        return -1;
+    }
+    ret = ftl_initialize(minor, mtd);
+    if (ret < 0) {
+        AOS_FS_TRACE(0, FS_ERR_TAG"ftl_initialize error, ret: %d", __FS_ERR_WHERE__, ret);
+        nandmtd_uninitialize(mtd);
+        return ret;
+    }
+    snprintf(nandftl, sizeof(nandftl), "/dev/mtdblock%d", minor);
+    snprintf(nandbch, sizeof(nandbch), "/dev/nandbch%d", minor);
+    ret = bchdev_register(nandftl, nandbch, 0);
+    if (ret < 0) {
+        ftl_uninitialize(minor);
+        nandmtd_uninitialize(mtd);
+        return ret;
+    }
+    return 0;
 }
 #endif
 

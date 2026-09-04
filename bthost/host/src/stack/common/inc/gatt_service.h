@@ -573,6 +573,7 @@
 #define GATT_CHAR_UUID_VA_SUPPORTED_FEATURES                        (0x2C38)
 
 #define GATT_CHAR_UUID_ASCS_FEATURES                                (0x7F70)
+#define GATT_CHAR_UUID_TMAP_FEATURES                                (0x7F71)
 
 /* GATT UNIT */
 #define GATT_UNIT_UUID_UNITLESS                                     (0x2700)
@@ -1287,7 +1288,6 @@ typedef enum
     ATT_ERROR_INSUFF_RESOURCES              = 0x11,
     ATT_ERROR_DATABASE_OUT_OF_SYNC          = 0x12,
     ATT_ERROR_VALUE_NOT_ALLOWED             = 0x13,
-    /// HDT-MISC
     ATT_ERROR_MIC_LEN_TOO_SHORT             = 0x14,
     /// 0x80 ~ 0x9F application error code defined by a higher layer spec
     ATT_ERROR_APPLICATION_ERROR             = 0x80,

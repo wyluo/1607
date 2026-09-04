@@ -44,6 +44,11 @@ void app_ble_mgr_init(uint16_t appearance);
  */
 void app_ble_mgr_deinit(void);
 
+/**
+ * @brief Register the callback to report the scan result
+ *
+ * @param[in] adv_report_cb Callback to report the scan result
+ */
 void app_ble_mgr_scan_result_report_cb_register(app_ble_mgr_adv_report_cb adv_report_cb);
 
 #ifdef __cplusplus

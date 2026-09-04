@@ -92,7 +92,7 @@ struct csisc_prf_svc_info
 /**
  * @brief CSIS client initiliazation
  *
- * @param  p_init_cfg  Initilization configuration
+ * @param  p_init_cfg  Initialization configuration
  * @param  p_cb        Event callbacks
  *
  * @return int         status

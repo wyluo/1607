@@ -38,7 +38,7 @@
 #include "fs/ioctl.h"
 #include "mtd/mtd.h"
 #ifdef CONFIG_FS_PROCFS
-#error procfs not support!
+#include "procfs/procfs.h"
 #endif
 
 /****************************************************************************
@@ -524,7 +524,7 @@ static int part_procfs_open(FAR struct file *filep, FAR const char *relpath,
 {
     FAR struct part_procfs_file_s *attr;
 
-    AOS_FS_TRACE(1, FS_DEBUG_TAG"path=[%s]", __FS_DEBUG_WHERE__, realpath);
+    AOS_FS_TRACE(1, FS_DEBUG_TAG"path=[%s]", __FS_DEBUG_WHERE__, (char*)realpath);
 
     /* PROCFS is read-only.  Any attempt to open with any kind of write
      * access is not permitted.

@@ -92,11 +92,11 @@ typedef union vas_char_value
     } str_val;
 } vas_update_char_val_u;
 
-/*FUCNTION DECLARATION*/
+/*FUNCTION DECLARATION*/
 /**
  * @brief Voice assistant server initilization
  *
- * @param  p_init_cfg  Initilization configuration
+ * @param  p_init_cfg  Initialization configuration
  * @param  p_evt_cb    Event callbacks
  *
  * @return int         status

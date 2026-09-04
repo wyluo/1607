@@ -663,7 +663,7 @@ void bt_svc_lea_uc_cli_cig_param_config()
                 cis_param[j].max_sdu_p2c = cis_param[j].test_max_pdu_p2c;
             }
 
-            if (output_param->cig_param[i].cis_param[j].phy & APP_PHY_HDT_BIT)
+            if (output_param->cig_param[i].cis_param[j].phy & (APP_PHY_HDT_BIT | APP_PHY_HDTP_BIT))
             {
                 cis_param[j].hdt_rates_bf_c2p           = output_param->cig_param[i].cis_param[j].hdt_rates_bf;
                 cis_param[j].hdt_rates_bf_p2c           = output_param->cig_param[i].cis_param[j].hdt_rates_bf;
@@ -672,7 +672,8 @@ void bt_svc_lea_uc_cli_cig_param_config()
                 cis_param[j].hdt_pld_window_size_c2p    = output_param->cig_param[i].cis_param[j].hdt_pld_window_size;
                 cis_param[j].hdt_pld_window_size_p2c    = output_param->cig_param[i].cis_param[j].hdt_pld_window_size;
                 memcpy(cis_param[j].bands, output_param->cig_param[i].cis_param[j].bands, sizeof(cis_param[j].bands));
-                aob_media_mobile_set_pref_phy_rate(GAP_PHY_LE_HDT, output_param->cig_param[i].cis_param[j].hdt_rates_bf, 0);
+                aob_media_mobile_set_pref_phy_rate((__builtin_ctz(output_param->cig_param[i].cis_param[j].phy) + 1),
+                                                   output_param->cig_param[i].cis_param[j].hdt_rates_bf, 0);
             }
 
             LOG_I("Update USB AUDIO CIS param: %d", cis_param[j].cis_id);
@@ -1434,6 +1435,36 @@ int bts_lea_uc_cli_release_all_stream(void)
 
             bt_svc_lea_uc_client_ase_stm_send_msg(ase_lid, LEA_REQ_ASE_RELEASE, (uint32_t)ase_lid, 0);
         }
+    }
+
+    return BT_SVC_ERROR_NO;
+}
+
+int bts_lea_uc_cli_read_cis_quality(const uint8_t *ble_addr, uint8_t ase_id)
+{
+    uint8_t ase_lid = 0;
+    ble_bdaddr_t addr = {{0}, 0};
+
+    if (bts_lea_uc_cli_env == NULL)
+    {
+        return BT_SVC_ERROR_OPER_PRO;
+    }
+
+    memcpy(addr.addr, ble_addr, sizeof(addr.addr));
+
+    uint8_t conidx = bes_ble_get_con_id_by_addr(&addr);
+
+    if (conidx >= BLE_CONNECTION_MAX)
+    {
+        addr.addr_type = 0x01;
+        conidx = bes_ble_get_con_id_by_addr(&addr);
+    }
+
+    ase_lid = app_bap_uc_cli_get_exist_ase_lid_by_ase_instance_idx(conidx, ase_id);
+
+    if (app_bap_uc_cli_read_cis_quality(ase_lid) != 0)
+    {
+        return BT_SVC_ERROR_OPER_PRO;
     }
 
     return BT_SVC_ERROR_NO;

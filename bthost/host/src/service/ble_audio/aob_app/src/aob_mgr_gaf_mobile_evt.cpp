@@ -167,6 +167,16 @@ static void aob_mgr_gaf_ascc_cmd_cmp_ind(void *event)
     return;
 }
 
+static void aob_mgr_gaf_ascc_cis_quality_read_ind(void *event)
+{
+    app_gaf_iso_quality_rpt_evt_t *p_quality = (app_gaf_iso_quality_rpt_evt_t *)event;
+
+    if (aob_mgr_media_mobile_evt_handler.media_cis_quality_report_cb)
+    {
+        aob_mgr_media_mobile_evt_handler.media_cis_quality_report_cb(p_quality);
+    }
+}
+
 const aob_app_gaf_evt_cb_t aob_mgr_gaf_mobile_ascc_evt_cb_list[] =
 {
     // BAP ASCC Callback Functions (For Mobile)
@@ -178,6 +188,7 @@ const aob_app_gaf_evt_cb_t aob_mgr_gaf_mobile_ascc_evt_cb_list[] =
     {APP_GAF_ASCC_ASE_FOUND_IND,            aob_mgr_gaf_ascc_ase_found_ind},
     {APP_GAF_ASCC_CIS_GRP_STATE_IND,        aob_mgr_gaf_ascc_cis_grp_state_ind},
     {APP_GAF_ASCC_CMD_CMP_IND,              aob_mgr_gaf_ascc_cmd_cmp_ind},
+    {APP_GAF_ASCC_CIS_QUALITY_IND,          aob_mgr_gaf_ascc_cis_quality_read_ind},
 };
 
 /****************************PAC****************************/

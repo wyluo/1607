@@ -175,7 +175,8 @@ void app_ble_custom_adv_write_param(BLE_ADV_ACTIVITY_USER_E actv_user,
                     ADV_MODE_E adv_mode,
                     int8_t tx_power_dbm,
                     const uint8_t *adv_data, uint8_t adv_data_size,
-                    const uint8_t *scan_rsp_data, uint8_t scan_rsp_data_size, ble_adv_usage_e usage);
+                    const uint8_t *scan_rsp_data, uint8_t scan_rsp_data_size,
+                    ble_adv_usage_e usage, uint16_t duration);
 
 /**
  * @brief Set adv filter policy after set adv param befor start adv

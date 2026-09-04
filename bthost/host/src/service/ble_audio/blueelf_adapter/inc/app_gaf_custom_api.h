@@ -854,9 +854,34 @@ int app_bap_uc_cli_enable_stream_with_metadata(uint8_t ase_lid, uint16_t context
  * @param[in] ase_lid   ASE local index
  * @param[in] context_bf   Context type, @see gaf_bap_context_type_bf
  *
+ * @return Status
  ****************************************************************************************
  */
 int app_bap_uc_cli_enable_stream(uint8_t ase_lid, uint16_t context_bf);
+
+/**
+ ****************************************************************************************
+ * @brief Read CIS quality
+ *
+ * @param[in] ase_lid   ASE local index
+ *
+ * @return Status
+ ****************************************************************************************
+ */
+int app_bap_uc_cli_read_cis_quality(uint8_t ase_lid);
+
+/**
+ ****************************************************************************************
+ * @brief Get ASE local index by ASE instance index
+ *
+ * @param[in] con_lid   Connection local index
+ * @param[in] instance_idx   ASE instance index
+ *
+ * @return ASE local index
+ ****************************************************************************************
+ */
+uint8_t app_bap_uc_cli_get_exist_ase_lid_by_ase_instance_idx(uint8_t con_lid, uint8_t instance_idx);
+
 #endif
 
 /*BAP Broadcast Src APIs*/

@@ -268,6 +268,7 @@ bt_status_t gap_get_tk_from_oob_data(gap_conn_item_t *conn, gap_data_func_t tk_c
 bt_status_t gap_get_peer_oob_auth_data(gap_conn_item_t *conn);
 bt_status_t gap_get_local_oob_auth_data(gap_conn_item_t *conn);
 bt_status_t gap_gen_local_rpa(void (*cmpl)(void *priv, const bt_bdaddr_t *local_rpa), const uint8_t *key_128, void *priv);
+bt_status_t gap_set_le_event_mask(const uint8_t *mask, bool use_v2);
 void gap_gen_local_random(uint8_t *random, uint8_t bytes);
 bool gap_is_pairing_method_accept(const gap_bond_sec_t *sec, uint8_t accept_method);
 smp_requirements_t gap_get_local_smp_requirements(const gap_conn_item_t *conn, smp_requirements_t *peer_req);

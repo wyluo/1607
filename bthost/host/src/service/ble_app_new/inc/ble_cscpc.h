@@ -237,7 +237,7 @@ uint16_t ble_cscpc_ctnl_pt_req(uint8_t conidx, uint8_t req_op_code, const union 
 
 /**
  ****************************************************************************************
- * @brief Initilization of Cycling Speed and Cadence Profile and register gatt service
+ * @brief Initialization of Cycling Speed and Cadence Profile and register gatt service
  *
  * @param[in] p_cb          @see cscpc_cb_t
  *

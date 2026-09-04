@@ -16,13 +16,6 @@
 
 /*****************************header include********************************/
 #include "bthost_logger.h"
-#include "cmsis.h"
-#include "cmsis_os.h"
-#include "hal_aud.h"
-#include "app_trace_rx.h"
-#include "plat_types.h"
-#include "heap_api.h"
-#include "tgt_hardware.h"
 
 #include "aob_gaf_api.h"
 #include "aob_pacs_api.h"
@@ -33,30 +26,28 @@
 #include "app_gaf.h"
 #include "app_gaf_custom_api.h"
 
-#include "gaf_media_stream.h"
-
 #include "ble_audio_earphone_info.h"
 
 #include "sdp_api.h"
-#include "bes_aob_api.h"
 /*
  * DEFINES
  ****************************************************************************************
  */
+#define CUSTOM_CAPA_CODEC_ID_LEN                 (5)
 
 /****************************LC3 Codec CFG*********************************/
 #define CUSTOM_CAPA_CODEC_ID                     "\x06\x00\x00\x00\x00"
-#define CUSTOM_CAPA_ALL_SAMPLING_FREQ_BF_SINK    (AOB_SUPPORTED_SAMPLE_FREQ_48000 | AOB_SUPPORTED_SAMPLE_FREQ_32000 | AOB_SUPPORTED_SAMPLE_FREQ_16000)
+#define CUSTOM_CAPA_ALL_SAMPLING_FREQ_BF_SINK    (APP_GAF_BAP_SAMPLING_FREQ_48000HZ_BIT | APP_GAF_BAP_SAMPLING_FREQ_32000HZ_BIT | APP_GAF_BAP_SAMPLING_FREQ_16000HZ_BIT)
 
 #if !defined (AOB_GMAP_ENABLED)
-#define CUSTOM_CAPA_ALL_SAMPLING_FREQ_BF_SRC     (AOB_SUPPORTED_SAMPLE_FREQ_32000 | AOB_SUPPORTED_SAMPLE_FREQ_16000)
+#define CUSTOM_CAPA_ALL_SAMPLING_FREQ_BF_SRC     (APP_GAF_BAP_SAMPLING_FREQ_32000HZ_BIT | APP_GAF_BAP_SAMPLING_FREQ_16000HZ_BIT)
 #else
-#define CUSTOM_CAPA_ALL_SAMPLING_FREQ_BF_SRC     (AOB_SUPPORTED_SAMPLE_FREQ_48000 | AOB_SUPPORTED_SAMPLE_FREQ_32000 | AOB_SUPPORTED_SAMPLE_FREQ_16000)
+#define CUSTOM_CAPA_ALL_SAMPLING_FREQ_BF_SRC     (APP_GAF_BAP_SAMPLING_FREQ_48000HZ_BIT | APP_GAF_BAP_SAMPLING_FREQ_32000HZ_BIT | APP_GAF_BAP_SAMPLING_FREQ_16000HZ_BIT)
 #endif
 
 #define CUSTOM_CAPA_ALL_CONTEXT_BF               (0x0FFF)
 
-#ifdef LEA_CAPTURE_SUPPORT
+#if defined (LEA_CAPTURE_SUPPORT)
 #define CUSTOM_CAPA_SINK_CONTEXT_BF_SUPP         CUSTOM_CAPA_ALL_CONTEXT_BF
 
 #define CUSTOM_CAPA_SRC_CONTEXT_BF_SUPP          CUSTOM_CAPA_ALL_CONTEXT_BF
@@ -80,14 +71,28 @@
                                                   APP_GAF_BAP_CONTEXT_TYPE_EMERGENCY_ALERT | APP_GAF_BAP_CONTEXT_TYPE_ATTENTION_SEEKING)
 #endif // LEA_CAPTURE_SUPPORT
 
-#define CUSTOM_CAPA_FRAME_DURATION_BF            (AOB_SUPPORTED_FRAME_DURATION_7_5MS | AOB_SUPPORTED_FRAME_DURATION_10MS)
+#define CUSTOM_CAPA_FRAME_DURATION_BF            (APP_GAF_BAP_FRAME_DUR_7_5MS_BIT | APP_GAF_BAP_FRAME_DUR_10MS_BIT)
+
+/**************************HLC Codec CFG******************************/
+#define CUSTOM_CAPA_HLC_CODEC_ID                 "\x09\x00\x00\x00\x00"
+#define CUSTOM_CAPA_HLC_SAMPLING_FREQ_BF         (APP_GAF_BAP_SAMPLING_FREQ_44100HZ_BIT | APP_GAF_BAP_SAMPLING_FREQ_48000HZ_BIT | APP_GAF_BAP_SAMPLING_FREQ_96000HZ_BIT)
+#define CUSTOM_CAPA_HLC_FRAME_OCT_MIN            (75)
+#define CUSTOM_CAPA_HLC_FRAME_OCT_MAX            (1595)
+#define CUSTOM_CAPA_HLC_PREFERRED_CONTEXT_BF     (APP_GAF_BAP_CONTEXT_TYPE_UNSPECIFIED)
+#define CUSTOM_CAPA_HLC_FRAME_DURATION_BF        (APP_GAF_BAP_FRAME_DUR_10MS_BIT | APP_GAF_BAP_FRAME_DUR_7_5MS_BIT)
+
+/****************************HLC Qos CFG******************************/
+#define QOS_SETTING_HLC_MAX_TRANS_DELAY          (100)
+#define QOS_SETTING_HLC_MAX_RTX_NUMER            (13)
+
 /**************************LC3Plus Codec CFG******************************/
 #define CUSTOM_CAPA_LC3PLUS_CODEC_ID             "\xFF\x08\xA9\x00\x02"
-#define CUSTOM_CAPA_LC3PLUS_SAMPLING_FREQ_BF     (AOB_SUPPORTED_SAMPLE_FREQ_48000 | AOB_SUPPORTED_SAMPLE_FREQ_96000)
+#define CUSTOM_CAPA_LC3PLUS_SAMPLING_FREQ_BF     (APP_GAF_BAP_SAMPLING_FREQ_48000HZ_BIT | APP_GAF_BAP_SAMPLING_FREQ_96000HZ_BIT)
 #define CUSTOM_CAPA_LC3PLUS_FRAME_OCT_MIN        (120)
 #define CUSTOM_CAPA_LC3PLUS_FRAME_OCT_MAX        (310)
 #define CUSTOM_CAPA_LC3PLUS_PREFERRED_CONTEXT_BF (APP_GAF_BAP_CONTEXT_TYPE_CONVERSATIONAL | APP_GAF_BAP_CONTEXT_TYPE_MEDIA | APP_GAF_BAP_CONTEXT_TYPE_GAME)
 #define CUSTOM_CAPA_LC3PLUS_FRAME_DURATION_BF    (APP_GAF_LC3P_CAPA_FRAME_DUR_ALL_MASK)
+
 /****************************LC3Plus Qos CFG******************************/
 #define QOS_SETTING_LC3PLUS_MAX_TRANS_DELAY      (100)
 #define QOS_SETTING_LC3PLUS_MAX_RTX_NUMER        (13)
@@ -95,46 +100,40 @@
 
 /**************************LHDC Codec CFG******************************/
 #define CUSTOM_CAPA_LHDC_CODEC_ID                "\xFF\x35\x4C\x05\x3A"
-#define CUSTOM_CAPA_LHDC_SAMPLING_FREQ_BF        (AOB_SUPPORTED_SAMPLE_FREQ_48000 | AOB_SUPPORTED_SAMPLE_FREQ_96000)
+#define CUSTOM_CAPA_LHDC_SAMPLING_FREQ_BF        (APP_GAF_BAP_SAMPLING_FREQ_48000HZ_BIT | APP_GAF_BAP_SAMPLING_FREQ_96000HZ_BIT)
 #define CUSTOM_CAPA_LHDC_FRAME_OCT_MIN           (20)
 #define CUSTOM_CAPA_LHDC_FRAME_OCT_MAX           (1000)
 #define CUSTOM_CAPA_LHDC_PREFERRED_CONTEXT_BF    (APP_GAF_BAP_CONTEXT_TYPE_CONVERSATIONAL | APP_GAF_BAP_CONTEXT_TYPE_MEDIA | APP_GAF_BAP_CONTEXT_TYPE_GAME)
-#define CUSTOM_CAPA_LHDC_FRAME_DURATION_BF       (AOB_SUPPORTED_FRAME_DURATION_10MS | AOB_SUPPORTED_FRAME_DURATION_7_5MS | AOB_SUPPORTED_FRAME_DURATION_5MS |AOB_SUPPORTED_FRAME_DURATION_2_5MS)
+#define CUSTOM_CAPA_LHDC_FRAME_DURATION_BF       (APP_GAF_BAP_FRAME_DUR_10MS_BIT | APP_GAF_BAP_FRAME_DUR_7_5MS_BIT | APP_GAF_BAP_FRAME_DUR_5MS_BIT |APP_GAF_BAP_FRAME_DUR_2_5MS_BIT)
+
 /****************************LHDC Qos CFG******************************/
 #define QOS_SETTING_LHDC_MAX_TRANS_DELAY         (100)
 #define QOS_SETTING_LHDC_MAX_RTX_NUMER           (13)
 #define QOS_SETTING_LHDC_DFT_PRESDELAY           (40000)
 
-#if defined(HID_ULL_ENABLE)
 /**************************ULL Codec CFG******************************/
 #define CUSTOM_CAPA_ULL_CODEC_ID                 "\x08\x00\x00\x00\x00"
-#define CUSTOM_CAPA_ULL_SAMPLING_FREQ_BF         (AOB_SUPPORTED_SAMPLE_FREQ_48000 | AOB_SUPPORTED_SAMPLE_FREQ_24000 |\
-                                                  AOB_SUPPORTED_SAMPLE_FREQ_32000 | AOB_SUPPORTED_SAMPLE_FREQ_16000 |\
-                                                  AOB_SUPPORTED_SAMPLE_FREQ_8000)
+#define CUSTOM_CAPA_ULL_SAMPLING_FREQ_BF         (APP_GAF_BAP_SAMPLING_FREQ_48000HZ_BIT | APP_GAF_BAP_SAMPLING_FREQ_24000HZ_BIT |\
+                                                  APP_GAF_BAP_SAMPLING_FREQ_32000HZ_BIT | APP_GAF_BAP_SAMPLING_FREQ_16000HZ_BIT |\
+                                                  APP_GAF_BAP_SAMPLING_FREQ_8000HZ_BIT)
 #define CUSTOM_CAPA_ULL_FRAME_OCT_MIN            (20)
 #define CUSTOM_CAPA_ULL_FRAME_OCT_MAX            (190)
-#define CUSTOM_CAPA_ULL_PREFERRED_CONTEXT_BF         (APP_BAP_CONTEXT_TYPE_CONVERSATIONAL | APP_BAP_CONTEXT_TYPE_MEDIA)
-#define CUSTOM_CAPA_ULL_FRAME_DURATION_BF        (AOB_SUPPORTED_FRAME_DURATION_10MS | AOB_SUPPORTED_FRAME_DURATION_5MS\
-                                                    |AOB_SUPPORTED_FRAME_DURATION_2_5MS)
+#define CUSTOM_CAPA_ULL_PREFERRED_CONTEXT_BF     (APP_BAP_CONTEXT_TYPE_CONVERSATIONAL | APP_BAP_CONTEXT_TYPE_MEDIA)
+#define CUSTOM_CAPA_ULL_FRAME_DURATION_BF        (APP_GAF_BAP_FRAME_DUR_10MS_BIT | APP_GAF_BAP_FRAME_DUR_5MS_BIT\
+                                                  |APP_GAF_BAP_FRAME_DUR_2_5MS_BIT)
 #define CUSTOM_CAPA_ULL_CHAN_CNT                 (0x01)
 #define CUSTOM_CAPA_ULL_MAX_FRAME_PER_SDU        (1)
+
 /****************************ULL Qos CFG******************************/
 #define QOS_SETTING_ULL_MAX_TRANS_DELAY          (100)
 #define QOS_SETTING_ULL_MAX_RTX_NUMER            (2)
 #define QOS_SETTING_ULL_DFT_PRESDELAY            (5000)
-#define APP_BAP_DFT_ASCS_FRAMING_TYPE            (APP_ISO_UNFRAMED_MODE)
-#define APP_BAP_DFT_ASCS_PHY_BF                  (APP_PHY_2MBPS_BIT)
-#endif // HID_ULL_ENABLE
 
-/*****************************USB DONGLE**********************************/
-#if defined(BLE_AUDIO_CENTRAL_APP_ENABLED) || defined(AOB_LOW_LATENCY_MODE)
+/*****************************LOW LATENCY**********************************/
 #define APP_BAP_DFT_ASCS_RTN                     (13)
 #define APP_BAP_DFT_ASCS_MIN_PRES_DELAY_US       (10000)
 #define APP_BAP_DFT_ASCS_MAX_PRES_DELAY_US       (10000)
 #define APP_BAP_DFT_ASCS_MAX_TRANS_LATENCY_MS    (100)
-#define APP_BAP_DFT_ASCS_FRAMING_TYPE            (APP_ISO_UNFRAMED_MODE)
-#define APP_BAP_DFT_ASCS_PHY_BF                  (APP_PHY_2MBPS_BIT)
-#endif // BLE_AUDIO_CENTRAL_APP_ENABLED
 
 /// GMAP defines 10000 to includes in [codec cfg-qos req ntf] presdelay range
 #if defined (AOB_GMAP_ENABLED)
@@ -476,18 +475,33 @@ void ble_audio_tws_init(void)
     gaf_pacs_info.src_context_bf_supp = CUSTOM_CAPA_SRC_CONTEXT_BF_SUPP;
     gaf_pacs_info.src_ava_bf = CUSTOM_CAPA_SRC_CONTEXT_BF_SUPP;
 
-    /// Init pac record num for adding pac records
-#ifndef LEA_CAPTURE_SUPPORT
-    gaf_pacs_info.sink_nb_pacs = 1;
-    gaf_pacs_info.src_nb_pacs = 0;
-#else
+    /// Init pac record num for adding pac records for LC3
     gaf_pacs_info.sink_nb_pacs = 1;
     gaf_pacs_info.src_nb_pacs = 1;
 
-#if defined(LC3PLUS_SUPPORT) || defined(LEA_LHDC) 
+#if defined (LC3PLUS_SUPPORT)
     gaf_pacs_info.sink_nb_pacs += 1;
     gaf_pacs_info.src_nb_pacs += 1;
 #endif
+
+#if defined (LEA_LHDC)
+    gaf_pacs_info.sink_nb_pacs += 1;
+    gaf_pacs_info.src_nb_pacs += 1;
+#endif
+
+#if defined (HID_ULL_ENABLE)
+    gaf_pacs_info.sink_nb_pacs += 1;
+    gaf_pacs_info.src_nb_pacs += 1;
+#endif
+
+#if defined (DSA_LE_SUPPORT)
+    // HLC Codec
+    gaf_pacs_info.sink_nb_pacs += 1;
+    gaf_pacs_info.src_nb_pacs += 1;
+#endif
+
+#if !defined (LEA_CAPTURE_SUPPORT)
+    gaf_pacs_info.src_nb_pacs = 0;
 #endif
 
     // The role bf is use to inidcate which BLE Audio Profile should be enbaled
@@ -613,11 +627,10 @@ static void aob_init_add_pac_record(aob_audio_cfg_e aob_aud_cfg)
 
     /*********************************LC3 CODEC CFG*******************************/
     /// LC3 CAPA
-    memcpy(&codec_id.codec_id[0], CUSTOM_CAPA_CODEC_ID, AOB_CODEC_ID_LEN);
+    memcpy(&codec_id.codec_id[0], CUSTOM_CAPA_CODEC_ID, CUSTOM_CAPA_CODEC_ID_LEN);
     p_codec_capa.capa->param.frame_dur_bf = CUSTOM_CAPA_FRAME_DURATION_BF;
     p_codec_capa.metadata->param.context_bf = aob_init_env.capa_pref_context_bf;
 
-#if !defined (AOB_SPLIT_PAC_RECORD_INTO_FOUR_RECORDS)
     /// 8_1_1 -> 48_6_2
     p_codec_capa.capa->param.sampling_freq_bf = CUSTOM_CAPA_ALL_SAMPLING_FREQ_BF_SINK;
     p_codec_capa.capa->param.frame_octet_min = bap_qos_setting_v_1[BAP_QOS_SETTING_LL_8_1_1].Oct_max;
@@ -627,89 +640,46 @@ static void aob_init_add_pac_record(aob_audio_cfg_e aob_aud_cfg)
     p_codec_capa.capa->param.max_frames_sdu = aob_audio_conf_v_1[aob_aud_cfg].sink_max_cfs_per_sdu;
     aob_pacs_add_sink_pac_record(&codec_id, &p_codec_capa);
 
-#ifdef LEA_CAPTURE_SUPPORT
+#if defined (LEA_CAPTURE_SUPPORT)
     p_codec_capa.capa->param.sampling_freq_bf = CUSTOM_CAPA_ALL_SAMPLING_FREQ_BF_SRC;
     p_codec_capa.capa->param.chan_cnt_bf = aob_audio_conf_v_1[aob_aud_cfg].src_supp_aud_chn_cnt_bf;
     p_codec_capa.capa->param.max_frames_sdu = aob_audio_conf_v_1[aob_aud_cfg].src_max_cfs_per_sdu;
     aob_pacs_add_src_pac_record(&codec_id, &p_codec_capa);
 #endif // LEA_CAPTURE_SUPPORT
     /*******************************************************************************/
-#else
-    // Do not need vendor capa
-    p_codec_capa.capa->add_capa.len = 0;
-    /// 8_1_1 -> 8_2_2
-    p_codec_capa.capa->param.sampling_freq_bf = AOB_SUPPORTED_SAMPLE_FREQ_8000;
-    p_codec_capa.capa->param.frame_octet_min = bap_qos_setting_v_1[BAP_QOS_SETTING_LL_8_1_1].Oct_max;
-    p_codec_capa.capa->param.frame_octet_max = bap_qos_setting_v_1[BAP_QOS_SETTING_HR_8_2_2].Oct_max;
+
+#if defined (DSA_LE_SUPPORT)
+    /*******************************HLC CODEC CFG*******************************/
+    /// HLC Codec capa
+    memcpy(&codec_id.codec_id[0], &CUSTOM_CAPA_HLC_CODEC_ID, CUSTOM_CAPA_CODEC_ID_LEN);
+    p_codec_capa.capa->param.frame_dur_bf           = CUSTOM_CAPA_HLC_FRAME_DURATION_BF;
+    p_codec_capa.metadata->param.context_bf         = CUSTOM_CAPA_HLC_PREFERRED_CONTEXT_BF;
+
+    p_codec_capa.capa->param.sampling_freq_bf       = CUSTOM_CAPA_HLC_SAMPLING_FREQ_BF;
+    p_codec_capa.capa->param.frame_octet_min        = CUSTOM_CAPA_HLC_FRAME_OCT_MIN;
+    p_codec_capa.capa->param.frame_octet_max        = CUSTOM_CAPA_HLC_FRAME_OCT_MAX;
 
     p_codec_capa.capa->param.chan_cnt_bf = aob_audio_conf_v_1[aob_aud_cfg].sink_supp_aud_chn_cnt_bf;
     p_codec_capa.capa->param.max_frames_sdu = aob_audio_conf_v_1[aob_aud_cfg].sink_max_cfs_per_sdu;
     aob_pacs_add_sink_pac_record(&codec_id, &p_codec_capa);
 
-#ifdef LEA_CAPTURE_SUPPORT
+#if defined (LEA_CAPTURE_SUPPORT)
     p_codec_capa.capa->param.chan_cnt_bf = aob_audio_conf_v_1[aob_aud_cfg].src_supp_aud_chn_cnt_bf;
     p_codec_capa.capa->param.max_frames_sdu = aob_audio_conf_v_1[aob_aud_cfg].src_max_cfs_per_sdu;
     aob_pacs_add_src_pac_record(&codec_id, &p_codec_capa);
 #endif // LEA_CAPTURE_SUPPORT
-
-    /// 16_1_1 -> 16_2_2
-    p_codec_capa.capa->param.sampling_freq_bf = AOB_SUPPORTED_SAMPLE_FREQ_16000;
-    p_codec_capa.capa->param.frame_octet_min = bap_qos_setting_v_1[BAP_QOS_SETTING_LL_16_1_1].Oct_max;
-    p_codec_capa.capa->param.frame_octet_max = bap_qos_setting_v_1[BAP_QOS_SETTING_HR_16_2_2].Oct_max;
-
-    p_codec_capa.capa->param.chan_cnt_bf = aob_audio_conf_v_1[aob_aud_cfg].sink_supp_aud_chn_cnt_bf;
-    p_codec_capa.capa->param.max_frames_sdu = aob_audio_conf_v_1[aob_aud_cfg].sink_max_cfs_per_sdu;
-    aob_pacs_add_sink_pac_record(&codec_id, &p_codec_capa);
-
-#ifdef LEA_CAPTURE_SUPPORT
-    p_codec_capa.capa->param.chan_cnt_bf = aob_audio_conf_v_1[aob_aud_cfg].src_supp_aud_chn_cnt_bf;
-    p_codec_capa.capa->param.max_frames_sdu = aob_audio_conf_v_1[aob_aud_cfg].src_max_cfs_per_sdu;
-    aob_pacs_add_src_pac_record(&codec_id, &p_codec_capa);
-#endif // LEA_CAPTURE_SUPPORT
-
-    /// 32_1_1 -> 32_2_2
-    p_codec_capa.capa->param.sampling_freq_bf = AOB_SUPPORTED_SAMPLE_FREQ_32000;
-    p_codec_capa.capa->param.frame_octet_min = bap_qos_setting_v_1[BAP_QOS_SETTING_LL_32_1_1].Oct_max;
-    p_codec_capa.capa->param.frame_octet_max = bap_qos_setting_v_1[BAP_QOS_SETTING_HR_32_2_2].Oct_max;
-
-    p_codec_capa.capa->param.chan_cnt_bf = aob_audio_conf_v_1[aob_aud_cfg].sink_supp_aud_chn_cnt_bf;
-    p_codec_capa.capa->param.max_frames_sdu = aob_audio_conf_v_1[aob_aud_cfg].sink_max_cfs_per_sdu;
-    aob_pacs_add_sink_pac_record(&codec_id, &p_codec_capa);
-
-#ifdef LEA_CAPTURE_SUPPORT
-    p_codec_capa.capa->param.chan_cnt_bf = aob_audio_conf_v_1[aob_aud_cfg].src_supp_aud_chn_cnt_bf;
-    p_codec_capa.capa->param.max_frames_sdu = aob_audio_conf_v_1[aob_aud_cfg].src_max_cfs_per_sdu;
-    aob_pacs_add_src_pac_record(&codec_id, &p_codec_capa);
-#endif // LEA_CAPTURE_SUPPORT
-
-    /// 48_1_1 -> 48_6_2
-    p_codec_capa.capa->param.sampling_freq_bf = AOB_SUPPORTED_SAMPLE_FREQ_48000;
-    p_codec_capa.capa->param.frame_octet_min = bap_qos_setting_v_1[BAP_QOS_SETTING_LL_48_1_1].Oct_max;
-    p_codec_capa.capa->param.frame_octet_max = bap_qos_setting_v_1[BAP_QOS_SETTING_HR_48_6_2].Oct_max;
-
-    p_codec_capa.capa->param.chan_cnt_bf = aob_audio_conf_v_1[aob_aud_cfg].sink_supp_aud_chn_cnt_bf;
-    p_codec_capa.capa->param.max_frames_sdu = aob_audio_conf_v_1[aob_aud_cfg].sink_max_cfs_per_sdu;
-    aob_pacs_add_sink_pac_record(&codec_id, &p_codec_capa);
-
-#if defined (AOB_GMAP_ENABLED)
-#ifdef LEA_CAPTURE_SUPPORT
-    p_codec_capa.capa->param.chan_cnt_bf = aob_audio_conf_v_1[aob_aud_cfg].src_supp_aud_chn_cnt_bf;
-    p_codec_capa.capa->param.max_frames_sdu = aob_audio_conf_v_1[aob_aud_cfg].src_max_cfs_per_sdu;
-    aob_pacs_add_src_pac_record(&codec_id, &p_codec_capa);
-#endif // LEA_CAPTURE_SUPPORT
-#endif
-    /*******************************************************************************/
-#endif
+    /******************************************************************************/
+#endif // DSA_LE_SUPPORT
 
 #ifdef LC3PLUS_SUPPORT
     /*******************************LC3Plus CODEC CFG*******************************/
     /// LC3Plus capa
-    memcpy(&codec_id.codec_id[0], &CUSTOM_CAPA_LC3PLUS_CODEC_ID, AOB_CODEC_ID_LEN);
+    memcpy(&codec_id.codec_id[0], &CUSTOM_CAPA_LC3PLUS_CODEC_ID, CUSTOM_CAPA_CODEC_ID_LEN);
 
     // 10MS + 5MS / 7.5MS + 2.5MS need two @see app_gaf_bap_lc3p_frame_octets_ltv_t
     uint8_t num_frame_dur_supp =
-            (((CUSTOM_CAPA_LC3PLUS_FRAME_DURATION_BF & APP_GAF_LC3P_CAPA_FRAME_DUR_BIT_10MS) ? 1 : 0) +
-             ((CUSTOM_CAPA_LC3PLUS_FRAME_DURATION_BF & APP_GAF_LC3P_CAPA_FRAME_DUR_BIT_7_5MS) ? 1 : 0));
+        (((CUSTOM_CAPA_LC3PLUS_FRAME_DURATION_BF & APP_GAF_LC3P_CAPA_FRAME_DUR_BIT_10MS) ? 1 : 0) +
+         ((CUSTOM_CAPA_LC3PLUS_FRAME_DURATION_BF & APP_GAF_LC3P_CAPA_FRAME_DUR_BIT_7_5MS) ? 1 : 0));
     // Calculate length of additional capabilities
     uint8_t add_capa_len = sizeof(app_gaf_bap_lc3p_supp_fr_dur_bf_ltv_t) + sizeof(app_gaf_bap_lc3p_frame_octets_ltv_t) * num_frame_dur_supp;
     // Malloc capa mem for lc3p
@@ -751,7 +721,7 @@ static void aob_init_add_pac_record(aob_audio_cfg_e aob_aud_cfg)
     p_capa_lc3p->param.max_frames_sdu = aob_audio_conf_v_1[aob_aud_cfg].sink_max_cfs_per_sdu;
     aob_pacs_add_sink_pac_record(&codec_id, &lc3p_pac_info);
 
-#ifdef LEA_CAPTURE_SUPPORT
+#if defined (LEA_CAPTURE_SUPPORT)
     // According to capa selection for src
     p_capa_lc3p->param.chan_cnt_bf = aob_audio_conf_v_1[aob_aud_cfg].src_supp_aud_chn_cnt_bf;
     p_capa_lc3p->param.max_frames_sdu = aob_audio_conf_v_1[aob_aud_cfg].src_max_cfs_per_sdu;
@@ -761,10 +731,11 @@ static void aob_init_add_pac_record(aob_audio_cfg_e aob_aud_cfg)
     bes_bt_buf_free(p_capa_lc3p);
     /******************************************************************************/
 #endif // LC3PLUS_SUPPORT
-#ifdef LEA_LHDC
+
+#if defined (LEA_LHDC)
     /*******************************LHDC CODEC CFG*******************************/
     /// LHDC capa
-    memcpy(&codec_id.codec_id[0], &CUSTOM_CAPA_LHDC_CODEC_ID, AOB_CODEC_ID_LEN);
+    memcpy(&codec_id.codec_id[0], &CUSTOM_CAPA_LHDC_CODEC_ID, CUSTOM_CAPA_CODEC_ID_LEN);
 
     p_codec_capa.capa->param.frame_dur_bf           = CUSTOM_CAPA_LHDC_FRAME_DURATION_BF;
     p_codec_capa.metadata->param.context_bf         = CUSTOM_CAPA_LHDC_PREFERRED_CONTEXT_BF;
@@ -776,17 +747,18 @@ static void aob_init_add_pac_record(aob_audio_cfg_e aob_aud_cfg)
     p_codec_capa.capa->param.max_frames_sdu         = aob_audio_conf_v_1[aob_aud_cfg].sink_max_cfs_per_sdu;
     aob_pacs_add_sink_pac_record(&codec_id, &p_codec_capa);
 
-#ifdef LEA_CAPTURE_SUPPORT
+#if defined (LEA_CAPTURE_SUPPORT)
     p_codec_capa.capa->param.chan_cnt_bf            = aob_audio_conf_v_1[aob_aud_cfg].src_supp_aud_chn_cnt_bf;
     p_codec_capa.capa->param.max_frames_sdu         = aob_audio_conf_v_1[aob_aud_cfg].src_max_cfs_per_sdu;
     aob_pacs_add_src_pac_record(&codec_id, &p_codec_capa);
 #endif // LEA_CAPTURE_SUPPORT
     /******************************************************************************/
 #endif // LEA_LHDC
-#ifdef HID_ULL_ENABLE
+
+#if defined (HID_ULL_ENABLE)
     /*******************************ULL CODEC CFG*******************************/
     /// HID_ULL_ENABLE capa
-    memcpy(&codec_id.codec_id[0], &CUSTOM_CAPA_ULL_CODEC_ID, AOB_CODEC_ID_LEN);
+    memcpy(&codec_id.codec_id[0], &CUSTOM_CAPA_ULL_CODEC_ID, CUSTOM_CAPA_CODEC_ID_LEN);
     p_codec_capa.capa->param.frame_dur_bf           = CUSTOM_CAPA_ULL_FRAME_DURATION_BF;
     p_codec_capa.metadata->param.context_bf         = CUSTOM_CAPA_ULL_PREFERRED_CONTEXT_BF;
 
@@ -798,7 +770,7 @@ static void aob_init_add_pac_record(aob_audio_cfg_e aob_aud_cfg)
     p_codec_capa.capa->param.max_frames_sdu = aob_audio_conf_v_1[aob_aud_cfg].sink_max_cfs_per_sdu;
     aob_pacs_add_sink_pac_record(&codec_id, &p_codec_capa);
 
-#ifdef LEA_CAPTURE_SUPPORT
+#if defined (LEA_CAPTURE_SUPPORT)
     p_codec_capa.capa->param.chan_cnt_bf = aob_audio_conf_v_1[aob_aud_cfg].src_supp_aud_chn_cnt_bf;
     p_codec_capa.capa->param.max_frames_sdu = aob_audio_conf_v_1[aob_aud_cfg].src_max_cfs_per_sdu;
     aob_pacs_add_src_pac_record(&codec_id, &p_codec_capa);
@@ -818,8 +790,8 @@ static void aob_init_add_pac_record(aob_audio_cfg_e aob_aud_cfg)
     aob_pacs_add_chan_type_record(0x0000003F, (uint8_t *)&sink_aud_loc_bf, sizeof(sink_aud_loc_bf));
     // PACS v2 source, malloc the max length
     app_gaf_bap_capa_t *p_capa_ht_info = (app_gaf_bap_capa_t *)bes_bt_buf_malloc(sizeof(app_gaf_bap_capa_t) +
-                                                                        sizeof(app_gaf_bap_ht_supp_fmt_ltv_t) +
-                                                                        sizeof(app_gaf_bap_ht_supp_intv_ltv_t));
+                                                                                 sizeof(app_gaf_bap_ht_supp_fmt_ltv_t) +
+                                                                                 sizeof(app_gaf_bap_ht_supp_intv_ltv_t));
     memset(p_capa_ht_info, 0, sizeof(app_gaf_bap_capa_t));
     // Contains capa and metadata
     aob_codec_capa_t shp_pac_info =
@@ -854,7 +826,7 @@ static void aob_init_add_pac_record(aob_audio_cfg_e aob_aud_cfg)
     // Channel capabilities supported index list
     p_capa_ht_info->add_capa.len = sizeof(app_gaf_bap_chan_type_supp_ltv_t) + 1;
     app_gaf_bap_chan_type_supp_ltv_t *supp_chan_type_list =
-                                    (app_gaf_bap_chan_type_supp_ltv_t *)p_capa_ht_info->add_capa.data;
+        (app_gaf_bap_chan_type_supp_ltv_t *)p_capa_ht_info->add_capa.data;
     supp_chan_type_list->len = sizeof(app_gaf_bap_chan_type_supp_ltv_t) - 1 + 1;
     supp_chan_type_list->type = APP_GAF_BAP_CAPA_TYPE_SUPP_CHAN_CAPA;
     supp_chan_type_list->supp_chan_type_idx[0] = 0;
@@ -1042,6 +1014,216 @@ static bool aob_init_fill_shp_qos_req_for_codec_cfg(uint8_t direction, const app
  *
  *************************************************************************************************
  **/
+static void aob_init_fill_lc3_qos_req_for_codec_cfg(uint8_t tgt_latency, uint8_t sample_rate,
+                                                    uint16_t frame_octet, app_gaf_bap_qos_req_t *ntf_qos_req)
+{
+#if !defined (AOB_LOW_LATENCY_MODE)
+    uint8_t qos_setting_idx = BAP_QOS_SETTING_MIN;
+
+    // QOS SETTING LOW LATENCY
+    if (tgt_latency == APP_GAF_BAP_UC_TGT_LATENCY_LOWER)
+    {
+        switch (sample_rate)
+        {
+        case APP_GAF_BAP_SAMPLING_FREQ_48000HZ:
+        {
+#if defined (AOB_GMAP_ENABLED)
+            if (direction == APP_GAF_DIRECTION_SRC)
+            {
+                for (qos_setting_idx = BAP_QOS_SETTING_GMING_48_1_GC; qos_setting_idx <= BAP_QOS_SETTING_GMING_48_2_GC; qos_setting_idx++)
+                {
+                    if (bap_qos_setting_v_1[qos_setting_idx].Oct_max == frame_octet)
+                    {
+                        LOG_D("GMAP qos setting %d found!!!", qos_setting_idx);
+                        break;
+                    }
+                }
+            }
+            else //if (direction == APP_GAF_DIRECTION_SINK)
+            {
+                for (qos_setting_idx = BAP_QOS_SETTING_GMING_48_1_GR; qos_setting_idx <= BAP_QOS_SETTING_GMING_48_4_GR; qos_setting_idx++)
+                {
+                    if (bap_qos_setting_v_1[qos_setting_idx].Oct_max == frame_octet)
+                    {
+                        LOG_D("GMAP qos setting %d found!!!", qos_setting_idx);
+                        break;
+                    }
+                }
+            }
+            /// Could not find target GMAP qos setting
+            if (qos_setting_idx == (BAP_QOS_SETTING_GMING_48_2_GC + 1) ||
+                qos_setting_idx == (BAP_QOS_SETTING_GMING_48_4_GR + 1))
+#endif
+            for (qos_setting_idx = BAP_QOS_SETTING_LL_48_1_1; qos_setting_idx <= BAP_QOS_SETTING_LL_48_6_1; qos_setting_idx++)
+            {
+                if (bap_qos_setting_v_1[qos_setting_idx].Oct_max == frame_octet)
+                {
+                    break;
+                }
+            }
+        }
+        break;
+        case APP_GAF_BAP_SAMPLING_FREQ_32000HZ:
+        {
+            for (qos_setting_idx = BAP_QOS_SETTING_LL_32_1_1; qos_setting_idx <= BAP_QOS_SETTING_LL_32_2_1; qos_setting_idx++)
+            {
+                if (bap_qos_setting_v_1[qos_setting_idx].Oct_max == frame_octet)
+                {
+                    break;
+                }
+            }
+        }
+        break;
+        case APP_GAF_BAP_SAMPLING_FREQ_24000HZ:
+        {
+            for (qos_setting_idx = BAP_QOS_SETTING_LL_24_1_1; qos_setting_idx <= BAP_QOS_SETTING_LL_24_2_1; qos_setting_idx++)
+            {
+                if (bap_qos_setting_v_1[qos_setting_idx].Oct_max == frame_octet)
+                {
+                    break;
+                }
+            }
+        }
+        break;
+        case APP_GAF_BAP_SAMPLING_FREQ_16000HZ:
+        {
+            for (qos_setting_idx = BAP_QOS_SETTING_LL_16_1_1; qos_setting_idx <= BAP_QOS_SETTING_LL_16_2_1; qos_setting_idx++)
+            {
+                if (bap_qos_setting_v_1[qos_setting_idx].Oct_max == frame_octet)
+                {
+                    break;
+                }
+            }
+        }
+        break;
+        case APP_GAF_BAP_SAMPLING_FREQ_8000HZ:
+        {
+            for (qos_setting_idx = BAP_QOS_SETTING_LL_8_1_1; qos_setting_idx <= BAP_QOS_SETTING_LL_8_2_1; qos_setting_idx++)
+            {
+                if (bap_qos_setting_v_1[qos_setting_idx].Oct_max == frame_octet)
+                {
+                    break;
+                }
+            }
+        }
+        break;
+        default:
+            break;
+        }
+
+        if (qos_setting_idx == BAP_QOS_SETTING_LL_MAX)
+        {
+            qos_setting_idx = BAP_QOS_SETTING_LL_48_6_1;
+        }
+    }
+    // QOS SETTING HIGH RELIABLE
+    else if ((tgt_latency == APP_GAF_BAP_UC_TGT_LATENCY_BALENCED || tgt_latency == APP_GAF_BAP_UC_TGT_LATENCY_RELIABLE))
+    {
+        LOG_D("sample_rate==%d",sample_rate);
+        switch (sample_rate)
+        {
+            case APP_GAF_BAP_SAMPLING_FREQ_48000HZ:
+            {
+                for (qos_setting_idx = BAP_QOS_SETTING_HR_48_1_2; qos_setting_idx <= BAP_QOS_SETTING_HR_48_6_2; qos_setting_idx++)
+                {
+                    if (bap_qos_setting_v_1[qos_setting_idx].Oct_max == frame_octet)
+                    {
+                        break;
+                    }
+                }
+            }
+            break;
+            case APP_GAF_BAP_SAMPLING_FREQ_32000HZ:
+            {
+                for (qos_setting_idx = BAP_QOS_SETTING_HR_32_1_2; qos_setting_idx <= BAP_QOS_SETTING_HR_32_2_2; qos_setting_idx++)
+                {
+                    if (bap_qos_setting_v_1[qos_setting_idx].Oct_max == frame_octet)
+                    {
+                        break;
+                    }
+                }
+            }
+            break;
+            case APP_GAF_BAP_SAMPLING_FREQ_24000HZ:
+            {
+                for (qos_setting_idx = BAP_QOS_SETTING_HR_24_1_2; qos_setting_idx <= BAP_QOS_SETTING_HR_24_2_2; qos_setting_idx++)
+                {
+                    if (bap_qos_setting_v_1[qos_setting_idx].Oct_max == frame_octet)
+                    {
+                        break;
+                    }
+                }
+            }
+            break;
+            case APP_GAF_BAP_SAMPLING_FREQ_16000HZ:
+            {
+                for (qos_setting_idx = BAP_QOS_SETTING_HR_16_1_2; qos_setting_idx <= BAP_QOS_SETTING_HR_16_2_2; qos_setting_idx++)
+                {
+                    if (bap_qos_setting_v_1[qos_setting_idx].Oct_max == frame_octet)
+                    {
+                        break;
+                    }
+                }
+            }
+            break;
+            case APP_GAF_BAP_SAMPLING_FREQ_8000HZ:
+            {
+                for (qos_setting_idx = BAP_QOS_SETTING_HR_8_1_2; qos_setting_idx <= BAP_QOS_SETTING_HR_8_2_2; qos_setting_idx++)
+                {
+                    if (bap_qos_setting_v_1[qos_setting_idx].Oct_max == frame_octet)
+                    {
+                        break;
+                    }
+                }
+            }
+            break;
+            default:
+            break;
+        }
+
+        if (qos_setting_idx == BAP_QOS_SETTING_HR_MAX)
+        {
+            qos_setting_idx = BAP_QOS_SETTING_HR_48_6_2;
+        }
+    }
+    else
+    {
+        LOG_E("No matched Qos setting latency for Codec cfg!!!");
+        /// use dft qos setting
+        qos_setting_idx = BAP_QOS_SETTING_HR_48_6_2;
+    }
+
+    // Max transmission Latency
+    ntf_qos_req->trans_latency_max_ms = bap_qos_setting_v_1[qos_setting_idx].Max_trans_latency;
+    // Retransmission Number
+    ntf_qos_req->retx_nb = bap_qos_setting_v_1[qos_setting_idx].Rtn_num;
+    // Prefer PresDelay
+    ntf_qos_req->pref_pres_delay_min_us = QOS_SETTING_DEFAULT_MIN_PRESDELAY;
+    ntf_qos_req->pref_pres_delay_max_us = QOS_SETTING_DEFAULT_MAX_PRESDELAY;
+    // PresDelay
+    ntf_qos_req->pres_delay_min_us = QOS_SETTING_DEFAULT_MIN_PRESDELAY;
+    ntf_qos_req->pres_delay_max_us = QOS_SETTING_DEFAULT_MAX_PRESDELAY;
+    // Framing type
+    ntf_qos_req->framing = bap_qos_setting_v_1[qos_setting_idx].Faming_type;
+
+    LOG_I("%s use qos setting label %d", __func__, qos_setting_idx);
+#else
+
+    // Max transmission Latency
+    ntf_qos_req->trans_latency_max_ms = APP_BAP_DFT_ASCS_MAX_TRANS_LATENCY_MS;
+    // Retransmission Number
+    ntf_qos_req->retx_nb = APP_BAP_DFT_ASCS_RTN;
+    // Prefer PresDelay
+    ntf_qos_req->pref_pres_delay_min_us = APP_BAP_DFT_ASCS_MIN_PRES_DELAY_US;
+    ntf_qos_req->pref_pres_delay_max_us = APP_BAP_DFT_ASCS_MAX_PRES_DELAY_US;
+    // PresDelay
+    ntf_qos_req->pres_delay_min_us = APP_BAP_DFT_ASCS_MIN_PRES_DELAY_US;
+    ntf_qos_req->pres_delay_max_us = APP_BAP_DFT_ASCS_MAX_PRES_DELAY_US;
+    // Framing type
+    ntf_qos_req->framing = APP_ISO_UNFRAMED_MODE;
+#endif
+}
+
 static bool aob_init_fill_qos_req_for_codec_cfg_cb_func(uint8_t direction, const app_gaf_codec_id_t *codec_id,
                                                         uint8_t tgt_latency, app_gaf_bap_cfg_t *codec_cfg_req, app_gaf_bap_qos_req_t *ntf_qos_req)
 {
@@ -1052,7 +1234,6 @@ static bool aob_init_fill_qos_req_for_codec_cfg_cb_func(uint8_t direction, const
     }
 
     LOG_I("%s codec id is %d", __func__, codec_id->codec_id[0]);
-    uint8_t qos_setting_idx = BAP_QOS_SETTING_MIN;
 
 #if (APP_GAF_SHP_ENABLE)
     // Fetch intv and fmt ltv
@@ -1075,7 +1256,7 @@ static bool aob_init_fill_qos_req_for_codec_cfg_cb_func(uint8_t direction, const
 #endif /* APP_GAF_SHP_ENABLE */
 
     /*************************Using app_gaf_bap_cfg_t to choose qos setting****************************/
-#if defined(LC3PLUS_SUPPORT)
+#if defined (LC3PLUS_SUPPORT)
     if (app_bap_codec_is_lc3plus(codec_id))
     {
         /// @see LC3plus High Resolution Spec
@@ -1091,12 +1272,10 @@ static bool aob_init_fill_qos_req_for_codec_cfg_cb_func(uint8_t direction, const
         ntf_qos_req->pres_delay_max_us = QOS_SETTING_LC3PLUS_DFT_PRESDELAY;
         // Framing type
         ntf_qos_req->framing = APP_ISO_UNFRAMED_MODE;
-        // PHY preferred
-        ntf_qos_req->phy_bf = APP_PHY_2MBPS_BIT;
     }
     else
 #endif /// LC3PLUS_SUPPORT
-#ifdef LEA_LHDC
+#if defined (LEA_LHDC)
     if (app_bap_codec_is_lhdc(codec_id))
     {
         /// @see LHDC High Resolution Spec
@@ -1112,13 +1291,11 @@ static bool aob_init_fill_qos_req_for_codec_cfg_cb_func(uint8_t direction, const
         ntf_qos_req->pres_delay_max_us = QOS_SETTING_LHDC_DFT_PRESDELAY;
         // Framing type
         ntf_qos_req->framing = APP_ISO_UNFRAMED_MODE;
-        // PHY
-        ntf_qos_req->phy_bf = APP_PHY_2MBPS_VALUE;
     }
     else
 #endif /// LEA_LHDC
-#if defined(HID_ULL_ENABLE)
-    if (app_bap_codec_is_ull(codec_id))
+#if defined (HID_ULL_ENABLE)
+    if (memcmp(codec_id, &CUSTOM_CAPA_ULL_CODEC_ID, CUSTOM_CAPA_CODEC_ID_LEN) == 0)
     {
         LOG_D("app_bap_codec_is_ull");
         // Max transmission Latency
@@ -1133,222 +1310,34 @@ static bool aob_init_fill_qos_req_for_codec_cfg_cb_func(uint8_t direction, const
         ntf_qos_req->pres_delay_max_us = QOS_SETTING_ULL_DFT_PRESDELAY;
         // Framing type
         ntf_qos_req->framing = APP_ISO_UNFRAMED_MODE;
-        // PHY preferred
-        ntf_qos_req->phy_bf = APP_PHY_2MBPS_BIT;
     }
     else
 #endif /// HID_ULL_ENABLE
+#if defined (DSA_LE_SUPPORT)
+    if (memcmp(codec_id, &CUSTOM_CAPA_HLC_CODEC_ID, CUSTOM_CAPA_CODEC_ID_LEN) == 0)
     {
-    // QOS SETTING LOW LATENCY
-    if (tgt_latency == APP_GAF_BAP_UC_TGT_LATENCY_LOWER)
-    {
-        switch (codec_cfg_req->param.sampling_freq)
-        {
-        case APP_GAF_BAP_SAMPLING_FREQ_48000HZ:
-        {
-#if defined (AOB_GMAP_ENABLED)
-            if (direction == APP_GAF_DIRECTION_SRC)
-            {
-                for (qos_setting_idx = BAP_QOS_SETTING_GMING_48_1_GC; qos_setting_idx <= BAP_QOS_SETTING_GMING_48_2_GC; qos_setting_idx++)
-                {
-                    if (bap_qos_setting_v_1[qos_setting_idx].Oct_max == codec_cfg_req->param.frame_octet)
-                    {
-                        LOG_D("GMAP qos setting %d found!!!", qos_setting_idx);
-                        break;
-                    }
-                }
-            }
-            else //if (direction == APP_GAF_DIRECTION_SINK)
-            {
-                for (qos_setting_idx = BAP_QOS_SETTING_GMING_48_1_GR; qos_setting_idx <= BAP_QOS_SETTING_GMING_48_4_GR; qos_setting_idx++)
-                {
-                    if (bap_qos_setting_v_1[qos_setting_idx].Oct_max == codec_cfg_req->param.frame_octet)
-                    {
-                        LOG_D("GMAP qos setting %d found!!!", qos_setting_idx);
-                        break;
-                    }
-                }
-            }
-            /// Could not find target GMAP qos setting
-            if (qos_setting_idx == (BAP_QOS_SETTING_GMING_48_2_GC + 1) ||
-                qos_setting_idx == (BAP_QOS_SETTING_GMING_48_4_GR + 1))
-#endif
-            for (qos_setting_idx = BAP_QOS_SETTING_LL_48_1_1; qos_setting_idx <= BAP_QOS_SETTING_LL_48_6_1; qos_setting_idx++)
-            {
-                if (bap_qos_setting_v_1[qos_setting_idx].Oct_max == codec_cfg_req->param.frame_octet)
-                {
-                    break;
-                }
-            }
-        }
-        break;
-        case APP_GAF_BAP_SAMPLING_FREQ_32000HZ:
-        {
-            for (qos_setting_idx = BAP_QOS_SETTING_LL_32_1_1; qos_setting_idx <= BAP_QOS_SETTING_LL_32_2_1; qos_setting_idx++)
-            {
-                if (bap_qos_setting_v_1[qos_setting_idx].Oct_max == codec_cfg_req->param.frame_octet)
-                {
-                    break;
-                }
-            }
-        }
-        break;
-        case APP_GAF_BAP_SAMPLING_FREQ_24000HZ:
-        {
-            for (qos_setting_idx = BAP_QOS_SETTING_LL_24_1_1; qos_setting_idx <= BAP_QOS_SETTING_LL_24_2_1; qos_setting_idx++)
-            {
-                if (bap_qos_setting_v_1[qos_setting_idx].Oct_max == codec_cfg_req->param.frame_octet)
-                {
-                    break;
-                }
-            }
-        }
-        break;
-        case APP_GAF_BAP_SAMPLING_FREQ_16000HZ:
-        {
-            for (qos_setting_idx = BAP_QOS_SETTING_LL_16_1_1; qos_setting_idx <= BAP_QOS_SETTING_LL_16_2_1; qos_setting_idx++)
-            {
-                if (bap_qos_setting_v_1[qos_setting_idx].Oct_max == codec_cfg_req->param.frame_octet)
-                {
-                    break;
-                }
-            }
-        }
-        break;
-        case APP_GAF_BAP_SAMPLING_FREQ_8000HZ:
-        {
-            for (qos_setting_idx = BAP_QOS_SETTING_LL_8_1_1; qos_setting_idx <= BAP_QOS_SETTING_LL_8_2_1; qos_setting_idx++)
-            {
-                if (bap_qos_setting_v_1[qos_setting_idx].Oct_max == codec_cfg_req->param.frame_octet)
-                {
-                    break;
-                }
-            }
-        }
-        break;
-        default:
-            break;
-        }
-
-        if (qos_setting_idx == BAP_QOS_SETTING_LL_MAX)
-        {
-            qos_setting_idx = BAP_QOS_SETTING_LL_48_6_1;
-        }
-    }
-    // QOS SETTING HIGH RELIABLE
-    else if ((tgt_latency == APP_GAF_BAP_UC_TGT_LATENCY_BALENCED || tgt_latency == APP_GAF_BAP_UC_TGT_LATENCY_RELIABLE))
-    {
-        LOG_D("codec_cfg_req->param.sampling_freq==%d",codec_cfg_req->param.sampling_freq);
-        switch (codec_cfg_req->param.sampling_freq)
-        {
-        case APP_GAF_BAP_SAMPLING_FREQ_48000HZ:
-        {
-            for (qos_setting_idx = BAP_QOS_SETTING_HR_48_1_2; qos_setting_idx <= BAP_QOS_SETTING_HR_48_6_2; qos_setting_idx++)
-            {
-                if (bap_qos_setting_v_1[qos_setting_idx].Oct_max == codec_cfg_req->param.frame_octet)
-                {
-                    break;
-                }
-            }
-        }
-        break;
-        case APP_GAF_BAP_SAMPLING_FREQ_32000HZ:
-        {
-            for (qos_setting_idx = BAP_QOS_SETTING_HR_32_1_2; qos_setting_idx <= BAP_QOS_SETTING_HR_32_2_2; qos_setting_idx++)
-            {
-                if (bap_qos_setting_v_1[qos_setting_idx].Oct_max == codec_cfg_req->param.frame_octet)
-                {
-                    break;
-                }
-            }
-        }
-        break;
-        case APP_GAF_BAP_SAMPLING_FREQ_24000HZ:
-        {
-            for (qos_setting_idx = BAP_QOS_SETTING_HR_24_1_2; qos_setting_idx <= BAP_QOS_SETTING_HR_24_2_2; qos_setting_idx++)
-            {
-                if (bap_qos_setting_v_1[qos_setting_idx].Oct_max == codec_cfg_req->param.frame_octet)
-                {
-                    break;
-                }
-            }
-        }
-        break;
-        case APP_GAF_BAP_SAMPLING_FREQ_16000HZ:
-        {
-            for (qos_setting_idx = BAP_QOS_SETTING_HR_16_1_2; qos_setting_idx <= BAP_QOS_SETTING_HR_16_2_2; qos_setting_idx++)
-            {
-                if (bap_qos_setting_v_1[qos_setting_idx].Oct_max == codec_cfg_req->param.frame_octet)
-                {
-                    break;
-                }
-            }
-        }
-        break;
-        case APP_GAF_BAP_SAMPLING_FREQ_8000HZ:
-        {
-            for (qos_setting_idx = BAP_QOS_SETTING_HR_8_1_2; qos_setting_idx <= BAP_QOS_SETTING_HR_8_2_2; qos_setting_idx++)
-            {
-                if (bap_qos_setting_v_1[qos_setting_idx].Oct_max == codec_cfg_req->param.frame_octet)
-                {
-                    break;
-                }
-            }
-        }
-        break;
-        default:
-            break;
-        }
-
-        if (qos_setting_idx == BAP_QOS_SETTING_HR_MAX)
-        {
-            qos_setting_idx = BAP_QOS_SETTING_HR_48_6_2;
-        }
+        LOG_D("app_bap_codec_is_hlc");
+        // Max transmission Latency
+        ntf_qos_req->trans_latency_max_ms = QOS_SETTING_HLC_MAX_TRANS_DELAY;
+        // Retransmission Number
+        ntf_qos_req->retx_nb = QOS_SETTING_HLC_MAX_RTX_NUMER;
+        // Prefer PresDelay
+        ntf_qos_req->pref_pres_delay_min_us = QOS_SETTING_DEFAULT_MIN_PRESDELAY;
+        ntf_qos_req->pref_pres_delay_max_us = QOS_SETTING_DEFAULT_MAX_PRESDELAY;
+        // PresDelay
+        ntf_qos_req->pres_delay_min_us = QOS_SETTING_DEFAULT_MIN_PRESDELAY;
+        ntf_qos_req->pres_delay_max_us = QOS_SETTING_DEFAULT_MAX_PRESDELAY;
+        // Framing type
+        ntf_qos_req->framing = codec_cfg_req->param.sampling_freq == APP_GAF_BAP_SAMPLING_FREQ_44100HZ ?
+                               APP_ISO_FRAMED_MODE : APP_ISO_UNFRAMED_MODE;
     }
     else
+#endif /// DSA_LE_SUPPORT
     {
-        LOG_E("No matched Qos setting latency for Codec cfg!!!");
-        /// use dft qos setting
-        qos_setting_idx = BAP_QOS_SETTING_HR_48_6_2;
+        aob_init_fill_lc3_qos_req_for_codec_cfg(tgt_latency, codec_cfg_req->param.sampling_freq,
+                                                codec_cfg_req->param.frame_octet, ntf_qos_req);
     }
 
-    LOG_I("qos_setting_idx == %d",qos_setting_idx);    
-
-#if defined(BLE_AUDIO_CENTRAL_APP_ENABLED) || defined(AOB_LOW_LATENCY_MODE)
-    // Max transmission Latency
-    ntf_qos_req->trans_latency_max_ms = APP_BAP_DFT_ASCS_MAX_TRANS_LATENCY_MS;
-    // Retransmission Number
-    ntf_qos_req->retx_nb = APP_BAP_DFT_ASCS_RTN;
-    // Prefer PresDelay
-    ntf_qos_req->pref_pres_delay_min_us = APP_BAP_DFT_ASCS_MIN_PRES_DELAY_US;
-    ntf_qos_req->pref_pres_delay_max_us = APP_BAP_DFT_ASCS_MAX_PRES_DELAY_US;
-    // PresDelay
-    ntf_qos_req->pres_delay_min_us = APP_BAP_DFT_ASCS_MIN_PRES_DELAY_US;
-    ntf_qos_req->pres_delay_max_us = APP_BAP_DFT_ASCS_MAX_PRES_DELAY_US;
-    // Framing type
-    ntf_qos_req->framing = APP_BAP_DFT_ASCS_FRAMING_TYPE;
-    // PHY preferred
-    ntf_qos_req->phy_bf = APP_BAP_DFT_ASCS_PHY_BF;
-#if (HDT_LE_SUPPORT)
-    ntf_qos_req->phy_bf |= APP_PHY_HDT_BIT;
-#endif
-#if (HDTP_LE_SUPPORT)
-    ntf_qos_req->phy_bf |= APP_PHY_HDTP_BIT;
-#endif
-#else
-    // Max transmission Latency
-    ntf_qos_req->trans_latency_max_ms = bap_qos_setting_v_1[qos_setting_idx].Max_trans_latency;
-
-    LOG_D("ntf_qos_req->retx_nb == %d",ntf_qos_req->retx_nb);
-    ntf_qos_req->retx_nb = bap_qos_setting_v_1[qos_setting_idx].Rtn_num;
-    // Prefer PresDelay
-    ntf_qos_req->pref_pres_delay_min_us = QOS_SETTING_DEFAULT_MIN_PRESDELAY;
-    ntf_qos_req->pref_pres_delay_max_us = QOS_SETTING_DEFAULT_MAX_PRESDELAY;
-    // PresDelay
-    ntf_qos_req->pres_delay_min_us = QOS_SETTING_DEFAULT_MIN_PRESDELAY;
-    ntf_qos_req->pres_delay_max_us = QOS_SETTING_DEFAULT_MAX_PRESDELAY;
-    // Framing type
-    ntf_qos_req->framing = bap_qos_setting_v_1[qos_setting_idx].Faming_type;
     // PHY preferred
     ntf_qos_req->phy_bf = APP_PHY_2MBPS_BIT;
 #if (HDT_LE_SUPPORT)
@@ -1357,10 +1346,6 @@ static bool aob_init_fill_qos_req_for_codec_cfg_cb_func(uint8_t direction, const
 #if (HDTP_LE_SUPPORT)
     ntf_qos_req->phy_bf |= APP_PHY_HDTP_BIT;
 #endif
-#endif
-
-    LOG_I("%s use qos setting label %d", __func__, qos_setting_idx);
-    }
 
      /*******************************Modify codec_cfg_req here*******************************/
     // codec_cfg_req->param.frame_octet = some value custom difine

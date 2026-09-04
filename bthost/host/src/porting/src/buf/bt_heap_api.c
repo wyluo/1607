@@ -339,7 +339,11 @@ struct bt_heap_buff_t *bt_heap_bt_malloc_with_ca(struct bt_heap_global_t *bt_hea
         if (heap_handle != NULL)
         {
             small_alloc_fail = true;
-            DEBUG_WARNING(0, "COBUF_ALLOC_SMALL OOM %d %d %p %d", size, bt_heap->bt_heap_big_low_limit, (void *)(uintptr_t)ca, line);
+
+            if (bt_heap->bt_heap_enable_debug)
+            {
+                DEBUG_WARNING(0, "COBUF_ALLOC_SMALL OOM %d %d %p %d", size, bt_heap->bt_heap_big_low_limit, (void *)(uintptr_t)ca, line);
+            }
         }
 
         heap_handle = bt_heap->bt_heap_b_handle;
@@ -350,7 +354,11 @@ struct bt_heap_buff_t *bt_heap_bt_malloc_with_ca(struct bt_heap_global_t *bt_hea
     // Big heap also exhausted: fall back to small heap as last resort if not already tried
     if (buffer == NULL && bt_heap->bt_heap_s_handle && !small_alloc_fail)
     {
-        DEBUG_WARNING(0, "COBUF_ALLOC_BIG OOM fallback to small %d %d %p %d", size, bt_heap->bt_heap_big_low_limit, (void *)(uintptr_t)ca, line);
+        if (bt_heap->bt_heap_enable_debug)
+        {
+            DEBUG_WARNING(0, "COBUF_ALLOC_BIG OOM fallback to small %d %d %p %d", size, bt_heap->bt_heap_big_low_limit, (void *)(uintptr_t)ca, line);
+        }
+
         heap_handle = bt_heap->bt_heap_s_handle;
         buffer = bt_heap_impl_malloc_with_ca(bt_heap, heap_handle, size, ca, line);
     }
@@ -367,20 +375,15 @@ struct bt_heap_buff_t *bt_heap_bt_malloc_with_ca(struct bt_heap_global_t *bt_hea
 
 bool bt_heap_check_malloc_available(struct bt_heap_global_t *bt_heap, uint16_t size)
 {
-    heap_handle_t heap_handle = bt_heap->bt_heap_b_handle;
-
     if (size == 0 || size > bt_heap->bt_heap_big_high_limit)
     {
         DEBUG_ERROR(0, "INVALID_ALLOC_SIZE %d", size);
         return false;
     }
 
-    if (bt_heap->bt_heap_s_handle && size < bt_heap->bt_heap_big_low_limit)
-    {
-        heap_handle = bt_heap->bt_heap_s_handle;
-    }
-
-    return heap_check_size_malloc_available(heap_handle, sizeof(struct bt_heap_buff_header_t) + size);
+    uint16_t size_with_head = sizeof(struct bt_heap_buff_header_t) + size;
+    return heap_check_size_malloc_available(bt_heap->bt_heap_b_handle, size_with_head) ||
+           heap_check_size_malloc_available(bt_heap->bt_heap_s_handle, size_with_head);
 }
 
 void bt_heap_free_with_ca(struct bt_heap_global_t *bt_heap, struct bt_heap_buff_t *p, uint32_t ca, uint32_t line)

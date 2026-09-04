@@ -115,7 +115,7 @@ typedef prf_date_t gaf_prf_date_t;
 /**
  * @brief GAF profile initilization
  *
- * @param  p_init_cfg  Initilization configuration
+ * @param  p_init_cfg  Initialization configuration
  *
  * @return int         status
  */

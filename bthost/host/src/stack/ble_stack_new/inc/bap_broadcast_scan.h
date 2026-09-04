@@ -86,9 +86,9 @@ typedef struct bap_bc_scan_init_cfg
 #if (BAP_BROADCAST_SCAN)
 /*FUNCTIONS DECLARATION*/
 /**
- * @brief BAP broadcast Scan Initilization
+ * @brief BAP broadcast Scan Initialization
  *
- * @param  p_init_cfg  Initilization configuration
+ * @param  p_init_cfg  Initialization configuration
  *
  * @return int         status
  */

@@ -23,16 +23,26 @@
 
 #include "tma_common.h"
 
+/*STRUCTURE DECLARATION*/
+typedef struct tmas_init_cfg
+{
+    /// Preferred MTU size
+    uint16_t pref_mtu;
+    /// Role bitfield @see enum tmap_role_bf
+    uint16_t role_bf;
+    /// Feature bitfield @see enum tmap_feat_bf
+    uint16_t features_bf;
+} tmas_init_cfg_t;
+
+/*FUNCTION DECLARATION*/
 /**
  * @brief Telephony and Media Audio server initilization
  *
- * @param  role_bf     Role bitfield @see enum tmap_role_bf
- * @param  pref_mtu_size
- *                     Preferred MTU size
+ * @param  p_init_cfg  Initialization configuration
  *
  * @return int         status
  */
-int tmas_init(uint16_t role_bf, uint16_t pref_mtu_size);
+int tmas_init(const tmas_init_cfg_t *p_init_cfg);
 
 /**
  * @brief Telephony and Media Audio server deinitialization

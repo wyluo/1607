@@ -46,7 +46,7 @@
 #define OP_THROUGHPUT_TEST_DATA                 (0x800A)
 #define OP_THROUGHPUT_TEST_DATA_ACK             (0x800B)
 #define OP_THROUGHPUT_TEST_DONE                 (0x800C)
-#define TX_ACL_SIZE_MAX                         (3500)
+#define TX_ACL_SIZE_MAX                         (1700)
 #define LE_HDT_PHY                              (0x01)
 #define DEFAULT_ACL_SIZE                        (251)
 

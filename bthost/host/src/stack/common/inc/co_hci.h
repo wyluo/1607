@@ -747,6 +747,7 @@ struct hci_ev_rd_mem_cmp_evt
 #define HCI_WRITE_SYNC_FLOW_CON_ENABLE        0x0C2F
 #define HCI_SET_HCTOHOST_FLOW_CONTROL         0x0C31
 #define HCI_HOST_BUFFER_SIZE                  0x0C33
+#define HCI_HOST_BUFFER_SIZE_V2               0x0C34
 #define HCI_HOST_NUM_COMPLETED_PACKETS        0x0C35
 #define HCI_READ_LINK_SUPERV_TIMEOUT          0x0C36
 //#define HCI_WRITE_LINK_SUPERV_TIMEOUT         0x0C37
@@ -802,11 +803,6 @@ struct hci_ev_rd_mem_cmp_evt
 #define HCI_READ_LOOPBACK_MODE                0x1801
 #define HCI_WRITE_LOOPBACK_MODE               0x1802
 #define HCI_ENABLE_DUT_MODE                   0x1803
-
-/******************************************************************************************
- *OCF opcode defines -BLE Commands (OGF 0X08)
-******************************************************************************************/
-#define HCI_BLE_SET_EVENT_MASK                0x2001
 
 /******************************************************************************************
  *OCF opcode defines -Vendor Commands (OGF 0xff)
@@ -1604,6 +1600,18 @@ struct hci_dbg_set_bt_ble_active_link_struct
     uint16_t  link_handle;
 } __attribute__((packed));
 
+#define HCI_LE_SET_EVENT_MASK               0x2001
+#define HCI_LE_SET_EVENT_MASK_V2            0x20A4
+struct hci_le_set_event_mask
+{
+    uint8_t event_mask[8];
+} __attribute__((packed));
+struct hci_le_set_event_mask_v2
+{
+    uint8_t event_mask[255];
+} __attribute__((packed));
+
+#define HCI_NL_READ_BUFFER_SIZE             0x2002
 #define HCI_LE_READ_BUFFER_SIZE             0x2002
 #define HCI_LE_READ_BUFFER_SIZE_V2          0x2060
 struct hci_le_read_buffer_size_cmpl
@@ -1698,7 +1706,6 @@ struct hci_le_read_chnl_map
 #define HCI_LE_READ_ALL_REMOTE_FEATURES 0x2088 // Core Spec 6.0
 #define HCI_LE_SET_HOST_FEATURE_V1 0x2074
 #define HCI_LE_SET_HOST_FEATURE_V2 0x2097 // Core Spec 6.0
-#define HCI_LE_READ_HDT_LOCAL_SUPP_CAPA 0xFBFF
 #define HCI_LE_EV_READ_REMOTE_FEATS_CMPL 0x04
 #define HCI_LE_EV_READ_ALL_REMOTE_FEATS_CMPL 0x2B
 #define HCI_LE_FEATURE_PAGES_MAX_NUM 0x0A
@@ -1720,11 +1727,6 @@ struct hci_le_read_all_local_supp_features_cmpl
     uint8_t max_pages;
     // Bit Mask List of the supported LE features, 248 octets.
     uint8_t le_features[248];
-} __attribute__((packed));
-struct hci_le_read_hdt_local_supp_capa_cmpl
-{
-    uint8_t status;
-    uint8_t max_rx_pld_per_pkt; // Range 0x01 to 0x04, Maximum number of payloads that can be received per packet
 } __attribute__((packed));
 struct hci_le_read_remote_features
 {
@@ -2945,13 +2947,13 @@ struct hci_ev_le_ext_conn_cmpl_v1
 #define HCI_LE_REMOTE_CONN_PARAM_REQ_REPLY 0x2020
 #define HCI_LE_REMOTE_CONN_PARAM_REQ_REJECT 0x2021
 #define HCI_LE_SET_DATA_LENGTH 0x2022
-#define HCI_LE_SET_DATA_LENGTH_V2 0xFBF4
+#define HCI_LE_SET_DATA_LENGTH_V2 0x20AA
 #define HCI_LE_READ_DEFAULT_DATA_LENGTH 0x2023
-#define HCI_LE_READ_DEFAULT_DATA_LENGTH_V2 0xFBDE
+#define HCI_LE_READ_DEFAULT_DATA_LENGTH_V2 0x20B1
 #define HCI_LE_READ_MAX_DATA_LENGTH 0x202F
-#define HCI_LE_READ_MAX_DATA_LENGTH_V2 0xFBFF
+#define HCI_LE_READ_MAX_DATA_LENGTH_V2 0x20B0
 #define HCI_LE_WRITE_DEFAULT_DATA_LENGTH 0x2024
-#define HCI_LE_WRITE_DEFAULT_DATA_LENGTH_V2 0xFBDD
+#define HCI_LE_WRITE_DEFAULT_DATA_LENGTH_V2 0x20B2
 #define HCI_LE_LL_DATA_PDU_TX_MAX_OCTETS_MIN 0x001B
 #define HCI_LE_LL_DATA_PDU_TX_MAX_OCTETS_MAX 0x00FB
 #define HCI_LE_LL_HDT_DATA_PDU_TX_MAX_OCTETS_MAX 0x1FEF
@@ -2960,8 +2962,8 @@ struct hci_ev_le_ext_conn_cmpl_v1
 #define HCI_LE_LL_DATA_PDU_NO_CODED_TX_MAX_TIME_US_MAX 0x0848
 #define HCI_LE_READ_PHY 0x2030
 #define HCI_LE_SET_DEFAULT_PHY 0x2031
-#define HCI_LE_SET_HDT_DEFAUT_PARAMETERS 0xFBF7
-#define HCI_LE_SET_HDT_PARAMETERS_TEST 0xFBF6
+#define HCI_LE_SET_HDT_DEFAUT_PARAMETERS 0x20BC
+#define HCI_LE_SET_HDT_PARAMETERS_TEST 0x20BD
 #define HCI_LE_SET_PHY 0x2032
 #define HCI_LE_READ_TX_POWER 0x204B
 #define HCI_LE_READ_ADV_TX_POWER 0x2007
@@ -2976,7 +2978,7 @@ struct hci_ev_le_ext_conn_cmpl_v1
 #define HCI_LE_EV_REMOTE_CONN_PARAM_REQ 0x06
 #define HCI_LE_EV_CONN_UPDATE_CMPL 0x03
 #define HCI_LE_EV_DATA_LENGTH_CHANGED 0x07
-#define HCI_LE_EV_DATA_LENGTH_CHANGED_V2 0xF8
+#define HCI_LE_EV_DATA_LENGTH_CHANGED_V2 0x39
 #define HCI_DBG_HDT_SUGGESTED_ACL_DATA_LEN_EVT_SUBCODE  (0x27)
 #define HCI_LE_EV_PHY_UPDATE_CMPL 0x0C
 #define HCI_LE_EV_TX_POWER_REPORTING 0x21
@@ -3132,6 +3134,12 @@ struct hci_le_write_default_data_length
 {
     uint16_t suggested_max_tx_octets; // 0x1B to 0xFB 27 to 251, HDT:0x1B to 0x1FEF
     uint16_t suggested_max_tx_time; // 0x0148 to 0x4290 suggested max packet transmission time for LL data PDUs for new connections
+} __attribute__((packed));
+struct hci_le_write_default_data_length_v2
+{
+    uint16_t suggested_max_tx_octets; // 0x1B to 0xFB 27 to 251, HDT:0x1B to 0x1FEF
+    uint16_t suggested_max_tx_time; // 0x0148 to 0x4290 suggested max packet transmission time for LL data PDUs for new connections
+    uint8_t phys; // 0x00 All GFSK PHYs, 0x01 LE HDT PHY
 } __attribute__((packed));
 struct hci_le_write_default_data_length_cmpl
 {
@@ -3386,9 +3394,9 @@ struct hci_le_write_enc_key_schedule_dbg_mode
  *
  */
 #define HCI_LE_ENABLE_ENCRYPTION 0x2019
-#define HCI_LE_ENABLE_ENCRYPTION_V2 0xFBE6
-#define HCI_LE_READ_ENC_KEY_SCHEDULE_DBG_MODE 0xFBF3
-#define HCI_LE_WRITE_ENC_KEY_SCHEDULE_DBG_MODE 0xFBF5
+#define HCI_LE_ENABLE_ENCRYPTION_V2 0x20AF
+#define HCI_LE_READ_ENC_KEY_SCHEDULE_DBG_MODE 0x20B8
+#define HCI_LE_WRITE_ENC_KEY_SCHEDULE_DBG_MODE 0x20B9
 struct hci_le_enable_encryption
 {
     uint16_t conn_handle;
@@ -3442,13 +3450,14 @@ struct hci_read_le_enc_sch_key_dbg_mode_cmpl
  */
 #define HCI_READ_ENC_KEY_SIZE 0x1408
 #define HCI_REFRESH_ENC_KEY 0x0C53
-#define HCI_REFRESH_ENC_KEY_V2 0xFBE5
+#define HCI_REFRESH_ENC_KEY_V2 0x0C54
 #define HCI_EV_LINK_KEY_NOTIFY  0x18
 #define HCI_EV_ENCRYPTION_CHANGE_V1 0x08
 #define HCI_EV_ENCRYPTION_CHANGE_V2 0x59
-#define HCI_EV_ENCRYPTION_CHANGE_V3 0xFC
+#define HCI_EV_ENCRYPTION_CHANGE_V3 0x5A
 #define HCI_EV_ENCRYPT_KEY_REFRESH_COMPLETE 0x30
-#define HCI_EV_ENCRYPT_KEY_REFRESH_COMPLETE_V2 0xFB
+#define HCI_EV_ENCRYPT_KEY_REFRESH_COMPLETE_V2 0x5B
+#define HCI_EV_ENCRYPT_DEBUG_REPORT 0x5C
 #define HCI_ENCRYPTION_OFF 0x00
 #define HCI_BT_E0_LE_AES_CCM_ENC_ON 0x01
 #define HCI_BT_AES_CCM_ENC_ON 0x02
@@ -3645,8 +3654,8 @@ struct hci_ev_le_gen_dhkey_cmpl
  */
 #define HCI_LE_SET_CIG_PARAMETERS 0x2062
 #define HCI_LE_SET_CIG_PARAMETERS_TEST 0x2063
-#define HCI_LE_SET_CIG_PARAMETERS_V2 0xFBFB
-#define HCI_LE_SET_CIG_PARAMETERS_TEST_V2 0xFBFA
+#define HCI_LE_SET_CIG_PARAMETERS_V2 0x20B3
+#define HCI_LE_SET_CIG_PARAMETERS_TEST_V2 0x20B4
 #define HCI_LE_SET_CIG_PARAMETERS_TEST_V3 0xFBD2
 #define HCI_LE_BANDS_REQ_LEN (0x08)
 
@@ -3846,7 +3855,7 @@ struct hci_le_set_cig_params_cmpl
  *
  */
 #define HCI_LE_CREATE_CIS           0x2064
-#define HCI_LE_CREATE_CIS_V2        0xFBE8
+#define HCI_LE_CREATE_CIS_V2        0x20B5
 struct hci_le_create_cis_item
 {
     uint16_t cis_handle;
@@ -3895,7 +3904,7 @@ struct hci_le_reject_cis_request_cmpl
 
 #define HCI_LE_EV_CIS_ESTABLISH_V1 0x19
 #define HCI_LE_EV_CIS_ESTABLISH_V2 0x2A
-#define HCI_LE_EV_CIS_ESTABLISH_V3 0xFA
+#define HCI_LE_EV_CIS_ESTABLISH_V3 0x3A
 
 struct hci_ev_le_cis_establish
 {
@@ -4204,9 +4213,10 @@ struct hci_configure_data_path_cmpl
 
 #define HCI_LE_READ_ISO_TX_SYNC         0x2061
 #define HCI_LE_SETUP_ISO_DATA_PATH      0x206E
+#define HCI_LE_SETUP_ISO_DATA_PATH_V2   0x20AB
 #define HCI_LE_REMOVE_ISO_DATA_PATH     0x206F
 #define HCI_LE_READ_ISO_LINK_QUALITY    0x2075
-#define HCI_LE_EV_TEST_REP_HDT_LINK_QUALITY    0xF3
+#define HCI_LE_EV_TEST_REP_HDT_LINK_QUALITY    0x3C
 struct hci_le_read_iso_tx_sync
 {
     uint16_t iso_handle; // connection handle of the CIS or BIS
@@ -4227,6 +4237,18 @@ struct hci_le_setup_iso_data_path
     uint8_t data_path_id; // 0x00 iso over hci, 0x01 to 0xFE iso over vendor-specific transport
     uint8_t codec_id[5]; // octet 0: coding format, octet 1 to 2: company id, octet 3 to 4: vendor-defined codec id
     uint8_t controller_delay[3]; // 0x00 to 0x3D0900, 0s to 4s, controller delay in us
+    uint8_t codec_configuration_length;
+    uint8_t codec_configuration[1]; // codec-specific configuration data
+} __attribute__((packed));
+struct hci_le_setup_iso_data_path_v2
+{
+    uint16_t iso_handle; // connection handle of the CIS or BIS
+    uint8_t data_path_direction; // 0x00 input (host to controller), 0x01 output (controller to host)
+    uint8_t data_path_id; // 0x00 iso over hci, 0x01 to 0xFE iso over vendor-specific transport
+    uint8_t codec_id[5]; // octet 0: coding format, octet 1 to 2: company id, octet 3 to 4: vendor-defined codec id
+    uint8_t controller_delay[3]; // 0x00 to 0x3D0900, 0s to 4s, controller delay in us
+    uint16_t max_trans_latency_limit; // 0x0005 to 0x0FA0, Maximum transport latency limit, in ms
+    uint16_t max_sdu_size_limit; // 0x0000 to 0x0FFF, Maximum size limit, in octets
     uint8_t codec_configuration_length;
     uint8_t codec_configuration[1]; // codec-specific configuration data
 } __attribute__((packed));
@@ -4326,8 +4348,8 @@ struct hci_ev_le_iso_quality_report
  */
 #define HCI_LE_CREATE_BIG               0x2068
 #define HCI_LE_CREATE_BIG_TEST          0x2069
-#define HCI_LE_CREATE_BIG_V2            0xFBF9
-#define HCI_LE_CREATE_BIG_TEST_V2       0xFBF8
+#define HCI_LE_CREATE_BIG_V2            0x20B6
+#define HCI_LE_CREATE_BIG_TEST_V2       0x20B7
 struct hci_le_create_big
 {
     uint8_t big_handle; // 0x00 to 0xEF, used to identify the BIG
@@ -4407,7 +4429,7 @@ struct hci_le_create_big_test_v2
 } __attribute__((packed));
 
 #define HCI_LE_EV_CREATE_BIG_COMPLETE 0x1B
-#define HCI_LE_EV_CREATE_BIG_COMPLETE_V2 0xFF
+#define HCI_LE_EV_CREATE_BIG_COMPLETE_V2 0x3B
 struct hci_ev_le_create_big_complete
 {
     uint8_t subcode;
@@ -4669,18 +4691,18 @@ struct hci_dbg_le_big_iso_buf_ptr_evt
  * request a CIG update request from the peripheral.
 */
 
-#define HCI_LE_UPD_CIG_PERIPHERAL_REQ_REPLY 0xFBDF
-#define HCI_LE_ADD_CIG_CONFIGURATIONS 0xFBED
-#define HCI_LE_ADD_CIG_CONFIGURATIONS_TEST 0xFBEC
-#define HCI_LE_REMOVE_CIG_CONFIGURATIONS 0xFBEB
-#define HCI_LE_UPDATE_CIG 0xFBEA
-#define HCI_LE_UPDATE_CIG_TEST 0xFBE9
-#define HCI_LE_SET_DEFAULT_CIS_UPDATE_PARAMETERS 0xFBE2
-#define HCI_LE_READ_CIS_UPDATE_CAPABILITIES 0xFBF0
+#define HCI_LE_UPD_CIG_PERIPHERAL_REQ_REPLY 0x20C5
+#define HCI_LE_ADD_CIG_CONFIGURATIONS 0x20C1
+#define HCI_LE_ADD_CIG_CONFIGURATIONS_TEST 0x20C2
+#define HCI_LE_REMOVE_CIG_CONFIGURATIONS 0x20C6
+#define HCI_LE_UPDATE_CIG 0x20C3
+#define HCI_LE_UPDATE_CIG_TEST 0x20C4
+#define HCI_LE_SET_DEFAULT_CIS_UPDATE_PARAMETERS 0x20C0
+#define HCI_LE_READ_CIS_UPDATE_CAPABILITIES 0x20BF
 #define HCI_LE_CIS_UPDATE_STATE_INVALID 0xFF
 
-#define HCI_LE_EV_CIS_UPDATE 0xF7
-#define HCI_LE_EV_UPD_CIG_PERIPHERAL_REQ 0xF2
+#define HCI_LE_EV_CIS_UPDATE 0x3D
+#define HCI_LE_EV_UPD_CIG_PERIPHERAL_REQ 0x3E
 
 struct hci_le_read_cis_update_capa_cmpl
 {

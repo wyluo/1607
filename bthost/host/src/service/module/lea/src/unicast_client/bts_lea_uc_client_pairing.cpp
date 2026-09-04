@@ -332,6 +332,28 @@ static void bts_lea_uc_cli_pairing_ase_state_report_cb(uint8_t con_lid, uint8_t 
     bt_svc_lea_uc_cli_event_report(&report_event);
 }
 
+static void bts_lea_uc_cli_pairing_cis_quality_report_cb(uint8_t con_lid, uint16_t status, uint16_t cis_handle,
+                                                         uint8_t ase_id_sink, uint8_t ase_id_src, const AOB_ISO_QUALITY_INFO_T *quality)
+{
+    CHECK_SIZE_TYPE(bts_lea_uc_cli_iso_quality_t, sizeof(AOB_ISO_QUALITY_INFO_T));
+
+    bt_svc_lea_uc_cli_event_t report_event = {0};
+
+    report_event.event_type = BTS_LEA_UC_CLI_EVENT_CIS_QUALITY;
+    report_event.param.cis_quality.con_idx = con_lid;
+    report_event.param.cis_quality.status = status;
+    report_event.param.cis_quality.cis_hdl = cis_handle;
+    report_event.param.cis_quality.ase_id_sink = ase_id_sink;
+    report_event.param.cis_quality.ase_id_src = ase_id_src;
+
+    if (quality != NULL)
+    {
+        report_event.param.cis_quality.quality = *(bts_lea_uc_cli_iso_quality_t *)quality;
+    }
+
+    bt_svc_lea_uc_cli_event_report(&report_event);
+}
+
 static BLE_AUD_MOB_CORE_EVT_CB_T bts_lea_uc_cli_pairing_cb =
 {
     .mob_ble_acl_state_changed = bts_lea_uc_cli_pairing_acl_state_cb,
@@ -341,6 +363,7 @@ static BLE_AUD_MOB_CORE_EVT_CB_T bts_lea_uc_cli_pairing_cb =
     .pacs_supp_context_report  = bts_lea_uc_cli_pairing_supp_context_report_cb,
     .pacs_aud_location_report  = bts_lea_uc_cli_pairing_audio_location_report_cb,
     .ascs_ase_state_report     = bts_lea_uc_cli_pairing_ase_state_report_cb,
+    .ascs_cis_quality_report   = bts_lea_uc_cli_pairing_cis_quality_report_cb,
 };
 
 static void bts_lea_uc_cli_ex_pairing_acl_report_cb(uint32_t evt_type, ble_event_handled_t *p)
@@ -436,6 +459,7 @@ static BLE_AUD_MOB_CORE_EVT_CB_T bts_lea_uc_cli_pairing_ex_cb =
     .pacs_supp_context_report  = bts_lea_uc_cli_pairing_supp_context_report_cb,
     .pacs_aud_location_report  = bts_lea_uc_cli_pairing_audio_location_report_cb,
     .ascs_ase_state_report     = bts_lea_uc_cli_pairing_ase_state_report_cb,
+    .ascs_cis_quality_report   = bts_lea_uc_cli_pairing_cis_quality_report_cb,
 };
 
 static void bts_lea_uc_cli_pairing_start(uint8_t auto_pair)

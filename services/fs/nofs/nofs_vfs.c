@@ -39,6 +39,7 @@ struct bes_nofs_mountpt_s {
     void                 *lock;
     FAR struct inode     *drv;
     struct mtd_geometry_s geo;
+    int                   log2_ppb; /*pages per block*/
 };
 
 /****************************************************************************
@@ -99,6 +100,29 @@ const struct mountpt_operations g_bes_nofs_operations = {
  * Private Functions
  ****************************************************************************/
 
+/****************************************************************************
+ * Name: hal_nofs_page_is_aligned
+ ****************************************************************************/
+
+/* Is this page index aligned to N bits? */
+static inline int hal_nofs_page_is_aligned(int p, int n)
+{
+    return !(p & ((1 << n) - 1));
+}
+
+/****************************************************************************
+ * Name: hal_nofs_mtd_log2
+ ****************************************************************************/
+
+static int hal_nofs_mtd_log2(unsigned int val)
+{
+    int shift = 0;
+    while (val >= 2) {
+        val >>= 1;
+        ++shift;
+    }
+    return shift;
+}
 
 /****************************************************************************
  * Name: hal_nofs_open
@@ -362,7 +386,7 @@ static int hal_nofs_block_write(struct bes_nofs_mountpt_s *fs, struct bes_nofs_f
 {
     struct mtd_geometry_s *geo = &fs->geo;
     struct inode *drv = fs->drv;
-    int ret;
+    int ret = 0;
 
     if ((buflen / geo->blocksize * geo->blocksize) != buflen) {
         ASSERT(0, FS_ERR_TAG"buflen not aligned, buflen=%u blocksize=%u",
@@ -381,6 +405,18 @@ static int hal_nofs_block_write(struct bes_nofs_mountpt_s *fs, struct bes_nofs_f
     }
 
     if (INODE_IS_MTD(drv)) {
+        int i = 0;
+        uint32_t bno = 0;
+        /* check to erase the block*/
+        for (i = 0; i < buflen / geo->blocksize; i++) {
+            if (hal_nofs_page_is_aligned(fp->block + i, fs->log2_ppb)) {
+                bno = (fp->block + i) >> fs->log2_ppb;
+                ret = MTD_ERASE(drv->u.i_mtd, bno, 1);
+                if (ret != FS_OK) {
+                    return 0;
+                }
+            }
+        }
         ret = MTD_BWRITE(drv->u.i_mtd, fp->block, buflen / geo->blocksize, (void *)buffer);
     } else {
         ret = drv->u.i_bops->write(drv, (uint8_t *)buffer, fp->block, buflen / geo->blocksize);
@@ -419,7 +455,7 @@ static int hal_nofs_stream_write(struct bes_nofs_mountpt_s *fs, struct bes_nofs_
             if (ret <= 0) {
                 return ret;
             }
-            return tmplen;
+            return buflen;
         } else {
             fp->block = start_block;
             tmplen = geo->blocksize;
@@ -565,6 +601,7 @@ static int hal_nofs_bind(struct inode *driver, const void *data, void **handle)
         if (ret < 0) {
             goto errout_with_block;
         }
+        fs->log2_ppb = hal_nofs_mtd_log2(fs->geo.erasesize / fs->geo.blocksize);
     } else {
         struct geometry geometry;
         ret = driver->u.i_bops->geometry(driver, &geometry);

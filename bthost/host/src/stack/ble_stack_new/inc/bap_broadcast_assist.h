@@ -96,7 +96,7 @@ typedef struct bap_bc_assist_init_cfg
 /**
  * @brief BAP broadcast assistant initilization
  *
- * @param  p_init_cfg  Initilization configuration
+ * @param  p_init_cfg  Initialization configuration
  * @param  p_cb        Event callback
  *
  * @return int         status

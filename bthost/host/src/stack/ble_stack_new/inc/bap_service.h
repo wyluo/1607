@@ -621,6 +621,8 @@ typedef struct bap_big_info
 typedef struct {
     uint32_t controller_delay_us;
     uint8_t codec_id[5];
+    uint16_t max_trans_latency_ms;
+    uint16_t max_sdu_size;
     uint8_t codec_cfg_len;
     uint8_t codec_cfg[BAP_ISO_CODEC_CFG_MAX_LEN];
 } bap_iso_param_t;

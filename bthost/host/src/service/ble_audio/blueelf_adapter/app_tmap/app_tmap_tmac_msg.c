@@ -56,6 +56,20 @@ static void app_tmap_tmac_role_read_report(uint8_t con_lid, uint16_t status, uin
     app_gaf_evt_report(APP_TMAP_ROLE_READ_CMP_IND, (void *)&role_value, sizeof(role_value));
 }
 
+#if (DSA_LE_SUPPORT)
+static void app_tmap_tmac_feat_read_report(uint8_t con_lid, uint16_t status, uint16_t feat_bf)
+{
+    app_gaf_tmap_feat_evt_t feat_value =
+    {
+        .status = status,
+        .con_lid = con_lid,
+        .feat_bf = feat_bf,
+    };
+
+    app_gaf_evt_report(APP_TMAP_FEAT_READ_CMP_IND, (void *)&feat_value, sizeof(feat_value));
+}
+#endif /* DSA_LE_SUPPORT */
+
 /// Callback for tmac discovery done
 static void app_tmap_tmac_cb_discovery_cmp_evt(uint8_t con_lid, uint16_t err_code)
 {
@@ -67,14 +81,24 @@ static void app_tmap_tmac_cb_discovery_cmp_evt(uint8_t con_lid, uint16_t err_cod
         app_tmap_tmac_role_read_report(con_lid, err_code, 0);
     }
 }
-
-/// Callback for tmac cccd cfg value received or read
-static void app_tmap_tmac_cb_role_value_evt(uint8_t con_lid, uint16_t role_bf, uint16_t err_code)
+static void app_tmap_tmac_cb_char_value_evt(uint8_t con_lid, uint8_t char_type,
+                                            const uint8_t *val, uint16_t val_len, uint16_t err_code)
 {
-    LOG_I("app_tmap_tmac_role_ind con_lid = %d, err_code = %d, role_bf = 0x%x",
-          con_lid, err_code, role_bf);
+    LOG_D("app_tmap_tmac_val_ind con_lid = %d, char_type = %d, err_code = %d",
+          con_lid, char_type, err_code);
 
-    app_tmap_tmac_role_read_report(con_lid, err_code, role_bf);
+    uint16_t char_val = (val_len == sizeof(uint16_t)) ? CO_COMBINE_UINT16_LE(val) : 0;
+
+    if (char_type == TMAP_CHAR_TYPE_ROLE)
+    {
+        app_tmap_tmac_role_read_report(con_lid, err_code, char_val);
+    }
+#if (DSA_LE_SUPPORT)
+    else if (char_type == TMAP_CHAR_TYPE_FEAT)
+    {
+        app_tmap_tmac_feat_read_report(con_lid, err_code, char_val);
+    }
+#endif /* DSA_LE_SUPPORT */
 }
 
 static void app_tmap_tmac_cb_prf_status_event(uint8_t con_lid, bool is_central, gatt_prf_status_event_e event)
@@ -90,7 +114,7 @@ static tmac_evt_cb_t app_tmap_tmac_cb =
 {
     .cb_bond_data = app_tmap_tmac_cb_bond_data_evt,
     .cb_discovery_cmp = app_tmap_tmac_cb_discovery_cmp_evt,
-    .cb_role_value = app_tmap_tmac_cb_role_value_evt,
+    .cb_char_value = app_tmap_tmac_cb_char_value_evt,
     .cb_prf_status_event = app_tmap_tmac_cb_prf_status_event,
 };
 

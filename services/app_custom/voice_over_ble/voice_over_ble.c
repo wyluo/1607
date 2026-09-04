@@ -73,7 +73,7 @@ typedef struct
  * @param encodedDataLen    Length of the output encoded data
  *
  */
-typedef void (*PCM_Encoder_Handler_t)(uint8_t* pcmDataPtr, uint32_t pcmDataLen, encodedDataPtr, encodedDataLen);
+typedef void (*PCM_Encoder_Handler_t)(uint8_t* pcmDataPtr, uint32_t pcmDataLen, uint8_t* encodedDataPtr, uint32_t encodedDataLen);
 
 
 /**< configure the voice settings   */
@@ -521,7 +521,7 @@ static uint32_t vob_need_more_voice_data(uint8_t* ptrBuf, uint32_t length)
         memset(ptrBuf, 0, length);
     }
 
-    return len;
+    return length;
 }
 
 /**
@@ -594,8 +594,8 @@ static void vob_send_encoded_audio_data(void)
             dataBytesToSend = src_mic_stream_env.encodedDataBufSize - vob_data_management.indexToFetch;
         }
 
-        // update the index
-        vob_data_management.encodedDataLength += dataBytesToSend;
+        // the data is sent out, so the remaining bytes to send shall be decreased
+        vob_data_management.encodedDataLength -= dataBytesToSend;
         if (src_mic_stream_env.encodedDataBufSize == (vob_data_management.indexToFetch + dataBytesToSend))
         {
             vob_data_management.indexToFetch = 0;
@@ -804,8 +804,6 @@ void vob_disconnected_evt_handler(void)
 {
     ASSERT_SIMPLIFIED((VOB_STATE_VOICE_STREAM == vob_state) || (VOB_STATE_CONNECTED == vob_state));
 
-    vob_state = VOB_STATE_DISCONNECTED;
-
     // stop raw data xfer
     BLE_control_raw_data_xfer(false);
 
@@ -824,6 +822,8 @@ void vob_disconnected_evt_handler(void)
             vob_stop_speaker_output_stream();
         }
     }
+
+    vob_state = VOB_STATE_DISCONNECTED;
 
     if (VOB_ROLE_SRC == vob_role)
     {
@@ -857,27 +857,22 @@ static void ble_app_thread(void const *argument)
             if (evt.value.signals & BLE_SIGNAL_VOB_GET_ENCODED_AUDIO_DATA)
             {
                 vob_send_encoded_audio_data();
-                break;
             }
             else if (evt.value.signals & BLE_SIGNAL_VOB_DATA_SENT_OUT)
             {
                 vob_data_sent_out_handler();
-                break;
             }
             else if (evt.value.signals & BLE_SIGNAL_VOB_RECEIVED_DATA)
             {
                 vob_data_reiceived_handler();
-                break;
             }
             else if (evt.value.signals & BLE_SIGNAL_VOB_CONNECTED)
             {
                 vob_connected_evt_handler();
-                break;
             }
             else if (evt.value.signals & BLE_SIGNAL_VOB_DISCONNECTED)
             {
                 vob_disconnected_evt_handler();
-                break;
             }
         }
     }
@@ -914,7 +909,7 @@ void vob_start_connecting(void)
 {
     // start connecting
     BLE_INIT_PARAM_T init_param;
-    memset(&init_param, 0 sizeof(BLE_INIT_PARAM_T));
+    memset(&init_param, 0, sizeof(BLE_INIT_PARAM_T));
     init_param.gapm_init_type = GAPM_INIT_TYPE_DIRECT_CONN_EST;
     init_param.own_addr_type = APP_GAPM_STATIC_ADDR;
     memcpy(&init_param.peer_addr, &DST_BLE_BdAddr, sizeof(ble_bdaddr_t));
@@ -986,7 +981,7 @@ static uint32_t vob_voice_data_come(uint8_t* ptrBuf, uint32_t length)
         vob_data_management.isCachingDone = true;
 
         // inform the ble application thread to send out the encoded data
-        osSignalSet(ble_app_tid, BLE_SIGNAL_VOB_GET_ENCODED_AUDIO_DATA)
+        osSignalSet(ble_app_tid, BLE_SIGNAL_VOB_GET_ENCODED_AUDIO_DATA);
     }
     return 0;
 }

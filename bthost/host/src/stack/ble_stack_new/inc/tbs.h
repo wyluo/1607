@@ -91,12 +91,12 @@ typedef struct tbs_cfg
     const tbs_inst_cfg_t *p_gtbs_inst_cfg;
 } tbs_init_cfg_t;
 
-/*FUCNTION DECLARATION*/
+/*FUNCTION DECLARATION*/
 /**
  * @brief Telephone bearer server initilization
  *
  * @param  tbs_init_cfg
- *                     Initilization configuration
+ *                     Initialization configuration
  * @param  tbs_evt_cb  Event callbacks
  *
  * @return int         status

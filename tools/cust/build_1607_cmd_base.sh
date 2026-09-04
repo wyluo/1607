@@ -276,6 +276,9 @@ echo "UPPER: $INPUT_CMD"
 #bes lib dir
 LIB_DIR_CFG="BES_LIB_DIR=lib/bes/${CHIPID}/${PROJECT_LIB_ALIAS_NAME}"
 
+# parallel jobs for all make stages (all cores by default; cap via env if needed, e.g. BUILD_JOBS=16 ./this.sh ...)
+BUILD_JOBS=${BUILD_JOBS:-$(nproc)}
+
 TARGET_DIR="config/"$TARGET_LIST
 TARGET_NAME="$TARGET_LIST"
 
@@ -380,7 +383,7 @@ BTH_CP_SUBSYS_CFG="CP_SUBSYS_TRC_TO_MCU=1 CP_AS_SUBSYS=1 CROSS_CORE_CP_SUBSYS=1"
 
 BTH_CP_SUBSYS1_CFG="CP_SUBSYS1_TRC_TO_MCU=1 CP1_AS_SUBSYS=1 CROSS_CORE_CP_SUBSYS1=1"
 
-bootloader_build="T=prod_test/ota_copy  DEBUG=1 USE_MEM_CFG=1 CHIP=$CHIPID ${OTA_COPY_OFFSET_CFG} ${CFG_CLEAN} ${CFG_ALLCLEAN} ${GEN_LIB} ${LIB_DIR_CFG} -j8"
+bootloader_build="T=prod_test/ota_copy  DEBUG=1 USE_MEM_CFG=1 CHIP=$CHIPID ${OTA_COPY_OFFSET_CFG} ${CFG_CLEAN} ${CFG_ALLCLEAN} ${GEN_LIB} ${LIB_DIR_CFG} -j${BUILD_JOBS}"
 
 # GEMINI_CFG="BISTO_ENABLE=1 GSOUND_HOTWORD_ENABLE=1 GSOUND_HOTWORD_EXTERNAL=1 GSOUND_HOTWORD_ON_CORE=MAIN"
 
@@ -400,9 +403,9 @@ cp_subsys_build="T=cp_subsys CHIP=$CHIPID NOAPP=0 NOSTD=0 CHIP_SUBSYS_M55C1=1 CH
 ${CP_DECODE_DECODER_CFG} \
 ${CP_CUSTOMER_CFG} \
 ${GEMINI_CFG} \
-SPEECH_LIB=1 ${CFG_CLEAN} ${CFG_ALLCLEAN} ${CFG_LST} ${GEN_LIB} ${LIB_DIR_CFG} -j8"
+SPEECH_LIB=1 ${CFG_CLEAN} ${CFG_ALLCLEAN} ${CFG_LST} ${GEN_LIB} ${LIB_DIR_CFG} -j${BUILD_JOBS}"
 
-cp_subsys1_build="T=cp_subsys1 CHIP=$CHIPID ${MCPP_CP1_CFG} CROSS_CORE_CP_SUBSYS1=1 CHIP_SUBSYS_M55C2=1 CP_SUBSYS1_TRC_TO_MCU=1 NOSTD=0 NOAPP=0 USE_MEM_CFG=1 ${CFG_CLEAN} ${CFG_ALLCLEAN} ${CFG_LST} ${GEN_LIB} ${LIB_DIR_CFG} -j8"
+cp_subsys1_build="T=cp_subsys1 CHIP=$CHIPID ${MCPP_CP1_CFG} CROSS_CORE_CP_SUBSYS1=1 CHIP_SUBSYS_M55C2=1 CP_SUBSYS1_TRC_TO_MCU=1 NOSTD=0 NOAPP=0 USE_MEM_CFG=1 ${CFG_CLEAN} ${CFG_ALLCLEAN} ${CFG_LST} ${GEN_LIB} ${LIB_DIR_CFG} -j${BUILD_JOBS}"
 
 bth_build_cmd="T=$TARGET_LIST CHIP=$CHIPID  \
 ${BTH_DECODE_CP_DECODER_CFG} \
@@ -422,7 +425,7 @@ ${CFG_CLEAN} \
 ${CFG_ALLCLEAN} \
 ${IBRT_RELAY_CFG} \
 ${BT_TPORTS_CFG} \
-${CFG_LST} ${GEN_LIB} ${LIB_DIR_CFG} -j8"
+${CFG_LST} ${GEN_LIB} ${LIB_DIR_CFG} -j${BUILD_JOBS}"
 
 if [[ $STEREO_OPEN == "stereo_open" ]];
 then
@@ -464,7 +467,7 @@ function main_mcu_decode_customer()
         BLE=1 \
         ${CFG_CLEAN} \
         ${CFG_ALLCLEAN} \
-        ${CFG_LST} ${GEN_LIB} ${LIB_DIR_CFG} -j8" 
+        ${CFG_LST} ${GEN_LIB} ${LIB_DIR_CFG} -j${BUILD_JOBS}" 
 }
 
 if [ ! -z "$AUTO_TEST" ]; then
@@ -478,6 +481,14 @@ elif [[ $TARGET_CUSTOMER == "main_core_decoder" ]];
 then
 main_mcu_decode_customer;
 fi
+
+##################################### prebuilt libs pre-check (common) #####################################
+source "$(dirname "$0")/lib_check.sh"
+bes_lib_check "bootloader" "${bootloader_build}"
+bes_lib_check "cp_subsys" "${cp_subsys_build}"
+bes_lib_check "cp_subsys1" "${cp_subsys1_build}"
+bes_lib_check "bth" "${bth_build_cmd}"
+bes_lib_check_finish
 
 make $bootloader_build
 make $cp_subsys_build

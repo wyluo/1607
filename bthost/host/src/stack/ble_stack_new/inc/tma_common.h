@@ -26,6 +26,9 @@ enum tmap_char_type
 {
     /// TMAP Role characteristic
     TMAP_CHAR_TYPE_ROLE = 0,
+    /// TMAP Features characteristic
+    TMAP_CHAR_TYPE_FEAT = 1,
+
     TMAP_CHAR_TYPE_MAX,
 };
 
@@ -48,6 +51,25 @@ enum tmap_role_bf
     TMAP_ROLE_ALLSUPP_MASK = 0x003F,
     /// Mask indicating RFU bits
     TMAP_ROLE_RFU_MASK = 0xFFC0,
+};
+
+/// TMAP Feature characteristic bit field meaning
+enum tmap_feat_bf
+{
+    /// Indicate if Server supports HR Audio Level 0 (= 1) or not - Bit
+    TMAP_FEAT_HR_AUD_LVL_0_BIT = CO_BIT(0),
+    /// Indicate if Server supports HR Audio Level 1 (= 1) or not - Bit
+    TMAP_FEAT_HR_AUD_LVL_1_BIT = CO_BIT(1),
+    /// Indicate if Server supports HR Audio ABR (= 1) or not - Bit
+    TMAP_FEAT_HR_AUD_ABR_BIT = CO_BIT(2),
+    /// Indicate if Server supports Lossless Audio (= 1) or not - Bit
+    TMAP_FEAT_LOSSLESS_AUD_BIT = CO_BIT(3),
+    /// Indicate if Server supports Adaptive Lossless (= 1) or not - Bit
+    TMAP_FEAT_ADPT_LL_AUD_BIT = CO_BIT(4),
+    /// Mask indicating that all features are supported
+    TMAP_FEAT_ALLSUPP_MASK = 0x001F,
+    /// Mask indicating RFU bits
+    TMAP_FEAT_RFU_MASK = 0xFFE0,
 };
 
 #endif /// __GAF_TMAS_COMMON__

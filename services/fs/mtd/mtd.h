@@ -126,6 +126,16 @@ struct mtd_factor_conf {
     uint32_t cache_size_factor ;      /* CONFIG_FS_LITTLEFS_CACHE_SIZE_FACTOR */
 };
 
+struct mtd_dev_conf {
+    uint8_t  priv_io_enable;          /* mtd dev can use blocksize/erasize from priv to do io*/
+    uint32_t block_erase_size;
+    uint32_t block_sector_size;
+    struct mtd_factor_conf factor;
+    uint8_t  partition_enable;       /* partition*/
+    uint8_t  partition_num;
+    uint32_t partition_conf[MAX_NORFLASH_PART_NUM]; /* partition conf*/
+};
+
 /* This structure describes a range of sectors to be protected or
  * unprotected.
  */
@@ -311,6 +321,20 @@ int ftl_initialize_by_path(FAR const char *path, FAR struct mtd_dev_s *mtd);
  ****************************************************************************/
 
 int ftl_initialize(int minor, FAR struct mtd_dev_s *mtd);
+
+/****************************************************************************
+ * Name: ftl_uninitialize
+ *
+ * Description:
+ *   UnInitialize to provide a block driver wrapper around an MTD interface
+ *
+ * Input Parameters:
+ *   minor - The minor device number.  The MTD block device will be
+ *           registered as as /dev/mtdblockN where N is the minor number.
+ *
+ ****************************************************************************/
+
+int ftl_uninitialize(int minor);
 
 /****************************************************************************
  * Name: smart_initialize
@@ -814,7 +838,7 @@ int bes_nand_slotinitialize_partition_dhara(int minor, int flashid, int partidx)
  *   size - partition size, such as 0x100000
  *
  ****************************************************************************/
-int bes_norflash_slotinitialize(int minor, uint8_t *start, uint32_t size);
+int bes_norflash_slotinitialize(int minor, uint8_t *start, uint32_t size, struct mtd_dev_conf *devconf);
 
 /****************************************************************************
  * Name: fs_nand_drivers_initialize
@@ -824,6 +848,62 @@ int bes_norflash_slotinitialize(int minor, uint8_t *start, uint32_t size);
  *
  ****************************************************************************/
 void bes_nand_drivers_register(void);
+
+/****************************************************************************
+ * Name: bes_norflash_drivers_register
+ *
+ * Description:
+ *   Initialize norflash drivers for fs
+ *
+ ****************************************************************************/
+void bes_norflash_drivers_register(int minor, uint8_t *start, uint32_t size, struct mtd_dev_conf *devconf);
+
+/****************************************************************************
+ * Name: bes_nand_slotinitialize_yaffs
+ *
+ * Description:
+ *   Initialize one slot for operation using the nand interface
+ *
+ * Input Parameters:
+ *   minor - The nand minor device number.  The nand device will be
+ *     registered as /dev/nandblockN where N is the minor number
+ *   flashid - nand flashid
+ *
+ ****************************************************************************/
+#ifdef CONFIG_FS_YAFFS
+int bes_nand_slotinitialize_yaffs(int minor, int flashid);
+#endif
+
+/****************************************************************************
+ * Name: bes_nand_slotinitialize_partition_yaffs
+ *
+ * Description:
+ *   Initialize one slot for operation using the nandflash device for yaffs
+ *
+ * Input Panorflasheters:
+ *   mtd  - mtd dev
+ *   minor - The nandflash minor device number. The nandflash device will be
+ *     registered as /nandblockN where N is the minor number
+ *             registered as /nandblockN_P where N is the minor number
+ *             registered as /nandblockN_P where P is the part number
+ ****************************************************************************/
+#ifdef CONFIG_FS_YAFFS
+int bes_nand_slotinitialize_partition_yaffs(int minor, int flashid);
+#endif
+
+/****************************************************************************
+ * Name: bes_nand_slotinitialize_ftl
+ *
+ * Description:
+ *   Create and initialize a NAND MTD FTL.
+ *
+ * Input Parameters:
+ *   minor - The nand minor device number.  The nand device will be
+ *     registered as /nandN where N is the minor number
+ *   flashid  - The nand flashid.
+ *
+ ****************************************************************************/
+int bes_nand_slotinitialize_ftl(int minor, int flashid);
 
 #undef EXTERN
 #ifdef __cplusplus

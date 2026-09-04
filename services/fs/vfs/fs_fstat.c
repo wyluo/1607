@@ -32,6 +32,9 @@
 #include "fs/ioctl.h"
 #include "mtd/mtd.h"
 #include "inode/inode.h"
+#ifdef CONFIG_BES_AOS_NET
+#include "net_sockif.h"
+#endif
 
 /****************************************************************************
  * Private Functions
@@ -187,6 +190,14 @@ int file_fstat(FAR struct file *filep, FAR struct stat *buf)
         }
     } else
 #endif
+#ifdef CONFIG_BES_AOS_NET
+      if (INODE_IS_SOCKET(inode)) {
+          /* Let the networking logic handle the fstat() */
+          ret = sockfd_stat(file_socket(filep), buf);
+      }
+      else
+#endif
+
     {
         /* Check if the inode is a proxy for a block or MTD driver */
 

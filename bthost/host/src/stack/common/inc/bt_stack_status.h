@@ -483,6 +483,12 @@ typedef int bt_status_t;
 #define BT_LL_ERR_LIMIT_REACHED             0x43
 #define BT_LL_ERR_OP_CANCELED_BY_HOST       0x44
 #define BT_LL_ERR_PKT_TOO_LONG              0x45
+#define BT_LL_ERR_TOO_LATE                  0x46
+#define BT_LL_ERR_TOO_EARLY                 0x47
+#define BT_LL_ERR_INSUFF_CHANNELS           0x48
+#define BT_LL_ERR_INVALID_PACKET_FORMAT     0x49
+#define BT_LL_ERR_INVALID_PUBLIC_KEY        0x4A
+#define BT_LL_ERR_DBG_KEY_NOT_ALLOWED       0x4B
 
 typedef enum {
     NEAR_STS_SUCCESS                      = 0x00,

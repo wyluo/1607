@@ -69,13 +69,6 @@ obj_s += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)src/broadcast_delegator/*
 obj_c += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)src/broadcast_delegator/*.c))
 obj_cpp += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)src/broadcast_delegator/*.cpp))
 
-export BLE_AUDIO_CENTRAL_APP_ENABLED ?= 0
-ifeq ($(BLE_AUDIO_CENTRAL_APP_ENABLED),1)
-obj_s += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)src/unicast_client/ble_audio_central_app/*.s))
-obj_c += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)src/unicast_client/ble_audio_central_app/*.c))
-obj_cpp += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)src/unicast_client/ble_audio_central_app/*.cpp))
-endif
-
 src_obj := $(obj_c:.c=.o) $(obj_s:.S=.o) $(obj_cpp:.cpp=.o)
 
 obj-y := $(src_obj)

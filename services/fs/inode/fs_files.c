@@ -667,3 +667,43 @@ void sync(void)
 }
 #endif
 
+/****************************************************************************
+ * Name: bes_aos_lsof
+ *
+ * Description:
+ *   show all the open files fd and path
+ *
+ ****************************************************************************/
+void bes_aos_lsof(void)
+{
+#ifdef CONFIG_AOS_FS_LSOF
+    struct filelist *list = files_getlist();
+    struct file *filep;
+    int fd;
+    int i;
+    int j;
+
+    AOS_FS_TRACE(0, "**********AllOpenFiles**********");
+    AOS_FS_TRACE(0, "Fd       Name");
+    AOS_FS_TRACE(0, "%04d     reserved for std", 0);
+    AOS_FS_TRACE(0, "%04d     reserved for std", 1);
+    AOS_FS_TRACE(0, "%04d     reserved for std", 2);
+
+    DEBUGASSERT(list);
+    if (!list->inited)
+        return;
+
+    fs_mutex_lock(list->fl_lock);
+    for (i = 0; i < list->fl_rows; i++) {
+        for (j = 0; j < CONFIG_NFILE_DESCRIPTORS_PER_BLOCK; j++) {
+            fd = i * CONFIG_NFILE_DESCRIPTORS_PER_BLOCK + j;
+            if (!list->fl_files[i][j].f_inode || fd <= 2) {
+                continue;
+            }
+            filep = &list->fl_files[i][j];
+            AOS_FS_TRACE(0, "%04d    %s", fd, filep->name);
+        }
+    }
+    fs_mutex_unlock(list->fl_lock);
+#endif
+}

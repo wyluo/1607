@@ -24,10 +24,6 @@
 #if BLE_AUDIO_ENABLED
 #include "bluetooth_ble_api.h"
 #include "aob_call_api.h"
-#endif
-#if defined(BLE_AUDIO_CENTRAL_APP_ENABLED)
-#include "ble_audio_core_api.h"
-#else
 #include "bes_aob_api.h"
 #endif
 #if defined(BT_SVC_MODULE_BT_ENABLED)
@@ -411,98 +407,6 @@ static void app_audio_adm_set_stream_device(DEVICE_CHANGED_ACTION action_type,BT
         }
     }
 }
-
-#ifdef BLE_AUDIO_CENTRAL_APP_ENABLED
-// A2DP_STREAMING_CHANGED,LE_MUSIC_STREAMING_CHANGED
-#define ADM_AUDIO_CONTEXT_TYPE_CONVERSATIONAL  0x0002
-#define ADM_AUDIO_CONTEXT_TYPE_MEDIA           0x0004
-POSSIBLY_UNUSED static void app_adm_update_le_audio_availble_context(DEVICE_CHANGED_ACTION action_type, BT_AUDIO_DEVICE_T * device,int state)
-{
-    uint8_t con_lid_1 = INVALID_CONNECTION_INDEX;
-    uint8_t con_lid_2 = INVALID_CONNECTION_INDEX;
-    uint16_t sink_ava_audio_ctxt = 0;
-    uint16_t src_ava_audio_ctxt = 0;
-    bool is_music_stream = false;
-    bool is_call_stream = false;
-
-    /* only update media */
-    is_music_stream = ((action_type == A2DP_STREAMING_CHANGED) || (action_type == LE_MUSIC_STREAMING_CHANGED));
-    is_call_stream = ((action_type == HFP_STREAMING_CHANGED) || (action_type == LE_CALL_STREAMING_CHANGED));
-    if ((!is_music_stream) && (!is_call_stream))
-    {
-        return;
-    }
-
-    uint8_t con_lid_list[2] = {INVALID_CONNECTION_INDEX, INVALID_CONNECTION_INDEX};
-    ble_audio_get_mobile_connected_dev_lids(con_lid_list);
-    DEBUG_INFO(1,"app_adm: update_le_audio_availble_context by state = %d, %d", action_type,state);
-    if (con_lid_list[0] != INVALID_CONNECTION_INDEX)
-    {
-        bes_ble_bap_capa_srv_get_ava_context_bf(con_lid_1, &sink_ava_audio_ctxt, &src_ava_audio_ctxt);
-        if(is_music_stream)
-        {
-            if ( state == STRAEMING_START)
-            {
-                sink_ava_audio_ctxt &= ~(ADM_AUDIO_CONTEXT_TYPE_MEDIA);
-                src_ava_audio_ctxt &= ~(ADM_AUDIO_CONTEXT_TYPE_MEDIA);
-            }
-            else
-            {
-                sink_ava_audio_ctxt |= (ADM_AUDIO_CONTEXT_TYPE_MEDIA);
-                src_ava_audio_ctxt |= (ADM_AUDIO_CONTEXT_TYPE_MEDIA);
-            }
-        }
-        else if(is_call_stream)
-        {
-            if ( state == STRAEMING_START)
-            {
-                sink_ava_audio_ctxt &= ~(ADM_AUDIO_CONTEXT_TYPE_CONVERSATIONAL | ADM_AUDIO_CONTEXT_TYPE_MEDIA);
-                src_ava_audio_ctxt &= ~(ADM_AUDIO_CONTEXT_TYPE_CONVERSATIONAL | ADM_AUDIO_CONTEXT_TYPE_MEDIA);
-            }
-            else
-            {
-                sink_ava_audio_ctxt |= (ADM_AUDIO_CONTEXT_TYPE_CONVERSATIONAL | ADM_AUDIO_CONTEXT_TYPE_MEDIA);
-                src_ava_audio_ctxt |= (ADM_AUDIO_CONTEXT_TYPE_CONVERSATIONAL | ADM_AUDIO_CONTEXT_TYPE_MEDIA);
-            }
-        }
-        bes_ble_bap_capa_srv_set_ava_context_bf(con_lid_1,sink_ava_audio_ctxt,src_ava_audio_ctxt);
-        DEBUG_INFO(3,"app_adm:update le dev (%d) available context = 0x%x,0x%x",con_lid_1, sink_ava_audio_ctxt, src_ava_audio_ctxt);
-    }
-
-    if (con_lid_list[1] != INVALID_CONNECTION_INDEX)
-    {
-        bes_ble_bap_capa_srv_get_ava_context_bf(con_lid_2, &sink_ava_audio_ctxt, &src_ava_audio_ctxt);
-        if(is_music_stream)
-        {
-            if ( state == STRAEMING_START)
-            {
-                sink_ava_audio_ctxt &= ~(ADM_AUDIO_CONTEXT_TYPE_MEDIA);
-                src_ava_audio_ctxt &= ~(ADM_AUDIO_CONTEXT_TYPE_MEDIA);
-            }
-            else
-            {
-                sink_ava_audio_ctxt |= (ADM_AUDIO_CONTEXT_TYPE_MEDIA);
-                src_ava_audio_ctxt |= (ADM_AUDIO_CONTEXT_TYPE_MEDIA);
-            }
-        }
-        else if(is_call_stream)
-        {
-            if ( state == STRAEMING_START)
-            {
-                sink_ava_audio_ctxt &= ~(ADM_AUDIO_CONTEXT_TYPE_CONVERSATIONAL | ADM_AUDIO_CONTEXT_TYPE_MEDIA);
-                src_ava_audio_ctxt &= ~(ADM_AUDIO_CONTEXT_TYPE_CONVERSATIONAL | ADM_AUDIO_CONTEXT_TYPE_MEDIA);
-            }
-            else
-            {
-                sink_ava_audio_ctxt |= (ADM_AUDIO_CONTEXT_TYPE_CONVERSATIONAL | ADM_AUDIO_CONTEXT_TYPE_MEDIA);
-                src_ava_audio_ctxt |= (ADM_AUDIO_CONTEXT_TYPE_CONVERSATIONAL | ADM_AUDIO_CONTEXT_TYPE_MEDIA);
-            }
-        }
-        bes_ble_bap_capa_srv_set_ava_context_bf(con_lid_2,sink_ava_audio_ctxt,src_ava_audio_ctxt);
-        DEBUG_INFO(3,"app_adm:update le dev (%d) available context = 0x%x,0x%x",con_lid_2, sink_ava_audio_ctxt, src_ava_audio_ctxt);
-    }
-}
-#endif
 
 /***************************************************************************
 Function    :  app_audio_adm_get_active_device
@@ -1037,7 +941,6 @@ bool app_audio_adm_curr_le_music_data_need_receive()
 
 BT_AUDIO_DEVICE_T* app_audio_auto_select_other_active_device(BT_AUDIO_DEVICE_T *device)
 {
-#ifndef BLE_AUDIO_CENTRAL_APP_ENABLED
 #if BLE_AUDIO_ENABLED
 #ifdef BLE_HOST_SUPPORT
     uint8_t call_id = 0;
@@ -1058,7 +961,7 @@ BT_AUDIO_DEVICE_T* app_audio_auto_select_other_active_device(BT_AUDIO_DEVICE_T *
     }
 #endif
 #endif
-#endif
+
 #ifdef BT_HFP_SUPPORT
     for(uint8_t i=0; i < BT_DEVICE_NUM; i++)
     {

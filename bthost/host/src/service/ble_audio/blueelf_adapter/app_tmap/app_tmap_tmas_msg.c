@@ -32,11 +32,18 @@
 
 #include "tmas.h"
 
-int app_tmap_tmas_init(uint16_t role_bf)
+int app_tmap_tmas_init(uint16_t role_bf, uint16_t feat_bf)
 {
-    LOG_I("app_tmap tmas init, role_bf = 0x%x", role_bf);
+    LOG_I("app_tmap tmas init, role_bf = 0x%x, feat_bf = 0x%x", role_bf, feat_bf);
 
-    return tmas_init(role_bf, GAF_PREFERRED_MTU);
+    tmas_init_cfg_t init_cfg =
+    {
+        .pref_mtu = GAF_PREFERRED_MTU,
+        .role_bf = role_bf,
+        .features_bf = feat_bf,
+    };
+
+    return tmas_init(&init_cfg);
 }
 
 int app_tmap_tmas_deinit(void)

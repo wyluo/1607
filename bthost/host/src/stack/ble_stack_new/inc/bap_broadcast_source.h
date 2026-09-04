@@ -90,7 +90,7 @@ typedef struct bap_bc_src_pa_param
 /**
  * @brief BAP broadcast Source initilization
  *
- * @param  p_init_cfg  Initilization configuration
+ * @param  p_init_cfg  Initialization configuration
  * @param  p_evt_cb    Event callbacks
  *
  * @return int         status

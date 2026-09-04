@@ -44,6 +44,9 @@
 #include "fs/partition.h"
 #include "fs/ioctl.h"
 #include "plat_drv/drivers.h"
+#ifdef CONFIG_BES_AOS_NET
+#include "socket_ops.h"
+#endif
 
 /****************************************************************************
  * Pre-processor Definitions
@@ -404,6 +407,9 @@ struct file {
     off_t             f_pos;      /* File position */
     FAR struct inode *f_inode;    /* Driver or file system interface */
     FAR void         *f_priv;     /* Per file driver private data */
+#ifdef CONFIG_AOS_FS_LSOF
+    char              name[NAME_MAX + 1]; /* file path */
+#endif
 };
 
 /* This defines a two layer array of files indexed by the file descriptor.
@@ -1488,6 +1494,93 @@ int file_fchstat(FAR struct file *filep, FAR struct stat *buf, int flags);
 
 int bes_aos_unlink(FAR const char *pathname);
 
+
+/****************************************************************************
+ * Name: bes_aos_files_lsof
+ *
+ * Description:
+ *   bes_aos_lsof() show all the open file
+ *
+ ****************************************************************************/
+
+void bes_aos_lsof(void);
+
+
+/****************************************************************************
+ * Name: bchdev_register
+ *
+ * Description:
+ *   Setup so that it exports the block driver referenced by 'blkdev' as a
+ *   character device 'chardev'
+ *
+ ****************************************************************************/
+
+int bchdev_register(FAR const char *blkdev, FAR const char *chardev,
+                    bool readonly);
+
+/****************************************************************************
+ * Name: bchdev_unregister
+ *
+ * Description:
+ *   Unregister character driver access to a block device that was created
+ *   by a previous call to bchdev_register().
+ *
+ ****************************************************************************/
+
+int bchdev_unregister(FAR const char *chardev);
+
+/* Low level, direct access. NOTE: low-level access and character driver
+ * access are incompatible. One and only one access method should be
+ * implemented.
+ */
+
+/****************************************************************************
+ * Name: bchlib_setup
+ *
+ * Description:
+ *   Setup so that the block driver referenced by 'blkdev' can be accessed
+ *   similar to a character device.
+ *
+ ****************************************************************************/
+
+int bchlib_setup(FAR const char *blkdev, bool readonly, FAR void **handle);
+
+/****************************************************************************
+ * Name: bchlib_teardown
+ *
+ * Description:
+ *   Setup so that the block driver referenced by 'blkdev' can be accessed
+ *   similar to a character device.
+ *
+ ****************************************************************************/
+
+int bchlib_teardown(FAR void *handle);
+
+/****************************************************************************
+ * Name: bchlib_read
+ *
+ * Description:
+ *   Read from the block device set-up by bchlib_setup as if it were a
+ *   character device.
+ *
+ ****************************************************************************/
+
+ssize_t bchlib_read(FAR void *handle, FAR char *buffer, off_t offset,
+                    size_t len);
+
+/****************************************************************************
+ * Name: bchlib_write
+ *
+ * Description:
+ *   Write to the block device set-up by bchlib_setup as if it were a
+ *   character device.
+ *
+ ****************************************************************************/
+
+ssize_t bchlib_write(FAR void *handle, FAR const char *buffer, off_t offset,
+                     size_t len);
+
+
 /****************************************************************************
  *system call
  ****************************************************************************/
@@ -1503,6 +1596,7 @@ int     unlink(const char *pathname);
  ****************************************************************************/
 void    aosfs_initialize(void);
 
+char *bes_aos_fs_basename(char *path);
 #undef EXTERN
 #if defined(__cplusplus)
 }

@@ -221,12 +221,6 @@ int bta_lea_csip_get_rsi(bt_lea_rsi_t *rsi)
     return 0;
 }
 
-int bta_lea_csip_set_sirk_encrypted(bool encrypted)
-{
-    bts_lea_csip_set_sirk_encrypted(encrypted);
-    return 0;
-}
-
 int bta_lea_bap_set_codec_config(uint8_t ase_lid,
                                  const bt_lea_codec_id_t *codec_id,
                                  const bt_lea_qos_req_t *ntf_qos_req,

@@ -145,7 +145,7 @@ typedef struct bap_scan_deleg_init_cfg
  * @brief BAP broadcast delegator initilization
  *
  * @param  bap_scan_deleg_init_cfg
- *                     Initilization configuration
+ *                     Initialization configuration
  * @param  bap_scan_deleg_evt_cb
  *                     Event callbacks
  *

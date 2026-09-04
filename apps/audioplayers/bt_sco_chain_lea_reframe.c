@@ -80,6 +80,9 @@ static uint8_t *process_rx_pcm_buf      = NULL;
 static int g_process_status = 0;
 static int g_close_flag = 0;
 
+static int g_tx_miss_cnt = 0;
+static int g_rx_miss_cnt = 0;
+
 static reframe_tx_fifo_t *get_reframe_tx_fifo(void)
 {
     return &g_tx_fifo;
@@ -238,6 +241,9 @@ int32_t bt_sco_chain_lea_reframe_open(int tx_sample_rate, int rx_sample_rate,
     }
     g_close_flag = 0;
 
+    g_tx_miss_cnt = 0;
+    g_rx_miss_cnt = 0;
+
 #if defined(_REFRAME_DEBUG)
     g_debug_index = 0;
 #endif
@@ -276,6 +282,9 @@ int32_t bt_sco_chain_lea_reframe_close(void)
 
     speech_deinit();
 
+    g_tx_miss_cnt = 0;
+    g_rx_miss_cnt = 0;
+
     return 0;
 }
 
@@ -290,7 +299,10 @@ int32_t bt_sco_chain_lea_reframe_tx_process(void *pcm_buf, void *ref_buf, int *p
     int32_t pcm_data_size = frame_len * PCM_TX_CHANNEL_NUM * SAMPLE_BYTES;
     int32_t data_size = frame_len * SAMPLE_BYTES;
 
-    if (mfifo_get_free_space(&tx_fifo->pcm_fifo) >= pcm_data_size) {
+    if (g_tx_miss_cnt > 0) {
+        BT_SCO_CHAIN_LOG_I("[%s] Recovery Delay!", __func__);
+        g_tx_miss_cnt--;
+    } else if (mfifo_get_free_space(&tx_fifo->pcm_fifo) >= pcm_data_size) {
         mfifo_put(&tx_fifo->pcm_fifo, (uint8_t *)pcm_buf, pcm_data_size);
         if (ref_buf){
             mfifo_put(&tx_fifo->ref_fifo, (uint8_t *)ref_buf, data_size);
@@ -314,6 +326,7 @@ int32_t bt_sco_chain_lea_reframe_tx_process(void *pcm_buf, void *ref_buf, int *p
             } else {
                 TRACE(0, "[%s] Output buffer is underflow, out set to zero!", __func__);
                 memset(pcm_buf, 0, out_size);
+                g_tx_miss_cnt++;
                 break;
             }
         }
@@ -333,7 +346,10 @@ int32_t bt_sco_chain_lea_reframe_rx_process(void *pcm_buf, int *pcm_len)
     reframe_rx_fifo_t *rx_fifo = get_reframe_rx_fifo();
     int32_t pcm_data_size = frame_len * SAMPLE_BYTES;
 
-    if (mfifo_get_free_space(&rx_fifo->pcm_fifo) >= pcm_data_size) {
+    if (g_rx_miss_cnt > 0) {
+        BT_SCO_CHAIN_LOG_I("[%s] Recovery Delay!", __func__);
+        g_rx_miss_cnt--;
+    } else if (mfifo_get_free_space(&rx_fifo->pcm_fifo) >= pcm_data_size) {
         mfifo_put(&rx_fifo->pcm_fifo, (uint8_t *)pcm_buf, pcm_data_size);
     } else {
         TRACE(0, "[%s] Input buffer is overflow", __func__);
@@ -354,6 +370,7 @@ int32_t bt_sco_chain_lea_reframe_rx_process(void *pcm_buf, int *pcm_len)
             } else {
                 TRACE(0, "[%s] Output buffer is underflow, out set to zero!", __func__);
                 memset(pcm_buf, 0, out_size);
+                g_rx_miss_cnt++;
                 break;
             }
         }

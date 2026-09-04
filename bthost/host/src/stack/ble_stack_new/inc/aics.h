@@ -74,7 +74,7 @@ typedef struct aics_init_cfg
 
 /*FUNCTIONS DECLARATION*/
 /**
- * @brief Audio Input Contrl Server Initilization
+ * @brief Audio Input Contrl Server Initialization
  *
  * @param  aics_init_cfg
  *                     AICS initilization configuration

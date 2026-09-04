@@ -36,7 +36,7 @@ extern int app_tmap_tmac_init(void);
 extern int app_tmap_tmac_deinit(void);
 extern int app_tmap_tmac_restore_vendor_bond_data(uint8_t con_lid);
 /*TMAS*/
-extern int app_tmap_tmas_init(uint16_t);
+extern int app_tmap_tmas_init(uint16_t role_bf, uint16_t feat_bf);
 extern int app_tmap_tmas_deinit(void);
 
 /*FUNCTIONS*/
@@ -50,9 +50,9 @@ int app_tmap_client_deinit(void)
     return app_tmap_tmac_deinit();
 }
 
-int app_tmap_server_init(uint16_t role_bf)
+int app_tmap_server_init(uint16_t role_bf, uint16_t feat_bf)
 {
-    return app_tmap_tmas_init(role_bf);
+    return app_tmap_tmas_init(role_bf, feat_bf);
 }
 
 int app_tmap_server_deinit(void)

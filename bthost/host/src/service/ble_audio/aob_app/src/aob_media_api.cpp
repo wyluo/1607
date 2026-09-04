@@ -1044,9 +1044,15 @@ static void aob_tmap_role_value_read_cmp_cb(uint8_t con_lid, uint16_t status, ui
     }
 }
 
+static void aob_tmap_feat_value_read_cmp_cb(uint8_t con_lid, uint16_t status, uint16_t feat_bf)
+{
+
+}
+
 static tmap_event_handler_t tmap_event_cb =
 {
     .tmap_role_value_read_cmp_cb            = aob_tmap_role_value_read_cmp_cb,
+    .tmap_feat_value_read_cmp_cb            = aob_tmap_feat_value_read_cmp_cb,
 };
 
 void aob_media_ascs_register_codec_req_handler_cb(get_qos_req_cfg_info_cb cb_func)
@@ -2043,6 +2049,22 @@ static void aob_media_mobile_supp_ctx_changed_cb(uint8_t con_lid,
     }
 }
 
+static void aob_media_mobile_cis_quality_report_cb(const app_gaf_iso_quality_rpt_evt_t *iso_quality)
+{
+    const BLE_AUD_MOB_CORE_EVT_CB_T *p_media_mob_cb = bt_svc_lea_uc_client_get_evt_cb();
+
+    app_bap_ascc_ase_t *p_ase_sink = app_bap_uc_cli_get_ase_info_by_ase_lid(iso_quality->ase_lid_sink);
+    app_bap_ascc_ase_t *p_ase_src = app_bap_uc_cli_get_ase_info_by_ase_lid(iso_quality->ase_lid_src);
+
+    if (NULL != p_media_mob_cb && NULL != p_media_mob_cb->ascs_cis_quality_report)
+    {
+        p_media_mob_cb->ascs_cis_quality_report(iso_quality->con_lid, iso_quality->status, iso_quality->cis_hdl,
+                                                p_ase_sink ? p_ase_sink->ase_instance_idx : APP_GAF_INVALID_LID,
+                                                p_ase_src ? p_ase_src->ase_instance_idx : APP_GAF_INVALID_LID,
+                                                (AOB_ISO_QUALITY_INFO_T *)(&iso_quality->tx_unacked_packets));
+    }
+}
+
 static media_mobile_event_handler_t media_mobile_event_cb =
 {
     .media_stream_status_change_cb = aob_media_mobile_stream_status_cb,
@@ -2058,6 +2080,7 @@ static media_mobile_event_handler_t media_mobile_event_cb =
     .media_ase_found_cb = aob_media_mobile_ase_found_cb,
     .media_cis_group_state_change_cb = aob_media_mobile_grp_state_change_cb,
     .media_mic_state_cb = aob_media_mobile_micc_state_cb,
+    .media_cis_quality_report_cb = aob_media_mobile_cis_quality_report_cb,
 };
 
 void aob_media_mobile_api_init(void)

@@ -33,8 +33,9 @@ typedef struct tmac_prf_svc_info tmac_prf_svc_t;
 typedef void (*tmac_cb_bond_data_evt)(uint8_t con_lid, const tmac_prf_svc_t *param);
 /// Callback for tmac discovery done
 typedef void (*tmac_cb_discovery_cmp_evt)(uint8_t con_lid, uint16_t err_code);
-/// Callback for tmac role char value received or read
-typedef void (*tmac_cb_role_value_evt)(uint8_t con_lid, uint16_t role_bf, uint16_t err_code);
+/// Callback for tmac char value received or read
+typedef void (*tmac_cb_char_value_evt)(uint8_t con_lid, uint8_t char_type,
+                                       const uint8_t *val, uint16_t val_len, uint16_t err_code);
 /// Callback function called when prf status event generated
 typedef gatt_prf_status_event_callback tmac_cb_prf_status_evt;
 
@@ -45,8 +46,8 @@ typedef struct tmac_evt_cb
     tmac_cb_bond_data_evt cb_bond_data;
     /// Callback function called when tmas is discovered or failed
     tmac_cb_discovery_cmp_evt cb_discovery_cmp;
-    /// Callback function called when a value of Role is received
-    tmac_cb_role_value_evt cb_role_value;
+    /// Callback function called when a char value is received
+    tmac_cb_char_value_evt cb_char_value;
     /// Callback function called when prf status event generated
     tmac_cb_prf_status_evt cb_prf_status_event;
 } tmac_evt_cb_t;
@@ -61,7 +62,8 @@ struct tmac_prf_svc_info
 
 typedef struct tmac_init_cfg
 {
-
+    /// Discovery without character value read
+    bool discovery_only_find_char;
 } tmac_init_cfg_t;
 
 /*FUCNTIONS DECLARATION*/
@@ -92,12 +94,13 @@ int tmac_deinit(void);
 int tmac_service_discovery(uint8_t con_lid);
 
 /**
- * @brief Telephony and Media Audio Client read character role value
+ * @brief Telephony and Media Audio Client read character value
  *
  * @param  con_lid     Connection local index
+ * @param  char_type   Character type @see tmap_char_type
  *
  * @return int         status
  */
-int tmac_role_value_read(uint8_t con_lid);
+int tmac_char_value_read(uint8_t con_lid, uint8_t char_type);
 
 #endif /// __TMAP_TMAC_INC__

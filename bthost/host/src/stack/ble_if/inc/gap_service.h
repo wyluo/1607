@@ -60,6 +60,7 @@
 #define GAP_RESOLVABLE_TAG_LEN                      (6)
 #define GAP_DECISION_DATA_MAX_LEN                   (8)
 #define GAP_FILTER_INVALID_USER                     (0x7F)
+#define GAP_ADDR_ANONYMOUS_TYPE                     (0xFF)
 #define GAP_DYN_ADV_HANDLE_START                    (0x10)
 #define GAP_MAX_ADV_HANDLE_VALUE                    (0xEF)
 #define GAP_MAX_ADV_ACTIVITY                        (5)
@@ -137,15 +138,20 @@
 #define GAP_HIGH_FEAT_LL_EXT_FEAT_SET               (0x80000000) /* (Y) (N) */
 #define GAP_LL_EXT_FEAT_MONITORING_ADVTISER         (0x00000001) /* (N) (N) */
 #define GAP_LL_EXT_FEAT_FRAME_SPACE_UPDATE          (0x00000002) /* (Y) (N) */
-#define GAP_LL_EXT_FEAT_CONNECTION_RATE             (0x00000100) /* (Y) (N) */
-#define GAP_LL_EXT_FEAT_CONN_RATE_HOST_SUPP         (0x00000200) /* (Y) (Y) */
+#define GAP_LL_EXT_FEAT_SHORT_CONN_INTVL            (0x00000100) /* (Y) (N) */
+#define GAP_LL_EXT_FEAT_SCI_HOST_SUPP               (0x00000200) /* (Y) (Y) */
+#define GAP_LL_EXT_FEAT_HDT_SUPP                    (0x00002000) /* (N) (N) */
 
 #define GAP_HOST_FEAT_BIT_CIS_HOST_SUPPORT          (32)
 #define GAP_HOST_FEAT_BIT_CONN_SUBRAT_HOST_SUPP     (38)
 #define GAP_HOST_FEAT_BIT_ADV_CODSEL_HOST_SUPP      (41)
 #define GAP_HOST_FEAT_BIT_CS_HOST_SUPPORT           (47)
-#define GAP_HOST_FEAT_BIT_CONN_RATE_HOST_SUPP       (73)
-#define GAP_HOST_FEAT_BIT_ISO_PARAM_UPD_HOST_SUPP   (61)
+#define GAP_HOST_FEAT_BIT_SCI_HOST_SUPP             (73)
+#define GAP_HOST_FEAT_BIT_ISO_PARAM_UPD_HOST_SUPP   (87)
+#define GAP_HOST_FEAT_BIT_IPU_TL_CHANGE_HOST_SUPP   (89)
+#define GAP_HOST_FEAT_BIT_OP_ENC_HOST_SUPP          (90)
+
+#define GAP_HOST_SET_LE_EVENT_MASK                  {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xDF, 0x07, 0x07}
 
 #define GAP_DT_FLAGS                                (0x01) // all numerical multi-byte entities and values shall use little-endian byte order
 #define GAP_DT_SRVC_UUID_16_INCP_LIST               (0x02)
@@ -295,14 +301,7 @@ typedef enum
     GAP_PHY_BIT_LE_CODED = 0x04,   // bit 2
     GAP_PHY_BIT_LE_HDT = 0x10,     // bit 4
     GAP_PHY_BIT_LE_HDTP = 0x80,    // bit 7
-    GAP_PHY_BIT_ALL_MASK = (0x07
-#if (HDT_LE_SUPPORT)
-                            | GAP_PHY_BIT_LE_HDT
-#endif
-#if (HDTP_LE_SUPPORT)
-                            | GAP_PHY_BIT_LE_HDTP
-#endif
-                           ),
+    GAP_PHY_BIT_ALL_MASK = 0x97,
 } gap_phy_bit_t;
 
 typedef enum
@@ -319,9 +318,14 @@ typedef enum
     GAP_HDT_PHY_PREFER_BIT_HDT_4    = 0x10,
     GAP_HDT_PHY_PREFER_BIT_HDT_6    = 0x20,
     GAP_HDT_PHY_PREFER_BIT_HDT_7_5  = 0x40,
+    /// Below is prefer mic length 64 bits bit
     GAP_HDT_PHY_PREFER_BIT_MIC_64   = 0x80,
+    /// Below are prefer packet format @see gap_hdt_pkt_fmt_e
+    GAP_HDT_PHY_PREFER_PKT_FMT_ANY  = 0x0000,
+    GAP_HDT_PHY_PREFER_PKT_FMT_0    = 0x0100,
+    GAP_HDT_PHY_PREFER_PKT_FMT_1    = 0x0200,
 
-    GAP_PHY_OPT_PREFER_MASK         = 0xFF,
+    GAP_PHY_OPT_PREFER_MASK         = 0x3FF,
 } gap_phy_opt_prefer_t;
 
 typedef enum
@@ -915,8 +919,6 @@ typedef enum gap_features_type
     GAP_FEAT_TYPE_LOCAL_ALL_FEAT_PAGES,
     /// Min supported connection interval
     GAP_FEAT_TYPE_MIN_SUPP_CONN_INTVL,
-    /// Max supported rx payload count
-    GAP_FEAT_TYPE_MAX_RX_PAYLOAD_CNT,
     /// EKS debug mode read report
     GAP_FEAT_TYPE_EKS_DEBUG_MODE,
 
@@ -2909,10 +2911,12 @@ bt_status_t gap_update_conn_rate_parameters(uint16_t connhdl, const gap_conn_rat
  *                     Max tx data length in octets host suggested when controller start transmission
  * @param[in] max_tx_time_us
  *                     Max tx data time in us host suggested when controller start transmission
+ * @param[in] phys     0x00 ALL GFSK PHYS, 0x01 LE HDT PHY
  *
  * @return bt_status_t Write le suggested default tx data length successfully or not for some reason
  */
-bt_status_t gap_write_le_suggested_default_data_length(uint16_t max_tx_octets, uint16_t max_tx_time_us);
+bt_status_t gap_write_le_suggested_default_data_length(uint16_t max_tx_octets,
+                                                       uint16_t max_tx_time_us, uint8_t phys);
 
 /**
  * @brief Write le tx data length
@@ -2965,6 +2969,15 @@ bt_status_t gap_set_le_default_phy(uint8_t tx_phy_bits, uint8_t rx_phy_bits);
  */
 bt_status_t gap_set_le_conn_phy(uint16_t connhdl, uint8_t tx_phy_bits, uint8_t rx_phy_bits,
                                 uint16_t phy_rate_prefer);
+
+/**
+ * @brief Filter out local supported le phy bits
+ *
+ * @param[in] phy_bits Input phy bits need to be filtered @see gap_phy_bit_t
+ *
+ * @return uint8_t     Output local supported le phy bits
+ */
+uint8_t gap_filter_le_local_supported_phy(uint8_t phy_bits);
 
 /**
  * @brief Set HDT parameters for specific connection

@@ -9,4 +9,6 @@ obj-y := $(src_obj)
 
 subdir-ccflags-y += \
     -Iservices/app_custom/ble_custom \
-    -Iservices/app_custom
+    -Iservices/app_custom \
+    -Ithirdparty/ios-find-my/inc \
+    -Ithirdparty/ios-find-my/findmy_api

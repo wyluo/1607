@@ -455,7 +455,8 @@ void bts_ble_gap_custom_adv_write_data(bt_ble_gap_cus_adv_param_t *param)
                                    param->peer_addr, param->adv_interval_ms,
                                    (BLE_ADV_TYPE_E)param->adv_type, (ADV_MODE_E)param->adv_mode, param->tx_power_dbm,
                                    param->adv_data, param->adv_data_size, param->scan_rsp_data,
-                                   param->scan_rsp_data_size, (ble_adv_usage_e)param->adv_usage);
+                                   param->scan_rsp_data_size, (ble_adv_usage_e)param->adv_usage,
+                                   param->duration_10ms);
     app_ble_custom_adv_set_filter_policy((BLE_ADV_ACTIVITY_USER_E)param->actv_user, param->filter_policy);
 #endif
 }

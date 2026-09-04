@@ -184,7 +184,7 @@ uint16_t ble_hrpc_ctnl_pt_req(uint8_t conidx, uint8_t value);
 
 /**
  ****************************************************************************************
- * @brief Initilization of Heart Rate Profile and register gatt service
+ * @brief Initialization of Heart Rate Profile and register gatt service
  *
  * @param[in] p_cb           @see hrpc_cb_t
  *

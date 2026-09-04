@@ -58,7 +58,7 @@ typedef struct mics_init_cfg
  * @brief Microphone input control server initilization
  *
  * @param  mics_init_cfg
- *                     Initilization configuration
+ *                     Initialization configuration
  * @param  mics_evt_cb Event callbacks
  *
  * @return int         status

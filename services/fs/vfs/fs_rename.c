@@ -114,6 +114,10 @@ static FAR char *fs_basename(FAR char *path)
     return path;
 }
 
+char *bes_aos_fs_basename(char *path)
+{
+    return fs_basename(path);
+}
 
 /****************************************************************************
  * Name: pseudorename

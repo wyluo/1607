@@ -67,6 +67,9 @@ LIB_DIR_CFG="BES_LIB_DIR=lib/bes/$CHIPID/1702_01"
 echo "param opt:"
 echo "CHIPID=$CHIPID TARGET_LIST=$TARGET_LIST TARGET_CUSTOMER=$TARGET_CUSTOMER ANC_OPEN=$ANC_OPEN STEREO_OPEN=$STEREO_OPEN INCLUDE_FINDMY=$INCLUDE_FINDMY RELEASE=$RELEASE AUTO_TEST=$AUTO_TEST COMPRESS_OTA=$COMPRESS_OTA U55_OPEN=$U55_OPEN"
 
+# parallel jobs for all make stages (all cores by default; cap via env if needed, e.g. BUILD_JOBS=16 ./this.sh ...)
+BUILD_JOBS=${BUILD_JOBS:-$(nproc)}
+
 TARGET_DIR="config/"$TARGET_LIST
 TARGET_NAME="$TARGET_LIST"
 
@@ -200,7 +203,7 @@ BTH_CP_SUBSYS_CFG="CP_SUBSYS_TRC_TO_MCU=1 CP_AS_SUBSYS=1 CROSS_CORE_CP_SUBSYS=1"
 
 BTH_CP_SUBSYS1_CFG="CP_SUBSYS1_TRC_TO_MCU=1 CP1_AS_SUBSYS=1 CROSS_CORE_CP_SUBSYS1=1"
 
-bootloader_build="T=prod_test/ota_copy  DEBUG=1 -j8 CHIP=$CHIPID ${OTA_COPY_OFFSET_CFG} $gen_lib ${CFG_CLEAN} ${CFG_ALLCLEAN} ${LIB_DIR_CFG}"
+bootloader_build="T=prod_test/ota_copy  DEBUG=1 -j${BUILD_JOBS} CHIP=$CHIPID ${OTA_COPY_OFFSET_CFG} $gen_lib ${CFG_CLEAN} ${CFG_ALLCLEAN} ${LIB_DIR_CFG}"
 
 # GEMINI_CFG="BISTO_ENABLE=1 GSOUND_HOTWORD_ENABLE=1 GSOUND_HOTWORD_EXTERNAL=1 GSOUND_HOTWORD_ON_CORE=DSP"
 
@@ -232,7 +235,7 @@ GAF_DECODER_CROSS_CORE_USE_M55=1 GAF_ENCODER_CROSS_CORE_USE_M55=1 APP_DSP_M55=1 
 
 CP_CUSTOMER_CFG="${MCPP_CP_CFG} ${CP_PSAP_SW_CFG}"
 
-cp_subsys_build="T=cp_subsys CHIP=$CHIPID NOAPP=0 NOSTD=0 -j8 \
+cp_subsys_build="T=cp_subsys CHIP=$CHIPID NOAPP=0 NOSTD=0 -j${BUILD_JOBS} \
 ${CP_DECODE_DECODER_CFG} \
 ${CP_CUSTOMER_CFG} \
 ${GEMINI_CFG} \
@@ -242,10 +245,10 @@ SPEECH_LIB=1 ${CFG_LST} ${CFG_CLEAN} ${CFG_ALLCLEAN}\
 ${LIB_DIR_CFG} \
 ${CFG_LEA_CP} \
 ${CP_HIFI}"
-# cp_subsys1_build="T=cp_subsys1 CHIP=$CHIPID ${MCPP_CP1_CFG} CROSS_CORE_CP_SUBSYS1=1 CHIP_SUBSYS_M55C2=1 CP_SUBSYS1_TRC_TO_MCU=1 ${CP1_DEFAULT_CFG} NOSTD=0 NOAPP=0 USE_MEM_CFG=1 ${CFG_LST} ${CFG_CLEAN} ${CFG_ALLCLEAN} -j8"
+# cp_subsys1_build="T=cp_subsys1 CHIP=$CHIPID ${MCPP_CP1_CFG} CROSS_CORE_CP_SUBSYS1=1 CHIP_SUBSYS_M55C2=1 CP_SUBSYS1_TRC_TO_MCU=1 ${CP1_DEFAULT_CFG} NOSTD=0 NOAPP=0 USE_MEM_CFG=1 ${CFG_LST} ${CFG_CLEAN} ${CFG_ALLCLEAN} -j${BUILD_JOBS}"
 
 CP2_CUSTOMER_CFG="${CP2_PSAP_SW_CFG}"
-cp_subsys2_build="T=cp_subsys2 CHIP=$CHIPID NOSTD=0 NO_OVERLAY=1 -j8 \
+cp_subsys2_build="T=cp_subsys2 CHIP=$CHIPID NOSTD=0 NO_OVERLAY=1 -j${BUILD_JOBS} \
 ${CP2_CUSTOMER_CFG} \
 ${CP1_DEFAULT_CFG} M55C3_MAIN_RAM_USE_SYS_RAM=1 CHIP_SUBSYS_M55C3=1 CP_SUBSYS2_TRC_TO_MCU=1 ${CFG_LST} ${CFG_CLEAN} ${CFG_ALLCLEAN}"
 
@@ -255,7 +258,7 @@ ${BTH_DECODE_CP_DECODER_CFG} \
 ${BTH_LEA_ENABLE_CFG} \
 ${BTH_CUSTOMER_CFG} \
 ${GEMINI_CFG} \
-${BTH_DEFAULT_CFG} -j8 \
+${BTH_DEFAULT_CFG} -j${BUILD_JOBS} \
 ${BTH_BLE_PRF_CFG} \
 ${IBRT_RELAY_CFG} \
 ${BT_TPORTS_CFG} \
@@ -341,7 +344,7 @@ ${BTH_FIR_ANC_CFG} \
 ${WSD_CFG} \
 ${PMU_CFG} \
 ${REPO_CFG} \
-CP_SUBSYS1_TRC_TO_MCU=1 SPEECH_TX_THIRDPARTY=1 -j8 \
+CP_SUBSYS1_TRC_TO_MCU=1 SPEECH_TX_THIRDPARTY=1 -j${BUILD_JOBS} \
 ${CFG_I2C_DEBUG} ${CFG_LST} ${CFG_CLEAN} ${CFG_ALLCLEAN} ${I2C_DEBUG_CFG} ${LIB_DIR_CFG}"
 
 }
@@ -353,11 +356,11 @@ fi
 
 function release()
 {
-bootloader_build="$bootloader_build GEN_LIB=1 -j8"
-cp_subsys_build="$cp_subsys_build  GEN_LIB=1 -j8"
-cp_subsys1_build="$cp_subsys1_build GEN_LIB=1 -j8"
-# make $cp_subsys2_build GEN_LIB=1 -j8
-bth_build_cmd="$bth_build_cmd GEN_LIB=1 -j8"
+bootloader_build="$bootloader_build GEN_LIB=1 -j${BUILD_JOBS}"
+cp_subsys_build="$cp_subsys_build  GEN_LIB=1 -j${BUILD_JOBS}"
+cp_subsys1_build="$cp_subsys1_build GEN_LIB=1 -j${BUILD_JOBS}"
+# make $cp_subsys2_build GEN_LIB=1 -j${BUILD_JOBS}
+bth_build_cmd="$bth_build_cmd GEN_LIB=1 -j${BUILD_JOBS}"
 
 if [[ $CHIPID == "best1702" ]];
 then
@@ -378,6 +381,14 @@ target_info="release "
 release
 fi
 
+
+##################################### prebuilt libs pre-check (common) #####################################
+source "$(dirname "$0")/lib_check.sh"
+bes_lib_check "bootloader" "${bootloader_build}"
+bes_lib_check "cp_subsys" "${cp_subsys_build}"
+bes_lib_check "cp_subsys1" "${cp_subsys1_build}"
+bes_lib_check "bth" "${bth_build_cmd}"
+bes_lib_check_finish
 
 make $bootloader_build
 make $cp_subsys_build

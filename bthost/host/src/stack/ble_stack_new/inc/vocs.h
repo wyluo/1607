@@ -74,7 +74,7 @@ typedef struct vocs_init_cfg
  * @brief Volume offset control server initilization
  *
  * @param  vocs_init_cfg
- *                     Initilization configuration
+ *                     Initialization configuration
  * @param  vocs_evt_cb Event callbacks
  *
  * @return int         status

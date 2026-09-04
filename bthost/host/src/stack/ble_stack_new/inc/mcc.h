@@ -125,11 +125,11 @@ typedef struct mcc_search_cp_operation
     uint8_t param[GAF_ARRAY_EMPTY];
 } mcc_mcp_search_op_t;
 
-/*FUCNTION DECLARATION*/
+/*FUNCTION DECLARATION*/
 /**
  * @brief Media control client initilization
  *
- * @param  p_init_cfg  Initilization configuration
+ * @param  p_init_cfg  Initialization configuration
  * @param  p_cb        Event callbacks
  *
  * @return int         status

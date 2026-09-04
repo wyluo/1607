@@ -943,13 +943,18 @@ static void app_bap_uc_cli_fill_qos_cfg_test_param(bap_uc_cli_ase_qos_cfg_t *p_q
 {
     p_qos_cfg->framing = p_grp_info->framing;
     p_qos_cfg->max_sdu_size = p_ase_info->qos_cfg.max_sdu_size;
-    p_qos_cfg->phy_bf = CO_BIT(p_ase_info->qos_cfg.phy - 1);
+    p_qos_cfg->phy_bf = gap_filter_le_local_supported_phy(CO_BIT(p_ase_info->qos_cfg.phy - 1));
     p_qos_cfg->coded_rates_bf = p_app_ascc_env->rates_bf;
     p_qos_cfg->hdt_rates_bf = p_app_ascc_env->rates_bf;
     p_qos_cfg->hdt_mic_length = GAP_MIC_LEN_128BITS;
     p_qos_cfg->hdt_pkt_fmt = p_app_ascc_env->packet_format;
     p_qos_cfg->pres_delay = p_ase_info->qos_cfg.pres_delay_us;
     p_qos_cfg->rtn = p_ase_info->qos_cfg.retx_nb;
+
+    if (p_qos_cfg->phy_bf == 0)
+    {
+        p_qos_cfg->phy_bf = APP_PHY_1MBPS_BIT;
+    }
 
     /// Fill frame_dur with env set and pacs record
     if (p_ase_info->direction == APP_GAF_DIRECTION_SINK)
@@ -1888,6 +1893,58 @@ static void app_bap_ascc_cb_cig_status_evt(uint8_t cig_evt, uint8_t grp_lid, uin
     }
 }
 
+static void app_bap_ascc_cb_cis_quality_event(uint8_t ase_num, const uint8_t *ase_lid_list, uint16_t cis_hdl,
+                                              const bap_iso_quality_info_t *p_cis_quality, uint16_t err_code)
+{
+    app_gaf_iso_quality_rpt_evt_t cis_quality =
+    {
+        .ase_lid_sink = APP_GAF_INVALID_ANY_LID,
+        .ase_lid_src = APP_GAF_INVALID_ANY_LID,
+        .status = err_code,
+        .cis_hdl = cis_hdl,
+    };
+
+    uint8_t idx = 0;
+
+    app_bap_ascc_ase_t *p_ase_info = NULL;
+
+    for (idx = 0; idx < ase_num; idx++)
+    {
+        p_ase_info = &p_app_ascc_env->ase_info[ase_lid_list[idx]];
+
+        if (p_ase_info->direction == (uint8_t)BAP_DIRECTION_SINK)
+        {
+            cis_quality.ase_lid_sink = p_ase_info->ase_lid;
+        }
+        else
+        {
+            cis_quality.ase_lid_src = p_ase_info->ase_lid;
+        }
+
+        cis_quality.con_lid = p_ase_info->con_lid;
+    }
+
+    if (p_cis_quality != NULL)
+    {
+        /// Number of packets transmitted and unacked
+        cis_quality.tx_unacked_packets = p_cis_quality->tx_unacked_packets;
+        /// Number of flushed transmitted packets
+        cis_quality.tx_flushed_packets = p_cis_quality->tx_flushed_packets;
+        /// Number of packets transmitted during last subevent
+        cis_quality.tx_last_subevent_packets = p_cis_quality->tx_last_subevent_packets;
+        /// Number of retransmitted packets
+        cis_quality.retx_packets = p_cis_quality->retransmitted_packets;
+        /// Number of packets received with a CRC error
+        cis_quality.crc_error_packets = p_cis_quality->crc_error_packets;
+        /// Number of unreceived packets
+        cis_quality.rx_unrx_packets = p_cis_quality->rx_unreceived_packets;
+        /// Number of duplicate packets received
+        cis_quality.duplicate_packets = p_cis_quality->duplicate_packets;
+    }
+
+    app_gaf_mobile_evt_report(APP_GAF_ASCC_CIS_QUALITY_IND, (void *)&cis_quality, sizeof(cis_quality));
+}
+
 static void app_bap_ascc_cb_cis_status_evt(enum bap_uc_cli_cis_event cis_evt, uint16_t err_code,
                                            const bap_uc_cli_cis_info_t *p_cis_info)
 {
@@ -1912,6 +1969,12 @@ static void app_bap_ascc_cb_cis_status_evt(enum bap_uc_cli_cis_event cis_evt, ui
     uint8_t idx = 0;
 
     app_bap_ascc_ase_t *p_ase_info = NULL;
+
+    if (cis_evt == BAP_UC_CLI_CIS_EVENT_QUALITY_INFO)
+    {
+        app_bap_ascc_cb_cis_quality_event(ase_num, ase_lid_list, cis_hdl, p_cis_info->cis_quality, err_code);
+        return;
+    }
 
     for (idx = 0; idx < ase_num; idx++)
     {
@@ -2260,6 +2323,23 @@ int app_bap_uc_cli_check_disonnect_cis(uint8_t ase_lid)
     return bap_uc_cli_disconnect_ase_cis(p_ase_info->con_lid, p_ase_info->ase_instance_idx);
 }
 #endif
+
+int app_bap_uc_cli_read_cis_quality(uint8_t ase_lid)
+{
+    app_bap_ascc_ase_t *p_ase_info = app_bap_uc_cli_get_ase_info_by_ase_lid(ase_lid);
+
+    if (p_ase_info == NULL)
+    {
+        return BT_STS_NOT_FOUND;
+    }
+
+    if (p_ase_info->ase_state != APP_GAF_BAP_UC_ASE_STATE_STREAMING)
+    {
+        return BT_STS_NOT_ALLOW;
+    }
+
+    return bap_uc_cli_read_quality_request(p_ase_info->con_lid, p_ase_info->ase_instance_idx);
+}
 
 #endif
 #endif

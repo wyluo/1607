@@ -294,7 +294,11 @@ static int bes_aos_vopen(FAR struct filelist *list,
         AOS_FS_TRACE(0, FS_ERR_TAG"file_allocate_from_tcb error, fd: %d", __FS_ERR_WHERE__, fd);
         return fd;
     }
-
+#ifdef CONFIG_AOS_FS_LSOF
+    struct file *fp;
+    fs_getfilep(fd, &fp);
+    snprintf(fp->name, sizeof(fp->name)-1, "%s", path);
+#endif
     return fd;
 }
 

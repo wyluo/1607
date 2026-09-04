@@ -141,7 +141,9 @@ typedef enum
     // LEA unicast device audio location report event type
     BTA_DONGLE_LEA_UC_EVT_AUD_LOCATION,
     // LEA unicast device ASE state report event type
-    BTA_DONGLE_LEA_UC_EVT_ASE_STATE
+    BTA_DONGLE_LEA_UC_EVT_ASE_STATE,
+    // LEA unicast device cis quality report event type
+    BTA_DONGLE_LEA_UC_EVT_CIS_QUALITY,
 } BTA_DONGLE_LEA_UC_EVT_E;
 
 typedef struct
@@ -190,16 +192,16 @@ typedef struct
 
 typedef struct
 {
-    /// Sampling frequency bit field
+    // Sampling frequency bit field
     uint16_t sampling_freq_bf;
-    /// Frame duration bit field
+    // Frame duration bit field
     uint8_t frame_dur_bf;
-    /// Channel count bit field
+    // Channel count bit field
     uint8_t chan_cnt_bf;
-    /// Frame octet range
+    // Frame octet range
     uint16_t frame_octet_min;
     uint16_t frame_octet_max;
-    /// Maximum number of frame blocks Per SDU
+    // Maximum number of frame blocks Per SDU
     uint8_t max_frames_sdu;
 } bta_dongle_lea_uc_capa_t;
 
@@ -211,11 +213,11 @@ typedef struct
     uint8_t direction;
     // Total record num in this pac
     uint8_t total_num;
-    /// Codec ID info
+    // Codec ID info
     uint8_t codec_id[5];
-    /// Codec Capa info
+    // Codec Capa info
     bta_dongle_lea_uc_capa_t basic;
-    /// Codec Capa prefer context
+    // Codec Capa prefer context
     uint16_t preferred_contexts;
 } bta_dongle_lea_uc_evt_capa_t;
 
@@ -247,6 +249,38 @@ typedef struct
 
 typedef struct
 {
+    // Number of packets transmitted and unacked
+    uint32_t tx_unacked_packets;
+    // Number of flushed transmitted packets
+    uint32_t tx_flushed_packets;
+    // Number of packets transmitted during last subevent
+    uint32_t tx_last_subevent_packets;
+    // Number of retransmitted packets
+    uint32_t retx_packets;
+    // Number of packets received with a CRC error
+    uint32_t crc_error_packets;
+    // Number of unreceived packets
+    uint32_t rx_unrx_packets;
+    // Number of duplicate packets received
+    uint32_t duplicate_packets;
+} bta_dongle_lea_iso_quality_t;
+
+typedef struct
+{
+    // Return status
+    uint16_t status;
+    // CIS handle
+    uint16_t cis_hdl;
+    // ASE ID Sink
+    uint8_t ase_id_sink;
+    // ASE ID Source
+    uint8_t ase_id_src;
+    // CIS quality
+    bta_dongle_lea_iso_quality_t quality;
+} bta_dongle_lea_uc_evt_cis_qual_t;
+
+typedef struct
+{
     // Connect index
     uint8_t con_idx;
     // Event type, @see BTA_DONGLE_LEA_UC_EVT_E
@@ -264,6 +298,8 @@ typedef struct
         bta_dongle_lea_uc_evt_aud_loc_t aud_location;
         // ASE state value
         bta_dongle_lea_uc_evt_ase_t ase_state;
+        // CIS quality
+        bta_dongle_lea_uc_evt_cis_qual_t cis_quality;
     };
 } bta_dongle_event_lea_uc_t;
 

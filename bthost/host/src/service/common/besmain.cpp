@@ -1047,6 +1047,10 @@ void bt_host_thread(void const *argument)
     btif_set_btstack_chip_config(bt_drv_get_btstack_chip_config());
 #endif
 
+#ifdef BTH_IN_ROM
+    bth_stack_patch_init();
+#endif
+
     bt_stack_buf_init();
 
     bt_adapter_callback_func_init();
@@ -1237,20 +1241,12 @@ void bt_host_thread(void const *argument)
     gfps_init();
 #endif
 
-#ifdef FINDMY_ENABLED
-    findmy_init();
-#endif
-
 #ifdef __AI_VOICE__
     app_ai_init();
 #endif
 
 #ifdef IOS_IAP2_BLUETOOTH
     iap2_service_init();
-#endif
-
-#ifdef BTH_IN_ROM
-    bth_stack_patch_init();
 #endif
 
 #ifdef LOCAL_AUDIO_SUPPORT

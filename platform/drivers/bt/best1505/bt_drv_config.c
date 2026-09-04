@@ -271,12 +271,12 @@ int8_t btdrv_hdt_hb_txpwr_conv_tbl[8] = {
 const uint8_t hdt_bufs_default_cfg[3] =
 {
 #ifdef BLE_THROUGHPUT_TEST
-    13,// acl link bufs, uint 258 byte
+    6,// acl link bufs, uint 280 byte
 #else
-    1, // acl link bufs, uint 258 byte
+    1, // acl link bufs, uint 280 byte
 #endif
-    4, // cis link bufs, uint 258 byte
-    1, // bis link bufs, uint 258 byte
+    4, // cis link bufs, uint 280 byte
+    1, // bis link bufs, uint 280 byte
 };
 
 //hdt configuration parameters

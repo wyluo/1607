@@ -1201,10 +1201,12 @@ static void aob_core_le_audio_connected_cb(uint8_t con_lid)
     }
 
     AOB_EVENT_MOB_STATE_T evt;
+    memset(&evt, 0, sizeof(evt));
     evt.header.type = AOB_EVENT_MOB_CONNECTION_STATE;
     evt.evt_type = BLE_MOB_AUD_ATTR_BOND;
     evt.conidx = con_lid;
     evt.state.acl_state = AOB_ACL_ATTR_BOND;
+    evt.peer_bdaddr = remote_addr;
     aob_core_evt_external_handler((AOB_EVENT_PACKET *)&evt);
 }
 

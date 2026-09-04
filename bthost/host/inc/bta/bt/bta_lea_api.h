@@ -152,13 +152,6 @@ int bta_lea_micp_set_mute(uint8_t mute);
 int bta_lea_csip_get_rsi(bt_lea_rsi_t *rsi);
 
 /**
- * @brief       Set whether the SIRK (Set Identity Resolving Key) is encrypted for CSIP
- * @param[in]   encrypted  true to enable encrypted sirk, false plain text sirk
- * @return      0 if successful, non-zero otherwise
- */
-int bta_lea_csip_set_sirk_encrypted(bool encrypted);
-
-/**
  * @brief       Set codec configuration for a BAP ASE
  * @param[in]   ase_lid       ASE local identifier
  * @param[in]   codec_id      Codec identifier structure

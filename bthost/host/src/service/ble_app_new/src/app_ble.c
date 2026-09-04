@@ -1270,11 +1270,12 @@ static void app_ble_stack_ready(void)
         gap_set_le_host_feature_support(GAP_HOST_FEAT_BIT_CIS_HOST_SUPPORT, true);
 #if (DSA_LE_SUPPORT)
         gap_set_le_host_feature_support(GAP_HOST_FEAT_BIT_ISO_PARAM_UPD_HOST_SUPP, true);
+        gap_set_le_host_feature_support(GAP_HOST_FEAT_BIT_IPU_TL_CHANGE_HOST_SUPP, true);
 #endif /* DSA_LE_SUPPORT */
     }
 
 #if (SCI_LE_SUPPORT)
-    gap_set_le_host_feature_support(GAP_HOST_FEAT_BIT_CONN_RATE_HOST_SUPP, true);
+    gap_set_le_host_feature_support(GAP_HOST_FEAT_BIT_SCI_HOST_SUPP, true);
 #endif /* SCI_LE_SUPPORT */
 
 #if BLE_GAP_CS_SUPPORT
@@ -1282,15 +1283,19 @@ static void app_ble_stack_ready(void)
 #endif
 
 #ifdef AOB_LOW_LATENCY_MODE
-    gap_write_le_suggested_default_data_length(0x28, HCI_LE_LL_DATA_PDU_TX_MAX_TIME_US_MAX);
+    gap_write_le_suggested_default_data_length(0x28, HCI_LE_LL_DATA_PDU_TX_MAX_TIME_US_MAX, 0);
 #else
     // Default Max TX time us set to a value that not support coded phy
     gap_write_le_suggested_default_data_length(HCI_LE_LL_DATA_PDU_TX_MAX_OCTETS_MAX,
-                                               HCI_LE_LL_DATA_PDU_NO_CODED_TX_MAX_TIME_US_MAX);
+                                               HCI_LE_LL_DATA_PDU_NO_CODED_TX_MAX_TIME_US_MAX, 0);
 #endif
 
 #if !defined (SASS_ENABLED)
     gap_set_le_host_feature_support(GAP_HOST_FEAT_BIT_CONN_SUBRAT_HOST_SUPP, true);
+#endif
+
+#if (HDT_LE_SUPPORT)
+    gap_set_le_host_feature_support(GAP_HOST_FEAT_BIT_OP_ENC_HOST_SUPP, true);
 #endif
 
     app_ble_ready_and_init_done();
@@ -1717,6 +1722,22 @@ static void app_ble_recv_bredr_smp_pairing_request(gap_recv_bredr_smp_req_t *p)
 }
 #endif /* BLE_ONLY_ENABLED */
 
+static void app_ble_recv_local_all_features(const gap_le_all_feat_pages_t *p_all_feat)
+{
+    uint32_t le_feat_page_1_0 = *(uint32_t *)&(p_all_feat->le_features[8]);
+
+    if (le_feat_page_1_0 & GAP_LL_EXT_FEAT_HDT_SUPP)
+    {
+#ifdef AOB_LOW_LATENCY_MODE
+        gap_write_le_suggested_default_data_length(0x28, HCI_LE_LL_DATA_PDU_TX_MAX_TIME_US_MAX, 1);
+#else
+        // Default Max TX time us set to a value that not support coded phy
+        gap_write_le_suggested_default_data_length(HCI_LE_LL_HDT_DATA_PDU_TX_MAX_OCTETS_MAX,
+                                                   HCI_LE_LL_DATA_PDU_NO_CODED_TX_MAX_TIME_US_MAX, 1);
+#endif
+    }
+}
+
 static int app_ble_recv_stack_global_event(uintptr_t priv, gap_global_event_t event, gap_global_event_param_t param)
 {
     ble_event_t cb_event;
@@ -1818,6 +1839,7 @@ static int app_ble_recv_stack_global_event(uintptr_t priv, gap_global_event_t ev
             {
                 CO_LOG_INFO_S_2(BT_STS_READ_LE_FEATURE, ALSF, p->feats->le_all_feat_pages.max_valid_pages,
                                 *(uint32_t *)&(p->feats->le_all_feat_pages.le_features[8]));
+                app_ble_recv_local_all_features(&(p->feats->le_all_feat_pages));
             }
             break;
         }
@@ -1910,7 +1932,6 @@ static void app_ble_connection_opened(gap_conn_item_t *p_conn)
     gatts_control_service(g_gatt_service_attr_list_without_db_hash, 0, false, connhdl);
 
 #if (HDT_LE_SUPPORT)
-    /// TODO:According to local and peer features
     if (p_conn->conn_flag.is_central == true)
     {
         gap_set_hdt_security_level(connhdl, GAP_MIC_LEN_64BITS, GAP_ENC_TYPE_PROVIDED_LTK);
@@ -2352,6 +2373,8 @@ static int app_ble_conn_event_handle(uintptr_t connhdl, gap_conn_event_t event, 
                 cb_event.p.connect_encrypt_handled.conidx = conidx;
                 cb_event.p.connect_encrypt_handled.addr_type = (encrpt->peer_type & 0x01);
                 memcpy(cb_event.p.connect_encrypt_handled.addr, encrpt->peer_addr.address, sizeof(bt_bdaddr_t));
+                cb_event.p.connect_encrypt_handled.enc_key_size = GAP_KEY_LEN;
+                memcpy(cb_event.p.connect_encrypt_handled.enc_key, encrpt->ltk, GAP_KEY_LEN);
                 if (conn->sec.device_bonded)
                 {
                     if (conn->sec.secure_pairing)

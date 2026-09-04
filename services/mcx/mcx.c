@@ -995,6 +995,15 @@ static mcx_status_t _mcx_type_init_impl(mcx_type_t type, mcx_node_id_t dst_node)
     return MCX_OK;
 #endif
 
+#ifndef MCX_DSP_NODE
+    bool was_opened = mcx_node_is_opened(dst_node);
+    /* Core not running: clear presence before opening the channel,
+     * so a fast peer registration won't be wiped by a late clear. */
+    if (!was_opened) {
+        _mcx_reg_presence_clear_node(dst_node);
+    }
+#endif
+
     ret = mcx_node_open(dst_node);
     if (ret != MCX_OK) {
         MCX_LOG_E("type_init | node_open FAIL | node=%02u type=%03u status=%d",
@@ -1002,6 +1011,14 @@ static mcx_status_t _mcx_type_init_impl(mcx_type_t type, mcx_node_id_t dst_node)
         mcx_reg_gc(e);
         return ret;
     }
+
+#ifndef MCX_DSP_NODE
+    /* TOCTOU: core was running before open but debounce fired and shut it
+     * down, then open rebooted it. Clear presence for the fresh boot. */
+    if (was_opened && !mcx_node_is_opened(dst_node)) {
+        _mcx_reg_presence_clear_node(dst_node);
+    }
+#endif
 
     /* mcx_open() does not block for peer boot; use mcx_wait_opened() or rely
      * on the send-path fallback wait. */
@@ -1055,14 +1072,6 @@ static mcx_status_t _mcx_type_deinit_impl(mcx_type_t type, mcx_node_id_t dst_nod
             MCX_LOG_I("type_deinit | ALLOC RELEASE  | node=%02u (last business type closed, freeing internal type=%03u)",
                       (unsigned)dst_node, (unsigned)MCX_TYPE_ALLOC_CHANNEL);
             (void)_mcx_type_deinit_impl(MCX_TYPE_ALLOC_CHANNEL, dst_node);
-
-            /* When the last business type is closed and the DSP is being powered off,
-             * we MUST clear the cached presence status of this DSP node on the master side.
-             * Otherwise, the master will think the DSP is still registered upon the next boot,
-             * and will send request messages before the DSP has had a chance to register its callbacks. */
-#ifndef MCX_DSP_NODE
-            _mcx_reg_presence_clear_node(dst_node);
-#endif
         }
     }
 

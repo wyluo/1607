@@ -137,21 +137,22 @@ static struct bt_heap_global_t bt_stack_heap;
 int bt_stack_buf_count_available_buffers(int size)
 {
     multi_heap_info_t heap_info = {0};
-    heap_handle_t heap_handle = bt_stack_heap.bt_heap_b_handle;
 
     if (!bt_heap_check_malloc_available(&bt_stack_heap, size))
     {
         return 0;
     }
 
-    if (bt_stack_heap.bt_heap_s_handle && size < bt_stack_heap.bt_heap_big_low_limit)
-    {
-        heap_handle = bt_stack_heap.bt_heap_s_handle;
-    }
+    int ret = 0;
+    uint16_t size_with_head = size + sizeof(struct bt_heap_buff_header_t);
 
-    multi_heap_get_info(heap_handle, &heap_info);
+    multi_heap_get_info(bt_stack_heap.bt_heap_b_handle, &heap_info);
+    ret += heap_info.largest_free_block / size_with_head;
 
-    return heap_info.largest_free_block / (size + sizeof(struct bt_heap_buff_header_t));
+    multi_heap_get_info(bt_stack_heap.bt_heap_s_handle, &heap_info);
+    ret += heap_info.largest_free_block / size_with_head;
+
+    return ret;
 }
 
 bool bt_stack_buf_check_buffer_available(int size)

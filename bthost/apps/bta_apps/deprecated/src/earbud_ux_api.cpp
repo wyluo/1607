@@ -727,12 +727,6 @@ static void report_pairing_mode_exit()
     }
 }
 
-static ibrt_ext_conn_policy_cb_t g_ext_conn_policy_callback;
-void app_ibrt_if_register_ext_conn_policy_client_callback(ibrt_ext_conn_policy_cb_t* cbs)
-{
-    g_ext_conn_policy_callback = *cbs;
-}
-
 static void bt_bond_changed_handler(const bt_bdaddr_t *addr, bool bonded, uint8_t status)
 {
     if (bonded)
@@ -751,26 +745,6 @@ static void pairing_mode_changed_handler(bool enabled)
     {
         report_pairing_mode_exit();
     }
-}
-
-static bool accept_connection_request_handler(const bt_bdaddr_t *addr, const uint8_t cod[3], bt_bdaddr_t *preempt)
-{
-    if (preempt)
-    {
-        if (g_ext_conn_policy_callback.accept_extra_incoming_conn_req_hook)
-        {
-            return g_ext_conn_policy_callback.accept_extra_incoming_conn_req_hook(addr, cod, preempt);
-        }
-    }
-    else
-    {
-        if (g_ext_conn_policy_callback.accept_incoming_conn_req_hook)
-        {
-            return g_ext_conn_policy_callback.accept_incoming_conn_req_hook(addr, cod);
-        }
-    }
-
-    return true;
 }
 
 static void a2dp_connection_state_changed_handler(const bt_bdaddr_t *address, bt_a2dp_conn_state_t state, uint8_t error_code)
@@ -1406,12 +1380,6 @@ void app_bta_earbuds_deprecated_init()
     };
     bta_tws_register_ui_state_changed_hook(BTA_TWS_UX_USER_DEPRECATED, &ui_state_changed);
 
-    bta_tws_set_accept_connection_request_callback(
-        [](const bt_bdaddr_t *addr, const uint8_t cod[3], bt_bdaddr_t *preempt_hint, bt_bdaddr_t *reserve_hint) -> bool
-        {
-            return accept_connection_request_handler(addr, cod, preempt_hint);
-        });
-
 #else // BT_SVC_FW_PRODUCT_EARBUDS
 
     static bt_callbacks_t bt_callbacks =
@@ -1429,8 +1397,6 @@ void app_bta_earbuds_deprecated_init()
         .pairing_mode_changed = pairing_mode_changed_handler,
     };
     bta_register_ui_state_changed_hook(BTA_UX_USER_DEPRECATED, &ui_state_changed);
-
-    bta_set_accept_connection_request_callback(accept_connection_request_handler);
 
 #endif // BT_SVC_FW_PRODUCT_EARBUDS
 

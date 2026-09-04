@@ -8,7 +8,17 @@ obj_c := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.c))
 obj_cpp := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.cpp))
 obj_s := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.S))
 
-obj_c += mtd/
+obj_c += mtd/ cache/
+endif
+
+obj_c += bch/
+
+ifeq ($(AOS_FS_EMMC_CACHE_ENABLE),1)
+subdir-ccflags-y += -DFS_EMMC_CACHE_ENABLE
+endif
+
+ifeq ($(AOS_FS_SDMMC_CACHE_ENABLE),1)
+subdir-ccflags-y += -DFS_SDMMC_CACHE_ENABLE
 endif
 
 ifeq ($(EMMC_ENABLE), 1)
@@ -58,6 +68,16 @@ ifneq ($(AOS_NANDPART4_BLOCK_NUM),)
 subdir-ccflags-y += -DAOS_NANDPART4_BLOCK_NUM=$(AOS_NANDPART4_BLOCK_NUM)
 endif
 
+#nandflash yaffs begin
+ifeq ($(NANDFLASH_MTD_YAFFS_ENABLE), 1)
+subdir-ccflags-y += -DNANDFLASH_MTD_YAFFS_ENABLE
+endif
+
+ifeq ($(NANDFLASH_MTD_YAFFS_PARTITION_ENABLE),1)
+subdir-ccflags-y += -DNANDFLASH_MTD_YAFFS_PARTITION_ENABLE
+endif #NANDFLASH_MTD_YAFFS_PARTITION_ENABLE
+#nandflash yaffs end
+
 #nandflash dhara-cache begin
 ifeq ($(NANDFLASH_MTD_ENABLE), 1)
 subdir-ccflags-y += -DNANDFLASH_MTD_ENABLE
@@ -77,12 +97,29 @@ endif #NANDFLASH_PARTITION_ENABLE
 
 endif #NANDFLASH_SUPPORT
 
+#NOR_FLASH_BEGIN
+#FLASH_BASE
 ifeq ($(call value_zero,$(NORFLASH_FS_SIZE)),n)
 subdir-ccflags-y += -DNORFLASH_FS_ADDR=$(NORFLASH_FS_ADDR) -DNORFLASH_FS_SIZE=$(NORFLASH_FS_SIZE)
 endif
+
+#FLASH1_CTL_BASE
+ifeq ($(call value_zero,$(NORFLASH1_FS_SIZE)),n)
+subdir-ccflags-y += -DNORFLASH1_FS_ADDR=$(NORFLASH1_FS_ADDR) -DNORFLASH1_FS_SIZE=$(NORFLASH1_FS_SIZE)
+endif
+
+#FLASH2_CTL_BASE
+ifeq ($(call value_zero,$(NORFLASH2_FS_SIZE)),n)
+subdir-ccflags-y += -DNORFLASH2_FS_ADDR=$(NORFLASH2_FS_ADDR) -DNORFLASH2_FS_SIZE=$(NORFLASH2_FS_SIZE)
+endif
+#NOR_FLASH_END
+
 
 obj-y := $(obj_c:.c=.o) $(obj_s:.S=.o) $(obj_cpp:.cpp=.o)
 
 ccflags-y += \
         -Iservices/fs/ \
         -Iservices/fs/plat_drv
+
+subdir-ccflags-y += \
+        -Iservices/fs/plat_drv/cache/
