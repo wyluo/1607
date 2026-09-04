@@ -1,0 +1,17 @@
+#!/bin/bash
+
+[[ $FINDMY_RELEASE == "YES" ]] &&{
+EXPORT_FILE_DIR="$EXPORT_FILE_DIR
+`cat <<-EOF
+thirdparty/ios-find-my/inc/findmy_config.h
+thirdparty/ios-find-my/inc/findmy_internal.h
+thirdparty/ios-find-my/src/findmy_config.cpp
+thirdparty/ios-find-my/findmy_api/*
+thirdparty/ios-find-my/Makefile
+
+utils/mbedtls
+
+EOF
+`
+"
+}
