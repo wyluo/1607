@@ -1,0 +1,383 @@
+/****************************************************************************
+ * include/nuttx/rptun/rptun.h
+ *
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements.  See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.  The
+ * ASF licenses this file to you under the Apache License, Version 2.0 (the
+ * "License"); you may not use this file except in compliance with the
+ * License.  You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
+ * WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.  See the
+ * License for the specific language governing permissions and limitations
+ * under the License.
+ *
+ ****************************************************************************/
+
+#ifndef __RPTUN_H__
+#define __RPTUN_H__
+
+#ifndef __BSP_RPTUN_HEADER_ENTRY_H__
+#error error include, include "open-amp/rptun.h" please
+#endif
+
+/****************************************************************************
+ * Included Files
+ ****************************************************************************/
+
+/* GCC does not use storage classes to qualify addressing */
+#include "cmsis_os.h"
+#include <openamp/open_amp.h>
+
+/****************************************************************************
+ * Pre-processor Definitions
+ ****************************************************************************/
+
+#define _RPTUNBASE                  (0x2b00)    /* Remote processor tunnel ioctl commands */
+#define _IOC(type,nr)               ((type)|(nr))
+#define _RPTUNIOC(nr)               _IOC(_RPTUNBASE,nr)
+
+#define RPTUNIOC_START              _RPTUNIOC(1)
+#define RPTUNIOC_STOP               _RPTUNIOC(2)
+#define RPTUNIOC_RESET              _RPTUNIOC(3)
+#define RPTUNIOC_PANIC              _RPTUNIOC(4)
+#define RPTUNIOC_DUMP               _RPTUNIOC(5)
+#define RPTUNIOC_PING               _RPTUNIOC(6)
+
+#define RPTUN_NOTIFY_ALL            (UINT32_MAX - 0)
+
+#define RPTUN_ROLE_MASTER           1UL
+#define RPTUN_ROLE_SLAVE            0UL
+
+/* Access macros ************************************************************/
+
+/****************************************************************************
+ * Name: RPTUN_GET_CPUNAME
+ *
+ * Description:
+ *   Get remote cpu name
+ *
+ * Input Parameters:
+ *   dev  - Device-specific state data
+ *
+ * Returned Value:
+ *   Cpu name on success, NULL on failure.
+ *
+ ****************************************************************************/
+
+#define RPTUN_GET_CPUNAME(d) ((d)->ops->get_cpuname ? \
+                              (d)->ops->get_cpuname(d) : "")
+
+/****************************************************************************
+ * Name: RPTUN_GET_FIRMWARE
+ *
+ * Description:
+ *   Get remote firmware name
+ *
+ * Input Parameters:
+ *   dev  - Device-specific state data
+ *
+ * Returned Value:
+ *   Firmware name on success, NULL on failure.
+ *
+ ****************************************************************************/
+
+#define RPTUN_GET_FIRMWARE(d) ((d)->ops->get_firmware ? \
+                               (d)->ops->get_firmware(d) : NULL)
+
+/****************************************************************************
+ * Name: RPTUN_GET_ADDRENV
+ *
+ * Description:
+ *   Get address env list
+ *
+ * Input Parameters:
+ *   dev  - Device-specific state data
+ *
+ * Returned Value:
+ *   Addrenv pointer on success, NULL on failure.
+ *
+ ****************************************************************************/
+
+#define RPTUN_GET_ADDRENV(d) ((d)->ops->get_addrenv ? \
+                              (d)->ops->get_addrenv(d) : NULL)
+
+/****************************************************************************
+ * Name: RPTUN_GET_RESOURCE
+ *
+ * Description:
+ *   Get rptun resource
+ *
+ * Input Parameters:
+ *   dev  - Device-specific state data
+ *
+ * Returned Value:
+ *   Resource pointer on success, NULL on failure
+ *
+ ****************************************************************************/
+
+#define RPTUN_GET_RESOURCE(d) ((d)->ops->get_resource ? \
+                               (d)->ops->get_resource(d) : NULL)
+
+/****************************************************************************
+ * Name: RPTUN_IS_AUTOSTART
+ *
+ * Description:
+ *   AUTO start or not
+ *
+ * Input Parameters:
+ *   dev  - Device-specific state data
+ *
+ * Returned Value:
+ *   True autostart, false not autostart
+ *
+ ****************************************************************************/
+
+#define RPTUN_IS_AUTOSTART(d) ((d)->ops->is_autostart ? \
+                               (d)->ops->is_autostart(d) : false)
+
+/****************************************************************************
+ * Name: RPTUN_IS_MASTER
+ *
+ * Description:
+ *   IS master or not
+ *
+ * Input Parameters:
+ *   dev  - Device-specific state data
+ *
+ * Returned Value:
+ *   True master, false remote
+ *
+ ****************************************************************************/
+
+#define RPTUN_IS_MASTER(d) ((d)->ops->is_master ? \
+                            (d)->ops->is_master(d) : false)
+
+/****************************************************************************
+ * Name: RPTUN_CONFIG
+ *
+ * Description:
+ *   CONFIG remote cpu
+ *
+ * Input Parameters:
+ *   dev  - Device-specific state data
+ *   data - Device-specific private data
+ *
+ * Returned Value:
+ *   OK unless an error occurs.  Then a negated errno value is returned
+ *
+ ****************************************************************************/
+#define RPTUN_CONFIG(d, p) ((d)->ops->config ?\
+                            (d)->ops->config(d, p) : 0)
+
+/****************************************************************************
+ * Name: RPTUN_START
+ *
+ * Description:
+ *   START remote cpu
+ *
+ * Input Parameters:
+ *   dev  - Device-specific state data
+ *
+ * Returned Value:
+ *   OK unless an error occurs.  Then a negated errno value is returned
+ *
+ ****************************************************************************/
+
+#define RPTUN_START(d) ((d)->ops->start ? \
+                        (d)->ops->start(d) : -ENOSYS)
+
+/****************************************************************************
+ * Name: RPTUN_STOP
+ *
+ * Description:
+ *   STOP remote cpu
+ *
+ * Input Parameters:
+ *   dev  - Device-specific state data
+ *
+ * Returned Value:
+ *   OK unless an error occurs.  Then a negated errno value is returned
+ *
+ ****************************************************************************/
+
+#define RPTUN_STOP(d) ((d)->ops->stop ? \
+                       (d)->ops->stop(d) : -ENOSYS)
+
+/****************************************************************************
+ * Name: RPTUN_NOTIFY
+ *
+ * Description:
+ *   Notify remote core there is a message to get.
+ *
+ * Input Parameters:
+ *   dev  - Device-specific state data
+ *   vqid - Message to notify
+ *
+ * Returned Value:
+ *   OK unless an error occurs.  Then a negated errno value is returned
+ *
+ ****************************************************************************/
+
+#define RPTUN_NOTIFY(d,v) ((d)->ops->notify ? \
+                           (d)->ops->notify(d,v) : -ENOSYS)
+
+/****************************************************************************
+ * Name: RPTUN_REGISTER_CALLBACK
+ *
+ * Description:
+ *   Attach to receive a callback when something is received on RPTUN
+ *
+ * Input Parameters:
+ *   dev      - Device-specific state data
+ *   callback - The function to be called when something has been received
+ *   arg      - A caller provided value to return with the callback
+ *
+ * Returned Value:
+ *   OK unless an error occurs.  Then a negated errno value is returned
+ *
+ ****************************************************************************/
+
+#define RPTUN_REGISTER_CALLBACK(d,c,a) ((d)->ops->register_callback ? \
+                                        (d)->ops->register_callback(d,c,a) : -ENOSYS)
+
+/****************************************************************************
+ * Name: RPTUN_UNREGISTER_CALLBACK
+ *
+ * Description:
+ *   Detach RPTUN callback
+ *
+ * Input Parameters:
+ *   dev      - Device-specific state data
+ *
+ * Returned Value:
+ *   OK unless an error occurs.  Then a negated errno value is returned
+ *
+ ****************************************************************************/
+
+#define RPTUN_UNREGISTER_CALLBACK(d) ((d)->ops->register_callback ? \
+                                      (d)->ops->register_callback(d,NULL,NULL) : -ENOSYS)
+
+/****************************************************************************
+ * Name: RPTUN_RESET
+ *
+ * Description:
+ *   Reset remote cpu
+ *
+ * Input Parameters:
+ *   dev      - Device-specific state data
+ *   value    - reset value
+ *
+ * Returned Value:
+ *   None
+ *
+ ****************************************************************************/
+
+#define RPTUN_RESET(d,v) (((d)->ops->reset != NULL) ? \
+                          ((d)->ops->reset(d,v),0)  : -ENOSYS)
+
+/****************************************************************************
+ * Name: RPTUN_PANIC
+ *
+ * Description:
+ *   Panic remote cpu
+ *
+ * Input Parameters:
+ *   dev      - Device-specific state data
+ *
+ * Returned Value:
+ *   None
+ *
+ ****************************************************************************/
+
+#define RPTUN_PANIC(d) (((d)->ops->panic != NULL) ? \
+                        ((d)->ops->panic(d),0) : -ENOSYS)
+
+/****************************************************************************
+ * Public Types
+ ****************************************************************************/
+
+typedef int (*rptun_callback_t)(void *arg, uint32_t vqid);
+
+struct rptun_addrenv_s {
+    uintptr_t pa;
+    uintptr_t da;
+    size_t size;
+};
+
+#define aligned_data(n) __attribute__((aligned(n)))
+
+struct aligned_data(8) rptun_rsc_s {
+    struct resource_table rsc_tbl_hdr;
+    unsigned int offset[2];
+    struct fw_rsc_trace log_trace;
+    struct fw_rsc_vdev rpmsg_vdev;
+    struct fw_rsc_vdev_vring rpmsg_vring0;
+    struct fw_rsc_vdev_vring rpmsg_vring1;
+    struct fw_rsc_config config;
+};
+
+struct rptun_dev_s;
+struct rptun_ops_s {
+    const char *(*get_cpuname)(struct rptun_dev_s * dev);
+    const char *(*get_firmware)(struct rptun_dev_s * dev);
+
+    const struct rptun_addrenv_s *(*get_addrenv) (struct rptun_dev_s * dev);
+    struct rptun_rsc_s *(*get_resource) (struct rptun_dev_s * dev);
+
+    bool (*is_autostart)(struct rptun_dev_s * dev);
+    bool (*is_master)(struct rptun_dev_s * dev);
+
+    int (*config)(struct rptun_dev_s * dev, void *data);
+    int (*start)(struct rptun_dev_s * dev);
+    int (*stop)(struct rptun_dev_s * dev);
+    int (*notify)(struct rptun_dev_s * dev, uint32_t vqid);
+    int (*register_callback)(struct rptun_dev_s * dev, rptun_callback_t callback, void *arg);
+
+    void (*reset)(struct rptun_dev_s * dev, int value);
+    void (*panic)(struct rptun_dev_s * dev);
+};
+
+struct rptun_dev_s {
+    const struct rptun_ops_s *ops;
+};
+
+/* used for ioctl RPTUNIOC_PING */
+
+struct rptun_ping_s {
+    int times;
+    int len;
+    bool ack;
+    int sleep;                  /* unit: ms */
+};
+
+/****************************************************************************
+ * Public Function Prototypes
+ ****************************************************************************/
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+void rptun_board_init(void);
+int rptun_initialize(struct rptun_dev_s *dev);
+int rptun_boot(const char *cpuname);
+int rptun_boot_sync(const char *cpuname);
+int rptun_close(const char *cpuname);
+int rptun_close_sync(const char *cpuname);
+int rptun_reset(const char *cpuname, int value);
+int rptun_panic(const char *cpuname);
+int rptun_panic_sync(const char *cpuname);
+void rptun_dump_all(void);
+void rptun_ping_sync(const char *cpuname, struct rptun_ping_s *val);
+int rpmsg_wait(struct rpmsg_endpoint *ept, osSemaphoreId_t * sem);
+int rpmsg_post(struct rpmsg_endpoint *ept, osSemaphoreId_t * sem);
+
+#ifdef __cplusplus
+}
+#endif
+#endif                          /* __RPTUN_H__ */

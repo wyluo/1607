@@ -1,0 +1,5 @@
+#20210224
+1)add dsp sw reset flow: please see /readme.txt/#20200224
+2)redefine hal_uart_printf to hal_trace_output
+#20210408
+1)tdm

@@ -1,0 +1,7 @@
+#OWNERS files owner
+per-file OWNERS = set noparent
+per-file OWNERS = yifengxiao@bestechnic.com
+
+#all other files in this dir
+jianguangwang@bestechnic.com
+yunjiehuo@bestechnic.com

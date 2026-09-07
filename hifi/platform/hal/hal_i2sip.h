@@ -1,0 +1,413 @@
+/***************************************************************************
+ *
+ * Copyright 2015-2019 BES.
+ * All rights reserved. All unpublished rights reserved.
+ *
+ * No part of this work may be used or reproduced in any form or by any
+ * means, or stored in a database or retrieval system, without prior written
+ * permission of BES.
+ *
+ * Use of this work is governed by a license granted by BES.
+ * This work contains confidential and proprietary information of
+ * BES. which is protected by copyright, trade secret,
+ * trademark and other intellectual property rights.
+ *
+ ****************************************************************************/
+#ifndef __HAL_I2SIP_H__
+#define __HAL_I2SIP_H__
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#include "plat_types.h"
+#include "reg_i2sip.h"
+#include "hal_i2s.h"
+
+#define i2sip_read32(b,a) \
+     (*(volatile uint32_t *)(b+a))
+
+#define i2sip_write32(v,b,a) \
+     ((*(volatile uint32_t *)(b+a)) = v)
+
+static inline void i2sip_w_enable_i2sip(uint32_t reg_base, uint32_t v)
+{
+    uint32_t val = 0;
+
+    val = i2sip_read32(reg_base, I2SIP_ENABLE_REG_REG_OFFSET);
+    if (v)
+        val |= I2SIP_ENABLE_REG_I2S_ENABLE_MASK;
+    else
+        val &= ~I2SIP_ENABLE_REG_I2S_ENABLE_MASK;
+
+    i2sip_write32(val, reg_base, I2SIP_ENABLE_REG_REG_OFFSET);
+}
+#ifndef CHIP_BEST1000
+static inline void i2sip_w_enable_slave_mode(uint32_t reg_base, uint32_t v)
+{
+    uint32_t val = 0;
+
+    val = i2sip_read32(reg_base, I2SIP_ENABLE_REG_REG_OFFSET);
+    if (v)
+        val |= I2SIP_ENABLE_REG_SLAVE_MODE_MASK;
+    else
+        val &= ~I2SIP_ENABLE_REG_SLAVE_MODE_MASK;
+
+    i2sip_write32(val, reg_base, I2SIP_ENABLE_REG_REG_OFFSET);
+}
+#endif
+static inline void i2sip_w_enable_clk_gen(uint32_t reg_base, uint32_t v)
+{
+    if (v)
+        i2sip_write32(1, reg_base, I2SIP_CLK_GEN_ENABLE_REG_REG_OFFSET);
+    else
+        i2sip_write32(0, reg_base, I2SIP_CLK_GEN_ENABLE_REG_REG_OFFSET);
+}
+static inline uint32_t i2sip_r_clk_gen_enabled(uint32_t reg_base)
+{
+    uint32_t v;
+
+    v = i2sip_read32(reg_base, I2SIP_CLK_GEN_ENABLE_REG_REG_OFFSET);
+    return !!(v & I2SIP_CLK_GEN_ENABLE_REG_ENABLE_MASK);
+}
+static inline void i2sip_w_enable_rx_block(uint32_t reg_base, uint32_t v)
+{
+    if (v)
+        i2sip_write32(1, reg_base, I2SIP_RX_BLOCK_ENABLE_REG_REG_OFFSET);
+    else
+        i2sip_write32(0, reg_base, I2SIP_RX_BLOCK_ENABLE_REG_REG_OFFSET);
+}
+static inline void i2sip_w_enable_rx_channel(uint32_t reg_base, uint32_t chan, uint32_t v)
+{
+    if (v)
+        i2sip_write32(1, reg_base, I2SIP_RX_ENABLE_REG_OFFSET(chan));
+    else
+        i2sip_write32(0, reg_base, I2SIP_RX_ENABLE_REG_OFFSET(chan));
+}
+static inline void i2sip_w_enable_tx_block(uint32_t reg_base, uint32_t v)
+{
+    if (v)
+        i2sip_write32(1, reg_base, I2SIP_TX_BLOCK_ENABLE_REG_REG_OFFSET);
+    else
+        i2sip_write32(0, reg_base, I2SIP_TX_BLOCK_ENABLE_REG_REG_OFFSET);
+}
+static inline void i2sip_w_enable_tx_channel(uint32_t reg_base, uint32_t chan, uint32_t v)
+{
+    if (v)
+        i2sip_write32(1, reg_base, I2SIP_TX_ENABLE_REG_OFFSET(chan));
+    else
+        i2sip_write32(0, reg_base, I2SIP_TX_ENABLE_REG_OFFSET(chan));
+}
+static inline void i2sip_w_tx_resolution(uint32_t reg_base, uint32_t chan, uint32_t v)
+{
+    i2sip_write32(v<<I2SIP_TX_CFG_WLEN_SHIFT, reg_base, I2SIP_TX_CFG_REG_OFFSET(chan));
+}
+static inline void i2sip_w_rx_resolution(uint32_t reg_base, uint32_t chan, uint32_t v)
+{
+    i2sip_write32(v<<I2SIP_RX_CFG_WLEN_SHIFT, reg_base, I2SIP_RX_CFG_REG_OFFSET(chan));
+}
+static inline void i2sip_w_clk_cfg_reg(uint32_t reg_base, uint32_t v)
+{
+    i2sip_write32(v, reg_base, I2SIP_CLK_CFG_REG_OFFSET);
+}
+static inline void i2sip_w_tx_left_fifo(uint32_t reg_base, uint32_t chan, uint32_t v)
+{
+    i2sip_write32(v, reg_base, I2SIP_LEFT_TX_BUFF_REG_OFFSET(chan));
+}
+static inline void i2sip_w_tx_right_fifo(uint32_t reg_base, uint32_t chan, uint32_t v)
+{
+    i2sip_write32(v, reg_base, I2SIP_RIGHT_TX_BUFF_REG_OFFSET(chan));
+}
+static inline void i2sip_w_tx_fifo_threshold(uint32_t reg_base, uint32_t chan, uint32_t v)
+{
+    i2sip_write32(v<<I2SIP_TX_FIFO_CFG_LEVEL_SHIFT, reg_base, I2SIP_TX_FIFO_CFG_REG_OFFSET(chan));
+}
+static inline void i2sip_w_rx_fifo_threshold(uint32_t reg_base, uint32_t chan, uint32_t v)
+{
+    i2sip_write32(v<<I2SIP_RX_FIFO_CFG_LEVEL_SHIFT, reg_base, I2SIP_RX_FIFO_CFG_REG_OFFSET(chan));
+}
+static inline void i2sip_w_tx_fifo_reset(uint32_t reg_base, uint32_t chan)
+{
+    i2sip_write32(I2SIP_TX_FIFO_FLUSH_MASK, reg_base, I2SIP_TX_FIFO_FLUSH_REG_OFFSET(chan));
+}
+static inline void i2sip_w_rx_fifo_reset(uint32_t reg_base, uint32_t chan)
+{
+    i2sip_write32(I2SIP_RX_FIFO_FLUSH_MASK, reg_base, I2SIP_RX_FIFO_FLUSH_REG_OFFSET(chan));
+}
+static inline uint32_t i2sip_r_int_status(uint32_t reg_base, uint32_t chan)
+{
+    return i2sip_read32(reg_base, I2SIP_INT_STATUS_REG_OFFSET(chan));
+}
+static inline uint32_t i2sip_w_int_mask(uint32_t reg_base, uint32_t chan, uint32_t v)
+{
+    return i2sip_write32(v, reg_base, I2SIP_INT_MASK_REG_OFFSET(chan));
+}
+static inline uint32_t i2sip_r_rx_overflow_clear(uint32_t reg_base, uint32_t chan)
+{
+    return i2sip_read32(reg_base, I2SIP_CLR_RX_OVER_FLOW_REG_OFFSET(chan));
+}
+static inline uint32_t i2sip_r_tx_overflow_clear(uint32_t reg_base, uint32_t chan)
+{
+    return i2sip_read32(reg_base, I2SIP_CLR_TX_OVER_FLOW_REG_OFFSET(chan));
+}
+static inline void i2sip_w_enable_rx_dma(uint32_t reg_base, uint32_t v)
+{
+    uint32_t val = 0;
+    val = i2sip_read32(reg_base, I2SIP_DMA_CTRL_REG_OFFSET);
+    if (v)
+        val |= I2SIP_DMA_CTRL_RX_ENABLE_MASK;
+    else
+        val &= ~I2SIP_DMA_CTRL_RX_ENABLE_MASK;
+
+    i2sip_write32(val, reg_base, I2SIP_DMA_CTRL_REG_OFFSET);
+}
+static inline void i2sip_w_enable_tx_dma(uint32_t reg_base, uint32_t v)
+{
+    uint32_t val = 0;
+    val = i2sip_read32(reg_base, I2SIP_DMA_CTRL_REG_OFFSET);
+    if (v)
+        val |= I2SIP_DMA_CTRL_TX_ENABLE_MASK;
+    else
+        val &= ~I2SIP_DMA_CTRL_TX_ENABLE_MASK;
+
+    i2sip_write32(val, reg_base, I2SIP_DMA_CTRL_REG_OFFSET);
+}
+#ifndef CHIP_BEST1000
+static inline void i2sip_w_rx_dma_all_chan(uint32_t reg_base, uint32_t v)
+{
+    uint32_t val = 0;
+    val = i2sip_read32(reg_base, I2SIP_DMA_CTRL_REG_OFFSET);
+    if (v)
+        val |= I2SIP_DMA_CTRL_RX_ALL_CHAN_MASK;
+    else
+        val &= ~I2SIP_DMA_CTRL_RX_ALL_CHAN_MASK;
+
+    i2sip_write32(val, reg_base, I2SIP_DMA_CTRL_REG_OFFSET);
+}
+static inline void i2sip_w_tx_dma_all_chan(uint32_t reg_base, uint32_t v)
+{
+    uint32_t val = 0;
+    val = i2sip_read32(reg_base, I2SIP_DMA_CTRL_REG_OFFSET);
+    if (v)
+        val |= I2SIP_DMA_CTRL_TX_ALL_CHAN_MASK;
+    else
+        val &= ~I2SIP_DMA_CTRL_TX_ALL_CHAN_MASK;
+
+    i2sip_write32(val, reg_base, I2SIP_DMA_CTRL_REG_OFFSET);
+}
+static inline void i2sip_w_rx_dma_chan_sel(uint32_t reg_base, uint32_t v)
+{
+    uint32_t val = 0;
+    val = i2sip_read32(reg_base, I2SIP_DMA_CTRL_REG_OFFSET);
+    val = SET_BITFIELD(val, I2SIP_DMA_CTRL_RX_CHAN_SEL, v);
+    i2sip_write32(val, reg_base, I2SIP_DMA_CTRL_REG_OFFSET);
+}
+static inline void i2sip_w_tx_dma_chan_sel(uint32_t reg_base, uint32_t v)
+{
+    uint32_t val = 0;
+    val = i2sip_read32(reg_base, I2SIP_DMA_CTRL_REG_OFFSET);
+    val = SET_BITFIELD(val, I2SIP_DMA_CTRL_TX_CHAN_SEL, v);
+    i2sip_write32(val, reg_base, I2SIP_DMA_CTRL_REG_OFFSET);
+}
+static inline void i2sp_w_enable_rx_dma_block(uint32_t reg_base, uint32_t v)
+{
+    uint32_t val = 0;
+    val = i2sip_read32(reg_base, I2SIP_DMA_CTRL_REG_OFFSET);
+    if (v)
+        val |= I2SIP_DMA_CTRL_RX_DMA_BLK_EN_MASK;
+    else
+        val &= ~I2SIP_DMA_CTRL_RX_DMA_BLK_EN_MASK;
+
+    i2sip_write32(val, reg_base, I2SIP_DMA_CTRL_REG_OFFSET);
+}
+static inline void i2sip_w_rx_dma_blk_size(uint32_t reg_base, uint32_t v)
+{
+    uint32_t val = 0;
+    val = i2sip_read32(reg_base, I2SIP_DMA_CTRL_REG_OFFSET);
+    val = SET_BITFIELD(val, I2SIP_DMA_CTRL_RX_DMA_BLK_SIZE, v);
+    i2sip_write32(val, reg_base, I2SIP_DMA_CTRL_REG_OFFSET);
+}
+static inline void i2sp_w_enable_tx_dma_block(uint32_t reg_base, uint32_t v)
+{
+    uint32_t val = 0;
+    val = i2sip_read32(reg_base, I2SIP_DMA_CTRL_REG_OFFSET);
+    if (v)
+        val |= I2SIP_DMA_CTRL_TX_DMA_BLK_EN_MASK;
+    else
+        val &= ~I2SIP_DMA_CTRL_TX_DMA_BLK_EN_MASK;
+
+    i2sip_write32(val, reg_base, I2SIP_DMA_CTRL_REG_OFFSET);
+}
+static inline void i2sip_w_tx_dma_blk_size(uint32_t reg_base, uint32_t v)
+{
+    uint32_t val = 0;
+    val = i2sip_read32(reg_base, I2SIP_DMA_CTRL_REG_OFFSET);
+    val = SET_BITFIELD(val, I2SIP_DMA_CTRL_TX_DMA_BLK_SIZE, v);
+    i2sip_write32(val, reg_base, I2SIP_DMA_CTRL_REG_OFFSET);
+}
+#endif
+
+static inline void i2sip_w_tx_sync_enable(uint32_t reg_base, enum HAL_I2S_SYNC_TYPE_T type)
+{
+    uint32_t val = 0;
+    val = i2sip_read32(reg_base, I2SIP_EN_SEL_OFFSET);
+    val = SET_BITFIELD(val, I2SIP_TX_EN_SEL, type);
+    i2sip_write32(val, reg_base, I2SIP_EN_SEL_OFFSET);
+}
+
+static inline void i2sip_w_tx_sync_disable(uint32_t reg_base)
+{
+    uint32_t val = 0;
+    val = i2sip_read32(reg_base, I2SIP_EN_SEL_OFFSET);
+    val = SET_BITFIELD(val, I2SIP_TX_EN_SEL, HAL_I2S_SYNC_TYPE_NONE);
+    i2sip_write32(val, reg_base, I2SIP_EN_SEL_OFFSET);
+}
+
+static inline void i2sip_w_rx_sync_enable(uint32_t reg_base, enum HAL_I2S_SYNC_TYPE_T type)
+{
+    uint32_t val = 0;
+    val = i2sip_read32(reg_base, I2SIP_EN_SEL_OFFSET);
+    val = SET_BITFIELD(val, I2SIP_RX_EN_SEL, type);
+    i2sip_write32(val, reg_base, I2SIP_EN_SEL_OFFSET);
+}
+
+static inline void i2sip_w_rx_sync_disable(uint32_t reg_base)
+{
+    uint32_t val = 0;
+    val = i2sip_read32(reg_base, I2SIP_EN_SEL_OFFSET);
+    val = SET_BITFIELD(val, I2SIP_RX_EN_SEL, HAL_I2S_SYNC_TYPE_NONE);
+    i2sip_write32(val, reg_base, I2SIP_EN_SEL_OFFSET);
+}
+
+static inline void i2sip_w_clk_sync_enable(uint32_t reg_base, enum HAL_I2S_SYNC_TYPE_T type)
+{
+    uint32_t val = 0;
+    val = i2sip_read32(reg_base, I2SIP_EN_SEL_OFFSET);
+    val = SET_BITFIELD(val, I2SIP_CLK_EN_SEL, type);
+    i2sip_write32(val, reg_base, I2SIP_EN_SEL_OFFSET);
+}
+
+static inline void i2sip_w_clk_sync_disable(uint32_t reg_base)
+{
+    uint32_t val = 0;
+    val = i2sip_read32(reg_base, I2SIP_EN_SEL_OFFSET);
+    val = SET_BITFIELD(val, I2SIP_CLK_EN_SEL, HAL_I2S_SYNC_TYPE_NONE);
+    i2sip_write32(val, reg_base, I2SIP_EN_SEL_OFFSET);
+}
+
+static inline void i2sip_w_event_sel(uint32_t reg_base, uint32_t event)
+{
+    uint32_t val = 0;
+    val = i2sip_read32(reg_base, I2SIP_EN_SEL_OFFSET);
+    val = SET_BITFIELD(val, I2SIP_EVENT_SEL, event) ;
+    i2sip_write32(val, reg_base, I2SIP_EN_SEL_OFFSET);
+}
+
+#ifdef WIFITSF_TRIGGER
+static inline void i2sip_w_tsf_event_sel(uint32_t reg_base, uint32_t event)
+{
+    uint32_t val = 0;
+    val = i2sip_read32(reg_base, I2SIP_EN_SEL_OFFSET);
+#if defined(CHIP_BEST2003) || defined(CHIP_BEST2005)
+    if (event) {
+        val |= I2SIP_TSF_EVENT_SEL;
+    } else {
+        val &= ~I2SIP_TSF_EVENT_SEL;
+    }
+#else
+    val = SET_BITFIELD(val, I2SIP_TSF_EVENT_SEL, event) ;
+#endif
+    i2sip_write32(val, reg_base, I2SIP_EN_SEL_OFFSET);
+}
+#endif
+
+static inline void i2sip_w_trig_route_sel(uint32_t reg_base, uint32_t route)
+{
+    uint32_t val = 0;
+    val = i2sip_read32(reg_base, I2SIP_EN_SEL_OFFSET);
+    val = SET_BITFIELD(val, I2SIP_TRIG_ROUTE_SEL, route);
+    i2sip_write32(val, reg_base, I2SIP_EN_SEL_OFFSET);
+}
+
+static inline void i2sip_w_enable_ws_codec(uint32_t reg_base, uint32_t v)
+{
+    uint32_t val = 0;
+    val = i2sip_read32(reg_base, I2SIP_CLK_CODEC_EN_OFFSET);
+    if (v)
+        val |= I2SIP_WS_CODEC_EN_MASK;
+    else
+        val &= ~I2SIP_WS_CODEC_EN_MASK;
+
+    i2sip_write32(val, reg_base, I2SIP_CLK_CODEC_EN_OFFSET);
+}
+
+static inline void i2sip_w_enable_codec_trig_master_clock(uint32_t reg_base, uint32_t v)
+{
+    uint32_t val = 0;
+    val = i2sip_read32(reg_base, I2SIP_EN_SEL_OFFSET);
+    val &= ~I2SIP_CLK_EN_SEL_MASK;
+    if (v)
+        val |= I2SIP_CLK_EN_SEL(I2SIP_TRIG_IN_SEL_CODEC);
+
+    i2sip_write32(val, reg_base, I2SIP_EN_SEL_OFFSET);
+}
+
+static inline void i2sip_w_enable_ws_trig_codec(uint32_t reg_base, uint32_t v)
+{
+    uint32_t val = 0;
+    val = i2sip_read32(reg_base, I2SIP_CLK_CODEC_EN_OFFSET);
+    val &= ~(I2SIP_WS_CODEC_EN_MASK | I2SIP_I2S2CODEC_EN_MASK | I2SIP_CODEC2I2S_EN_WS_MASK | I2SIP_WS_CODEC_SEL_MASK);
+    if (v == 1) {
+        val |= I2SIP_WS_CODEC_EN_MASK | I2SIP_WS_CODEC_SEL(I2SIP_TRIG_OUT_WS_SEL_ANY);
+    } else if (v == 2) {
+        val |= I2SIP_WS_CODEC_EN_MASK | I2SIP_I2S2CODEC_EN_MASK | I2SIP_WS_CODEC_SEL(I2SIP_TRIG_OUT_WS_SEL_RX);
+    } else if (v == 3) {
+        val |= I2SIP_WS_CODEC_EN_MASK | I2SIP_CODEC2I2S_EN_WS_MASK | I2SIP_WS_CODEC_SEL(I2SIP_TRIG_OUT_WS_SEL_TX);
+    }
+    i2sip_write32(val, reg_base, I2SIP_CLK_CODEC_EN_OFFSET);
+}
+
+static inline void i2sip_w_enable_codec_sclk_cap(uint32_t reg_base, uint32_t v, uint32_t type)
+{
+    uint32_t val = 0;
+    val = i2sip_read32(reg_base, I2SIP_EN_SEL_OFFSET);
+    if (v) {
+        val = SET_BITFIELD(val, I2SIP_EVENT_SEL, type) | I2SIP_TRIG_CAPTURE_ENABLE;
+    } else {
+        val &= ~I2SIP_TRIG_CAPTURE_ENABLE;
+    }
+    i2sip_write32(val, reg_base, I2SIP_EN_SEL_OFFSET);
+
+    val = i2sip_read32(reg_base, I2SIP_CLK_CODEC_EN_OFFSET);
+    if (v) {
+        val |= I2SIP_SCLK_CNT_EN_MASK;
+    } else {
+        val &= ~I2SIP_SCLK_CNT_EN_MASK;
+    }
+    i2sip_write32(val, reg_base, I2SIP_CLK_CODEC_EN_OFFSET);
+}
+
+static inline uint32_t i2sip_r_codec_sclk_cnt(uint32_t reg_base)
+{
+    uint32_t val = 0;
+    val = i2sip_read32(reg_base, I2SIP_SCLK_CNT_REG_OFFSET);
+    return val;
+}
+
+static inline void i2sip_w_enable_tx_eq(uint32_t reg_base, uint32_t v)
+{
+    uint32_t val = 0;
+    val = i2sip_read32(reg_base, I2SIP_CLK_CODEC_EN_OFFSET);
+    if (v) {
+        val |= I2SIP_I2S_TX_EQ_EN;
+    } else {
+        val &= ~I2SIP_I2S_TX_EQ_EN;
+    }
+    i2sip_write32(val, reg_base, I2SIP_CLK_CODEC_EN_OFFSET);
+}
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* __HAL_I2SIP_H__ */
