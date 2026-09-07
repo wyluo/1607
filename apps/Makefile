@@ -208,6 +208,6 @@ ifeq ($(APP_TINYRECORDER),1)
 obj-y += tinyrecorder/
 endif
 
-ifeq ($(ULL_TRANSPORT),1)
+ifneq ($(filter 1,$(ULL_TRANSPORT_HOST) $(ULL_TRANSPORT_DEVICE)),)
 obj-y += ull_transport/
 endif

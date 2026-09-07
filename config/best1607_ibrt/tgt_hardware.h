@@ -32,6 +32,7 @@ extern "C" {
 #define EQ_HW_IIR_LIST_NUM                  1
 #define EQ_SW_IIR_LIST_NUM                  1
 #define EQ_HW_FIR_LIST_NUM                  3
+#define HW_DAC_DRC_PARA_LIST_NUM            (1)
 
 #ifdef __TENCENT_VOICE__
 extern const char *BT_FIRMWARE_VERSION;
@@ -103,7 +104,6 @@ extern const struct HAL_IOMUX_PIN_FUNCTION_MAP cfg_hw_pinmux_pwl[CFG_HW_PWL_NUM]
 #define PSAP_COEF_LIST_NUM                  (1)
 
 #define HWLIMITER_PARA_LIST_NUM             (1)
-#define HW_DAC_DRC_PARA_LIST_NUM            (1)
 //#define ANC_TALK_THROUGH
 
 #ifdef ANC_TALK_THROUGH

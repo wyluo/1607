@@ -59,7 +59,8 @@ const char* grp_id_str_table[] = {
     "DSP",
     "POWER",
     "IMS",
-    "OTA"
+    "OTA",
+    "ULL_TRANS",
 };
 int grep_list_size = sizeof(grp_id_str_table)/sizeof(char *);
 

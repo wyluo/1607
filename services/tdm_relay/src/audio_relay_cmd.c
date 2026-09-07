@@ -29,15 +29,15 @@ static cmd_status_t g_sync_cmd_status = CMD_STATUS_IDLE;
 
 // If use different comm method, need to modify following define
 #if 0
-#include "app_chip_bridge.h"
+#include "app_uart_bridge.h"
 #define COMM_API_CMD            TDM_RELAY_CMD_RSP
 #define COMM_API_CMD_STR        "TDM_RELAY_CMD_RSP"
-#define COMM_API_CMD_TIMEOUT    APP_CHIP_BRIDGE_DEFAULT_WAIT_RSP_TIMEOUT_MS
-#define COMM_API_TASK_ADD       CHIP_BRIDGE_TASK_COMMAND_TO_ADD
+#define COMM_API_CMD_TIMEOUT    APP_UART_BRIDGE_DEFAULT_WAIT_RSP_TIMEOUT_MS
+#define COMM_API_TASK_ADD       UART_BRIDGE_TASK_COMMAND_TO_ADD
 
-#define comm_send_cmd(a, b, c)              app_chip_bridge_send_cmd(a, b, c)
-#define comm_send_cmd_with_rsp(a, b, c)     app_chip_bridge_send_data_with_waiting_rsp(a, b, c)
-#define comm_send_rsp(a, b, c)              app_chip_bridge_send_rsp(a, b, c)
+#define comm_send_cmd(a, b, c)              app_uart_bridge_send_cmd(a, b, c)
+#define comm_send_cmd_with_rsp(a, b, c)     app_uart_bridge_send_data_with_waiting_rsp(a, b, c)
+#define comm_send_rsp(a, b, c)              app_uart_bridge_send_rsp(a, b, c)
 #endif
 
 /******************** CMD Impl ********************/

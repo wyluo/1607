@@ -18,6 +18,12 @@
 
 #ifdef ULL_BIS_SUPPORT
 
+#include "app_ull_trans.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 /**
  * @brief ULL BIS device role.
  *
@@ -33,6 +39,9 @@ enum ULL_BIS_ROLE_T {
 
 /**
  * @brief High-priority feature bitmask for ULL BIS.
+ *
+ * These bits are packed into the ull_bis_hdtp_hb_option field of the
+ * vendor HCI command HCI_DBG_SET_LOW_LATENCY_BIG_PARAMS.
  */
 enum ULL_BIS_HP_BIT_T {
     /// ULL BIS HDT-E bit, 4M PHY enable
@@ -43,33 +52,6 @@ enum ULL_BIS_HP_BIT_T {
 
     /// ULL BIS Fast ack enable bit
     APP_ULL_BIS_FA_EN          = 0x04, //bit 2
-};
-
-/**
- * @brief Runtime stream configuration for ULL BIS.
- *
- * Passed to ull_bis_open() to override the compile-time defaults. Each
- * field is treated independently: a value of 0 means "use the default"
- * for that field, so callers may override only a subset of parameters.
- *
- * The numeric values map to the BES audio/BLE parameters:
- * - mic_chn_num    -> enum AUD_CHANNEL_NUM_T (1..8)
- * - irc            -> BIG retransmission count (1..7, 0 = default)
- * - hb_en          -> APP_ULL_BIS_HB_EN enable (0 = disable, 1 = enable, HDT-E always on)
- * - rate           -> PHY base rate selector. Accepts the base rate number
- *                     {2,3,4,6,7} (0 = default). Maps to the pref_rate bit only;
- *                     it does NOT decide HDT-E.
- * - hdt_e          -> HDT-E enable (APP_ULL_BIS_HDT_E_EN). 0 = off, 1 = on.
- *                     When on the effective over-the-air rate is doubled while
- *                     the pref_rate base bit stays unchanged.
- */
-struct ull_bis_stream_cfg_t {
-    uint32_t frame_us;          ///< Frame duration in microseconds (e.g. 750, 1000)
-    uint32_t mic_chn_num;       ///< Number of microphone channels (1..8, 0 = default)
-    uint32_t irc;               ///< BIG retransmission count (1..7, 0 = default)
-    uint32_t hb_en;             ///< BIG higher band enable (0 = disable, 1 = enable, 0 = default)
-    uint32_t rate;              ///< PHY base rate number: 2/3/4/6/7 (0 = default)
-    uint32_t hdt_e;             ///< HDT-E enable: 0 = off, 1 = on (doubled rate)
 };
 
 /**
@@ -86,7 +68,7 @@ struct ull_bis_stream_cfg_t {
  * @param cfg  Pointer to stream configuration, or NULL to use all defaults.
  *             Individual fields set to 0 also fall back to defaults.
  */
-void ull_bis_open(enum ULL_BIS_ROLE_T role, const struct ull_bis_stream_cfg_t *cfg);
+void ull_bis_open(enum ULL_BIS_ROLE_T role, const ull_trans_bis_cfg_t *cfg);
 
 /**
  * @brief Close the currently open ULL BIS audio stream.
@@ -129,6 +111,10 @@ void ull_bis_set_iso_quality_report(bool enable, uint16_t evt_cnt_thr);
  * @param reason  Disconnect reason code (e.g. 0x13 = Remote User Terminated).
  */
 void ull_bis_terminate_big(uint8_t reason);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif
 

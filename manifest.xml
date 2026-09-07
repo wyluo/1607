@@ -1,0 +1,33 @@
+<manifest>
+<remote name="ai" fetch="../../ai" alias="origin" review="ssh://172.16.40.40:29418/ai"/>
+<remote name="hifi4" fetch="../../hifi4" review="ssh://172.16.40.40:29418/hifi4"/>
+<remote name="origin" fetch="../../bes-aos" review="ssh://172.16.40.40:29418/bes-aos"/>
+<remote name="wifi" fetch="../../wifi" alias="origin" review="ssh://172.16.40.40:29418/wifi"/>
+<default remote="origin" revision="rel/base_rc07_03" sync-j="4"/>
+<project name="CMSIS-DSP" path="platform/cmsis/DSP_Lib" remote="ai" revision="bf40fb322aaabb60626ab244def521f9d618eb0d" upstream="rel/base_rc07_03" dest-branch="rel/base_rc07_03"/>
+<project name="CMSIS-NN" path="nn/cmsis-nn" remote="ai" revision="c68cd9abc65acfa18eb5e07d40c7bd3e46cb90b0" upstream="ai-v7.0.0" dest-branch="ai-v7.0.0"/>
+<project name="algorithms-src" path="multimedia/algorithms" revision="21fe1c1d61abd77281458b14a5af31c2b6a6c660" upstream="rc07" dest-branch="rc07"/>
+<project name="apps/aiot" path="apps/aiot_generic/prj" remote="wifi" revision="47893062103791ccd8ba81f7e325493490a5eaa6" upstream="rc07" dest-branch="rc07"/>
+<project name="bes-nn" path="nn" remote="ai" revision="56c5d1172c9d9696b563b54fbb768cc8301d9dac" upstream="master" dest-branch="master"/>
+<project name="bes-nn-libs" path="hifi/nn/hifi4" remote="ai" revision="bd9283bf010796e1398518727d2883c51006dc74" upstream="hifi4" dest-branch="hifi4"/>
+<project name="bes-nn-libs" path="hifi/nn/hifi5" remote="ai" revision="d28e2404068db7df2f675ad2059b68ab45789345" upstream="hifi5" dest-branch="hifi5"/>
+<project name="bsp-src" path="." revision="29fc5b63a33dfb15b135f4ad890ae291b989efa6" upstream="rc07" dest-branch="rc07">
+<linkfile src="services/mcpp" dest="hifi/services/mcpp"/>
+<linkfile src="apps/mcpp_algo" dest="hifi/services/mcpp_algo"/>
+</project>
+<project name="bthost-src" path="bthost" revision="1893c7514c1cd084d13ce22904b349c787b6ff78" upstream="bth_v1.0" dest-branch="bth_v1.0"/>
+<project name="ethos-u-core-driver" path="nn/ethosu-driver" remote="ai" revision="d0d876a9cb120eea0294c74d853c9e6e6dcda886" upstream="ai-v1.0" dest-branch="ai-v1.0"/>
+<project name="ethos-u-core-platform" path="nn/ethosu-platform" remote="ai" revision="281c2b34ad0a0824028ccb67c2defaca65810bd6" upstream="ai-v1.0" dest-branch="ai-v1.0"/>
+<project name="ethos-u-core-software" path="nn/ethosu-software" remote="ai" revision="815c06514f53ca7c9e95214694f6ed3e37ba920f" upstream="ai-v1.0" dest-branch="ai-v1.0"/>
+<project name="hifi4" path="hifi" remote="hifi4" revision="b550fb09e11b2aa6238b6b0523f63977bd80afe8" upstream="tp/feat-rc07" dest-branch="tp/feat-rc07"/>
+<project name="hifi4-mm-lib" path="multimedia/libs/mm-lib" remote="hifi4" revision="00ecd94c76b1f2b557ebed5f3afead7198c60d70" upstream="rc07" dest-branch="rc07"/>
+<project name="hifi4-mm-lib" path="hifi/multimedia/libs/mm-lib" remote="hifi4" revision="00ecd94c76b1f2b557ebed5f3afead7198c60d70" upstream="rc07" dest-branch="rc07" clone-depth="1"/>
+<project name="libc_adapter" remote="wifi" revision="3fce998f6ff68120d45fbb03f39b170aa24693ce" upstream="rc07" dest-branch="rc07"/>
+<project name="multimedia-src" path="multimedia" revision="4fa684b72552eac7e48c77a7cccf79e562d01d37" upstream="rc07" dest-branch="rc07"/>
+<project name="net" remote="wifi" revision="9c04b508acb4919368e1a0609ebf73e89741bfff" upstream="rc07" dest-branch="rc07"/>
+<project name="services/aiot" remote="wifi" revision="7f3fcb603ec06696dfcd4af3f7b657043d781974" upstream="rc07" dest-branch="rc07"/>
+<project name="shared-apps" path="shared_apps" revision="adefeaa42f1a23d61de074745c68ca2448cc3b40" upstream="rel/base_rc07_03" dest-branch="rel/base_rc07_03"/>
+<project name="smf-lib" path="multimedia/smf" revision="55b51b038572b6054e010be84ddbdf0cea1a4265" upstream="rc07" dest-branch="rc07"/>
+<project name="tflite-micro" path="nn/tflite-micro" remote="ai" revision="902854e5a14c80b711b3b48677aa287462b72cc8" upstream="ai-v1.0" dest-branch="ai-v1.0"/>
+<project name="thirdparty-lib" path="thirdparty" revision="ebe47f2e5890d1129ee9c24446b25e55a87be0aa" upstream="rc07" dest-branch="rc07"/>
+</manifest>

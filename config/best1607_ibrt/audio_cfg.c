@@ -178,3 +178,84 @@ const BassEnhancerConfig audio_bass_cfg =
     .gain0 = 0,
     .gain1 = -40,
 };
+
+static const struct_psap_cfg POSSIBLY_UNUSED hw_dac_drc_para_bypass_mode0 = {
+    .psap_cfg_l = {
+        .psap_total_gain = 512,
+        .psap_band_num = 2,
+        .psap_band_gain={0x08000000, 0x08000000},
+        .psap_iir_coef[0].iir0.coef_b={0x08000000, 0x08000000, 0x08000000, 0x08000000},
+        .psap_iir_coef[0].iir0.coef_a={0x08000000, 0x08000000, 0x08000000, 0x08000000},
+        .psap_iir_coef[0].iir1.coef_b={0x08000000, 0x08000000, 0x08000000, 0x08000000},
+        .psap_iir_coef[0].iir1.coef_a={0x08000000, 0x08000000, 0x08000000, 0x08000000},
+        .psap_cpd_cfg[0]={0x5740, 0x0000, 0x4e02, 0x0000, 0x3b85, 0x0000, 0x7cf7, 0x0309, 0x7ff0, 0x0010, 0x7333, 0x0ccd, 0, 0x0000},
+        .psap_limiter_cfg={524287, 0x7cf7, 0x0309, 0x7ff0, 0x0010, 96},
+        .psap_dehowling_cfg.dehowling_delay=0,
+        .psap_dehowling_cfg.dehowling_l.total_gain=0,
+        .psap_dehowling_cfg.dehowling_l.iir_bypass_flag=0,
+        .psap_dehowling_cfg.dehowling_l.iir_counter=1,
+        .psap_dehowling_cfg.dehowling_l.iir_coef[0].coef_b={0x08000000, 0xf08d9c03, 0x077b49d0},
+        .psap_dehowling_cfg.dehowling_l.iir_coef[0].coef_a={0x08000000, 0xf08d9c03, 0x077b49d0},
+        .psap_dehowling_cfg.dehowling_l.limiter_flag=0,
+        .psap_dehowling_cfg.dehowling_l.limiter_reserved=0,
+        .psap_dehowling_cfg.dehowling_l.limiter_th=0.0,
+        .psap_dehowling_cfg.dehowling_l.limiter_att_time=0.0,
+        .psap_dehowling_cfg.dehowling_l.limiter_rls_time=0.0,
+        .psap_dehowling_cfg.dehowling_l.dac_gain_offset=0,
+        .psap_dehowling_cfg.dehowling_l.adc_gain_offset=0,
+        .psap_type = 3,
+        .psap_dac_gain_offset=0,
+        .psap_adc_gain_offset=-24,
+    },
+    .psap_cfg_r = {
+        .psap_total_gain = 512,
+        .psap_band_num = 2,
+        .psap_band_gain={0x08000000, 0x08000000},
+        .psap_iir_coef[0].iir0.coef_b={0x08000000, 0x08000000, 0x08000000, 0x08000000},
+        .psap_iir_coef[0].iir0.coef_a={0x08000000, 0x08000000, 0x08000000, 0x08000000},
+        .psap_iir_coef[0].iir1.coef_b={0x08000000, 0x08000000, 0x08000000, 0x08000000},
+        .psap_iir_coef[0].iir1.coef_a={0x08000000, 0x08000000, 0x08000000, 0x08000000},
+        .psap_cpd_cfg[0]={0x5740, 0x0000, 0x4e02, 0x0000, 0x3b85, 0x0000, 0x7cf7, 0x0309, 0x7ff0, 0x0010, 0x7333, 0x0ccd, 0, 0x0000},
+        .psap_limiter_cfg={524287, 0x7cf7, 0x0309, 0x7ff0, 0x0010, 96},
+        .psap_dehowling_cfg.dehowling_delay=0,
+        .psap_dehowling_cfg.dehowling_l.total_gain=0,
+        .psap_dehowling_cfg.dehowling_l.iir_bypass_flag=0,
+        .psap_dehowling_cfg.dehowling_l.iir_counter=1,
+        .psap_dehowling_cfg.dehowling_l.iir_coef[0].coef_b={0x08000000, 0xf08d9c03, 0x077b49d0},
+        .psap_dehowling_cfg.dehowling_l.iir_coef[0].coef_a={0x08000000, 0xf08d9c03, 0x077b49d0},
+        .psap_dehowling_cfg.dehowling_l.limiter_flag=0,
+        .psap_dehowling_cfg.dehowling_l.limiter_reserved=0,
+        .psap_dehowling_cfg.dehowling_l.limiter_th=0.0,
+        .psap_dehowling_cfg.dehowling_l.limiter_att_time=0.0,
+        .psap_dehowling_cfg.dehowling_l.limiter_rls_time=0.0,
+        .psap_dehowling_cfg.dehowling_l.dac_gain_offset=0,
+        .psap_dehowling_cfg.dehowling_l.adc_gain_offset=0,
+        .psap_type = 3,
+        .psap_dac_gain_offset=0,
+        .psap_adc_gain_offset=-24,
+    }
+};
+
+const struct_psap_cfg * hw_dac_drc_para_list_7p8k[HW_DAC_DRC_PARA_LIST_NUM] = {
+    &hw_dac_drc_para_bypass_mode0,
+};
+
+const struct_psap_cfg * hw_dac_drc_para_list_15p6k[HW_DAC_DRC_PARA_LIST_NUM] = {
+    &hw_dac_drc_para_bypass_mode0,
+};
+
+const struct_psap_cfg * hw_dac_drc_para_list_31p2k[HW_DAC_DRC_PARA_LIST_NUM] = {
+    &hw_dac_drc_para_bypass_mode0,
+};
+
+const struct_psap_cfg * hw_dac_drc_para_list_46p8k[HW_DAC_DRC_PARA_LIST_NUM] = {
+    &hw_dac_drc_para_bypass_mode0,
+};
+
+const struct_psap_cfg * hw_dac_drc_para_list_93p7k[HW_DAC_DRC_PARA_LIST_NUM] = {
+    &hw_dac_drc_para_bypass_mode0,
+};
+
+const struct_psap_cfg * hw_dac_drc_para_list_187p5k[HW_DAC_DRC_PARA_LIST_NUM] = {
+    &hw_dac_drc_para_bypass_mode0,
+};

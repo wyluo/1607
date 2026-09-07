@@ -14,23 +14,11 @@
  *
  ****************************************************************************/
 #ifdef ULL_BIS_SUPPORT
-#include "audioflinger.h"
-#include "app_utils.h"
 #include "app_ull_bis.h"
-#include "app_gaf_define.h"
-#include "bes_gap_api.h"
-#include "bes_me_api.h"
-#include "bta_bt_api.h"
-#include "bt_drv_interface.h"
-#include "bt_drv_reg_op.h"
 #include "bes_aob_api.h"
-#include "cqueue.h"
-#include "co_hci.h"
-#include "heap_api.h"
-#include "hal_dma.h"
-#include "hal_i2s.h"
-#include "hal_trace.h"
 #include "hal_location.h"
+#include "hal_i2s.h"
+#include "bes_me_api.h"
 
 #define GPIO_TEST               (0)
 #if GPIO_TEST
@@ -76,7 +64,6 @@ STATIC_ASSERT(AUD_BITS_16 == 16, "BIT_DEPTH is used directly as bit width in byt
 #define COMBINE_DIFF_THRESHOLD  (250)
 
 #define TUNE_STABLE_THRESHOLD   (15)
-#define MAX_TOTAL_TUNE_RATIO    (0.003000)
 
 #define MIC_DATA_CACHE_NUM      (10)
 
@@ -153,21 +140,7 @@ enum ULL_BIS_STREAM_TYPE_T {
     STREAM_TYPE_MAX
 };
 
-typedef struct
-{
-    int32_t  diff_time0;
-    int32_t  diff_time1;
-    int32_t  diff_time2;
-    float    Kp;
-    float    Ki;
-    float    Kd;
-    float    result;
-    bool     triggered;
-    uint32_t dma_time;
-    uint32_t dma_cnt;
-} ull_bis_pid_t;
-
-static ull_bis_pid_t pid_env[STREAM_TYPE_MAX];
+static ull_trans_pid_t pid_env[STREAM_TYPE_MAX];
 
 static CQueue mic_data_queue;
 static uint32_t mic_data_queue_size = 0;
@@ -175,41 +148,11 @@ static uint32_t mic_data_queue_size = 0;
 static void ull_bis_start_connect(bt_bdaddr_t addr);
 static int ull_bis_source_callback(uintptr_t connhdl, gap_init_event_t event, gap_init_callback_param_t param);
 
-#define ULL_BIS_MAX_32_BIT_DIFF_TIME                (0xFFFFFFFF)
-
-static inline uint64_t ull_bis_clk_32_bit_sub(uint32_t clock_a, uint32_t clock_b)
-{
-    return (uint64_t)((clock_a - clock_b) & ULL_BIS_MAX_32_BIT_DIFF_TIME);
-}
-
-static inline int32_t ull_bis_clk_32_bit_diff(uint32_t clock_a, uint32_t clock_b)
-{
-    const uint64_t half_range = (uint64_t)((ULL_BIS_MAX_32_BIT_DIFF_TIME + 1) >> 1);
-    // Max magnitude that fits in int32_t (INT32_MAX); used to clamp the negative
-    // direction so the result never becomes INT32_MIN.
-    const uint64_t max_pos = half_range - 1;   // 0x7FFFFFFF
-    const uint64_t forward = ull_bis_clk_32_bit_sub(clock_b, clock_a);
-
-    if (forward >= half_range)
-    {
-        uint64_t back = ull_bis_clk_32_bit_sub(clock_a, clock_b);
-        if (back > max_pos)
-        {
-            back = max_pos;
-        }
-        return -(int32_t)back;
-    }
-    return (int32_t)forward;
-}
-
 SRAM_TEXT_LOC
 static inline uint8_t ull_bis_dma_get_index(uint32_t cnt, uint8_t range)
 {
     return (uint8_t)(cnt % range);
 }
-
-#define AUDIO_CACHE_2_UNCACHE(addr) \
-    ((unsigned char *)((unsigned int)addr & ~(0x04000000)))
 
 #define INVALID_INDEX           0xFF
 
@@ -273,137 +216,22 @@ static void gpio_test_init(void)
 #define GPIO_PULSE(pin)             ((void)0)
 #endif
 
-#if ULL_BIS_DEBUG
-// Test-only sine-wave signal source. Only compiled in for self-test builds
-// (ULL_BIS_DEBUG=1); excluded from production to save Flash. The sinwave
-// tables, get_sinwave() and pcm_1ksin_more_data() are used solely to feed a
-// known tone into the audio path during bring-up and are never referenced by
-// the normal ULL BIS data flow.
-// Number of built-in sine tables (sinwave0..sinwave6). Used to size the
-// per-table playback cursor array in pcm_1ksin_more_data(); a static assert in
-// get_sinwave() keeps it in sync with the actual table count.
-#define ULL_BIS_SINWAVE_NUM     (7)
-// freq: 100 200 500 1000 2000 3000 4000
-static const int16_t sinwave0[] =
-{0, 392, 785, 1177, 1570, 1962, 2353, 2745, 3135, 3526, 3915, 4304, 4693, 5080, 5467, 5852, 6237, 6620, 7003, 7384, 7764, 8143, 8520, 8896, 9270, 9643, 10014, 10383, 10751, 11116, 11480, 11842, 12202, 12559, 12915, 13268, 13619, 13968, 14314, 14658, 15000, 15338, 15674, 16008, 16339, 16667, 16992, 17314, 17633, 17949, 18262, 18572, 18879, 19183, 19483, 19780, 20073, 20364, 20650, 20933, 21213, 21489, 21761, 22029, 22294, 22555, 22812, 23065, 23314, 23559, 23800, 24037, 24270, 24499, 24723, 24944, 25160, 25371, 25579, 25782, 25980, 26174, 26364, 26549, 26730, 26906, 27077, 27244, 27406, 27563, 27716, 27864, 28007, 28145, 28279, 28407, 28531, 28650, 28764, 28873, 28977, 29076, 29171, 29260, 29344, 29423, 29497, 29566, 29630, 29689, 29743, 29792, 29835, 29874, 29907, 29935, 29958, 29976, 29989, 29997, 30000, 29997, 29989, 29976, 29958, 29935, 29907, 29874, 29835, 29792, 29743, 29689, 29630, 29566, 29497, 29423, 29344, 29260, 29171, 29076, 28977, 28873, 28764, 28650, 28531, 28407, 28279, 28145, 28007, 27864, 27716, 27563, 27406, 27244, 27077, 26906, 26730, 26549, 26364, 26174, 25980, 25782, 25579, 25371, 25160, 24944, 24723, 24499, 24270, 24037, 23800, 23559, 23314, 23065, 22812, 22555, 22294, 22029, 21761, 21489, 21213, 20933, 20650, 20364, 20073, 19780, 19483, 19183, 18879, 18572, 18262, 17949, 17633, 17314, 16992, 16667, 16339, 16008, 15674, 15338, 15000, 14658, 14314, 13968, 13619, 13268, 12915, 12559, 12202, 11842, 11480, 11116, 10751, 10383, 10014, 9643, 9270, 8896, 8520, 8143, 7764, 7384, 7003, 6620, 6237, 5852, 5467, 5080, 4693, 4304, 3915, 3526, 3135, 2745, 2353, 1962, 1570, 1177, 785, 392, 0, -392, -785, -1177, -1570, -1962, -2353, -2745, -3135, -3526, -3915, -4304, -4693, -5080, -5467, -5852, -6237, -6620, -7003, -7384, -7764, -8143, -8520, -8896, -9270, -9643, -10014, -10383, -10751, -11116, -11480, -11842, -12202, -12559, -12915, -13268, -13619, -13968, -14314, -14658, -15000, -15338, -15674, -16008, -16339, -16667, -16992, -17314, -17633, -17949, -18262, -18572, -18879, -19183, -19483, -19780, -20073, -20364, -20650, -20933, -21213, -21489, -21761, -22029, -22294, -22555, -22812, -23065, -23314, -23559, -23800, -24037, -24270, -24499, -24723, -24944, -25160, -25371, -25579, -25782, -25980, -26174, -26364, -26549, -26730, -26906, -27077, -27244, -27406, -27563, -27716, -27864, -28007, -28145, -28279, -28407, -28531, -28650, -28764, -28873, -28977, -29076, -29171, -29260, -29344, -29423, -29497, -29566, -29630, -29689, -29743, -29792, -29835, -29874, -29907, -29935, -29958, -29976, -29989, -29997, -30000, -29997, -29989, -29976, -29958, -29935, -29907, -29874, -29835, -29792, -29743, -29689, -29630, -29566, -29497, -29423, -29344, -29260, -29171, -29076, -28977, -28873, -28764, -28650, -28531, -28407, -28279, -28145, -28007, -27864, -27716, -27563, -27406, -27244, -27077, -26906, -26730, -26549, -26364, -26174, -25980, -25782, -25579, -25371, -25160, -24944, -24723, -24499, -24270, -24037, -23800, -23559, -23314, -23065, -22812, -22555, -22294, -22029, -21761, -21489, -21213, -20933, -20650, -20364, -20073, -19780, -19483, -19183, -18879, -18572, -18262, -17949, -17633, -17314, -16992, -16667, -16339, -16008, -15674, -15338, -15000, -14658, -14314, -13968, -13619, -13268, -12915, -12559, -12202, -11842, -11480, -11116, -10751, -10383, -10014, -9643, -9270, -8896, -8520, -8143, -7764, -7384, -7003, -6620, -6237, -5852, -5467, -5080, -4693, -4304, -3915, -3526, -3135, -2745, -2353, -1962, -1570, -1177, -785, -392};
-static const int16_t sinwave1[] =
-{0, 785, 1570, 2353, 3135, 3915, 4693, 5467, 6237, 7003, 7764, 8520, 9270, 10014, 10751, 11480, 12202, 12915, 13619, 14314, 15000, 15674, 16339, 16992, 17633, 18262, 18879, 19483, 20073, 20650, 21213, 21761, 22294, 22812, 23314, 23800, 24270, 24723, 25160, 25579, 25980, 26364, 26730, 27077, 27406, 27716, 28007, 28279, 28531, 28764, 28977, 29171, 29344, 29497, 29630, 29743, 29835, 29907, 29958, 29989, 30000, 29989, 29958, 29907, 29835, 29743, 29630, 29497, 29344, 29171, 28977, 28764, 28531, 28279, 28007, 27716, 27406, 27077, 26730, 26364, 25980, 25579, 25160, 24723, 24270, 23800, 23314, 22812, 22294, 21761, 21213, 20650, 20073, 19483, 18879, 18262, 17633, 16992, 16339, 15674, 15000, 14314, 13619, 12915, 12202, 11480, 10751, 10014, 9270, 8520, 7764, 7003, 6237, 5467, 4693, 3915, 3135, 2353, 1570, 785, 0, -785, -1570, -2353, -3135, -3915, -4693, -5467, -6237, -7003, -7764, -8520, -9270, -10014, -10751, -11480, -12202, -12915, -13619, -14314, -15000, -15674, -16339, -16992, -17633, -18262, -18879, -19483, -20073, -20650, -21213, -21761, -22294, -22812, -23314, -23800, -24270, -24723, -25160, -25579, -25980, -26364, -26730, -27077, -27406, -27716, -28007, -28279, -28531, -28764, -28977, -29171, -29344, -29497, -29630, -29743, -29835, -29907, -29958, -29989, -30000, -29989, -29958, -29907, -29835, -29743, -29630, -29497, -29344, -29171, -28977, -28764, -28531, -28279, -28007, -27716, -27406, -27077, -26730, -26364, -25980, -25579, -25160, -24723, -24270, -23800, -23314, -22812, -22294, -21761, -21213, -20650, -20073, -19483, -18879, -18262, -17633, -16992, -16339, -15674, -15000, -14314, -13619, -12915, -12202, -11480, -10751, -10014, -9270, -8520, -7764, -7003, -6237, -5467, -4693, -3915, -3135, -2353, -1570, -785};
-static const int16_t sinwave2[] =
-{0, 1962, 3915, 5852, 7764, 9643, 11480, 13268, 15000, 16667, 18262, 19780, 21213, 22555, 23800, 24944, 25980, 26906, 27716, 28407, 28977, 29423, 29743, 29935, 30000, 29935, 29743, 29423, 28977, 28407, 27716, 26906, 25980, 24944, 23800, 22555, 21213, 19780, 18262, 16667, 15000, 13268, 11480, 9643, 7764, 5852, 3915, 1962, 0, -1962, -3915, -5852, -7764, -9643, -11480, -13268, -15000, -16667, -18262, -19780, -21213, -22555, -23800, -24944, -25980, -26906, -27716, -28407, -28977, -29423, -29743, -29935, -30000, -29935, -29743, -29423, -28977, -28407, -27716, -26906, -25980, -24944, -23800, -22555, -21213, -19780, -18262, -16667, -15000, -13268, -11480, -9643, -7764, -5852, -3915, -1962};
-static const int16_t sinwave3[] =
-{0, 3915, 7764, 11480, 15000, 18262, 21213, 23800, 25980, 27716, 28977, 29743, 30000, 29743, 28977, 27716, 25980, 23800, 21213, 18262, 15000, 11480, 7764, 3915, 0, -3915, -7764, -11480, -15000, -18262, -21213, -23800, -25980, -27716, -28977, -29743, -30000, -29743, -28977, -27716, -25980, -23800, -21213, -18262, -15000, -11480, -7764, -3915};
-static const int16_t sinwave4[] =
-{0, 7764, 15000, 21213, 25980, 28977, 30000, 28977, 25980, 21213, 15000, 7764, 0, -7764, -15000, -21213, -25980, -28977, -30000, -28977, -25980, -21213, -15000, -7764};
-static const int16_t sinwave5[] =
-{0, 11480, 21213, 27716, 30000, 27716, 21213, 11480, 0, -11480, -21213, -27716, -30000, -27716, -21213, -11480};
-static const int16_t sinwave6[] =
-{0, 15000, 25980, 30000, 25980, 15000, 0, -15000, -25980, -30000, -25980, -15000};
-
-static void get_sinwave(uint32_t index, const int16_t **sinwave, uint32_t *sinwave_size)
-{
-    static const struct { const int16_t *p; uint32_t sz; } tbl[] = {
-        {sinwave0, sizeof(sinwave0)},
-        {sinwave1, sizeof(sinwave1)},
-        {sinwave2, sizeof(sinwave2)},
-        {sinwave3, sizeof(sinwave3)},
-        {sinwave4, sizeof(sinwave4)},
-        {sinwave5, sizeof(sinwave5)},
-        {sinwave6, sizeof(sinwave6)},
-    };
-
-    // Keep ULL_BIS_SINWAVE_NUM (used to size nextPbufIdx[]) in lockstep with the
-    // real number of tables here, so adding/removing a table can never overflow
-    // the cursor array in pcm_1ksin_more_data().
-    STATIC_ASSERT(ARRAY_SIZE(tbl) == ULL_BIS_SINWAVE_NUM, "sinwave table count mismatch");
-
-    if (index < ARRAY_SIZE(tbl))
-    {
-        *sinwave = tbl[index].p;
-        *sinwave_size = tbl[index].sz;
-    }
-    else
-    {
-        *sinwave = NULL;
-        *sinwave_size = 0;
-    }
-}
-
-POSSIBLY_UNUSED uint32_t pcm_1ksin_more_data(uint32_t index, uint8_t *buf, uint32_t len)
-{
-    static uint32_t nextPbufIdx[ULL_BIS_SINWAVE_NUM] = {0};
-    uint32_t remain_size = len;
-    uint32_t curr_size = 0;
-    const int16_t *sinwave = NULL;
-    uint32_t sinwave_size = 0;
-    get_sinwave(index, &sinwave, &sinwave_size);
-    while (remain_size > 0)
-    {
-        if (nextPbufIdx[index] > 0)
-        {
-            curr_size = sinwave_size - nextPbufIdx[index];
-            if (remain_size < curr_size)
-                curr_size = remain_size;
-
-            memcpy(buf, &sinwave[nextPbufIdx[index] / 2], curr_size);
-            remain_size -= curr_size;
-            buf += curr_size;
-            nextPbufIdx[index] += curr_size;
-            if (nextPbufIdx[index] >= sinwave_size)
-                nextPbufIdx[index] = 0;
-        }
-        else if (remain_size >= sinwave_size)
-        {
-            memcpy(buf, sinwave, sinwave_size);
-            buf += sinwave_size;
-            remain_size -= sinwave_size;
-        }
-        else
-        {
-            memcpy(buf, sinwave, remain_size);
-            nextPbufIdx[index] = remain_size;
-            remain_size = 0;
-        }
-    }
-    return len;
-}
-#endif // ULL_BIS_DEBUG
-
 static void ull_bis_pid_init(enum ULL_BIS_STREAM_TYPE_T type)
 {
-    memset(&pid_env[type], 0, sizeof(ull_bis_pid_t));
-    pid_env[type].Kp = 0.000018f;
-    pid_env[type].Ki = 0.000005f;
-    pid_env[type].Kd = 0.000008f;
+    ull_trans_pid_init(&pid_env[type]);
 }
 
 SRAM_TEXT_LOC
 static void ull_bis_pid_adjust(enum ULL_BIS_STREAM_TYPE_T type, int32_t diff_time)
 {
-    float result_P, result_I, result_D;
-
-    pid_env[type].diff_time0 = diff_time;
-    result_P = pid_env[type].Kp * (float)(pid_env[type].diff_time0 - pid_env[type].diff_time1);
-    result_I = pid_env[type].Ki * (float)pid_env[type].diff_time0;
-    result_D = pid_env[type].Kd * (float)(pid_env[type].diff_time0 - 2 * pid_env[type].diff_time1 + pid_env[type].diff_time2);
-    pid_env[type].result += (result_P + result_I + result_D);
-    if (pid_env[type].result > MAX_TOTAL_TUNE_RATIO)
-    {
-        pid_env[type].result = MAX_TOTAL_TUNE_RATIO;
-    }
-    else if (pid_env[type].result < -MAX_TOTAL_TUNE_RATIO)
-    {
-        pid_env[type].result = -MAX_TOTAL_TUNE_RATIO;
-    }
-
-    pid_env[type].diff_time2 = pid_env[type].diff_time1;
-    pid_env[type].diff_time1 = pid_env[type].diff_time0;
+    float result = ull_trans_pid_cal(&pid_env[type], diff_time);
 
     if (type == MIC_STREAM)
     {
 #if !(MIC_TUNE_USE_PLL)
         hal_cmu_audio_resample_enable();
 #endif
-        af_stream_tune(MIC_STREAM_ID, AUD_STREAM_CAPTURE, pid_env[type].result);
+        af_stream_tune(MIC_STREAM_ID, AUD_STREAM_CAPTURE, result);
     }
     else if (type == I2S_STREAM)
     {
@@ -412,7 +240,7 @@ static void ull_bis_pid_adjust(enum ULL_BIS_STREAM_TYPE_T type, int32_t diff_tim
 #endif
 
 #if !(MIC_TUNE_USE_PLL) || (OUTPUT_USE_DAC)
-        af_stream_tune(I2S_STREAM_ID, AUD_STREAM_PLAYBACK, pid_env[type].result);
+        af_stream_tune(I2S_STREAM_ID, AUD_STREAM_PLAYBACK, result);
 #endif
     }
 }
@@ -447,7 +275,7 @@ static uint8_t ull_bis_tuning(enum ULL_BIS_STREAM_TYPE_T type, uint32_t dmaIrqHa
     {
         uint16_t bis_handle = bes_ble_bis_ull_get_handle();
         uint32_t bis_anchor_time = btdrv_reg_op_big_anchor_timestamp_active(bis_handle&0xFF);
-        int32_t dma_anchor_diff_time = ull_bis_clk_32_bit_diff(bis_anchor_time, dmaIrqHappeningTimeUs);
+        int32_t dma_anchor_diff_time = ull_trans_clk_32_bit_diff(bis_anchor_time, dmaIrqHappeningTimeUs);
         int32_t diff_time = dma_anchor_diff_time - anchor_offset;
 
         if (anchor_offset > 0 && diff_time < -(int32_t)ULL_BIS_ISO_INTVL_US/2)
@@ -476,25 +304,8 @@ static uint8_t ull_bis_tuning(enum ULL_BIS_STREAM_TYPE_T type, uint32_t dmaIrqHa
 
 static void ull_bis_set_dma_trigger(uint32_t current_time, uint32_t expect_time, uint8_t trigger_route)
 {
-    uint32_t trigger_time = expect_time - FRAME_US_CFG;
-    uint32_t max_iter = 1000;
-
-    while (ull_bis_clk_32_bit_diff(current_time, trigger_time) < 10000 && max_iter-- > 0)
-    {
-        trigger_time += ULL_BIS_ISO_INTVL_US;
-    }
-
-    if (ull_bis_clk_32_bit_diff(current_time, trigger_time) < 10000)
-    {
-        TRACE(0, "[%s] max_iter exhausted, invalid trigger_time %u current_time %u route %d, skip",
-              __func__, trigger_time, current_time, trigger_route);
-        return;
-    }
-
-    TRACE(0, "current_time %u trigger_time %u trigger route %d", current_time, trigger_time, trigger_route);
-
-    btdrv_enable_playback_triggler(ACL_TRIGGLE_MODE);
-    bt_syn_ble_set_tg_ticks(trigger_time, trigger_route);
+    ull_trans_set_dma_trigger(current_time, expect_time, trigger_route,
+                              FRAME_US_CFG, ULL_BIS_ISO_INTVL_US);
 }
 
 SRAM_TEXT_LOC
@@ -648,14 +459,8 @@ static void mic_stream_start(enum ULL_BIS_ROLE_T role)
 
     af_stream_open(MIC_STREAM_ID, AUD_STREAM_CAPTURE, &mic_cfg);
 
-    af_stream_dma_tc_irq_enable(MIC_STREAM_ID, AUD_STREAM_CAPTURE);
-    uint8_t adma_ch = af_stream_get_dma_chan(MIC_STREAM_ID, AUD_STREAM_CAPTURE);
-    uint32_t dma_base = af_stream_get_dma_base_addr(MIC_STREAM_ID, AUD_STREAM_CAPTURE);
+    ull_trans_dma_tc_enable(MIC_STREAM_ID, AUD_STREAM_CAPTURE);
 
-    if(adma_ch != HAL_DMA_CHAN_NONE)
-    {
-        bt_drv_reg_op_enable_dma_tc(adma_ch&0xFF, dma_base);
-    }
     btdrv_syn_clr_trigger(MIC_TRIGGER_CH);
     af_codec_sync_device_config(AUD_STREAM_USE_INT_CODEC, AUD_STREAM_CAPTURE, AF_CODEC_SYNC_TYPE_BT, false);
     af_codec_sync_device_config(AUD_STREAM_USE_INT_CODEC, AUD_STREAM_CAPTURE, AF_CODEC_SYNC_TYPE_BT, true);
@@ -730,7 +535,7 @@ static uint32_t i2s_data_playback_handler(uint8_t *buf, uint32_t len)
             }
             else
             {
-                int32_t dma_diff_time = ull_bis_clk_32_bit_diff(mic_dmatime, rx_dmatime);
+                int32_t dma_diff_time = ull_trans_clk_32_bit_diff(mic_dmatime, rx_dmatime);
                 int32_t expect_diff_time = I2S_ANCHOR_OFFSET_US - MIC_ANCHOR_OFFSET_US;
                 int32_t diff_time = dma_diff_time - expect_diff_time;
 
@@ -904,14 +709,7 @@ static void i2s_stream_start(void)
     af_stream_tune(I2S_STREAM_ID, AUD_STREAM_PLAYBACK, 0);
     af_stream_open(I2S_STREAM_ID, AUD_STREAM_PLAYBACK, &i2s_cfg);
 
-    af_stream_dma_tc_irq_enable(I2S_STREAM_ID, AUD_STREAM_PLAYBACK);
-    uint8_t adma_ch = af_stream_get_dma_chan(I2S_STREAM_ID, AUD_STREAM_PLAYBACK);
-    uint32_t dma_base = af_stream_get_dma_base_addr(I2S_STREAM_ID, AUD_STREAM_PLAYBACK);
-
-    if(adma_ch != HAL_DMA_CHAN_NONE)
-    {
-        bt_drv_reg_op_enable_dma_tc(adma_ch&0xFF, dma_base);
-    }
+    ull_trans_dma_tc_enable(I2S_STREAM_ID, AUD_STREAM_PLAYBACK);
 
     btdrv_syn_clr_trigger(I2S_TRIGGER_CH);
 #if (OUTPUT_USE_DAC)
@@ -921,6 +719,7 @@ static void i2s_stream_start(void)
 #else
     af_i2s_sync_config(I2S_STREAM_ID,AUD_STREAM_PLAYBACK, AF_I2S_SYNC_TYPE_BT, false);
     af_i2s_sync_config(I2S_STREAM_ID,AUD_STREAM_PLAYBACK, AF_I2S_SYNC_TYPE_BT, true);
+    hal_i2s_clk_sync_sel_trig_route(HAL_I2S_ID_0, (enum HAL_I2S_SYNC_TRIG_ROUTE_T)I2S_TRIGGER_CH);
 #endif
 
     af_stream_start(I2S_STREAM_ID, AUD_STREAM_PLAYBACK);
@@ -997,7 +796,7 @@ static int ull_bis_source_callback(uintptr_t connhdl, gap_init_event_t event, ga
                 if ((BLE_ADV_TYPE_SERVICE_16_BIT_DATA == particle->type) &&
                         (!memcmp(particle->value, (void *)&servicesUuid, sizeof(servicesUuid))))
                 {
-                    TRACE(0, "found tareget device!");
+                    TRACE(0, "found target device!");
                     ull_bis_env.scan_target_found = true;
                     gap_disable_scanning();
                     ull_bis_start_connect(adv_report->peer_addr);
@@ -1014,7 +813,8 @@ static int ull_bis_source_callback(uintptr_t connhdl, gap_init_event_t event, ga
         // scan window (duration_10ms) expired without finding the SINK, i.e. a
         // scan timeout (controller LE Meta Event subevent 0x11). Tear down the
         // ULL BIS source so the user can restart it via the UART command.
-        if (!ull_bis_env.scan_target_found)
+        if (!ull_bis_env.scan_target_found &&
+            param.init_scan_stopped->error_code == BT_STS_SCAN_TIMER_TIMEOUT)
         {
             TRACE(0, "[%s] scan timeout, no SINK found, closing source. "
                      "Restart with the ull_bis_source UART command.", __func__);
@@ -1034,7 +834,7 @@ static int ull_bis_source_callback(uintptr_t connhdl, gap_init_event_t event, ga
         p_cmd.phy = ULL_BIS_PHY;
         p_cmd.pref_rate = ULL_BIS_PREFER_RATES_CFG;
         p_cmd.ull_bis_hdtp_hb_option = ULL_BIS_HDTE_CFG;
-        p_cmd.adv_hdl = 0xFF;
+        p_cmd.adv_handle = 0xFF;
         p_cmd.encryption = 0;
         memset(p_cmd.broadcast_code, 0, sizeof(p_cmd.broadcast_code));
 
@@ -1143,49 +943,8 @@ static int ull_bis_sink_callback(uintptr_t connhdl, gap_init_event_t event, gap_
 
 static void ull_bis_start_adv(void)
 {
-    uint8_t adv_data[256] = {0};
-    uint8_t adv_data_len = 0;
-
-    adv_data[0] = BES_GAPM_ADV_AD_TYPE_FLAGS_INFO_LENGTH;
-    adv_data[1] = BES_GAP_AD_TYPE_FLAGS;
-    adv_data[2] = BES_GAP_LE_GEN_DISCOVERABLE_FLG_BIT | BES_GAP_BR_EDR_NOT_SUPPORTED_BIT;
-    adv_data_len = 3;
-
-    struct ltv_ull_bis_advdata
-    {
-        uint8_t len;
-        uint8_t type;
-        uint16_t ull_bis_uuid;
-    } ull_bis_advData;
-
-    ull_bis_advData.type = BES_GAP_AD_TYPE_SERVICE_16_BIT_DATA;
-    ull_bis_advData.ull_bis_uuid = ULL_BIS_SERVICE_UUID;
-    ull_bis_advData.len = sizeof(ull_bis_advData) - sizeof(ull_bis_advData.len);
-    memcpy(&adv_data[adv_data_len], &ull_bis_advData, sizeof(ull_bis_advData));
-    adv_data_len += sizeof(ull_bis_advData);
-
-    // Local Name
-    const char *local_name = bt_get_ble_local_name();
-    if (local_name != NULL)
-    {
-        uint32_t name_len = strlen(local_name);
-        uint32_t avail = (sizeof(adv_data) > (uint32_t)adv_data_len + 2) ?
-                         (sizeof(adv_data) - (uint32_t)adv_data_len - 2) : 0;
-        if (name_len > avail)
-        {
-            TRACE(3, "[%s] local name truncated %u -> %u", __func__, name_len, avail);
-            name_len = avail;
-        }
-        if (name_len > 0)
-        {
-            adv_data[adv_data_len] = (uint8_t)(name_len + sizeof(uint8_t));
-            adv_data_len++;
-            adv_data[adv_data_len] = BES_GAP_AD_TYPE_COMPLETE_NAME;
-            adv_data_len++;
-            memcpy(&adv_data[adv_data_len], local_name, name_len);
-            adv_data_len += name_len;
-        }
-    }
+    uint8_t adv_data[64] = {0};
+    uint8_t adv_data_len = ull_trans_build_adv_data(adv_data, sizeof(adv_data), ULL_BIS_SERVICE_UUID);
 
     gap_adv_param_t adv = {0};
     adv.force_start = true;
@@ -1244,7 +1003,7 @@ static bool ull_bis_rate_num_to_pref(uint32_t rate_num, uint32_t *pref_rate)
     }
 }
 
-void ull_bis_open(enum ULL_BIS_ROLE_T role, const struct ull_bis_stream_cfg_t *cfg)
+void ull_bis_open(enum ULL_BIS_ROLE_T role, const ull_trans_bis_cfg_t *cfg)
 {
     if (ull_bis_env.opened)
     {
@@ -1325,7 +1084,8 @@ void ull_bis_open(enum ULL_BIS_ROLE_T role, const struct ull_bis_stream_cfg_t *c
            __func__, ull_bis_env.frame_len,
            (uint32_t)sizeof(pid_env[MIC_STREAM].dma_time), mic_data_queue_size);
 
-    TRACE(5, "[%s] frame_us=%u chn=%u irc=%u hb=%u", __func__,
+    TRACE(6, "[%s] role %d frame_us=%u chn=%u irc=%u hb=%u", __func__,
+          ull_bis_env.role,
           ull_bis_env.frame_us, ull_bis_env.mic_chn_num,
           ull_bis_env.irc, ull_bis_env.hb_en);
     TRACE(4, "[ull_bis_open] rate=%u pref_rate=0x%x hdt_e=%u frame_len=%u",
@@ -1358,7 +1118,7 @@ void ull_bis_open(enum ULL_BIS_ROLE_T role, const struct ull_bis_stream_cfg_t *c
 #endif
 
     bta_bt_config_checker_logging(0);
-    bta_bt_write_sleep_enable(BTA_BT_SLEEP_ULL_BIS, 0);
+    bta_bt_write_sleep_enable(BTA_BT_SLEEP_ULL_TRANS, 0);
 
     // Clear the whole PID state up front so both roles start from a clean slate.
     // In SOURCE mode the I2S stream is never opened, so pid_env[I2S_STREAM] would
@@ -1395,32 +1155,23 @@ void ull_bis_close(void)
     last_iso_buffer = NULL; // clear last iso buffer, syspool has the same lifetime as this dialog
     consecutive_err_flag = false;
     bes_ble_gap_register_user_event_report(NULL);
-    af_stream_dma_tc_irq_disable(MIC_STREAM_ID, AUD_STREAM_CAPTURE);
-    uint8_t adma_ch = af_stream_get_dma_chan(MIC_STREAM_ID, AUD_STREAM_CAPTURE);
-    uint32_t dma_base = af_stream_get_dma_base_addr(MIC_STREAM_ID, AUD_STREAM_CAPTURE);
-    if (adma_ch != HAL_DMA_CHAN_NONE)
-    {
-        bt_drv_reg_op_disable_dma_tc(adma_ch & 0xFF, dma_base);
-    }
+
+    ull_trans_dma_tc_disable(MIC_STREAM_ID, AUD_STREAM_CAPTURE);
 
     af_stream_stop(MIC_STREAM_ID, AUD_STREAM_CAPTURE);
     af_stream_close(MIC_STREAM_ID, AUD_STREAM_CAPTURE);
+    btdrv_syn_clr_trigger(MIC_TRIGGER_CH);
 
     if (ull_bis_env.role == ULL_BIS_SINK)
     {
-        af_stream_dma_tc_irq_disable(I2S_STREAM_ID, AUD_STREAM_PLAYBACK);
-        adma_ch = af_stream_get_dma_chan(I2S_STREAM_ID, AUD_STREAM_PLAYBACK);
-        dma_base = af_stream_get_dma_base_addr(I2S_STREAM_ID, AUD_STREAM_PLAYBACK);
-        if (adma_ch != HAL_DMA_CHAN_NONE)
-        {
-            bt_drv_reg_op_disable_dma_tc(adma_ch & 0xFF, dma_base);
-        }
+        ull_trans_dma_tc_disable(I2S_STREAM_ID, AUD_STREAM_PLAYBACK);
 
         af_stream_stop(I2S_STREAM_ID, AUD_STREAM_PLAYBACK);
         af_stream_close(I2S_STREAM_ID, AUD_STREAM_PLAYBACK);
+        btdrv_syn_clr_trigger(I2S_TRIGGER_CH);
     }
 
-    bta_bt_write_sleep_enable(BTA_BT_SLEEP_ULL_BIS, 1);
+    bta_bt_write_sleep_enable(BTA_BT_SLEEP_ULL_TRANS, 1);
 
     app_sysfreq_req(APP_SYSFREQ_USER_ULL_TRANS, APP_SYSFREQ_32K);
 
