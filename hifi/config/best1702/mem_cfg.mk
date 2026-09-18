@@ -92,6 +92,22 @@ KBUILD_CPPFLAGS += \
                         -DSYS_M55C3_AXI_RAM_BASE=0x02600000 \
                         -DSYS_M55C3_AXI_RAM_SIZE=0x000C0000
 else
+ifeq ($(TEST_DSP_CORE),HIFI)
+KBUILD_CPPFLAGS += \
+                        -DSYS_HIFI4C0_ITCM_BASE=0x00B00000 \
+                        -DSYS_HIFI4C0_ITCM_SIZE=0x000C0000 \
+                        -DSYS_HIFI4C0_DTCM_BASE=0x20B00000 \
+                        -DSYS_HIFI4C0_DTCM_SIZE=0x00140000
+ifeq ($(U55_AXI_HOST),MAIN)
+KBUILD_CPPFLAGS += \
+                        -DSYS_HIFI4C0_AXI_RAM_BASE=0x02600000 \
+                        -DSYS_HIFI4C0_AXI_RAM_SIZE=0x0
+else
+KBUILD_CPPFLAGS += \
+                        -DSYS_HIFI4C0_AXI_RAM_BASE=0x02600000 \
+                        -DSYS_HIFI4C0_AXI_RAM_SIZE=0x001C0000
+endif
+else
 KBUILD_CPPFLAGS += \
                         -DSYS_HIFI4C0_ITCM_BASE=0x00BC0000 \
                         -DSYS_HIFI4C0_ITCM_SIZE=0x00040000 \
@@ -99,6 +115,7 @@ KBUILD_CPPFLAGS += \
                         -DSYS_HIFI4C0_DTCM_SIZE=0x00040000 \
                         -DSYS_HIFI4C0_AXI_RAM_BASE=0 \
                         -DSYS_HIFI4C0_AXI_RAM_SIZE=0
+endif
 endif
 endif
 #DSP_ALL_TCM_TEST end

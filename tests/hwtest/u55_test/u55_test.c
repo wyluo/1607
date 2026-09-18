@@ -13,71 +13,30 @@
  * trademark and other intellectual property rights.
  *
  ****************************************************************************/
-#include "hal_trace.h"
-#include "hal_timer.h"
-#include "hal_sysfreq.h"
 
-#ifdef U55_FRAMEWORK_TEST
-#include "ethosu_driver.h"
-#ifdef TFLITE_IF_TEST
-#include "tflite_if_test.h"
-#elif defined(EXECUTORCH_IF_TEST)
-#include "executorch_if_test.h"
-#else
-#include "ethosu_platform_test.h"
-#endif
-
-// #define U55_CLOCK_OUT
+#ifndef U55_REG_TEST
+#include "ethosu_test.h"
 
 // 24, 96, 192
 #define U55_SYSFREQ     (24)
 
 void u55_test(void)
 {
-    POSSIBLY_UNUSED int user_id = ethosu_bes_open();
-
-#if U55_SYSFREQ == 192
-    hal_sysfreq_req(HAL_SYSFREQ_USER_INIT, HAL_CMU_FREQ_192M);
-    // hal_subsysfreq_req(HAL_CMU_CP_SUBSYS_ID_0, HAL_CMU_FREQ_192M);
-    hal_cmu_u55_set_freq(HAL_CMU_U55_FREQ_192M);
-#elif U55_SYSFREQ == 96
-    hal_sysfreq_req(HAL_SYSFREQ_USER_INIT, HAL_CMU_FREQ_96M);
-    // hal_subsysfreq_req(HAL_CMU_CP_SUBSYS_ID_0, HAL_CMU_FREQ_96M);
-    hal_cmu_u55_set_freq(HAL_CMU_U55_FREQ_96M);
-#elif U55_SYSFREQ == 24
-    hal_sysfreq_req(HAL_SYSFREQ_USER_INIT, HAL_CMU_FREQ_24M);
-    // hal_subsysfreq_req(HAL_CMU_CP_SUBSYS_ID_0, HAL_CMU_FREQ_24M);
-    hal_cmu_u55_set_freq(HAL_CMU_U55_FREQ_24M);
-#else
-#error "Invalid U55_SYSFREQ"
-#endif
-
-    TRACE(2, "[%s] CPU freq: %u", __func__, hal_sys_timer_calc_cpu_freq(5, 0));
-
-#ifdef U55_CLOCK_OUT
-    hal_iomux_set_clock_out();
-    hal_cmu_clock_out_enable((enum HAL_CMU_CLOCK_OUT_ID_T)HAL_CMU_CLOCK_OUT_HP_U55);
-#endif
-
-#ifdef TFLITE_IF_TEST
-    tflite_if_test();
-#elif defined(EXECUTORCH_IF_TEST)
-    executorch_if_test();
-#else
-    ethosu_test();
-#endif
-
-#ifndef U55_CLOCK_OUT
-    ethosu_bes_close(user_id);
-#endif
+    ethosu_test(U55_SYSFREQ);
 }
-#elif defined(U55_TEST)
+
+#else
+
 #include "string.h"
 #include "cmsis.h"
 #include "hal_cmu.h"
 #include "hal_cache.h"
 #include "hal_psc.h"
 #include "reg_u55.h"
+
+#include "hal_trace.h"
+#include "hal_timer.h"
+#include "hal_sysfreq.h"
 
 #ifdef U55_MAX_POWER_TEST
 #include "test_maxpower_include_128_256.h"

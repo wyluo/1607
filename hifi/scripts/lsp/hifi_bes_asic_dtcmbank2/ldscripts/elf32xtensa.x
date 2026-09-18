@@ -20,6 +20,9 @@ MEMORY
 #ifdef AON_MAILBOX_BASE
   aon_mbx_seg :       org = AON_MAILBOX_BASE, len = AON_MAILBOX_SIZE
 #endif
+#if defined(RAM_EXTRA0_SIZE) && (RAM_EXTRA0_SIZE > 0)
+  ram_extra0_seg :    org = RAM_EXTRA0_BASE,  len = RAM_EXTRA0_SIZE
+#endif
   srom0_seg :         org = FLASH_BASE, len = FLASH_SIZE
 }
 
@@ -34,6 +37,10 @@ PHDRS
   dram0_0_bss_phdr PT_LOAD;
 #ifdef AON_MAILBOX_BASE
   aon_mbx_phdr PT_LOAD;
+#endif
+#if defined(RAM_EXTRA0_SIZE) && (RAM_EXTRA0_SIZE > 0)
+  ram_extra0_text_data_phdr PT_LOAD;
+  ram_extra0_bss_phdr PT_LOAD;
 #endif
   srom0_phdr PT_LOAD;
 }
@@ -147,6 +154,9 @@ SECTIONS
     LONG(__aon_mbx_data_end__);
     LONG(LOADADDR(.aon_mbx_data));
 #endif
+    LONG(__ram_extra0_text_data_start__);
+    LONG(__ram_extra0_text_data_end__);
+    LONG(__ram_extra0_text_data_start_flash__);
     LONG(0);
     _memmap_seg_srom0_end = ALIGN(0x8);
     . = ALIGN (8);
@@ -406,6 +416,8 @@ SECTIONS
     LONG(__aon_mbx_bss_start__)
     LONG(__aon_mbx_bss_end__)
 #endif
+    LONG(__ram_extra0_bss_start__)
+    LONG(__ram_extra0_bss_end__)
     _bss_table_end = ABSOLUTE(.);
     . = ALIGN (4);
       __rpc_bth_dsp_cmd_table_start = ABSOLUTE(.);
@@ -503,7 +515,43 @@ SECTIONS
   _heap_sentry = ORIGIN(dram0_0_seg) + LENGTH(dram0_0_seg);
   _memmap_mem_dram0_max = ABSOLUTE(.);
 
-  .flash_text LOADADDR(.data) + SIZEOF(.data) :
+  __ram_extra0_text_data_start_flash__ = LOADADDR(.data) + ((SIZEOF(.data) + 3) & 0xFFFFFFFC);
+
+#if defined(RAM_EXTRA0_SIZE) && (RAM_EXTRA0_SIZE > 0)
+  .ram_extra0_text_data : AT(__ram_extra0_text_data_start_flash__)
+  {
+    __ram_extra0_text_data_start__ = ABSOLUTE(.);
+    *(.ram_extra0_text*)
+    . = ALIGN(4);
+    *(.ram_extra0_rodata*)
+    . = ALIGN(4);
+    *(.ram_extra0_data*)
+    . = ALIGN(4);
+    __ram_extra0_text_data_end__ = ABSOLUTE(.);
+  } >ram_extra0_seg :ram_extra0_text_data_phdr
+
+  __ram_extra0_text_data_end_flash__ = __ram_extra0_text_data_start_flash__ + SIZEOF(.ram_extra0_text_data);
+
+  .ram_extra0_bss (NOLOAD) :
+  {
+    . = ALIGN(8);
+    __ram_extra0_bss_start__ = ABSOLUTE(.);
+    *(.ram_extra0_bss*)
+    . = ALIGN(8);
+    __ram_extra0_bss_end__ = ABSOLUTE(.);
+  } >ram_extra0_seg :ram_extra0_bss_phdr
+
+  __ram_extra0_top = ORIGIN(ram_extra0_seg) + LENGTH(ram_extra0_seg);
+  __free_ram_extra0 = __ram_extra0_top - __ram_extra0_bss_end__;
+#else
+  __ram_extra0_text_data_start__ = 0;
+  __ram_extra0_text_data_end__ = 0;
+  __ram_extra0_bss_start__ = 0;
+  __ram_extra0_bss_end__ = 0;
+  __ram_extra0_text_data_end_flash__ = __ram_extra0_text_data_start_flash__;
+#endif
+
+  .flash_text __ram_extra0_text_data_end_flash__ :
   {
     _flash_text_start = ABSOLUTE(.);
     *(.flash_text*)

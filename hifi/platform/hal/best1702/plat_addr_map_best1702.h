@@ -311,6 +311,7 @@ extern "C" {
 #define HP_CMU_BASE                             0x40400000
 #define HP_CVA0_BASE                            0x40410000
 #define HP_U55_BASE                             0x40420000
+#define SYS_U55_BASE                            0x40420000
 #define HP_CVA1_BASE                            0x40430000
 #define HP_IRQ_CTRL_BASE                        0x40440000
 #define HP_DSP_DEBUG_BASE                       0x40460000

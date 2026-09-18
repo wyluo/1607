@@ -367,6 +367,8 @@ extern "C" {
 #define PWM_BASE                                SYS_PWM_BASE
 #define CPUDUMP_BASE                            SYS_CPUDUMP_BASE
 
+#define U55_BASE                                HP_U55_BASE
+
 #if defined(NO_TRUSTZONE) || defined(ARM_CMNS) || \
         !(defined(ARM_CMSE) || defined(ROM_BUILD) || defined(PROGRAMMER))
 #define FLASH_CTRL_BASE                         NOMINAL_FLASH_CTRL_BASE

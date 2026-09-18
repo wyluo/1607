@@ -470,7 +470,11 @@ LDFLAGS_IMAGE += --print-memory-usage
 
 KBUILD_CFLAGS +=
 
+ifeq ($(CONFIG_HAVE_CXX),1)
+LIB_LDFLAGS += -lstdc++ -lsupc++
+else
 LIB_LDFLAGS +=
+endif
 
 CFLAGS_IMAGE +=
 

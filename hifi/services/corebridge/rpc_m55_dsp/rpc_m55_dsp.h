@@ -146,7 +146,6 @@ typedef enum {
 
     CROSS_CORE_INSTANT_CMD_GAF_DECODE_DATA_NOTIFY = 0x51,
 
-    M55_DSP_TASK_CMD_QTY,
 } RPC_M55_DSP_CMD_CODE_E;
 
 typedef unsigned int (*dsp_core_rx_irq_handler_t)(const void*, unsigned int);

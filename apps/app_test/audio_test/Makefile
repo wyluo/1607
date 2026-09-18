@@ -27,6 +27,7 @@ subdir-ccflags-y += \
     -Ithirdparty/AWECore \
     -Iutils/kfifo \
     -Iapps/dsp_m55 \
+    -Iapps/dsp_hifi4 \
     -Iapps/cross_core_common \
     -Iutils/simo_fifo \
     -Iutils/cqueue \
@@ -89,20 +90,13 @@ ifeq ($(PSAP_SW_ALGO),thirdparty)
 ccflags-y += -DPSAP_SW_THIRDPARTY
 endif
 
-ifeq ($(U55_FRAMEWORK_TEST),1)
-CFLAGS_audio_test_cmd.o += -DU55_FRAMEWORK_TEST
-ccflags-y += -Inn/ethosu-driver/include
-ccflags-y += -Inn/ethosu-platform/applications/inc
+ifeq ($(ETHOSU_TEST),1)
+CFLAGS_audio_test_cmd.o += -DETHOSU_TEST
+ccflags-y += -Inn/test/ethosu
 endif
 
-ifeq ($(TFLITE_IF_TEST),1)
-CFLAGS_audio_test_cmd.o += -DTFLITE_IF_TEST
-ccflags-y += -Inn/tflite-micro/interface/test
-endif
-
-ifeq ($(EXECUTORCH_IF_TEST),1)
-CFLAGS_audio_test_cmd.o += -DEXECUTORCH_IF_TEST
-ccflags-y += -Inn/executorch/interface/test
+ifeq ($(CORE_SUPPORT_AXI_FREQ),1)
+CFLAGS_audio_test_cmd.o += -DCORE_SUPPORT_AXI_FREQ
 endif
 
 ifeq ($(APP_DEBUG_TOOL),TOTA)

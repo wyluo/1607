@@ -67,6 +67,33 @@ enum HAL_CMU_AXI_FREQ_T {
     HAL_CMU_AXI_FREQ_QTY,
 };
 
+enum HAL_CMU_U55_FREQ_T {
+    HAL_CMU_U55_FREQ_32K,
+    HAL_CMU_U55_FREQ_15M,
+    HAL_CMU_U55_FREQ_18M,
+    HAL_CMU_U55_FREQ_21M,
+    HAL_CMU_U55_FREQ_24M,
+    HAL_CMU_U55_FREQ_26M = HAL_CMU_U55_FREQ_24M,
+    HAL_CMU_U55_FREQ_30M,
+    HAL_CMU_U55_FREQ_36M,
+    HAL_CMU_U55_FREQ_42M,
+    HAL_CMU_U55_FREQ_48M,
+    HAL_CMU_U55_FREQ_52M = HAL_CMU_U55_FREQ_48M,
+    HAL_CMU_U55_FREQ_60M,
+    HAL_CMU_U55_FREQ_72M,
+    HAL_CMU_U55_FREQ_78M = HAL_CMU_U55_FREQ_72M,
+    HAL_CMU_U55_FREQ_84M,
+    HAL_CMU_U55_FREQ_96M,
+    HAL_CMU_U55_FREQ_104M = HAL_CMU_U55_FREQ_96M,
+    HAL_CMU_U55_FREQ_120M,
+    HAL_CMU_U55_FREQ_144M,
+    HAL_CMU_U55_FREQ_168M,
+    HAL_CMU_U55_FREQ_192M,
+    HAL_CMU_U55_FREQ_208M = HAL_CMU_U55_FREQ_192M,
+
+    HAL_CMU_U55_FREQ_QTY,
+};
+
 enum HAL_CMU_CLOCK_OUT_ID_T {
     HAL_CMU_CLOCK_OUT_AON_32K           = 0x00,
     HAL_CMU_CLOCK_OUT_AON_OSC           = 0x01,
@@ -770,6 +797,12 @@ void hal_cmu_shanhai_otp_enable(void);
 uint32_t hal_cmu_aon_24m_force_enable(void);
 
 void hal_cmu_aon_24m_restore(uint32_t val);
+
+void hal_cmu_u55_enable(void);
+
+void hal_cmu_u55_disable(void);
+
+int hal_cmu_u55_set_freq(enum HAL_CMU_U55_FREQ_T freq);
 
 #ifdef __cplusplus
 }

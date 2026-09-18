@@ -152,6 +152,12 @@ obj-y += ../../tests/hwtest/sdemmc_test.c
 ccflags-y += -DSDEMMC_TEST
 endif
 
+ifeq ($(ETHOSU_TEST),1)
+ccflags-y += -DETHOSU_TEST -Inn/test/ethosu
+else ifeq ($(TFLITE_IF_TEST),1)
+ccflags-y += -DTFLITE_IF_TEST -Inn/tflite-micro/interface/test
+endif
+
 ifeq ($(DSP_M55_HWTEST),1)
 ccflags-y += -DHWTEST -Itests/hwtest
 endif

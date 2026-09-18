@@ -76,7 +76,6 @@
 #endif
 
 #if defined(APP_MCPP_SRV) && !defined(RTOS)
-#include "mcpp_cmd.h"
 extern void mcpp_server_baremetal_main(void);
 #endif
 
@@ -85,6 +84,10 @@ extern void mcpp_server_baremetal_main(void);
 #endif
 #ifdef GAF_CODEC_CROSS_CORE
 #include "gaf_hifi_stream.h"
+#endif
+
+#ifdef ETHOSU_DRIVER_TEST
+extern int ethosu_driver_test(void);
 #endif
 
 const int16_t FLASH_RODATA_LOC test_sin_at_flash [] = {
@@ -277,13 +280,6 @@ void dsp_hifi4_core_register_sys_freq_cb(dsp_hifi4_core_set_sys_freq_cb cb)
 
 POSSIBLY_UNUSED static unsigned int rx_handler(const void *data, unsigned int len)
 {
-#if defined(APP_MCPP_SRV) && !defined(RTOS)
-    if (mcpp_check_rpc_cmd(data, len)) {
-        mcpp_baremetal_received_data_handler(data, len);
-        return len;
-    }
-#endif
-
 #if defined(MCX_ENABLE)
     if (mcx_is_valid_message_buffer(data, len)) {
         mcx_received_handler(data, len);
@@ -296,13 +292,6 @@ POSSIBLY_UNUSED static unsigned int rx_handler(const void *data, unsigned int le
 
 POSSIBLY_UNUSED static void tx_handler(const void *data, unsigned int len)
 {
-#if defined(APP_MCPP_SRV) && !defined(RTOS)
-    if (mcpp_check_rpc_cmd(data, len)) {
-        mcpp_baremetal_send_data_done_handler(data, len);
-        return;
-    }
-#endif
-
 #if defined(MCX_ENABLE)
     if (mcx_is_valid_message_buffer(data, len)) {
         mcx_send_done_handler(data, len);
@@ -369,6 +358,8 @@ int MAIN_ENTRY(void)
 #endif /* DEBUG */
 #else /* !DSP_USE_SYS_PERIPH */
     hal_trace_open(HAL_TRACE_TRANSPORT_UART0);
+
+    hal_trace_set_log_level(TR_LEVEL_INFO);
 #endif
 
 #if defined(OPENAMP_ENABLE) && defined(USE_BES_RPCHAN)
@@ -397,15 +388,6 @@ int MAIN_ENTRY(void)
 
 #ifdef MCX_ENABLE
     mcx_init();
-#endif
-
-#if defined(APP_MCPP_CLI) && defined(RTOS)
-    app_mcpp_init();
-#endif
-
-#ifdef APP_MCPP_SRV
-    extern void mcpp_srv_open(void);
-    mcpp_srv_open();
 #endif
     
 #if defined(APP_RPC_ENABLE)
@@ -445,16 +427,13 @@ int MAIN_ENTRY(void)
     a2dp_decoder_cc_off_bth_init();
 #endif
 
-#ifdef TEST_HIFI_NNLIB
-    test_hifi_nnlib();
+#if defined(APP_MCPP_CLI) && defined(RTOS)
+    app_mcpp_init();
 #endif
 
-#ifdef TEST_HIFI_DSPLIB
-    test_hifi_dsplib();
-#endif
-
-#ifdef TFLITE_IF_TEST
-    tflite_if_test();
+#ifdef APP_MCPP_SRV
+    extern void mcpp_srv_open(void);
+    mcpp_srv_open();
 #endif
 
     (void) count;
@@ -541,6 +520,22 @@ int MAIN_ENTRY(void)
 
 #ifdef COREMARK_TEST
     coremark_test();
+#endif
+
+#ifdef ETHOSU_DRIVER_TEST
+    ethosu_driver_test();
+#endif
+
+#ifdef TEST_HIFI_NNLIB
+    test_hifi_nnlib();
+#endif
+
+#ifdef TEST_HIFI_DSPLIB
+    test_hifi_dsplib();
+#endif
+
+#ifdef TFLITE_IF_TEST
+    tflite_if_test();
 #endif
 
     // hal_sysfreq_req(HAL_SYSFREQ_USER_INIT, HAL_CMU_FREQ_208M);

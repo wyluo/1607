@@ -151,6 +151,10 @@ ifeq ($(APP_AIRPLAY_ALGORITHM_SUPPORT),1)
 ccflags-y += -DAPP_AIRPLAY_ALGORITHM_SUPPORT
 endif
 
+ifeq ($(ETHOSU_DRIVER_TEST), 1)
+ccflags-y += -DETHOSU_DRIVER_TEST -Inn/ethosu-driver/include
+endif
+
 ifeq ($(TEST_HIFI_NNLIB),1)
 ccflags-y += -DTEST_HIFI_NNLIB
 endif

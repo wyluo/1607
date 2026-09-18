@@ -50,6 +50,14 @@
 #include "mcu_dsp_m55_app.h"
 #endif
 
+#if defined(DSP_HIFI4)
+#include "mcu_dsp_hifi4_app.h"
+#endif
+
+#if (defined(CHIP_SUBSYS_BTH) || defined(__SYS_AS_MAIN__))
+#include "mcu_cross_core.h"
+#endif
+
 #ifdef DMA_AUDIO_APP
 #include "dma_audio_svr.h"
 #endif
@@ -60,15 +68,8 @@
 extern void psap_sw_app_ctrl_test(const char *cmd);
 #endif
 
-#ifdef U55_FRAMEWORK_TEST
-#include "ethosu_driver.h"
-#ifdef TFLITE_IF_TEST
-#include "tflite_if_test.h"
-#elif defined(EXECUTORCH_IF_TEST)
-#include "executorch_if_test.h"
-#else
-#include "ethosu_platform_test.h"
-#endif
+#ifdef ETHOSU_TEST
+#include "ethosu_test.h"
 #endif
 
 #if defined(MCX_ENABLE) && defined(MCX_DEMO)
@@ -724,6 +725,79 @@ static void audio_test_prompt_ctrl_anc(const char *cmd)
 #endif
 }
 
+static void audio_test_set_axi_freq(const char *cmd)
+{
+    uint32_t POSSIBLY_UNUSED freq_mhz = 24;
+    AUDIO_TEST_LOG_I("[%s] ...", __func__);
+
+    if (strlen(cmd) > 0) {
+        sscanf(cmd, "%u", &freq_mhz);
+        AUDIO_TEST_LOG_I("[%s] freq_mhz: %u", __func__, freq_mhz);
+    }
+
+#ifdef CORE_SUPPORT_AXI_FREQ
+    if (freq_mhz == 192) {
+        hal_cmu_axi_freq_req(HAL_CMU_AXI_FREQ_USER_APP_0, HAL_CMU_AXI_FREQ_192M);
+    } else if (freq_mhz == 96) {
+        hal_cmu_axi_freq_req(HAL_CMU_AXI_FREQ_USER_APP_0, HAL_CMU_AXI_FREQ_96M);
+    } else {
+        if (freq_mhz != 24) {
+            TRACE(0, "[%s] Don't support this freq(%d), set freq=24M", __func__, freq_mhz);
+        }
+        hal_cmu_axi_freq_req(HAL_CMU_AXI_FREQ_USER_APP_0, HAL_CMU_AXI_FREQ_24M);
+    }
+#else
+    AUDIO_TEST_LOG_I("[%s] ERROR: Enable CORE_SUPPORT_AXI_FREQ firstly", __func__);
+#endif
+}
+
+static void audio_test_dsp(const char *cmd)
+{
+    AUDIO_TEST_LOG_I("[%s] ...", __func__);
+
+#if (defined(CHIP_SUBSYS_BTH) || defined(__SYS_AS_MAIN__))
+    const char *core_str = NULL;
+    APP_CROSS_CORE_USER_E core_user = APP_CROSS_CORE_USER_QTY;
+
+    // Get core from cmd
+    if (!strncmp(cmd, "cp1", strlen("cp1"))) {
+        core_user = APP_CROSS_CORE_M55C1_USER_AUDIO_TEST;
+        core_str = "cp1";
+    } else if (!strncmp(cmd, "cp2", strlen("cp2"))) {
+        core_user = APP_CROSS_CORE_M55C2_USER_AUDIO_TEST;
+        core_str = "cp2";
+    } else if (!strncmp(cmd, "cp", strlen("cp"))) {
+        core_user = APP_CROSS_CORE_M55_USER_AUDIO_TEST;
+        core_str = "cp";
+    } else if (!strncmp(cmd, "hifi", strlen("hifi"))) {
+        core_user = APP_CROSS_CORE_HIFI4_USER_AUDIO_TEST;
+        core_str = "hifi";
+    } else {
+        TRACE(0, "[%s] ERROR: Invalid core(%s)", __func__, cmd);
+        TRACE(0, "[%s] audio_test: dsp <cp/cp1/cp2/hifi> <on>/<off>", __func__);
+        return;
+    }
+
+    TRACE(0, "[%s] core: %s", __func__, core_str);
+
+    cmd += strlen(core_str);
+    // skip the spaces between the core name and the action
+    while (*cmd == ' ') {
+        cmd++;
+    }
+
+    // Get on/off from cmd
+    if (!strcmp(cmd, "on")) {
+        app_cross_core_init(core_user);
+    } else if (!strcmp(cmd, "off")) {
+        app_cross_core_deinit(core_user);
+    } else {
+        TRACE(0, "[%s] ERROR: Invalid operation(%s)", __func__, cmd);
+        TRACE(0, "[%s] audio_test: dsp <cp/cp1/cp2/hifi> <on>/<off>", __func__);
+    }
+#endif
+}
+
 static void audio_test_m55_switch(const char *cmd)
 {
     AUDIO_TEST_LOG_I("[%s] ...", __func__);
@@ -752,6 +826,30 @@ static void audio_test_m55_switch(const char *cmd)
     }
 
     flag = !flag;
+#endif
+}
+
+static void audio_test_hifi(const char *cmd)
+{
+    AUDIO_TEST_LOG_I("[%s] ...", __func__);
+
+#ifdef DSP_HIFI4
+    static bool flag = false;
+
+    if (!strcmp(cmd, "on")) {
+        app_dsp_hifi4_init(APP_DSP_HIFI4_USER_INIT);
+        flag = true;
+    } else if (!strcmp(cmd, "off")) {
+        app_dsp_hifi4_deinit(APP_DSP_HIFI4_USER_INIT);
+        flag = false;
+    } else {
+        flag = !flag;
+        if (flag) {
+            app_dsp_hifi4_init(APP_DSP_HIFI4_USER_INIT);
+        } else {
+            app_dsp_hifi4_deinit(APP_DSP_HIFI4_USER_INIT);
+        }
+    }
 #endif
 }
 
@@ -1086,42 +1184,16 @@ static void audio_test_audio_sync_tunning(const char *cmd)
 
 static void audio_test_ethosu(const char *cmd)
 {
-    uint32_t sysfreq = 24;
+    uint32_t freq_mhz = 24;
     AUDIO_TEST_LOG_I("[%s] %s", __func__, cmd);
 
     if (strlen(cmd) > 0) {
-        sscanf(cmd, "freq=%d", &sysfreq);
-        AUDIO_TEST_LOG_I("[%s] sysfreq: %d", __func__, sysfreq);
+        sscanf(cmd, "freq=%u", &freq_mhz);
+        AUDIO_TEST_LOG_I("[%s] freq_mhz: %u", __func__, freq_mhz);
     }
 
-#ifdef U55_FRAMEWORK_TEST
-    int user_id = ethosu_bes_open();
-
-    if (sysfreq == 192) {
-        // hal_sysfreq_req(HAL_SYSFREQ_USER_INIT, HAL_CMU_FREQ_192M);
-        hal_subsysfreq_req(HAL_CMU_CP_SUBSYS_ID_0, HAL_CMU_FREQ_192M);
-        hal_cmu_u55_set_freq(HAL_CMU_U55_FREQ_192M);
-    } else if (sysfreq == 96) {
-        // hal_sysfreq_req(HAL_SYSFREQ_USER_INIT, HAL_CMU_FREQ_96M);
-        hal_subsysfreq_req(HAL_CMU_CP_SUBSYS_ID_0, HAL_CMU_FREQ_96M);
-        hal_cmu_u55_set_freq(HAL_CMU_U55_FREQ_96M);
-    } else {
-        // hal_sysfreq_req(HAL_SYSFREQ_USER_INIT, HAL_CMU_FREQ_24M);
-        hal_subsysfreq_req(HAL_CMU_CP_SUBSYS_ID_0, HAL_CMU_FREQ_24M);
-        hal_cmu_u55_set_freq(HAL_CMU_U55_FREQ_24M);
-    }
-
-    TRACE(2, "[%s] CPU freq: %u", __func__, hal_sys_timer_calc_cpu_freq(5, 0));
-
-#ifdef TFLITE_IF_TEST
-    tflite_if_test();
-#elif defined(EXECUTORCH_IF_TEST)
-    executorch_if_test();
-#else
-    ethosu_test();
-#endif
-
-    ethosu_bes_close(user_id);
+#ifdef ETHOSU_TEST
+    ethosu_test(freq_mhz);
 #endif
 }
 
@@ -1480,7 +1552,7 @@ const audio_test_func_t audio_test_func[]= {
     {"voice_assist",        audio_test_voice_assist_switch},
     {"voice_assist_vpu_wsd_switch", audio_test_assist_vpu_wsd_switch},
     {"voice_assist_vpu_vad_switch", audio_test_assist_vpu_vad_switch},
-    {"voice_assist_ca_switch", audio_test_assist_conversation_awareness_switch},
+    {"voice_assist_ca_switch",      audio_test_assist_conversation_awareness_switch},
     {"kws_switch",          audio_test_kws_switch},
     {"nn_kws",              audio_test_kws},
     {"nn_vad",              audio_test_vad},
@@ -1492,17 +1564,20 @@ const audio_test_func_t audio_test_func[]= {
     {"input_param",         audio_test_input_param},
     {"call_algo_cfg",       audio_test_call_algo_cfg},
     {"sco_codec",           audio_test_sco_codec_switch},
-    {"mcx"   ,            audio_test_switch_mcx},
+    {"mcx"   ,              audio_test_switch_mcx},
     {"app_mcpp",            audio_test_switch_app_mcpp},
     {"speech_algo_dsp_test",audio_test_switch_speech_algo_dsp_test},
     {"adj_eq_switch",       audio_test_switch_adj_eq},
     {"psap_ns",             audio_test_psap_ns_switch},
-    {"fir_test",             audio_test_fir_test},
+    {"fir_test",            audio_test_fir_test},
     {"psap_sw",             audio_test_psap_sw},
     {"voice_assist_ll",     audio_test_voice_assist_ll},
     {"psap_reverb",         audio_test_psap_reverb},
     {"dma_audio",           audio_test_dma_audio},
+    {"set_axi_freq",        audio_test_set_axi_freq},
+    {"dsp",                 audio_test_dsp},
     {"m55_switch",          audio_test_m55_switch},
+    {"hifi",                audio_test_hifi},
     {"prompt_ctrl_anc",     audio_test_prompt_ctrl_anc},
     {"psap_sw_ctrl",        audio_test_psap_sw_ctrl},
     {"auto_test_anc",       audio_test_auto_test_anc},
@@ -1527,12 +1602,12 @@ const audio_test_func_t audio_test_func[]= {
     {"set_tt_ns_cfg",       audio_test_set_tt_ns_cfg},
     {"stereo_prompt_test",  audio_test_prompt_stereo_test},
     {"ethosu",              audio_test_ethosu},
-    {"assist_adaptive_mode_switch", audio_test_assist_adaptive_mode_switch},
+    {"assist_adaptive_mode_switch",     audio_test_assist_adaptive_mode_switch},
     {"assist_adaptive_mode_set_gain_db", audio_test_assist_adaptive_mode_set_gain_db},
-    {"adaptive_volume_switch", audio_test_adaptive_volume_switch},
-    {"virtual_surround_on",    audio_test_virtual_surround_on},
+    {"adaptive_volume_switch",  audio_test_adaptive_volume_switch},
+    {"virtual_surround_on",     audio_test_virtual_surround_on},
     {"virtual_surround_off",    audio_test_virtual_surround_off},
-    {"dma_polling", audio_test_dma_polling},
+    {"dma_polling",         audio_test_dma_polling},
 };
 
 static uint32_t audio_test_cmd_callback(uint8_t *buf, uint32_t len)

@@ -17,15 +17,34 @@
 #include <xtensa/hal.h>
 #include <xtensa/core-macros.h>
 
+
+/* HiFi4 DTCM/ITCM are non-cacheable. Skip cache maintenance for TCM addresses
+ * to avoid bus errors from xthal dcache region operations.
+ * addr=0 means whole-cache operation, should not be skipped. */
+static inline int hal_cache_addr_in_tcm(uint32_t addr)
+{
+    if (addr == 0)
+        return 0;
+    if (addr >= HIFI4_DTCM_BASE && addr < HIFI4_DTCM_BASE + HIFI4_DTCM_SIZE)
+        return 1;
+    if (addr >= HIFI4_ITCM_BASE && addr < HIFI4_ITCM_BASE + HIFI4_ITCM_SIZE)
+        return 1;
+    return 0;
+}
+
 uint8_t hal_cache_enable(enum HAL_CACHE_ID_T id)
 {
     return 0;
 }
+
 uint8_t hal_cache_disable(enum HAL_CACHE_ID_T id)
 {
     return 0;
 }
+
 uint8_t hal_cache_invalidate(enum HAL_CACHE_ID_T id, uint32_t addr, uint32_t size) {
+    if (hal_cache_addr_in_tcm(addr))
+        return 0;
     if (id == HAL_CACHE_ID_D_CACHE)
         xthal_dcache_region_invalidate((void*)addr, size);
     else if (id == HAL_CACHE_ID_I_CACHE)
@@ -34,20 +53,27 @@ uint8_t hal_cache_invalidate(enum HAL_CACHE_ID_T id, uint32_t addr, uint32_t siz
         return -1;
     return 0;
 }
+
 uint8_t hal_cache_writeback(enum HAL_CACHE_ID_T id, uint32_t addr, uint32_t size) {
+    if (hal_cache_addr_in_tcm(addr))
+        return 0;
     if (id == HAL_CACHE_ID_D_CACHE)
         xthal_dcache_region_writeback((void*)addr, size);
     else
         return -1;
     return 0;
 }
+
 uint8_t hal_cache_sync(enum HAL_CACHE_ID_T id, uint32_t addr, uint32_t size) {
+    if (hal_cache_addr_in_tcm(addr))
+        return 0;
     if (id == HAL_CACHE_ID_D_CACHE)
         xthal_dcache_region_writeback_inv((void*)addr, size);
     else
         return -1;
     return 0;
 }
+
 uint8_t hal_cache_flush(enum HAL_CACHE_ID_T id, uint32_t addr, uint32_t size) {
     return hal_cache_sync(id, addr, size);
 }

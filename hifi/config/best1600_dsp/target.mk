@@ -111,9 +111,7 @@ else
 export APP_MCPP_M55_HIFI := 1
 endif
 
-ifneq ($(APP_MCPP_BTH_HIFI_NO_RTOS),1)
-export APP_RPC_ENABLE := 1
-endif
+export MCX_ENABLE := 1
 endif
 
 ifneq ($(APP_MCPP_SRV),)

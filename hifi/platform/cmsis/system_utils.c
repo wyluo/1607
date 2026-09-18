@@ -19,6 +19,11 @@
 #include "hal_location.h"
 #include "hwtimer_list.h"
 
+#if defined(RAM_EXTRA0_SIZE) && (RAM_EXTRA0_SIZE > 0)
+extern uint32_t __ram_extra0_bss_start__[];
+extern uint32_t __ram_extra0_bss_end__[];
+#endif
+
 uint32_t get_msb_pos(uint32_t val)
 {
     int i;
@@ -86,6 +91,12 @@ uint32_t integer_sqrt_nearest(uint32_t val)
 void system_subsys_init(void)
 {
     NVIC_InitVectors();
+
+#if defined(RAM_EXTRA0_SIZE) && (RAM_EXTRA0_SIZE > 0)
+    for (uint32_t *dst = __ram_extra0_bss_start__; dst < __ram_extra0_bss_end__; dst++) {
+        *dst = 0;
+    }
+#endif
 
     hal_cmu_subsys_setup();
 }

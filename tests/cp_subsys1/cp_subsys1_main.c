@@ -108,6 +108,12 @@ extern void net_system_init(void);
 #include "rpmsg_app.h"
 #endif
 
+#ifdef ETHOSU_TEST
+#include "ethosu_test.h"
+#elif defined(TFLITE_IF_TEST)
+#include "tflite_if_test.h"
+#endif
+
 static cp_subsys1_core_rx_irq_handler_t core_rx_handler[CORE_IRQ_HDLR_ID_QTY]={0,};
 static cp_subsys1_core_tx_done_irq_handler_t core_tx_handler[CORE_IRQ_HDLR_ID_QTY]={0,};
 POSSIBLY_UNUSED static cp_subsys1_core_set_sys_freq_cb core_sys_freq_cb;
@@ -457,9 +463,10 @@ static void cp_subsys1_test_modules_init(void)
 #endif
 #endif // !RTOS
 
-#ifdef U55_TEST
-    extern void u55_test(void);
-    u55_test();
+#ifdef ETHOSU_TEST
+    ethosu_test(96); // 96: u55 freq
+#elif defined(TFLITE_IF_TEST)
+    tflite_if_test();
 #endif
 }
 #endif // !BT_WATCH_APP

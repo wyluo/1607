@@ -35,7 +35,7 @@ enum HAL_RMT_IPC_CORE_T {
 #else
 #define HAL_RMT_IPC_CORE_MCU                HAL_RMT_IPC_CORE_SYS_M55C0
 #endif
-#if defined(CP_AS_SUBSYS) || defined(CHIP_ROLE_CP)
+#if defined(CP_AS_SUBSYS) || defined(CHIP_ROLE_CP) || defined(CP1_AS_SUBSYS) || defined(CP2_AS_SUBSYS)
 #ifdef M55C1_AS_MAIN_MCU
 #define HAL_RMT_IPC_CORE_CORE0              HAL_RMT_IPC_CORE_SYS_M55C1
 #define HAL_RMT_IPC_CORE_CORE1              HAL_RMT_IPC_CORE_SYS_M55C0

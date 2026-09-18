@@ -228,6 +228,8 @@ typedef enum IRQn
 #define WDT_IRQn                WDT4_IRQn
 #define DMA0_IRQn               SYS_DMA4_IRQn
 
+#define U55_IRQn                HP_U55_IRQn
+
 #define DSP_INTR_TABLE                                          \
     /* irqn                             irq  priv flags func */ \
     {/*  0*/HP_DSP_NMI_IRQn,           DSP_INTR_OFFSET+ HP_DSP_NMI_IRQn,   0,  0,  NULL,}, \
@@ -334,7 +336,7 @@ typedef enum IRQn
     {/*101*/HP2SYS_DATA15_IRQn,                                    0xFF,   0,  0,  NULL,}, \
     {/*102*/AON_IRQn,                                              0xFF,   0,  0,  NULL,}, \
     {/*103*/RSV_IRQn,                                              0xFF,   0,  0,  NULL,}, \
-    {/*104*/HP_U55_IRQn,                                           0xFF,   0,  0,  NULL,}, \
+    {/*104*/HP_U55_IRQn,             DSP_INTR_OFFSET+HP_U55_IRQn,          0,  0,  NULL,}, \
     {/*105*/SYS_TIMER00_IRQn,                                      0xFF,   0,  0,  NULL,}, \
     {/*106*/SYS_TIMER01_IRQn,                                      0xFF,   0,  0,  NULL,}, \
     {/*107*/SYS_TIMER10_IRQn,                                      0xFF,   0,  0,  NULL,}, \

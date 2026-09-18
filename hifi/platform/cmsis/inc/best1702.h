@@ -58,7 +58,7 @@ typedef enum IRQn
 
 /* -------------------  Processor Interrupt Numbers  ------------------------------ */
     WDT0_IRQn                   =   0,      /*!< WDT0 Interrupt                     */
-    WDT1_IRQn                   =   1,      /*!< WDT1 Interrupt                     */	
+    WDT1_IRQn                   =   1,      /*!< WDT1 Interrupt                     */
     WDT2_IRQn                   =   2,      /*!< WDT2 Interrupt                     */
     WDT3_IRQn                   =   3,      /*!< WDT3 Interrupt                     */
     WDT4_IRQn                   =   4,      /*!< WDT4 Interrupt                     */
@@ -81,7 +81,7 @@ typedef enum IRQn
     CODEC_IRQn                  =  21,      /*!< CODEC Interrupt                    */
     CODEC_TX_PEAK_IRQn          =  22,      /*!< CODEC TX PEAK Interrupt            */
     BT_STAMP_IRQn               =  23,      /*!< BT Playtime Stamp Interrupt        */
-    CHKSUM_IRQn                 =  24,      /*!< CHECKSUM Interrupt                 */	
+    CHKSUM_IRQn                 =  24,      /*!< CHECKSUM Interrupt                 */
     BT_IRQn                     =  25,      /*!< BT All Interrupt                   */
     WAKEUP_IRQn                 =  26,      /*!< Wakeup Interrupt                   */
     PAGE_SPY_IRQn               =  27,      /*!< Page Spy Interrupt                 */
@@ -104,7 +104,7 @@ typedef enum IRQn
     UART2_IRQn                  =  44,      /*!< UART2 Interrupt                    */
     UART3_IRQn                  =  45,      /*!< UART3 Interrupt                    */
     I3C0_IRQn                   =  46,      /*!< I3C0 Interrupt                     */
-    LM_SENSOR_IRQn              =  47,      /*!< LM Sensor Interrupt                */	
+    LM_SENSOR_IRQn              =  47,      /*!< LM Sensor Interrupt                */
     SOUNDWIRE_IRQn              =  48,      /*!< SOUNDWIRE Interrupt                */
     HP_CVA_IRQn                 =  49,      /*!< HP CVA Interrupt                   */
     HP_U55_IRQn                 =  50,      /*!< HP U55 Interrupt                   */
@@ -304,6 +304,7 @@ typedef enum IRQn
 #endif
 
 #define GPIO_IRQn               AON_IRQn
+#define U55_IRQn                HP_U55_IRQn
 #define DSP_WDT_IRQn            WDT1_IRQn
 
 #endif

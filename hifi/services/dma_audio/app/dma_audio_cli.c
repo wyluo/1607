@@ -37,9 +37,6 @@
 #ifdef DMA_AUDIO_TEST
 #include "dma_audio_test.h"
 #endif
-#if defined(APP_MCPP_SRV) && !defined(RTOS)
-#include "mcpp_cmd.h"
-#endif
 
 #define BTPCM_STREAM_ID AUD_STREAM_ID_1
 
@@ -52,12 +49,6 @@ static int dsp_core_opened = 0;
 #ifdef CP_AS_SUBSYS
 static unsigned int rx_handler(const void *data, unsigned int len)
 {
-#if defined(APP_MCPP_SRV) && !defined(RTOS)
-    if (mcpp_check_rpc_cmd(data, len)) {
-        mcpp_baremetal_received_data_handler(data, len);
-        return len;
-    }
-#endif
     unsigned int rlen = len;
 
     rlen = dma_audio_rx_data_handler(data, len);
@@ -69,12 +60,6 @@ static unsigned int rx_handler(const void *data, unsigned int len)
 
 static void tx_handler(const void *data, unsigned int len)
 {
-#if defined(APP_MCPP_SRV) && !defined(RTOS)
-    if (mcpp_check_rpc_cmd(data, len)) {
-        mcpp_baremetal_send_data_done_handler(data, len);
-        return;
-    }
-#endif
     dma_audio_tx_data_handler(data, len);
 }
 

@@ -154,7 +154,6 @@ typedef enum {
     CROSS_CORE_INSTANT_CMD_GAF_ENCODE_DATA_NOTIFY = 0x50,
 
     CROSS_CORE_INSTANT_CMD_GAF_DECODE_DATA_NOTIFY = 0x51,
-    BTH_DSP_TASK_CMD_QTY,
 } RPC_BTH_DSP_CMD_CODE_E;
 
 void rpc_bth_dsp_fetch_tx_queue(uint16_t cmd_code, uint8_t *buffer, uint16_t *length, uint16_t threshold);

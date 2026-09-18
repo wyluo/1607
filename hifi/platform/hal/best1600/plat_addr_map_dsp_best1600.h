@@ -42,8 +42,8 @@ extern "C" {
 #define RAMX_NORM_BASE                          HIFI4_ITCM_BASE
 #define RAMX_NORM_SIZE                          HIFI4_ITCM_SIZE
 
-#define EXTRA_RAM0_NORM_BASE                    HIFI4_SYS_RAM_BASE
-#define EXTRA_RAM0_NORM_SIZE                    HIFI4_SYS_RAM_SIZE
+#define RAM_EXTRA0_NORM_BASE                    HIFI4_SYS_RAM_BASE
+#define RAM_EXTRA0_NORM_SIZE                    HIFI4_SYS_RAM_SIZE
 
 #else // !MAIN_RAM_USE_TCM
 #define RAM0_BASE                               HIFI4_SYS_RAM_BASE
@@ -64,8 +64,8 @@ extern "C" {
 #define RAMX_NORM_BASE                          RAM_NORM_BASE
 #define RAMX_NORM_SIZE                          RAM_NORM_SIZE
 
-#define EXTRA_RAM0_NORM_BASE                    HIFI4_ITCM_BASE
-#define EXTRA_RAM0_NORM_SIZE                    HIFI4_ITCM_SIZE
+#define RAM_EXTRA0_NORM_BASE                    HIFI4_ITCM_BASE
+#define RAM_EXTRA0_NORM_SIZE                    HIFI4_ITCM_SIZE
 
 #define EXTRA_RAM1_NORM_BASE                    HIFI4_DTCM_BASE
 #define EXTRA_RAM1_NORM_SIZE                    HIFI4_DTCM_SIZE
@@ -91,8 +91,8 @@ extern "C" {
 #define PSRAMX_NC_BASE                          SYS_PSRAM_NC_S_BASE
 #define PSRAM_REGION_SIZE                       SYS_PSRAM_S_SIZE
 
-#define EXTRA_RAM0_BASE                         EXTRA_RAM0_NORM_BASE
-#define EXTRA_RAM0_SIZE                         EXTRA_RAM0_NORM_SIZE
+#define RAM_EXTRA0_BASE                         RAM_EXTRA0_NORM_BASE
+#define RAM_EXTRA0_SIZE                         RAM_EXTRA0_NORM_SIZE
 #ifdef EXTRA_RAM1_NORM_BASE
 #define EXTRA_RAM1_BASE                         EXTRA_RAM1_NORM_BASE
 #define EXTRA_RAM1_SIZE                         EXTRA_RAM1_NORM_SIZE

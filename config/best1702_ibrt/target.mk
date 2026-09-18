@@ -304,11 +304,6 @@ export AUDIO_TRIGGER_VER := 1
 
 export IBRT ?= 1
 
-ifeq ($(U55_FRAMEWORK_TEST),1)
-export ETHOSU_ARCH ?= u55
-export U55_SRAM_TEST ?= 1
-endif
-
 ### USB related features cfg start ###
 
 BTUSB_DUAL_MODE_SUPPORT ?= 0

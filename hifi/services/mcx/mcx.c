@@ -747,8 +747,9 @@ static mcx_status_t _mcx_check_send_ready(mcx_type_t type, mcx_node_id_t dst_nod
     return _mcx_check_peer_registered(type, dst_node, kind);
 }
 
+#ifdef MCX_DSP_NODE
 /* Bounded wait for a type channel to be inited by mcx_open() on another
- * thread. Used by send paths that must not trigger init themselves. */
+ * thread. Used by DSP send paths that must not trigger init themselves. */
 static mcx_status_t _mcx_wait_type_init(mcx_type_t type, mcx_node_id_t dst_node,
                                         uint32_t timeout_ms)
 {
@@ -770,6 +771,7 @@ static mcx_status_t _mcx_wait_type_init(mcx_type_t type, mcx_node_id_t dst_node,
     }
     return MCX_OK;
 }
+#endif
 
 static mcx_status_t _mcx_type_name_check(const char *name)
 {
@@ -827,19 +829,14 @@ static void _mcx_type_alloc_request_cb(void *response_ctx, void *ptr, uint32_t l
     mcx_type_t type = 0;
     mcx_response_context_t *ctx = (mcx_response_context_t *)response_ctx;
 
-    /* Ensure the reply channel is ready; do NOT trigger _mcx_type_init_impl
-     * here (send path). The alloc channel is init'd by mcx_open() on the
-     * master side; wait for it with a bounded timeout. */
-    if (ctx != NULL) {
-        mcx_status_t wst = _mcx_wait_type_init((mcx_type_t)ctx->type,
-                                                (mcx_node_id_t)ctx->dst_node,
-                                                MCX_NODE_WAIT_TIMEOUT_MS);
-        if (wst != MCX_OK) {
-            MCX_LOG_E("mcx type alloc | reply NOT_INIT   | type=%03u dst=%02u (wait %ums)",
-                      (unsigned)ctx->type, (unsigned)ctx->dst_node,
-                      (unsigned)MCX_NODE_WAIT_TIMEOUT_MS);
-        }
-    }
+    /* The sub-core may be opened by applications other than mcpp/mcx, so the
+     * master-side alloc channel might not have been init'd by a business
+     * mcx_open() yet. Do NOT wait for it (would time out) and do NOT init it
+     * here (would either bump the node refcount via mcx_node_open, or set
+     * e->inited without a matching mcx_node_open and break the refcount
+     * pairing on later business mcx_open/mcx_close). Instead, mcx_respond
+     * skips the channel-init check for MCX_TYPE_ALLOC_CHANNEL so the response
+     * is sent directly over the already-established transport. */
 
     if (ptr != NULL && len >= sizeof(req)) {
         /* Tolerate a longer payload (newer requester protocol) but warn: this
@@ -1566,7 +1563,8 @@ static mcx_status_t _mcx_send_response_impl(void *response_ctx,
         goto out;
     }
 
-    if (!mcx_check_type_init(ctx->type, ctx->dst_node)) {
+    if (ctx->type != MCX_TYPE_ALLOC_CHANNEL &&
+        !mcx_check_type_init(ctx->type, ctx->dst_node)) {
         ret = MCX_ERR_NOT_INIT;
         MCX_LOG_E("mcx respond DROP | channel NOT_INIT | type=%03u dst=%02u seq=%04u",
                   (unsigned)ctx->type, (unsigned)ctx->dst_node, (unsigned)ctx->sequence);

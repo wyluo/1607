@@ -5,7 +5,7 @@ else
 obj-y := cmsis_nvic.o
 endif
 
-obj-y += cmsis_intr.o system_utils.o system_XTENSA.o
+obj-y += cmsis_intr.o system_utils.o system_XTENSA.o retarget.o
 
 ccflags-y += -Iplatform/cmsis/inc -Iplatform/hal -Iplatform/hal/dsp -Iplatform/main -Iutils/hwtimer_list/
 

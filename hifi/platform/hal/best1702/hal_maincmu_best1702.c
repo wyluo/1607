@@ -18,6 +18,7 @@
 #include CHIP_SPECIFIC_HDR(reg_aonpmu)
 #include CHIP_SPECIFIC_HDR(reg_aonsec)
 #include CHIP_SPECIFIC_HDR(reg_cmu)
+#include CHIP_SPECIFIC_HDR(reg_hpcmu)
 #include "hal_cmu.h"
 #include "hal_aud.h"
 #include "hal_bootmode.h"
@@ -100,6 +101,8 @@ enum CMU_DMA_REQ_T {
 };
 
 static struct CMU_T * POSSIBLY_UNUSED const cmu = (struct CMU_T *)SYS_CMU_BASE;
+
+static struct HPCMU_T * const hpcmu = (struct HPCMU_T *)HP_CMU_BASE;
 
 static struct AONCMU_T * POSSIBLY_UNUSED const aoncmu = (struct AONCMU_T *)AON_CMU_BASE;
 
@@ -284,6 +287,37 @@ void hal_cmu_dsp_set_vector(uint32_t entry)
     aoncmu->DSPC0_VTOR = (aoncmu->DSPC0_VTOR & ~AON_CMU_VTOR_DSP_MASK) | (entry & AON_CMU_VTOR_DSP_MASK);
 }
 
+static void hal_cmu_u55_clk_auto_gate_enable(void)
+{
+    hpcmu->BECO_CFG &= ~HPCMU_U55_CLK_FORCE;
+}
+
+static void hal_cmu_u55_clk_auto_gate_disable(void)
+{
+    hpcmu->BECO_CFG |= HPCMU_U55_CLK_FORCE;
+}
+
+void hal_cmu_u55_enable(void)
+{
+    // Both U55 and HiFi are in hp domain, so don't need to open hp on HiFi core
+    // hal_psc_hp_u55_enable();
+    // hal_cmu_hp_reset_clear(HP_MOD_USER_U55);
+
+    hal_cmu_clock_enable(HAL_CMU_MOD_X_U55);
+    hal_cmu_reset_clear(HAL_CMU_MOD_X_U55);
+    hal_cmu_u55_clk_auto_gate_enable();
+}
+
+void hal_cmu_u55_disable(void)
+{
+    hal_cmu_u55_clk_auto_gate_disable();
+    hal_cmu_reset_set(HAL_CMU_MOD_X_U55);
+    hal_cmu_clock_disable(HAL_CMU_MOD_X_U55);
+
+    // hal_cmu_hp_reset_set(HP_MOD_USER_U55);
+    // hal_psc_hp_u55_disable();
+}
+
 int hal_cmu_sys_lpu_busy(void)
 {
     if ((cmu->WAKEUP_CLK_CFG & (CMU_LPU_AUTO_SWITCH26 | CMU_LPU_STATUS_26M)) ==
@@ -340,3 +374,129 @@ void BOOT_TEXT_FLASH_LOC hal_cmu_save_subsys_metal_id(uint32_t id)
 void save_hw_metal_id(uint32_t id) __attribute__((alias("hal_cmu_save_subsys_metal_id")));
 
 #endif
+
+int hal_cmu_u55_set_freq(enum HAL_CMU_U55_FREQ_T freq)
+{
+    uint32_t enable;
+    uint32_t disable;
+    int div;
+    POSSIBLY_UNUSED uint32_t sub_div;
+    uint32_t lock;
+
+    // TODO: Don't support to set u55 freq higher than 96M
+    if (freq > HAL_CMU_U55_FREQ_96M) {
+        return 1;
+    }
+
+    div = -1;
+    sub_div = 3;
+
+    switch (freq) {
+    case HAL_CMU_U55_FREQ_32K:
+        enable = HPCMU_HP_U55_SEL_MCU_OSCX2;
+        disable = HPCMU_HP_U55_RSTN_DIV_MCU | HPCMU_HP_U55_SEL_MCU_OSC_2 | HPCMU_HP_U55_SEL_MCU_OSC_4 |
+            HPCMU_HP_U55_SEL_MCU_SLOW | HPCMU_HP_U55_SEL_MCU_FAST | HPCMU_HP_U55_SEL_PLL_MCU | HPCMU_HP_U55_BYPASS_DIV_MCU |
+            HPCMU_HP_U55_SEL_MCU_OSC_8 | HPCMU_HP_U55_SEL_MCU_OSCX8;
+        break;
+    case HAL_CMU_U55_FREQ_15M:
+    case HAL_CMU_U55_FREQ_18M:
+    case HAL_CMU_U55_FREQ_21M:
+    case HAL_CMU_U55_FREQ_24M:
+        if (freq == HAL_CMU_U55_FREQ_15M) {
+            sub_div = 0;
+        } else if (freq == HAL_CMU_U55_FREQ_18M) {
+            sub_div = 1;
+        } else if (freq == HAL_CMU_U55_FREQ_21M) {
+            sub_div = 2;
+        }
+        enable = HPCMU_HP_U55_SEL_MCU_SLOW | HPCMU_HP_U55_SEL_MCU_OSCX2;
+        disable = HPCMU_HP_U55_RSTN_DIV_MCU | HPCMU_HP_U55_SEL_MCU_OSC_2 |
+            HPCMU_HP_U55_SEL_MCU_FAST | HPCMU_HP_U55_SEL_PLL_MCU | HPCMU_HP_U55_BYPASS_DIV_MCU |
+            HPCMU_HP_U55_SEL_MCU_OSCX8;
+        break;
+    case HAL_CMU_U55_FREQ_30M:
+    case HAL_CMU_U55_FREQ_36M:
+    case HAL_CMU_U55_FREQ_42M:
+    case HAL_CMU_U55_FREQ_48M:
+        if (freq == HAL_CMU_U55_FREQ_30M) {
+            sub_div = 0;
+        } else if (freq == HAL_CMU_U55_FREQ_36M) {
+            sub_div = 1;
+        } else if (freq == HAL_CMU_U55_FREQ_42M) {
+            sub_div = 2;
+        }
+        enable = HPCMU_HP_U55_SEL_MCU_SLOW | HPCMU_HP_U55_SEL_MCU_OSCX2 | HPCMU_HP_U55_SEL_MCU_FAST;
+        disable = HPCMU_HP_U55_RSTN_DIV_MCU | HPCMU_HP_U55_SEL_PLL_MCU | HPCMU_HP_U55_BYPASS_DIV_MCU |
+			  HPCMU_HP_U55_SEL_MCU_OSCX8;
+        break;
+    case HAL_CMU_U55_FREQ_60M:
+    case HAL_CMU_U55_FREQ_72M:
+    case HAL_CMU_U55_FREQ_84M:
+    case HAL_CMU_U55_FREQ_96M:
+        if (freq == HAL_CMU_U55_FREQ_60M) {
+            sub_div = 0;
+        } else if (freq == HAL_CMU_U55_FREQ_72M) {
+            sub_div = 1;
+        } else if (freq == HAL_CMU_U55_FREQ_84M) {
+            sub_div = 2;
+        }
+#ifdef OSC_26M_X4_AUD2BB
+        enable = HPCMU_HP_U55_SEL_MCU_SLOW | HPCMU_HP_U55_SEL_MCU_FAST;
+        disable = HPCMU_HP_U55_RSTN_DIV_MCU | HPCMU_HP_U55_SEL_MCU_OSCX2 | HPCMU_HP_U55_BYPASS_DIV_MCU |
+            HPCMU_HP_U55_SEL_PLL_MCU | HPCMU_HP_U55_SEL_MCU_OSCX8;
+        break;
+#else
+        enable = HPCMU_HP_U55_SEL_MCU_SLOW | HPCMU_HP_U55_RSTN_DIV_MCU | HPCMU_HP_U55_SEL_MCU_OSCX2 | HPCMU_HP_U55_SEL_PLL_MCU;
+        disable = HPCMU_HP_U55_BYPASS_DIV_MCU | HPCMU_HP_U55_SEL_MCU_OSCX8;
+        div = 0;
+        break;
+#endif
+    case HAL_CMU_U55_FREQ_120M:
+    case HAL_CMU_U55_FREQ_144M:
+    case HAL_CMU_U55_FREQ_168M:
+    case HAL_CMU_U55_FREQ_192M:
+    default:
+        if (freq == HAL_CMU_U55_FREQ_120M) {
+            sub_div = 0;
+        } else if (freq == HAL_CMU_U55_FREQ_144M) {
+            sub_div = 1;
+        } else if (freq == HAL_CMU_U55_FREQ_168M) {
+            sub_div = 2;
+        }
+        enable = HPCMU_HP_U55_SEL_MCU_SLOW | HPCMU_HP_U55_SEL_MCU_OSCX2 | HPCMU_HP_U55_BYPASS_DIV_MCU | HPCMU_HP_U55_SEL_PLL_MCU;
+        disable = HPCMU_HP_U55_RSTN_DIV_MCU | HPCMU_HP_U55_SEL_MCU_OSCX8;
+        break;
+    };
+
+    lock = int_lock();
+    hpcmu->U55_CLK_CFG = SET_BITFIELD(hpcmu->U55_CLK_CFG, HPCMU_HP_U55_SEL_SYS_GT, sub_div);
+    if (div >= 0) {
+        hpcmu->U55_CLK_CFG = SET_BITFIELD(hpcmu->U55_CLK_CFG, HPCMU_HP_U55_CFG_DIV_MCU, div);
+    }
+    int_unlock(lock);
+
+    // TODO: Don't support to operate PLL on HiFi core
+#if 0
+    if (enable & HPCMU_HP_U55_SEL_PLL_MCU) {
+        hal_cmu_hp_pll_enable(HAL_CMU_PLL_BB, HAL_HPCMU_PLL_USER_U55);
+        hpcmu->U55_CLK_CFG |= HPCMU_HP_U55_RSTN_DIV_MCU;
+        if (enable & HPCMU_HP_U55_BYPASS_DIV_MCU) {
+            hpcmu->U55_CLK_CFG |= HPCMU_HP_U55_BYPASS_DIV_MCU;
+        } else {
+            hpcmu->U55_CLK_CFG &= ~HPCMU_HP_U55_BYPASS_DIV_MCU;
+        }
+    } else {
+        hal_cmu_hp_pll_disable(HAL_CMU_PLL_BB, HAL_HPCMU_PLL_USER_U55);
+    }
+#endif
+
+    hpcmu->U55_CLK_CFG |= enable;
+    if (enable & HPCMU_HP_U55_SEL_PLL_MCU) {
+        hpcmu->U55_CLK_CFG &= ~disable;
+    } else {
+        hpcmu->U55_CLK_CFG &= ~(disable & ~(HPCMU_HP_U55_RSTN_DIV_MCU | HPCMU_HP_U55_BYPASS_DIV_MCU));
+        hpcmu->U55_CLK_CFG &= ~HPCMU_HP_U55_BYPASS_DIV_MCU;
+        hpcmu->U55_CLK_CFG &= ~HPCMU_HP_U55_RSTN_DIV_MCU;
+    }
+    return 0;
+}

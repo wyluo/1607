@@ -51,8 +51,8 @@ extern "C" {
 #define RAMX_NORM_BASE                          HIFI4_ITCM_BASE
 #define RAMX_NORM_SIZE                          HIFI4_ITCM_SIZE
 
-#define EXTRA_RAM0_NORM_BASE                    HIFI4_SYS_RAM_BASE
-#define EXTRA_RAM0_NORM_SIZE                    HIFI4_SYS_RAM_SIZE
+#define RAM_EXTRA0_NORM_BASE                    HIFI4_SYS_RAM_BASE
+#define RAM_EXTRA0_NORM_SIZE                    HIFI4_SYS_RAM_SIZE
 
 #define RAM_SECURITY_FLAG                       0x04000000
 
@@ -71,8 +71,8 @@ extern "C" {
 #define RAMX_NORM_BASE                          RAM_NORM_BASE
 #define RAMX_NORM_SIZE                          RAM_NORM_SIZE
 
-#define EXTRA_RAM0_NORM_BASE                    HIFI4_ITCM_BASE
-#define EXTRA_RAM0_NORM_SIZE                    HIFI4_ITCM_SIZE
+#define RAM_EXTRA0_NORM_BASE                    HIFI4_ITCM_BASE
+#define RAM_EXTRA0_NORM_SIZE                    HIFI4_ITCM_SIZE
 
 #define EXTRA_RAM1_NORM_BASE                    HIFI4_DTCM_BASE
 #define EXTRA_RAM1_NORM_SIZE                    HIFI4_DTCM_SIZE
@@ -100,8 +100,8 @@ extern "C" {
 #define PSRAM_REGION_SIZE                       SYS_PSRAM_NS_SIZE
 #endif
 
-#define EXTRA_RAM0_BASE                         EXTRA_RAM0_NORM_BASE
-#define EXTRA_RAM0_SIZE                         EXTRA_RAM0_NORM_SIZE
+#define RAM_EXTRA0_BASE                         RAM_EXTRA0_NORM_BASE
+#define RAM_EXTRA0_SIZE                         RAM_EXTRA0_NORM_SIZE
 #ifdef EXTRA_RAM1_NORM_BASE
 #define EXTRA_RAM1_BASE                         EXTRA_RAM1_NORM_BASE
 #define EXTRA_RAM1_SIZE                         EXTRA_RAM1_NORM_SIZE
@@ -193,6 +193,8 @@ extern "C" {
 */
 #define PWM_BASE                                SYS_PWM_BASE
 #define IRQ_CTRL_BASE                           SYS_IRQ_CTRL_BASE
+
+#define U55_BASE                                HP_U55_BASE
 
 #if defined(NO_TRUSTZONE) || defined(ARM_CMNS) || \
         !(defined(ARM_CMSE) || defined(ROM_BUILD) || defined(PROGRAMMER))

@@ -294,11 +294,6 @@ export IBRT ?= 1
 
 export SEARCH_UI_COMPATIBLE_UI_V2 ?= 0
 
-ifeq ($(U55_FRAMEWORK_TEST),1)
-export ETHOSU_ARCH ?= u55
-export U55_SRAM_TEST ?= 1
-endif
-
 ### USB related features cfg start ###
 
 BTUSB_DUAL_MODE_SUPPORT ?= 0

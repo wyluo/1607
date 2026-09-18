@@ -69,6 +69,18 @@ extern "C" {
 #define SRAM_BSS_LOC
 #define SRAM_BSS_DEF(n)                 n
 
+#define RAM_EXTRA0_TEXT_LOC             HAL_SEC_LOC(.ram_extra0_text)
+#define RAM_EXTRA0_TEXT_DEF(n)          HAL_SEC_DEF(.ram_extra0_text, n)
+
+#define RAM_EXTRA0_RODATA_LOC           HAL_SEC_LOC(.ram_extra0_rodata)
+#define RAM_EXTRA0_RODATA_DEF(n)        HAL_SEC_DEF(.ram_extra0_rodata, n)
+
+#define RAM_EXTRA0_DATA_LOC             HAL_SEC_LOC(.ram_extra0_data)
+#define RAM_EXTRA0_DATA_DEF(n)          HAL_SEC_DEF(.ram_extra0_data, n)
+
+#define RAM_EXTRA0_BSS_LOC              HAL_SEC_LOC(.ram_extra0_bss)
+#define RAM_EXTRA0_BSS_DEF(n)           HAL_SEC_DEF(.ram_extra0_bss, n)
+
 #define FRAM_TEXT_LOC
 #define FRAM_TEXT_DEF(n)                n
 

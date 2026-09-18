@@ -105,10 +105,10 @@ ccflags-y += -DSENSOR_TEST
 ccflags-y += -Itests/sensor_test
 endif #SENSOR_TEST
 
-ifeq ($(U55_TEST),1)
-DSP_M55_HWTEST := 1
-ccflags-y += -DU55_TEST
-obj-y += ../../tests/hwtest/u55_test/
+ifeq ($(ETHOSU_TEST),1)
+ccflags-y += -DETHOSU_TEST -Inn/test/ethosu
+else ifeq ($(TFLITE_IF_TEST),1)
+ccflags-y += -DTFLITE_IF_TEST -Inn/tflite-micro/interface/test
 endif
 
 ifeq ($(CP_SUBSYS_HWTEST),1)

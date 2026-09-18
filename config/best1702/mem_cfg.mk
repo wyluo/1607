@@ -9,6 +9,89 @@ KBUILD_CPPFLAGS += \
                         -DSYS_M55C0_DTCM_SIZE=0 \
                         -DSYS_M55C1_ITCM_SIZE=0 \
                         -DSYS_M55C1_DTCM_SIZE=0
+else ifeq ($(M55_PRIMARY_DSP_TEST),1)
+KBUILD_CPPFLAGS += \
+                        -DSYS_M55C0_ITCM_BASE=0x01100000 \
+                        -DSYS_M55C0_ITCM_SIZE=0x000e0000 \
+                        -DSYS_M55C0_DTCM_BASE=0x21000000 \
+                        -DSYS_M55C0_DTCM_SIZE=0x00320000
+ifeq ($(TEST_DSP_CORE),M55C1)
+KBUILD_CPPFLAGS += \
+                        -DSYS_M55C1_ITCM_BASE=0x01900000 \
+                        -DSYS_M55C1_ITCM_SIZE=0x000C0000 \
+                        -DSYS_M55C1_DTCM_BASE=0x21800000 \
+                        -DSYS_M55C1_DTCM_SIZE=0x00140000 \
+                        -DSYS_M55C2_ITCM_SIZE=0x0 \
+                        -DSYS_M55C2_DTCM_SIZE=0x0 \
+                        -DSYS_HIFI4C0_ITCM_SIZE=0x0 \
+                        -DSYS_HIFI4C0_DTCM_SIZE=0x0
+else ifeq ($(TEST_DSP_CORE),M55C2)
+KBUILD_CPPFLAGS += \
+                        -DSYS_M55C2_ITCM_BASE=0x01D00000 \
+                        -DSYS_M55C2_ITCM_SIZE=0x000C0000 \
+                        -DSYS_M55C2_DTCM_BASE=0x21C00000 \
+                        -DSYS_M55C2_DTCM_SIZE=0x00140000 \
+                        -DSYS_M55C1_ITCM_SIZE=0x0 \
+                        -DSYS_M55C1_DTCM_SIZE=0x0 \
+                        -DSYS_HIFI4C0_ITCM_SIZE=0x0 \
+                        -DSYS_HIFI4C0_DTCM_SIZE=0x0
+else ifeq ($(TEST_DSP_CORE),M55C3)
+# M55C3 has no TCM of its own
+KBUILD_CPPFLAGS += \
+                        -DSYS_M55C1_ITCM_SIZE=0x0 \
+                        -DSYS_M55C1_DTCM_SIZE=0x0 \
+                        -DSYS_M55C2_ITCM_SIZE=0x0 \
+                        -DSYS_M55C2_DTCM_SIZE=0x0 \
+                        -DSYS_HIFI4C0_ITCM_SIZE=0x0 \
+                        -DSYS_HIFI4C0_DTCM_SIZE=0x0
+else ifeq ($(TEST_DSP_CORE),HIFI)
+KBUILD_CPPFLAGS += \
+                        -DSYS_HIFI4C0_ITCM_BASE=0x00B00000 \
+                        -DSYS_HIFI4C0_ITCM_SIZE=0x000C0000 \
+                        -DSYS_HIFI4C0_DTCM_BASE=0x20B00000 \
+                        -DSYS_HIFI4C0_DTCM_SIZE=0x00140000 \
+                        -DSYS_M55C1_ITCM_SIZE=0x0 \
+                        -DSYS_M55C1_DTCM_SIZE=0x0 \
+                        -DSYS_M55C2_ITCM_SIZE=0x0 \
+                        -DSYS_M55C2_DTCM_SIZE=0x0
+endif # TEST_DSP_CORE
+
+M55C0_AXI_RAM_BASE = 0x02600000
+M55C0_AXI_RAM_SIZE = 0x0
+M55C1_AXI_RAM_SIZE = 0x0
+M55C2_AXI_RAM_SIZE = 0x0
+M55C3_AXI_RAM_SIZE = 0x0
+HIFI4C0_AXI_RAM_SIZE = 0x0
+
+ifeq ($(U55_AXI_HOST),MAIN)
+M55C0_AXI_RAM_SIZE = 0x001C0000
+else ifeq ($(TEST_DSP_CORE),M55C1)
+M55C1_AXI_RAM_SIZE = 0x001C0000
+else ifeq ($(TEST_DSP_CORE),M55C2)
+M55C2_AXI_RAM_SIZE = 0x001C0000
+else ifeq ($(TEST_DSP_CORE),HIFI)
+HIFI4C0_AXI_RAM_SIZE = 0x001C0000
+endif
+
+ifeq ($(TEST_DSP_CORE),M55C3)
+M55C3_AXI_RAM_SIZE = 0x001C0000
+ifeq ($(U55_AXI_HOST),MAIN)
+M55C0_AXI_RAM_BASE = 0x02000000
+M55C0_AXI_RAM_SIZE = 0x00200000
+endif
+endif
+
+KBUILD_CPPFLAGS += \
+                        -DSYS_M55C0_AXI_RAM_BASE=$(M55C0_AXI_RAM_BASE) \
+                        -DSYS_M55C0_AXI_RAM_SIZE=$(M55C0_AXI_RAM_SIZE) \
+                        -DSYS_M55C1_AXI_RAM_BASE=0x02600000 \
+                        -DSYS_M55C1_AXI_RAM_SIZE=$(M55C1_AXI_RAM_SIZE) \
+                        -DSYS_M55C2_AXI_RAM_BASE=0x02600000 \
+                        -DSYS_M55C2_AXI_RAM_SIZE=$(M55C2_AXI_RAM_SIZE) \
+                        -DSYS_M55C3_AXI_RAM_BASE=0x02600000 \
+                        -DSYS_M55C3_AXI_RAM_SIZE=$(M55C3_AXI_RAM_SIZE) \
+                        -DSYS_HIFI4C0_AXI_RAM_BASE=0x02600000 \
+                        -DSYS_HIFI4C0_AXI_RAM_SIZE=$(HIFI4C0_AXI_RAM_SIZE)
 else ifeq ($(U55_SRAM_TEST),1)
 KBUILD_CPPFLAGS += \
                         -DSYS_HIFI4C0_ITCM_SIZE=0x00000 \

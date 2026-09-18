@@ -220,7 +220,7 @@ void app_cross_core_init(APP_CROSS_CORE_USER_E user)
 #endif
 
     {
-        ASSERT(0, "init user is invalid");
+        TRACE(0, "init user is invalid:%d", user);
     }
 }
 
