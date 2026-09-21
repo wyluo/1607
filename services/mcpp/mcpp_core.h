@@ -17,24 +17,26 @@
 #define __MCPP_CORE_H__
 
 #include "app_mcpp_comm.h"
+#ifndef MCPP_CMD_SIMPLE_COMPILATION
+#include "mcx.h"
+#endif
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-void mcpp_load_core_cmd_cfg(void);
-
-bool server_core_is_running(APP_MCPP_CORE_T server);
-bool server_core_is_opened(APP_MCPP_CORE_T server);
-int32_t mcpp_core_open(APP_MCPP_CORE_T server);
-int32_t mcpp_core_close(APP_MCPP_CORE_T server);
-int boost_server_core_freq(APP_MCPP_CORE_T server);
-int recover_server_core_freq(APP_MCPP_CORE_T server);
-
-bool mcpp_target_core_is_baremetal(APP_MCPP_CORE_T server);
-int32_t mcpp_core_baremetal_send_data(APP_MCPP_CORE_T server, void *data, uint32_t len);
-
 bool mcpp_target_core_is_coprocessor(APP_MCPP_CORE_T server);
+int32_t mcpp_core_open_peer(APP_MCPP_CORE_T peer);
+int32_t mcpp_core_close_peer(APP_MCPP_CORE_T peer);
+void mcpp_core_wait_peer_opened(APP_MCPP_CORE_T peer, uint32_t timeout_ms);
+
+#ifndef MCPP_CMD_SIMPLE_COMPILATION
+mcx_node_id_t mcpp_core_to_mcx_node(APP_MCPP_CORE_T core);
+mcx_type_t mcpp_get_mcx_type(void);
+void mcpp_mcx_setup(void);
+
+mcx_endpoint_t mcpp_core_get_peer_endpoint(APP_MCPP_CORE_T peer);
+#endif
 
 #ifdef __cplusplus
 }

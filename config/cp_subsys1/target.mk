@@ -201,8 +201,7 @@ ifeq ($(BTH_AS_MAIN_MCU),1)
 export APP_MCPP_BTH_CP_SUBSYS1 := 1
 else
 export APP_MCPP_M55_CP_SUBSYS1 := 1
-export APP_RPC_ENABLE := 1
-export APP_RPC_M55_CP_SUBSYS1_EN := 1
+export MCX_ENABLE := 1
 endif
 endif
 

@@ -24,7 +24,6 @@ float __hardfp_logf (float x) { return logf(x); }
 float __hardfp_expf (float x) { return expf(x); }
 double __hardfp_exp2 (double x) { return exp2(x); }
 float __hardfp_exp2f (float x) { return exp2f(x); }
-double __hardfp_pow (double x, double y) { return pow(x, y); }
 float __hardfp_powf (float x, float y) { return powf(x, y); }
 float __hardfp_log10f (float x) { return log10f(x); }
 float __hardfp_sinf (float x) { return sinf(x); }
@@ -34,7 +33,9 @@ double __hardfp_cos (double x) { return cos(x); }
 float __hardfp_frexpf (float x, int *y) { return frexpf(x,y); }
 double __hardfp_sqrt (double x) { return sqrt(x); }
 double __hardfp_floor (double x) { return floor(x); }
-float __hardfp_tanhf (float x) {return tanhf(x); }
+float __hardfp_tanhf (float x) { return tanhf(x); }
+double __hardfp_pow (double x, double y) { return pow(x, y); }
+double __hardfp_round (double x) { return round(x); }
 
 // Add more math function
 __attribute__((weak,noreturn))

@@ -22,6 +22,7 @@ extern "C" {
 
 #include <stdint.h>
 #include <stdbool.h>
+#include "custom_allocator.h"
 
 typedef struct {
     bool        switch_on;
@@ -81,6 +82,8 @@ typedef struct StereoSurroundStateCp_ StereoSurroundStateCp;
 int32_t stereo_surround_get_onoff_status(StereoSurroundState *st);
 
 StereoSurroundState *stereo_surround_init(int32_t sample_rate, int32_t frame_size, int32_t sample_bits, int32_t nv_role, int32_t is_ap_cp, int32_t sw_ch_num, const VirtualSurroundConfig *config);
+
+StereoSurroundState *stereo_surround_init_with_custom_allocator(int32_t sample_rate, int32_t frame_size, int32_t sample_bits, int32_t nv_role, int32_t is_ap_cp, int32_t sw_ch_num, const VirtualSurroundConfig *config, custom_allocator *allocator);
 
 int32_t stereo_surround_set_config(StereoSurroundState *st, const VirtualSurroundConfig *config);
 

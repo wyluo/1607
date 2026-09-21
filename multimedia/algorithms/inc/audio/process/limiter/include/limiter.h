@@ -31,6 +31,4 @@ int32_t limiter_process(LimiterState *st, uint8_t *buf, int32_t len);
 
 int32_t limiter_get_buffer_size(int sample_rate, int ch_num, int max_attack_time);
 
-void limiter_set_pre_gain(LimiterState *st, float gain);
-
 #endif

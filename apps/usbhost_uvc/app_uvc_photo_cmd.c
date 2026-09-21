@@ -42,7 +42,11 @@
 #define UVC_IMAGE_WIDTH             640     // 3840 1920 640 352
 #define UVC_IMAGE_HEIGHT            480     // 2880 1080 480 280
 #define UVC_IMAGE_FPS               30
+#if defined(DIRECT_STREAM_MODE)
 #define FRAME_BUFFER_SIZE           0x0   // direct mode never use frame buffer
+#else
+#define FRAME_BUFFER_SIZE           ALIGN((300 * 1024), 4)
+#endif
 #define USB_CORE_BUFFER_SIZE        ALIGN((1024 * 64 * 6), 4)
 #define APP_UVC_TASK_STACK_SZ       ROUND_UP(8192, 8)
 #define UVC_OK                      0
@@ -59,7 +63,7 @@ typedef enum {
     UVC_CAPTURE_IN_PROGRESS,    // Capture in progress, frame_cb can signal completion
     UVC_CAPTURE_DONE,           // frame_cb signaled completion, waiting for main loop cleanup
 } uvc_capture_state_t;
-
+static SRAM_BSS_LOC uint8_t uvc_fb[FRAME_BUFFER_SIZE] ALIGNED(32);
 static SRAM_BSS_LOC uint8_t usb_core_buffer[USB_CORE_BUFFER_SIZE];
 static struct UVC_CONFIG_T uvc_config = {0};
 static bool app_uvc_running = false;
@@ -219,17 +223,13 @@ static int app_uvc_config_init(struct UVC_CONFIG_T *config)
     config->frame_config.fps = UVC_IMAGE_FPS;
     config->frame_config.height = UVC_IMAGE_HEIGHT;
     config->frame_config.width  = UVC_IMAGE_WIDTH;
+    config->frame_buffer = (uint8_t *)uvc_fb;
 
-    config->frame_buffer = (uint8_t *)malloc(FRAME_BUFFER_SIZE * sizeof(uint8_t));
-    if ((config->frame_buffer == NULL) && (FRAME_BUFFER_SIZE != 0)) {
-        UVC_TRACE(0, "%s:%d malloc failed.", __func__, __LINE__);
-        return UVC_ERROR;
-    }
     config->frame_buffer_size = FRAME_BUFFER_SIZE;
     config->core_buffer = usb_core_buffer;
     config->core_buffer_size = USB_CORE_BUFFER_SIZE;
 
-    config->stream_handler = frame_cb;
+    config->stream_handler = frame_cb; // never enter frame_cb in TAKE_PHOTO_MODE
     config->status_handler = app_uvc_state_callback;
 
     return UVC_OK;
@@ -237,10 +237,6 @@ static int app_uvc_config_init(struct UVC_CONFIG_T *config)
 
 static void app_uvc_config_deinit(struct UVC_CONFIG_T *config)
 {
-    if (config->frame_buffer != NULL) {
-        free(config->frame_buffer);
-        config->frame_buffer = NULL;
-    }
     memset(config, 0, sizeof(*config));
 }
 
@@ -316,30 +312,61 @@ static void app_uvc_task(void const *argument)
         app_uvc_sem_delete();
         return;
     }
-    btdrv_sleep_config(0);
+
     // Outer loop: wait for UVC device connection, re-wait after disconnect
     while (1) {
-        osSemaphoreWait(uvc_cmd_sem_id, osWaitForever);
+        osSemaphoreAcquire(uvc_cmd_sem_id, osWaitForever);
         uvc_get_format();
         app_uvc_running = true;
-
+#ifdef TAKE_PHOTO_MODE
+        struct UVC_FRAME_T frame;
+        memset(&frame, 0, sizeof(frame));
+        while (app_uvc_running) {
+            // 200ms timeout: balances slave transfer check with responsiveness
+            // Returns osOK on success, osErrorTimeout=2 on timeout
+            int32_t req_status = osSemaphoreAcquire(uvc_capture_sem_id, 200);
+            // Both conditions required: real signal (req_status = 0) AND idle state (prevent re-entry)
+            if ((req_status == osOK) && (uvc_capture_state == UVC_CAPTURE_IDLE)) {
+                uvc_capture_state = UVC_CAPTURE_IN_PROGRESS;
+                ret = usb_host_uvc_take_photos(&frame, frame_config, 5, 3000);
+                if ((frame.error != UVC_FRAME_ERROR_NONE) || (ret != USB_HOST_UVC_OK)) {
+                    UVC_TRACE(1, "[%s] frame->error = %d, ret = %d", __func__, frame.error, ret);
+                } else {
+                    UVC_TRACE(1, "[%s] get frames, size=%d,timestamps = %u, time = %u - %u",
+                            __func__, frame.size, frame.timestamps, frame.capture_time, frame.capture_time_finished);
+                }
+                uvc_capture_state = UVC_CAPTURE_IDLE;
+            }
+#ifdef IOS_IAP2_BLUETOOTH
+            // Slave earbud image transfer: when nv_role is slave but ui_role is master,
+            // a role switch occurred and the former master (now slave) still needs to send image
+            if ((!bta_tws_is_ui_role_switching()) && (bta_tws_get_nv_role() == BT_IBRT_SLAVE) && (bta_tws_get_ui_role() == BT_IBRT_MASTER)) {
+                if (slave_transfer_pending) {
+                    slave_transfer_pending = false;
+                    iap2_slave_send2app();
+                    UVC_TRACE(1, "[%s] slave send image to app", __func__);
+                }
+            }
+#endif
+        }
+#elif defined(DIRECT_STREAM_MODE)
         // Inner loop: handle photo requests, exit on disconnect
         while (app_uvc_running) {
             // 200ms timeout: balances slave transfer check with responsiveness
-            // Returns 0 on timeout, >0 on release count
-            int32_t req_status = osSemaphoreWait(uvc_capture_sem_id, 200);
-            // Both conditions required: real signal (req_status>0) AND idle state (prevent re-entry)
-            if (req_status && uvc_capture_state == UVC_CAPTURE_IDLE) {
+            // Returns osOK on success, osErrorTimeout=2 on timeout
+            int32_t req_status = osSemaphoreAcquire(uvc_capture_sem_id, 200);
+            // Both conditions required: real signal (req_status = 0) AND idle state (prevent re-entry)
+            if ((req_status == osOK) && (uvc_capture_state == UVC_CAPTURE_IDLE)) {
                 uvc_capture_state = UVC_CAPTURE_IN_PROGRESS;
                 usb_host_uvc_ctrl(UVC_CTRL_DIRECT_STREAM_ON);
                 usb_host_uvc_ctrl(UVC_CTRL_DIRECT_STREAM_CAPTURE);
                 // Wait for frame_cb completion signal, 3s timeout as safety guard
-                int32_t capture_status = osSemaphoreWait(uvc_capture_done_sem_id, 3000);
+                int32_t capture_status = osSemaphoreAcquire(uvc_capture_done_sem_id, 3000);
                 if (!app_uvc_running) {
                     uvc_capture_state = UVC_CAPTURE_IDLE;
                     continue;
                 }
-                if (capture_status <= 0) {
+                if (capture_status != osOK) {
                     UVC_TRACE(1, "[%s] capture failed, status=%d", __func__, capture_status);
                 }
 
@@ -358,6 +385,31 @@ static void app_uvc_task(void const *argument)
             }
 #endif
         }
+#else
+        while (app_uvc_running) {
+            uint8_t cur_loop_time = 0;
+            UVC_TRACE(0, "uvc open ...");
+            usb_host_uvc_ctrl(UVC_CTRL_STREAM_ON);
+
+            // Wait for frame_cb completion signal, 3s timeout as safety guard
+            int32_t capture_status = osSemaphoreAcquire(uvc_capture_done_sem_id, 3000);
+            if (!app_uvc_running) {
+                continue;
+            }
+            if (capture_status != osOK) {
+                UVC_TRACE(1, "[%s] capture failed, status=%d", __func__, capture_status);
+            }
+            UVC_TRACE(0, "uvc close ...");
+            usb_host_uvc_ctrl(UVC_CTRL_STREAM_OFF);
+            usb_host_uvc_ctrl(UVC_CTRL_SLEEP);
+            while (cur_loop_time < 10) {
+                UVC_TRACE(0, "uvc is running ...");
+                osDelay(5000);
+                cur_loop_time++;
+            }
+        }
+#endif
+
     }
 }
 
@@ -373,7 +425,6 @@ static void uvc_format_cfg(const char *cmd)
         }
         index = index * 10 + (cmd[i]-'0');
     }
-    UVC_TRACE(1, "cmd=%s, cmd_len=%d, index=%d", cmd, cmd_len, index);
 
     int ret = usb_host_uvc_get_format_size(&uvc_format);
     if (ret != 0) {
@@ -390,6 +441,7 @@ static void uvc_format_cfg(const char *cmd)
                 frame_config.height = frame->height;
                 frame_config.width = frame->width;
                 frame_config.fps = UVC_CVT_INR2FPS(frame->interval_val[0]);
+                UVC_TRACE(1, "[%s]: usb_host_uvc_set_format %d x %d", __func__, frame_config.width, frame_config.height);
                 usb_host_uvc_set_format(frame_config);
                 return;
             }
@@ -427,6 +479,7 @@ static void uvc_capture_photo(const char *cmd)
         }
     }
     if (uvc_capture_state == UVC_CAPTURE_IDLE && uvc_capture_sem_id) {
+        UVC_TRACE(1, "[%s]: take photo start", __func__);
         osSemaphoreRelease(uvc_capture_sem_id);
     }
     return;

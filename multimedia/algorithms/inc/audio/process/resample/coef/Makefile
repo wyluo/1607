@@ -6,7 +6,7 @@ obj-y := $(obj-y:.cpp=.o)
 obj-y := $(obj-y:.S=.o)
 
 ccflags-y := \
-   $(AUDIO_ALGORITHMS_INCLUDES)
+    $(AUDIO_ALGORITHMS_INCLUDES)
 
 ifeq ($(RESAMPLE_ANY_SAMPLE_RATE),1)
 CFLAGS_resample_coef.o += -DRESAMPLE_ANY_SAMPLE_RATE

@@ -23,6 +23,9 @@ extern "C" {
 enum ble_rx_data_handler_num {
 #if defined(BES_OTA) && (!defined(OTA_OVER_TOTA_ENABLED))
     BLE_RX_DATA_SELF_OTA,
+#ifdef CFG_APP_OTAC
+    BLE_RX_DATA_MOTA_RELAY,
+#endif
 #endif
 #ifdef BLE_TOTA_ENABLED
     BLE_RX_DATA_SELF_TOTA,

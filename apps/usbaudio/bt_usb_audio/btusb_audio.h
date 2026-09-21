@@ -35,6 +35,8 @@ void btusb_switch(enum BTUSB_MODE mode);
 void btusb_start_switch_to(enum BTUSB_MODE mode);
 bool btusb_is_bt_mode(void);
 bool btusb_is_usb_mode(void);
+/* called from the bt host thread when the bt stack becomes ready */
+void btusb_stack_ready_notify(void);
 
 #ifdef __cplusplus
 }

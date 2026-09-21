@@ -26,8 +26,7 @@ void anc_assist_vpu_wsd_standalone_reset(AncAssistState2 *st);
 
 int32_t anc_assist_vpu_wsd_standalone_get_required_mips(void);
 
-void anc_assist_vpu_wsd_standalone_out_frame_num_thre_change(AncAssistState2 *st,
-                                                            uint32_t new_out_frame_num);
+void anc_assist_vpu_wsd_standalone_out_frame_num_thre_change(AncAssistState2 *st, uint32_t new_out_frame_num);
 
 #ifdef __cplusplus
 }

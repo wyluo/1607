@@ -13,14 +13,17 @@
  * trademark and other intellectual property rights.
  *
  ****************************************************************************/
-#ifndef __AUDIO_RESAMPLER_EX_32BIT_H__
-#define __AUDIO_RESAMPLER_EX_32BIT_H__
+#ifndef __AUDIO_RESAMPLER_EX_32BITH__
+#define __AUDIO_RESAMPLER_EX_32BITH__
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-#include "audio_resample_ex_common.h"
+#include "plat_types.h"
+#include "hal_aud.h"
+#include "audio_resample_ex.h"
+
 
 uint32_t audio_resample_ex_get_buffer_size_32bit(enum AUD_CHANNEL_NUM_T chans, enum AUD_BITS_T bits, uint8_t phase_coef_num);
 enum RESAMPLE_STATUS_T audio_resample_ex_open_32bit(const struct RESAMPLE_CFG_T *cfg, RESAMPLE_ID *id_ptr);

@@ -23,6 +23,7 @@ extern uint32_t get_mcpp_algo_heap_buffer_size(const char *name);
 
 static uint8_t *pcm_process_heap_buf = NULL;
 static heap_handle_t g_mcpp_heap = NULL;
+static uint32_t g_mcpp_heap_init_cnt = 0;
 
 #ifdef PCM_PROCESS_HEAP_USE_STATIC_BUFF
 #define PCM_PROCESS_STATIC_HEAP_BUF_SIZE     (50 * 1024)
@@ -141,6 +142,11 @@ static void mcpp_corsscore_free(void *p)
 
 void mcpp_srv_heap_init(const char *name)
 {
+    if (g_mcpp_heap_init_cnt > 0) {
+        g_mcpp_heap_init_cnt += 1;
+        return;
+    }
+
 #ifdef PCM_PROCESS_HEAP_USE_STATIC_BUFF
     uint32_t heap_buf_size = 0;
     heap_buf_size = get_mcpp_algo_heap_buffer_size(name);
@@ -161,10 +167,20 @@ void mcpp_srv_heap_init(const char *name)
 #endif
     g_mcpp_heap = heap_register(pcm_process_heap_buf, heap_buf_size);
 #endif
+    g_mcpp_heap_init_cnt = 1;
 }
 
 void mcpp_srv_heap_deinit(void)
 {
+    if (g_mcpp_heap_init_cnt == 0) {
+        return;
+    }
+
+    g_mcpp_heap_init_cnt -= 1;
+    if (g_mcpp_heap_init_cnt > 0) {
+        return;
+    }
+
     multi_heap_info_t info;
     heap_get_info(g_mcpp_heap, &info);
     size_t total = info.total_bytes;

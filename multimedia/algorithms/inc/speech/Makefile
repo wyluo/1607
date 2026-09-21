@@ -1,7 +1,7 @@
 cur_dir := $(dir $(lastword $(MAKEFILE_LIST)))
 
 obj-y := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.c $(cur_dir)*.cpp $(cur_dir)*.S))
-ifeq ($(SPEECH_ALGO),1)
+ifeq ($(WATCH_ALGO),1)
 obj-y := $(filter-out %speech_cfg_default.c,$(obj-y))
 obj-y := $(filter-out %speech_armcc_func.c,$(obj-y))
 ifeq ($(SPEECH_HIFI_V1),1)
@@ -39,7 +39,7 @@ ifeq ($(SPEECH_RX_DAC_EQ),1)
 CFLAGS_speech_cfg_default.o += -DSPEECH_RX_DAC_EQ
 endif
 
-ifeq ($(SPEECH_ALGO),1)
+ifeq ($(WATCH_ALGO),1)
 ifeq ($(SPEECH_TX_1MIC_PREAF),1)
 ccflags-y += -DSPEECH_TX_1MIC_PREAF
 endif
@@ -84,13 +84,10 @@ ccflags-y += -DRECORD_TX_2MIC_NS10
 endif
 endif
 
-ifeq ($(MM_PLATFORM),hifi4)
-ccflags-y += -D__hifi4__=1
-endif
-
 ccflags-y += \
     -Iapps/audioplayers \
-    -Imultimedia/smf/demo/libs/sco \
+	-Imultimedia/smf/demo/libs/sco \
+    -Imultimedia/algorithms/src/speech/src/process/common/inc \
     $(AUDIO_ALGORITHMS_INCLUDES)
 
 ifeq ($(SPEECH_HIFI_V1),1)

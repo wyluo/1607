@@ -15,6 +15,7 @@
 ****************************************************************************/
 #include "mcx_ipc_transport.h"
 #include "mcx_ipc_node.h"
+#include "mcx_ipc.h"
 #include "mcx_utils.h"
 #include "hal_timer.h"
 #include "hal_cache.h"
@@ -35,6 +36,8 @@ static volatile uint8_t g_mcx_ipc_send_done_flag = 0;
 
 mcx_status_t mcx_ipc_transport_init(void *config)
 {
+    MCX_LOG_I("%s, mcx ipc transport v%d.%d.%d", MCX_IPC_BRANCH,
+              MCX_IPC_VERSION_MAJOR, MCX_IPC_VERSION_MINOR, MCX_IPC_VERSION_PATCH);
 #if MCX_HAS_OS
     if (g_mcx_ipc_send_mutex == NULL) {
         g_mcx_ipc_send_mutex = osMutexNew(NULL);

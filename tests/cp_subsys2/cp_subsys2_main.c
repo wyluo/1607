@@ -284,13 +284,6 @@ POSSIBLY_UNUSED static unsigned int rx_handler(const void *data, unsigned int le
     uint32_t ret_len = -1;
     uint32_t i = CORE_IRQ_HDLR_PRIO_LOW;
 
-#if defined(APP_MCPP_SRV) && !defined(RTOS)
-    if (mcpp_check_rpc_cmd(data, len)) {
-        mcpp_baremetal_received_data_handler(data, len);
-        return len;
-    }
-#endif
-
 #if defined(MCX_ENABLE)
     if (mcx_is_valid_message_buffer(data, len)) {
         mcx_received_handler(data, len);
@@ -319,13 +312,6 @@ POSSIBLY_UNUSED static unsigned int rx_handler(const void *data, unsigned int le
 POSSIBLY_UNUSED static void tx_handler(const void *data, unsigned int len)
 {
     uint32_t i = CORE_IRQ_HDLR_PRIO_LOW;
-
-#if defined(APP_MCPP_SRV) && !defined(RTOS)
-    if (mcpp_check_rpc_cmd(data, len)) {
-        mcpp_baremetal_send_data_done_handler(data, len);
-        return;
-    }
-#endif
 
 #if defined(MCX_ENABLE)
     if (mcx_is_valid_message_buffer(data, len)) {
@@ -510,11 +496,6 @@ int MAIN_ENTRY(void)
     mcx_init();
 #endif
 
-#ifdef APP_MCPP_SRV
-    extern void mcpp_srv_open(void);
-    mcpp_srv_open();
-#endif
-
 #if defined(OPENAMP_ENABLE) && defined(USE_BES_RPCHAN)
     bes_rpchan_init_all();
     bes_rpchan_register_callback(HAL_RMT_IPC_CORE_CORE0, BES_RPCHAN_CB_LV0, BES_RPCHAN_RX_MASK, (void *)rx_handler);
@@ -612,6 +593,11 @@ int MAIN_ENTRY(void)
 #ifdef A2DP_DECODER_CROSS_CORE
     a2dp_decoder_cc_off_bth_init();
 #endif
+#endif
+
+#ifdef APP_MCPP_SRV
+    extern void mcpp_srv_open(void);
+    mcpp_srv_open();
 #endif
 
 #if defined(MCX_ENABLE)

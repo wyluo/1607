@@ -22,20 +22,15 @@
 extern "C" {
 #endif
 
-/**
- * @brief Structure that holds model parameter data for initializing a SpeechNN model.
- */
 typedef struct SpeechNNModelParams {
-    unsigned char *weight_data;          ///< Pointer to the model's weight data (e.g., binary weights).
-    unsigned char *scale_data;           ///< Pointer to scale data used for quantization/dequantization.
-    unsigned char *quant_params_data;    ///< Pointer to additional quantization parameters.
-
-    unsigned int weight_data_len;        ///< Length (in bytes) of the weight data.
-    unsigned int scale_data_len;         ///< Length (in bytes) of the scale data.
-    unsigned int quant_params_data_len;  ///< Length (in bytes) of the quantization parameters data.
-
-    unsigned int out_dim;                ///< Output dimension of the model (e.g., number of output classes or logits).
-} SpeechNNModelParams;
+    unsigned char *weight_data;
+    unsigned char *scale_data;
+    unsigned char *quant_params_data;
+    unsigned int weight_data_len;
+    unsigned int scale_data_len;
+    unsigned int quant_params_data_len;
+    unsigned int out_dim;
+}SpeechNNModelParams;
 
 #ifdef __cplusplus
 }

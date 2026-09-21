@@ -22,6 +22,15 @@
 extern "C" {
 #endif
 
+/* MCX IPC transport version (independent from mcx framework version) */
+#define MCX_IPC_BRANCH "RC07"
+#define MCX_IPC_VERSION_MAJOR 1
+#define MCX_IPC_VERSION_MINOR 0
+#define MCX_IPC_VERSION_PATCH 0
+
+#define MCX_IPC_VERSION(a, b, c) (((a) << 16) | ((b) << 8) | (c))
+#define MCX_IPC_VERSION_CODE     MCX_IPC_VERSION(MCX_IPC_VERSION_MAJOR, MCX_IPC_VERSION_MINOR, MCX_IPC_VERSION_PATCH)
+
 extern const mcx_node_ops_t mcx_ipc_node_ops;
 extern const mcx_transport_ops_t mcx_ipc_transport_ops;
 

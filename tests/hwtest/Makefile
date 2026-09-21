@@ -393,6 +393,11 @@ obj-y += ../../platform/drivers/spi_norflash/
 ccflags-y += -Iplatform/drivers/spi_norflash/
 endif
 
+ifneq ($(filter SPICAM_TEST,$(TEST_CASE_LIST)),)
+obj-y += ../../platform/drivers/spi_camera/
+ccflags-y += -DSPICAM_TEST -Iplatform/drivers/spi_camera -Iplatform/hal
+endif
+
 ifneq ($(filter UART_TEST,$(TEST_CASE_LIST)),)
 obj-y += ../../utils/crc/
 ccflags-y += -Iutils/crc

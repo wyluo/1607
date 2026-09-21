@@ -50,6 +50,7 @@ static const APP_MCPP_CONFIG_T app_mcpp_audio_cfg = {
             .out_data_mode = {
                 DATA_PROCESS_MODE_NONE,
             },
+            .wait_server_process = true,
         },
     },
 };

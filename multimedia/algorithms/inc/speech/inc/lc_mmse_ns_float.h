@@ -31,6 +31,7 @@ typedef struct {
     int32_t     wdrc_enable;
     int32_t     expander_threshold;
     float       expander_ratio;
+    int32_t     ringtone;
 } SpeechNs2FloatConfig;
 
 struct SpeechNs2FloatState_;
@@ -55,7 +56,11 @@ int32_t speech_ns2float_set_echo_suppress(SpeechNs2FloatState *st, int32_t echo_
 
 void speech_ns2float_set_external_vad(SpeechNs2FloatState *st, bool vad);
 
+int32_t speech_ns2float_set_ringtone_mode(SpeechNs2FloatState *st, bool en);
+
 float speech_ns2float_get_required_mips(SpeechNs2FloatState *st);
+
+float speech_ns2float_get_required_ram(SpeechNs2FloatState *st);
 
 #ifdef __cplusplus
 }

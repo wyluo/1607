@@ -41,6 +41,7 @@ typedef struct Ns3State_ Ns3State;
 #endif
 
 #define ns3_create CONSTRUCT_FUNC_NAME(ns3, NS3_IMPL, init)
+#define ns3_create_with_custom_allocator CONSTRUCT_FUNC_NAME(ns3, NS3_IMPL, init_with_custom_allocator)
 #define ns3_destroy CONSTRUCT_FUNC_NAME(ns3, NS3_IMPL, destroy)
 #define ns3_set_config CONSTRUCT_FUNC_NAME(ns3, NS3_IMPL, set_config)
 #define ns3_process CONSTRUCT_FUNC_NAME(ns3, NS3_IMPL, process)
@@ -48,7 +49,9 @@ typedef struct Ns3State_ Ns3State;
 #define ns3_get_snr CONSTRUCT_FUNC_NAME(ns3, NS3_IMPL, get_snr)
 #define ns3_get_required_mips CONSTRUCT_FUNC_NAME(ns3, NS3_IMPL, get_required_mips)
 
-Ns3State *ns3_create(int32_t sample_rate, int32_t frame_size, const Ns3Config *cfg, custom_allocator *allocator);
+Ns3State *ns3_create(int32_t sample_rate, int32_t frame_size, const Ns3Config *cfg);
+
+Ns3State *ns3_create_with_custom_allocator(int32_t sample_rate, int32_t frame_size, const Ns3Config *cfg, custom_allocator *allocator);
 
 int32_t ns3_destroy(Ns3State *st);
 

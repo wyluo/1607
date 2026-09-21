@@ -32,8 +32,12 @@ extern "C" {
  *  arm: cmsis dsp
  */
 #ifndef EQ_IMPL
+#if defined(__hifi4__) || defined(__hifi5s__)
 // use more frame_size * sizeof(float) ram
+#define EQ_IMPL hifi
+#else
 #define EQ_IMPL arm
+#endif
 #endif
 
 #define eq_init    CONSTRUCT_FUNC_NAME(eq, EQ_IMPL, init)
@@ -49,6 +53,7 @@ extern "C" {
 #define eq_process2_int24    CONSTRUCT_FUNC_NAME(eq, EQ_IMPL, process2_int24)
 #define eq_process2_float    CONSTRUCT_FUNC_NAME(eq, EQ_IMPL, process2_float)
 #define eq_get_required_mips    CONSTRUCT_FUNC_NAME(eq, EQ_IMPL, get_required_mips)
+#define eq_get_required_ram    CONSTRUCT_FUNC_NAME(eq, EQ_IMPL, get_required_ram)
 
 EqState *eq_init(int32_t sample_rate, int32_t frame_size, const EqConfig *cfg);
 
@@ -75,6 +80,8 @@ int32_t eq_process2_int24(EqState *st, int32_t *pcm_buf, int32_t pcm_len, int32_
 int32_t eq_process2_float(EqState *st, float *pcm_buf, int32_t pcm_len, int32_t stride);
 
 float eq_get_required_mips(EqState *st);
+
+float eq_get_required_ram(EqState *st);
 
 EqState *eq_hwiir_init(int32_t sample_rate, int32_t frame_size, const EqConfig *cfg);
 

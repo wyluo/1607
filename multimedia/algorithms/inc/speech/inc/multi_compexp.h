@@ -39,6 +39,7 @@ extern "C" {
 MultiCompexpState *multi_compexp_create(int32_t sample_rate, int32_t frame_size, const MultiCompexpConfig *config);
 
 MultiCompexpState *multi_compexp_create_with_custom_allocator(int32_t sample_rate, int32_t frame_size, const MultiCompexpConfig *config, custom_allocator *allocator);
+
 int32_t multi_compexp_destroy(MultiCompexpState *st);
 
 int32_t multi_compexp_set_config(MultiCompexpState *st, const MultiCompexpConfig *cfg);
@@ -48,6 +49,8 @@ int32_t multi_compexp_process(MultiCompexpState *st, int16_t *pcm_buf, int32_t p
 int32_t multi_compexp_process_int24(MultiCompexpState *st, int32_t *pcm_buf, int32_t pcm_len);
 
 float multi_compexp_get_required_mips(MultiCompexpState *st);
+
+float multi_compexp_get_required_ram(MultiCompexpState *st);
 
 #ifdef __cplusplus
 }

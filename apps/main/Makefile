@@ -285,6 +285,10 @@ ifeq ($(APP_UART_BRIDGE_MODULE),1)
 ccflags-y += -Iapps/common/uart_bridge
 endif
 
+ifeq ($(CFG_APP_OTAC),1)
+ccflags-y += -Iapps/ota_app
+endif
+
 ifeq ($(APP_SAMPLES),1)
 subdir-ccflags-y += \
     -Iapps/samples

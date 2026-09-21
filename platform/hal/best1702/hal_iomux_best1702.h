@@ -630,11 +630,11 @@ void hal_iomux_set_dig_mic_data3_pin(enum HAL_IOMUX_PIN_T pin);
 
 void hal_iomux_set_dig_mic_data4_pin(enum HAL_IOMUX_PIN_T pin);
 
-void hal_iomux_set_spicam(void);
+void hal_iomux_set_spicam0(void);
 
-void hal_iomux_set_dvpcam(void);
+void hal_iomux_set_dvpcam0(void);
 
-void hal_iomux_set_camera_mclk(void);
+void hal_iomux_set_camera0_mclk(void);
 
 //=========================================================================
 // APIs for internal use only

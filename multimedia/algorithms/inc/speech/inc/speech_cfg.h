@@ -27,12 +27,15 @@
 #include "speech_2mic_ns.h"
 #include "speech_2mic_ns2_denoise.h"
 #include "speech_2mic_ns7.h"
+#include "speech_2mic_ns4_preaf.h"
 #include "sensormic_denoise.h"
 #include "leftright_denoise.h"
+#include "speech_3mic_preaf.h"
 #include "speech_3mic_ns.h"
 #include "speech_3mic_ns2.h"
 #include "triple_mic_denoise3.h"
 #include "speech_3mic_ns4.h"
+#include "speech_3mic_ns5.h"
 #include "speech_4mic_ns.h"
 #include "speech_fb_aec.h"
 #include "far_field_speech_enhancement.h"
@@ -42,10 +45,8 @@
 #include "ns3.h"
 #include "speech_ns4.h"
 #include "speech_ns5.h"
-#include "speech_ns7.h"
-#include "speech_ns8.h"
+#include "speech_1mic_preaf.h"
 #include "speech_1mic_ns.h"
-#include "vad_nn.h"
 #include "nn_ns.h"
 #include "nn_ns2.h"
 #include "dtln_denoise.h"
@@ -58,12 +59,14 @@
 #include "speech_eq.h"
 #include "speech_hw_eq.h"
 #include "speech_dac_eq.h"
+#include "tunable_eq.h"
 #include "speech_gain.h"
 #include "speech_2mic_ns6.h"
 #include "speech_2mic_preaf.h"
 #include "speech_2mic_ns8.h"
 #include "speech_2mic_ns9.h"
 #include "speech_2mic_ns10.h"
+#include "speech_2mic_ns11.h"
 #include "SubBandBasedAEC.h"
 #include "speech_dereverberation2.h"
 // Tool module
@@ -81,6 +84,7 @@
 #include "hear_fir2.h"
 typedef struct {
     bool vad;
+    bool wind;
 } sco_status_t;
 
 #endif

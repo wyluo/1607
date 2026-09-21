@@ -8,8 +8,6 @@ obj-y := $(obj-y:.c=.o)
 obj-y := $(obj-y:.cpp=.o)
 obj-y := $(obj-y:.S=.o)
 
-obj-y += ../cross_core_common/
-
 ccflags-y += -Iutils/cqueue -Iutils/heap -Iplatform/hal \
 	-Iplatform/drivers/ana \
 	-Iapps/common \

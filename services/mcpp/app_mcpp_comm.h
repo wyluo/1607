@@ -23,7 +23,7 @@
 extern "C" {
 #endif
 
-#define MCPP_VERSION_STRING                  ("V2.0.4.010_rc07_20260720")
+#define MCPP_VERSION_STRING                  ("V2.0.5.000_rc07_20260803")
 
 typedef void(*app_mcpp_ctl_async_handler_t)(int32_t ctl, void *ptr, uint16_t ptr_len);
 typedef void(*app_mcpp_result_async_handler_t)(unsigned char *ptr, short ptr_len);
@@ -142,7 +142,18 @@ typedef struct {
 
     DATA_PROCESS_MODE_T in_data_mode[APP_MCPP_SERVER_CORE_INDEX_MAX];
     DATA_PROCESS_MODE_T out_data_mode[APP_MCPP_SERVER_CORE_INDEX_MAX];
-    bool is_low_priority_task[APP_MCPP_SERVER_CORE_INDEX_MAX];
+    /*
+     * Numeric thread priority per server core.
+     * Backward/forward compatible: legacy code uses the bool view
+     * "is_low_priority_task" (true = low priority tier, false = base tier),
+     * new code uses the uint32_t view "priority" (0 = base, larger = lower
+     * priority). Both views alias the same per-element storage, so writing
+     * is_low_priority_task[i]=true is equivalent to priority[i]=1.
+     */
+    union {
+        uint32_t is_low_priority_task[APP_MCPP_SERVER_CORE_INDEX_MAX];
+        uint32_t priority[APP_MCPP_SERVER_CORE_INDEX_MAX];
+    };
     bool wait_server_process;
 } APP_MCPP_STREAM_CONFIG_T;
 

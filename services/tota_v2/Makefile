@@ -84,6 +84,10 @@ subdir-ccflags-y += -Iplatform/drivers/ana \
                     -Iservices/nv_section/aud_section \
                     -Iservices/nv_section/include
 
+ifeq ($(CFG_APP_OTAC),1)
+subdir-ccflags-y += -Iapps/ota_app -Itests/anc_usb
+endif
+
 ifeq ($(USB_OTA_ENABLE),1)
 subdir-ccflags-y += \
     -Iplatform/drivers/usb/usb_dev/inc

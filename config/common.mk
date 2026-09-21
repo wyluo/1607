@@ -49,8 +49,19 @@ ifeq ($(CHIP_HAS_USB),1)
 KBUILD_CPPFLAGS += -DCHIP_HAS_USB
 ifeq ($(APP_UVC_DEMO),1)
 KBUILD_CPPFLAGS += -DAPP_UVC_DEMO
+ifeq ($(TAKE_PHOTO_MODE),1)
+ifeq ($(DIRECT_STREAM_MODE),1)
+$(error TAKE_PHOTO_MODE and DIRECT_STREAM_MODE cannot be enabled at the same time)
 endif
-endif
+export USB_SG_DMA ?= 1
+export USB_ISO ?= 1
+endif # TAKE_PHOTO_MODE
+
+ifeq ($(DIRECT_STREAM_MODE),1)
+override USB_SG_DMA := 0
+endif # DIRECT_STREAM_MODE
+endif # APP_UVC_DEMO
+endif # CHIP_HAS_USB
 
 ifeq ($(NO_TRUSTZONE),1)
 KBUILD_CPPFLAGS += -DNO_TRUSTZONE
@@ -1402,6 +1413,18 @@ endif
 
 export SPEECH_LIB ?= 1
 
+# CFG_APP_OTAC uses the existing TOTA v2 wire protocol on USB, but routes
+# OP_TOTA_OTA to either local OTA (role 'D') or the OTAC peer (role 'M').
+# It does not require OTA_OVER_TOTA_ENABLED on the target earbud.
+ifeq ($(CFG_APP_OTAC),1)
+ifneq ($(filter 1,$(USB_HID_COMMAND_ENABLE) $(BTUSB_AUDIO_MODE) $(BT_USB_AUDIO_DUAL_MODE) $(BLE_USB_AUDIO_SUPPORT)),)
+export USB_HID_COMMAND_ENABLE := 1
+export TOTA_v2 := 1
+export IS_BLE_TOTA_ENABLED ?= 0
+export OTA_OVER_TOTA_ENABLED := 0
+endif
+endif
+
 # make sure the value of GFPS_ENABLE and GMA_VOICE is confirmed above here
 ifneq ($(filter 1,$(GFPS_ENABLE) $(GMA_VOICE) $(TOTA) $(TOTA_v2) $(BLE) $(CTKD_ENABLE)),)
 core-y += utils/encrypt/
@@ -2202,6 +2225,16 @@ export OTA_OVER_TOTA_ENABLED ?= 0
 ifeq ($(OTA_OVER_TOTA_ENABLED),1)
 KBUILD_CPPFLAGS += -DOTA_OVER_TOTA_ENABLED
 endif
+
+ifeq ($(CFG_APP_OTAC),1)
+export CFG_APP_OTAC := 1
+KBUILD_CPPFLAGS += -DCFG_APP_OTAC
+core-y += apps/ota_app/
+ifneq ($(filter 1,$(USB_HID_COMMAND_ENABLE) $(BTUSB_AUDIO_MODE) $(BT_USB_AUDIO_DUAL_MODE) $(BLE_USB_AUDIO_SUPPORT)),)
+KBUILD_CPPFLAGS += -DUSB_HID_COMMAND_ENABLE
+endif
+endif
+
 KBUILD_CPPFLAGS += -DOTA_ENABLE
 KBUILD_CPPFLAGS += -DOTA_CODE_OFFSET=$(OTA_CODE_OFFSET)
 KBUILD_CPPFLAGS += -DFIRMWARE_REV
@@ -2996,62 +3029,8 @@ ifeq ($(MCPP_DSP_CORE),1)
 KBUILD_CPPFLAGS += -DMCPP_DSP_CORE
 endif
 
-ifeq ($(APP_MCPP_BTH_M55),1)
-KBUILD_CPPFLAGS += -DAPP_MCPP_BTH_M55
-export APP_RPC_BTH_M55_EN := 1
-endif
-
-ifeq ($(APP_MCPP_BTH_HIFI),1)
-KBUILD_CPPFLAGS += -DAPP_MCPP_BTH_HIFI
-ifeq ($(APP_MCPP_BTH_HIFI_NO_RTOS),1)
-KBUILD_CPPFLAGS += -DAPP_MCPP_BTH_HIFI_NO_RTOS
-else
-export APP_RPC_BTH_DSP_EN := 1
-endif
-endif
-
-ifeq ($(APP_MCPP_BTH_CP_SUBSYS),1)
-KBUILD_CPPFLAGS += -DAPP_MCPP_BTH_CP_SUBSYS
-ifeq ($(APP_MCPP_BTH_CP_SUBSYS_NO_RTOS),1)
-KBUILD_CPPFLAGS += -DAPP_MCPP_BTH_CP_SUBSYS_NO_RTOS
-endif
-endif
-
-ifeq ($(APP_MCPP_BTH_SENS),1)
-KBUILD_CPPFLAGS += -DAPP_MCPP_BTH_SENS
-export APP_RPC_MCU_SENSOR_EN := 1
-endif
-
 ifeq ($(APP_MCPP_BTH_CP),1)
 KBUILD_CPPFLAGS += -DAPP_MCPP_BTH_CP
-endif
-
-ifeq ($(APP_MCPP_M55_CP_SUBSYS),1)
-KBUILD_CPPFLAGS += -DAPP_MCPP_M55_CP_SUBSYS
-export APP_RPC_BTH_M55_EN := 1
-endif
-
-ifeq ($(APP_MCPP_M55_HIFI),1)
-KBUILD_CPPFLAGS += -DAPP_MCPP_M55_HIFI
-export APP_RPC_M55_DSP_EN := 1
-endif
-
-ifeq ($(APP_MCPP_M55_CP_SUBSYS1),1)
-KBUILD_CPPFLAGS += -DAPP_MCPP_M55_CP_SUBSYS1
-ifeq ($(APP_MCPP_M55_CP_SUBSYS1_NO_RTOS),1)
-KBUILD_CPPFLAGS += -DAPP_MCPP_M55_CP_SUBSYS1_NO_RTOS
-else
-export APP_RPC_M55_CP_SUBSYS1_EN := 1
-endif
-endif
-
-ifeq ($(APP_MCPP_M55_CP_SUBSYS2),1)
-KBUILD_CPPFLAGS += -DAPP_MCPP_M55_CP_SUBSYS2
-ifeq ($(APP_MCPP_M55_CP_SUBSYS2_NO_RTOS),1)
-KBUILD_CPPFLAGS += -DAPP_MCPP_M55_CP_SUBSYS2_NO_RTOS
-else
-export APP_RPC_M55_CP_SUBSYS2_EN := 1
-endif
 endif
 
 MCPP_CLI_CORE_LIST = \
@@ -3070,19 +3049,47 @@ MCPP_SRV_CORE_LIST = \
 MCPP_SRV_CO_CORE_LIST = \
     CP
 
-MCPP_CORE_MACRO = APP_MCPP_$(1)_$(2)
-MCPP_CORE_MACRO_LIST := $(foreach core1,$(MCPP_CLI_CORE_LIST),\
+MCPP_APP_LINK_MACRO = APP_MCPP_$(1)_$(2)
+MCPP_APP_LINK_MACRO_LIST := $(foreach core1,$(MCPP_CLI_CORE_LIST),\
     $(foreach core2,$(filter-out $(core1),$(MCPP_SRV_CORE_LIST)),\
-        $(call MCPP_CORE_MACRO,$(core1),$(core2))))
+        $(call MCPP_APP_LINK_MACRO,$(core1),$(core2))))
 
+MCPP_LINK_MACRO = MCX_$(1)_$(2)
+MCPP_LINK_MACRO_LIST := $(foreach core1,$(MCPP_CLI_CORE_LIST),\
+    $(foreach core2,$(filter-out $(core1),$(MCPP_SRV_CORE_LIST)),\
+        $(call MCPP_LINK_MACRO,$(core1),$(core2))))
+
+define mcpp_derive_mcx_link
+KBUILD_CPPFLAGS += -DAPP_MCPP_$(1)
+ifeq ($$(APP_MCPP_$(1)_NO_RTOS),1)
+export MCX_$(1) := ipc
+KBUILD_CPPFLAGS += -DAPP_MCPP_$(1)_NO_RTOS
+else
+export MCX_$(1) := 1
+endif
+endef
+
+MCPP_ANY_MCX_LINK_ACTIVE :=
+$(foreach link_var,$(MCPP_APP_LINK_MACRO_LIST),\
+    $(if $(filter-out 0,$($(link_var))),\
+        $(eval MCPP_ANY_MCX_LINK_ACTIVE := 1) \
+        $(eval $(call mcpp_derive_mcx_link,$(subst APP_MCPP_,,$(link_var))))))
+ifneq ($(MCPP_ANY_MCX_LINK_ACTIVE),)
+export MCX_ENABLE := 1
+export MCX_TARGET_NODE ?= $(APP_MCPP_CLI)
+endif
+
+# filter-out 0 matches any non-zero value including transport names
+# (1, corebridge, ipc), so it covers both MCPP-derived and direct MCX config.
 export MCPP_CLI_SIMPLE_COMPILATION := 1
-$(foreach core_marco, $(MCPP_CORE_MACRO_LIST),\
-    $(if $(filter 1,$($(core_marco))), \
+$(foreach core_marco, $(MCPP_LINK_MACRO_LIST),\
+    $(if $(filter-out 0,$($(core_marco))), \
         $(eval export MCPP_CLI_SIMPLE_COMPILATION := 0)))
 
+MCPP_CO_CORE_MACRO = APP_MCPP_$(1)_$(2)
 MCPP_CO_CORE_MACRO_LIST := $(foreach core1,$(MCPP_CLI_CORE_LIST),\
     $(foreach core2,$(filter-out $(core1),$(MCPP_SRV_CO_CORE_LIST)),\
-        $(call MCPP_CORE_MACRO,$(core1),$(core2))))
+        $(call MCPP_CO_CORE_MACRO,$(core1),$(core2))))
 
 $(foreach core_marco, $(MCPP_CO_CORE_MACRO_LIST),\
     $(if $(filter 1-1,$($(core_marco))-$(MCPP_CLI_SIMPLE_COMPILATION)), \

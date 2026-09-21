@@ -7,28 +7,26 @@
 extern "C" {
 #endif
 
-typedef struct 
-{
-    int32_t nfft;
-    int32_t in_block_size;
+typedef struct DTLNStftState_s DTLNStftState_t;
+typedef struct DTLNModelState_s DTLNModelState_t;
 
-    float *inbuf;
-    float *outbuf;
+DTLNStftState_t* stft_create(uint32_t sample_rate, uint32_t frame_size, bool cp);
 
-    float *frame;
-    float *ft;
-    float *mag; 
-    int16_t *tmp_buf;
-    arm_rfft_fast_instance_f32 rfft;
-} DTLNDenoiseState;
+void stft_destroy(DTLNStftState_t *st);
 
-DTLNDenoiseState* dtln_denoise_create(uint32_t sample_rate, uint32_t frame_size);
+DTLNModelState_t* model_create();
 
-void dtln_denoise_destroy(DTLNDenoiseState *st);
+void model_destroy(DTLNModelState_t *st);
 
-int32_t dtln_denoise_process(DTLNDenoiseState *st, int16_t *pcm_buf, uint32_t pcm_len);
+int32_t dtln_denoise_process(DTLNStftState_t *stft_st, DTLNModelState_t *model_st, int16_t *pcm_buf, uint32_t pcm_len);
 
-int32_t dtln_denoise_process_frames(DTLNDenoiseState *st, int16_t *pcm_buf, uint32_t pcm_len);
+int32_t dtln_denoise_process_frames(DTLNStftState_t *stft_st, DTLNModelState_t *model_st, int16_t *pcm_buf, uint32_t pcm_len);
+
+float* dtln_denoise_process_spectrum(DTLNStftState_t *stft_st, DTLNModelState_t *model_st, float* ft, int32_t nfft);
+
+float* dtln_denoise_noise_estimate(DTLNStftState_t* stft_st);
+
+float* dtln_denoise_snr(DTLNStftState_t* stft_st);
 
 #ifdef __cplusplus
 }

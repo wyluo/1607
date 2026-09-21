@@ -29,8 +29,6 @@ extern "C" {
 #include "stdbool.h"
 #include "stdint.h"
 
-typedef int (*ONESHOT_ADAPTIVE_ANC_MAPPING)(float error, int mode);
-
 typedef struct {
     int mode;
     int gain;
@@ -39,6 +37,7 @@ typedef struct {
 typedef struct {
     int  sample_rate;
     int  frame_size;
+    int  mode;
     int  process_debug;
     int  snr_debug;
     int  snr_on;
@@ -48,6 +47,8 @@ typedef struct {
 
     int analysis_freq_lower;
     int analysis_freq_upper;
+    int gain_freq_lower;
+    int gain_freq_upper;
 
     int mode_test_num;
 
@@ -71,7 +72,7 @@ typedef struct {
 
 typedef struct AncSelectModeState_ AncSelectModeState;
 
-AncSelectModeState * anc_select_mode_create(SELECT_MODE_CFG_T * cfg, ONESHOT_ADAPTIVE_ANC_MAPPING func,uint8_t * heap_buf,uint32_t heap_size);
+AncSelectModeState * anc_select_mode_create(SELECT_MODE_CFG_T * cfg, uint8_t * heap_buf, uint32_t heap_size);
 AncSelectModeState * anc_select_mode_reset_cfg(AncSelectModeState *st ,SELECT_MODE_CFG_T * config);
 
 void anc_select_mode_destroy(AncSelectModeState* st);

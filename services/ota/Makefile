@@ -27,3 +27,8 @@ ccflags-y += \
     -Iapps/key \
     -Iservices/norflash_api \
     -Iservices/bt_app/a2dp_codecs/include
+
+ifeq ($(CFG_APP_OTAC),1)
+ccflags-y += -Iapps/ota_app \
+    -Ibthost/apps/bta_apps/config/le
+endif

@@ -6,10 +6,6 @@ obj-y := $(obj-y:.c=.o)
 obj-y := $(obj-y:.cpp=.o)
 obj-y := $(obj-y:.S=.o)
 
-ifeq ($(filter 1,$(DSP_M55) $(CP_SUBSYS_TEST) $(APP_DSP_M55)), )
-obj-y += ../cross_core_common/
-endif
-
 ccflags-y += \
 	-Iplatform/hal \
 	-Iplatform/drivers/hifi4 \

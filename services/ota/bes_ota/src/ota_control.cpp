@@ -519,9 +519,9 @@ void ota_control_reset_env(bool resetUser)
         ota_control_env.i_log = -1;
     }
 
-#ifndef __IAG_BLE_INCLUDE__
+//#ifndef __IAG_BLE_INCLUDE__
     ota_control_env.dataBufferForBurning = ota_voicepath_get_common_ota_databuf();
-#endif
+//#endif
 
 #ifdef TOTA_CROSS_CHIP_OTA
     _init_flash_offset();
@@ -2610,6 +2610,7 @@ static void _handle_received_data(uint8_t *otaBuf, bool isViaBle,uint16_t dataLe
                       ota_control_env.crc32OfImage);
 
                 ota_update_start_message();
+                Bes_enter_ota_state();
                 ota_send_rsp_handle(OTA_RSP_START, (uint8_t *)&isViaBle, 1, APP_TWS_CMD_OTA_START_OTA_CMD);
                 ota_start();
             }

@@ -61,6 +61,10 @@
 #include "app_dongle.h"
 #endif
 
+#ifdef CFG_APP_OTAC
+#include "ota_app.h"
+#endif
+
 #ifdef APP_UART_BRIDGE_MODULE
 #include "app_uart_bridge.h"
 #endif
@@ -600,13 +604,16 @@ static int app_bth_event_callback(const bt_bdaddr_t *bd_addr, BT_EVENT_T event, 
 }
 
 extern "C" int signal_send_to_main_thread(uint32_t signals);
-static uint8_t stack_ready_flag = 0;
+static volatile uint8_t stack_ready_flag = 0;
 static void app_notify_stack_ready(void)
 {
     TRACE(2,"app_notify_stack_ready!");
 
     signal_send_to_main_thread(APP_SIGNAL_BT_HOST_READY);
     stack_ready_flag = 1;
+#ifdef BT_USB_AUDIO_DUAL_MODE
+    btusb_stack_ready_notify();
+#endif
 }
 
 bool app_is_stack_ready(void)
@@ -2428,6 +2435,10 @@ int app_init(void)
 #endif
 #endif
 
+#ifdef CFG_APP_OTAC
+        ota_app_init();
+#endif
+
 #if defined(IBRT)
 #ifdef IBRT_SEARCH_UI
         if(is_charging_poweron==false)
@@ -2545,6 +2556,10 @@ int app_init(void)
 #if !defined(OTA_OVER_TOTA_ENABLED)
             bes_ota_init();
 #endif
+#endif
+
+#ifdef CFG_APP_OTAC
+            ota_app_init();
 #endif
 
 #ifdef __INTERCONNECTION__

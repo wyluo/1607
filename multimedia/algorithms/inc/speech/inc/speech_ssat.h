@@ -41,6 +41,11 @@ static inline int32_t speech_ssat_int24(int32_t in)
 
     return out;
 }
+
+static inline int32_t speech_ssat_int32(int32_t in)
+{
+    return in;
+}
 #else
 static inline int16_t speech_ssat_int16(int32_t in)
 {
@@ -69,6 +74,11 @@ static inline int32_t speech_ssat_int24(int32_t in)
     }
     out = (int32_t)in;
     return out;
+}
+
+static inline int32_t speech_ssat_int32(int32_t in)
+{
+    return in;
 }
 #endif
 

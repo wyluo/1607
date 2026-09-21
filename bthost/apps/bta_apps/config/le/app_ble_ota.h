@@ -22,6 +22,30 @@
 extern "C" {
 #endif
 
+/*
+ * The OTAC relay reads this descriptor from the existing OTA data
+ * characteristic before selecting a target.  Keeping it on the existing
+ * characteristic avoids changing the OTA service UUID/attribute layout.
+ */
+#define APP_BLE_OTA_TARGET_INFO_MAGIC_0        'O'
+#define APP_BLE_OTA_TARGET_INFO_MAGIC_1        'R'
+#define APP_BLE_OTA_TARGET_INFO_VERSION        1
+
+typedef enum
+{
+    APP_BLE_OTA_TARGET_ROLE_UNKNOWN = 0,
+    APP_BLE_OTA_TARGET_ROLE_STANDALONE,
+    APP_BLE_OTA_TARGET_ROLE_TWS_MASTER,
+    APP_BLE_OTA_TARGET_ROLE_TWS_SLAVE,
+} APP_BLE_OTA_TARGET_ROLE_E;
+
+typedef struct
+{
+    uint8_t magic[2];
+    uint8_t version;
+    uint8_t role;
+} app_ble_ota_target_info_t;
+
 #if (defined(BES_OTA) || defined(BES_OTA_BASIC)) && !defined(OTA_OVER_TOTA_ENABLED) && !defined(NUTTX_BLE_OTA)
 
 typedef enum

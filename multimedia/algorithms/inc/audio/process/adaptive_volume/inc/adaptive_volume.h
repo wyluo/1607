@@ -4,30 +4,6 @@
 #include <stdint.h>
 #include "custom_allocator.h"
 
-struct AdaptiveVolumeState_
-{
-    custom_allocator *allocator;
-    bool    debug;
-    float   CT;
-    float   CS;
-    float   WT;
-    float   WS;
-    float   ET;
-    float   ES;
-    float   makeup_gain;
-    float   at;
-    float   rt;
-    float   G_S;
-    float   smooth_factor;
-    float   volume_gain;
-
-    bool curr_adaptive_volume_status;
-    bool next_adaptive_volume_status;
-    bool adaptive_volume_gain_update_flag;
-    float adaptive_volume_gain;
-
-};
-
 typedef struct {
     bool    debug;
     float   CT;
@@ -48,7 +24,9 @@ typedef struct AdaptiveVolumeState_ AdaptiveVolumeState;
 extern "C" {
 #endif
 
-AdaptiveVolumeState *adaptive_volume_create(int sample_rate, int frame_size, int sample_bit, int ch_num, const AdaptiveVolumeConfig *config, custom_allocator *allocator);
+AdaptiveVolumeState *adaptive_volume_create(const AdaptiveVolumeConfig *config);
+
+AdaptiveVolumeState *adaptive_volume_custom_allocator(const AdaptiveVolumeConfig *config, custom_allocator *allocator);
 
 void adaptive_volume_switch(AdaptiveVolumeState *st);
 

@@ -26,11 +26,20 @@
 #include "app_tota_multi_chip_updata.h"
 #endif
 #include "bts_core_if.h"
+#if defined(CFG_APP_OTAC) && defined(USB_HID_COMMAND_ENABLE)
+#include "app_usb_earbud_ota.h"
+#endif
 void _custom_cmd_handle(APP_TOTA_CMD_CODE_E funcCode, uint8_t* ptrParam, uint32_t paramLen)
 {
     TOTA_LOG_DBG(3,"[%s]: opCode:0x%x, paramLen:%d", __func__, funcCode, paramLen);
 #if !defined(OTA_OVER_TOTA_ENABLED)
+#if defined(CFG_APP_OTAC) && defined(USB_HID_COMMAND_ENABLE)
+    if (funcCode != OP_TOTA_OTA) {
+        app_tota_send_rsp(funcCode,TOTA_NO_ERROR,NULL,0);
+    }
+#else
     app_tota_send_rsp(funcCode,TOTA_NO_ERROR,NULL,0);
+#endif
 #endif
     switch (funcCode)
     {
@@ -50,14 +59,20 @@ void _custom_cmd_handle(APP_TOTA_CMD_CODE_E funcCode, uint8_t* ptrParam, uint32_
             TRACE(0,"##### custom: reboot");
             // TODO:
             break;
-#if defined(OTA_OVER_TOTA_ENABLED)
+#if defined(OTA_OVER_TOTA_ENABLED) || \
+    (defined(CFG_APP_OTAC) && defined(USB_HID_COMMAND_ENABLE))
         case OP_TOTA_OTA:
             TRACE(0,"##### custom: ota");
-            TOTA_LOG_DBG(2,"[OTA]: ota_opCode:0x%x, paramLen:%d", *ptrParam, paramLen);
+            TOTA_LOG_DBG(2,"[OTA]: ota_opCode:0x%x, paramLen:%d",
+                         paramLen ? *ptrParam : 0, paramLen);
+#if defined(CFG_APP_OTAC) && defined(USB_HID_COMMAND_ENABLE)
+            app_usb_earbud_ota_handle_tota_ota(ptrParam, paramLen);
+#else
 #ifdef TOTA_CROSS_CHIP_OTA
             app_handle_multi_chip_tota_data(ptrParam,paramLen);
 #else
             app_ota_over_tota_receive_data(ptrParam, paramLen);
+#endif
 #endif
             break;
 #endif
@@ -70,6 +85,7 @@ TOTA_COMMAND_TO_ADD(OP_TOTA_FACTORY_RESET, _custom_cmd_handle, false, 0, NULL );
 TOTA_COMMAND_TO_ADD(OP_TOTA_CLEAR_PAIRING_INFO, _custom_cmd_handle, false, 0, NULL );
 TOTA_COMMAND_TO_ADD(OP_TOTA_SHUTDOWM, _custom_cmd_handle, false, 0, NULL );
 TOTA_COMMAND_TO_ADD(OP_TOTA_REBOOT, _custom_cmd_handle, false, 0, NULL );
-#if defined(OTA_OVER_TOTA_ENABLED)
+#if defined(OTA_OVER_TOTA_ENABLED) || \
+    (defined(CFG_APP_OTAC) && defined(USB_HID_COMMAND_ENABLE))
 TOTA_COMMAND_TO_ADD(OP_TOTA_OTA, _custom_cmd_handle, false, 0, NULL );
 #endif

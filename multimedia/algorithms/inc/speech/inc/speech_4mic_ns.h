@@ -40,13 +40,15 @@ struct Speech4MicNsState_;
 
 typedef struct Speech4MicNsState_ Speech4MicNsState;
 
-Speech4MicNsState *speech_4mic_ns_create(int32_t sample_rate, int32_t frame_size, Speech4MicNsConfig *cfg, custom_allocator *allocator);
+Speech4MicNsState *speech_4mic_ns_create(void *modeldata, int32_t sample_rate, int32_t frame_size, Speech4MicNsConfig *cfg, custom_allocator *allocator);
 
 int32_t speech_4mic_ns_destroy(Speech4MicNsState *st);
 
 int32_t speech_4mic_ns_process(Speech4MicNsState *st, int16_t *pcm_buf, int16_t *ref_buf, int32_t pcm_len, int16_t *out_buf);
 
 float speech_4mic_ns_get_required_mips(Speech4MicNsState *st);
+
+float speech_4mic_ns_get_required_ram(Speech4MicNsState *st);
 
 int32_t speech_4mic_ns_get_delay(Speech4MicNsState *st);
 

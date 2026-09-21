@@ -18,7 +18,7 @@ export LIBC_OVERRIDE := 1
 
 #KERNEL      ?= RTX5
 #KERNEL      ?= LITEOS_M
-#VERSION_INFO ?= best1702_ibrt
+VERSION_INFO ?= best1702_ibrt
 
 export USER_SECURE_BOOT	?= 0
 # enable:1
@@ -568,7 +568,9 @@ export M55C3_MAIN_RAM_USE_SYS_RAM   ?= 1
 endif
 
 ifeq ($(DMA_RPC_SVR_CORE),CP1)
+ifneq ($(CP1_AS_SUBSYS),1)
 core-y += platform/drivers/cp_subsys1/
+endif
 ccflags-y += -DCP_SUBSYS1_TEST -Iplatform/drivers/cp_subsys1
 endif
 

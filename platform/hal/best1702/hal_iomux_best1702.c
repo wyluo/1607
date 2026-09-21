@@ -372,20 +372,20 @@
 #define FLASH2_IOMUX_INDEX                  60
 #endif
 
-#ifndef CAMERA_IOMUX_MCLK_INDEX
-#define CAMERA_IOMUX_MCLK_INDEX             0
+#ifndef CAMERA0_IOMUX_MCLK_INDEX
+#define CAMERA0_IOMUX_MCLK_INDEX            0
 #endif
 
-#ifndef SPICAM_IOMUX_D0_INDEX
-#define SPICAM_IOMUX_D0_INDEX               0
+#ifndef SPICAM0_IOMUX_D0_INDEX
+#define SPICAM0_IOMUX_D0_INDEX              0
 #endif
 
-#ifndef SPICAM_IOMUX_D1_INDEX
-#define SPICAM_IOMUX_D1_INDEX               0
+#ifndef SPICAM0_IOMUX_D1_INDEX
+#define SPICAM0_IOMUX_D1_INDEX              0
 #endif
 
-#ifndef QSPI_IOMUX_INDEX
-#define QSPI_IOMUX_INDEX                    60
+#ifndef QSPI0_IOMUX_INDEX
+#define QSPI0_IOMUX_INDEX                   0
 #endif
 
 #ifndef PTA_IOMUX_INDEX
@@ -1946,10 +1946,10 @@ void hal_iomux_set_analogif_ext2_spi(int index)
     }
 }
 
-void hal_iomux_set_camera_mclk(void)
+void hal_iomux_set_camera0_mclk(void)
 {
     static const struct HAL_IOMUX_PIN_FUNCTION_MAP pinmux_mclk[] = {
-#if (CAMERA_IOMUX_MCLK_INDEX == 32)
+#if (CAMERA0_IOMUX_MCLK_INDEX == 32)
         {HAL_IOMUX_PIN_P3_2, HAL_IOMUX_FUNC_SYS_SPICAM_MCLK, SPICAM_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
 #else
         {HAL_IOMUX_PIN_P0_0, HAL_IOMUX_FUNC_SYS_SPICAM_MCLK, SPICAM_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
@@ -1959,15 +1959,15 @@ void hal_iomux_set_camera_mclk(void)
     hal_iomux_init(pinmux_mclk, ARRAY_SIZE(pinmux_mclk));
     uint32_t lock = iomux_lock();
     for (uint8_t i = 0; i < ARRAY_SIZE(pinmux_mclk); i++) {
-        hal_iomux_set_io_drv(pinmux_mclk[i].pin, 0xF);
+        hal_iomux_set_io_drv(pinmux_mclk[i].pin, 0x6);
     }
     iomux_unlock(lock);
 }
 
-void hal_iomux_set_spicam(void)
+void hal_iomux_set_spicam0(void)
 {
     static const struct HAL_IOMUX_PIN_FUNCTION_MAP pinmux_spi_1wire[] = {
-#if (SPICAM_IOMUX_D0_INDEX == 34)
+#if (SPICAM0_IOMUX_D0_INDEX == 34)
         {HAL_IOMUX_PIN_P3_3, HAL_IOMUX_FUNC_SYS_SPICAM_PCLK, SPICAM_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
         {HAL_IOMUX_PIN_P3_4, HAL_IOMUX_FUNC_SYS_SPICAM_D0, SPICAM_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
 #else
@@ -1975,18 +1975,18 @@ void hal_iomux_set_spicam(void)
         {HAL_IOMUX_PIN_P0_2, HAL_IOMUX_FUNC_SYS_SPICAM_D0, SPICAM_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
 #endif
     };
-#ifdef SPICAM_IOMUX_2WIRE
+#ifdef SPICAM0_IOMUX_2WIRE
     static const struct HAL_IOMUX_PIN_FUNCTION_MAP pinmux_spi_2wire[1] = {
-#if (SPICAM_IOMUX_D1_INDEX == 35)
+#if (SPICAM0_IOMUX_D1_INDEX == 35)
         {HAL_IOMUX_PIN_P3_5, HAL_IOMUX_FUNC_SYS_SPICAM_D1, SPICAM_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
 #else
         {HAL_IOMUX_PIN_P0_3, HAL_IOMUX_FUNC_SYS_SPICAM_D1, SPICAM_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
 #endif
     };
 #endif
-#ifdef SPICAM_IOMUX_4WIRE
+#ifdef SPICAM0_IOMUX_4WIRE
     static const struct HAL_IOMUX_PIN_FUNCTION_MAP pinmux_spi_4wire[3] = {
-#if (SPICAM_IOMUX_D1_INDEX == 35)
+#if (SPICAM0_IOMUX_D1_INDEX == 35)
         {HAL_IOMUX_PIN_P3_5, HAL_IOMUX_FUNC_SYS_SPICAM_D1, SPICAM_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
         {HAL_IOMUX_PIN_P3_6, HAL_IOMUX_FUNC_SYS_SPICAM_D2, SPICAM_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
         {HAL_IOMUX_PIN_P3_7, HAL_IOMUX_FUNC_SYS_SPICAM_D3, SPICAM_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
@@ -1999,15 +1999,15 @@ void hal_iomux_set_spicam(void)
 #endif
 
     hal_iomux_init(pinmux_spi_1wire, ARRAY_SIZE(pinmux_spi_1wire));
-#ifdef SPICAM_IOMUX_2WIRE
+#ifdef SPICAM0_IOMUX_2WIRE
     hal_iomux_init(pinmux_spi_2wire, ARRAY_SIZE(pinmux_spi_2wire));
 #endif
-#ifdef SPICAM_IOMUX_4WIRE
+#ifdef SPICAM0_IOMUX_4WIRE
     hal_iomux_init(pinmux_spi_4wire, ARRAY_SIZE(pinmux_spi_4wire));
 #endif
 }
 
-void hal_iomux_set_dvpcam(void)
+void hal_iomux_set_dvpcam0(void)
 {
     return;
 }

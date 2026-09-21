@@ -2,6 +2,7 @@
 #define DRC_H
 
 #include <stdint.h>
+#include "custom_allocator.h"
 
 #define MAX_DRC_FILTER_CNT_SUPPORT 2
 
@@ -34,6 +35,8 @@ extern "C" {
 #endif
 
 DrcState *drc_create(int sample_rate, int sample_bit, int ch_num, int max_look_ahead_time, const DrcConfig *config);
+
+DrcState *drc_create_with_custom_allocator(int sample_rate, int sample_bit, int ch_num, int max_look_ahead_time, const DrcConfig *config, custom_allocator *allocator);
 
 int32_t drc_destroy(DrcState *st);
 

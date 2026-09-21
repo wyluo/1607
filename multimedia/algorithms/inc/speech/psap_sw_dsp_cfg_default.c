@@ -1,4 +1,4 @@
- /***************************************************************************
+/***************************************************************************
  *
  * Copyright 2015-2023 BES.
  * All rights reserved. All unpublished rights reserved.
@@ -50,7 +50,7 @@ PsapFreqPsapConfig psap_freq_psap_cfg = {
     .howling_af_enable = 0,
     .adap_notch_enable = 0,
     .ns_enable = 0,
-    .wdrc_enable = 0,
+    .wdrc_enable = 1,
     .eq_enable = 0,
     .reverberator_enable = 0,
     .limiter_enable = 0,
@@ -83,7 +83,7 @@ PsapFreqPsapConfig psap_freq_psap_cfg = {
         .power_thd = 0.1,       // energy threshold
         .factor = 100,
         .attact_cnt = 30,       // attact time
-        .release_cnt = 5000,    // attact time
+        .release_cnt = 5000,    // release time
     },
 
     .howling_af_cfg = {
@@ -149,15 +149,15 @@ PsapFreqPsapConfig psap_freq_psap_cfg = {
             .gain   = 0.f,
             .num    = 9,
             .params = {
-            {IIR_BIQUARD_LOWSHELF, {{100, -15, 0.8f}}},
-            {IIR_BIQUARD_HPF, {{20, -5, 1.0f}}},
-            {IIR_BIQUARD_PEAKINGEQ, {{150, -5, 0.7f}}},
-            {IIR_BIQUARD_PEAKINGEQ, {{2500, 10, 1.0f}}},
-            {IIR_BIQUARD_PEAKINGEQ, {{850, 2, 1.0f}}},
-            {IIR_BIQUARD_PEAKINGEQ, {{3000, 2, 0.7f}}},
-            {IIR_BIQUARD_PEAKINGEQ, {{400, 0, 0.8f}}},
-            {IIR_BIQUARD_PEAKINGEQ, {{300, -4, 1.0f}}},
-            {IIR_BIQUARD_PEAKINGEQ, {{8000, -10, 4.0f}}},
+                {IIR_BIQUARD_LOWSHELF, {{100, -15, 0.8f}}},
+                {IIR_BIQUARD_HPF, {{20, -5, 1.0f}}},
+                {IIR_BIQUARD_PEAKINGEQ, {{150, -5, 0.7f}}},
+                {IIR_BIQUARD_PEAKINGEQ, {{2500, 10, 1.0f}}},
+                {IIR_BIQUARD_PEAKINGEQ, {{850, 2, 1.0f}}},
+                {IIR_BIQUARD_PEAKINGEQ, {{3000, 2, 0.7f}}},
+                {IIR_BIQUARD_PEAKINGEQ, {{400, 0, 0.8f}}},
+                {IIR_BIQUARD_PEAKINGEQ, {{300, -4, 1.0f}}},
+                {IIR_BIQUARD_PEAKINGEQ, {{8000, -10, 4.0f}}},
             },
         },
         // right
@@ -166,10 +166,10 @@ PsapFreqPsapConfig psap_freq_psap_cfg = {
             .gain   = 0.f,
             .num    = 4,
             .params = {
-            {IIR_BIQUARD_LOWSHELF, {{500, 3, 0.9f}}},
-            {IIR_BIQUARD_PEAKINGEQ, {{2500, -2.0, 1.2f}}},
-            {IIR_BIQUARD_PEAKINGEQ, {{5000, -5, 0.9f}}},
-            {IIR_BIQUARD_PEAKINGEQ, {{9000, -8, 2.0f}}},
+                {IIR_BIQUARD_LOWSHELF, {{500, 3, 0.9f}}},
+                {IIR_BIQUARD_PEAKINGEQ, {{2500, -2.0, 1.2f}}},
+                {IIR_BIQUARD_PEAKINGEQ, {{5000, -5, 0.9f}}},
+                {IIR_BIQUARD_PEAKINGEQ, {{9000, -8, 2.0f}}},
             },
         },
     },
@@ -213,7 +213,7 @@ PsapFreqPsapConfig psap_freq_psap_cfg = {
         .release_time = 200,
     },
 
-    .compexp_cfg ={
+    .compexp_cfg = {
         .bypass             = 0,
         .type               = 0,
         .comp_threshold     = -2.f,

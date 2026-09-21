@@ -289,13 +289,6 @@ enum HAL_CMU_MOD_ID_T {
     HAL_CMU_MOD_O_TSF = HAL_CMU_MOD_U_WF_TSF,
 };
 
-enum HAL_CMU_CAMERA_MCLK_SRC_T {
-    HAL_CMU_CAMERA_MCLK_SRC_OSC,
-    HAL_CMU_CAMERA_MCLK_SRC_OSCX2,
-    HAL_CMU_CAMERA_MCLK_SRC_RCX8,
-    HAL_CMU_CAMERA_MCLK_SRC_PLLSYS,
-};
-
 enum HAL_MEMSC_ID_T {
     HAL_MEMSC_ID_0,
     HAL_MEMSC_ID_1,
@@ -446,17 +439,13 @@ void hal_cmu_png_clock_enable(uint16_t freqmhz);
 
 void hal_cmu_png_clock_disable(void);
 
-void hal_cmu_spicam_clock_enable(void);
+void hal_cmu_spicam_clk_enable(uint32_t spicam_base);
 
-void hal_cmu_spicam_clock_disable(void);
+void hal_cmu_spicam_clk_disable(uint32_t spicam_base);
 
-int hal_cmu_camera_mclk_set_div(uint32_t div);
+int hal_cmu_camera_mclk_enable(uint32_t spicam_base, uint32_t freq_mhz);
 
-int hal_cmu_camera_mclk_set_src(enum HAL_CMU_CAMERA_MCLK_SRC_T src);
-
-void hal_cmu_camera_mclk_enable(void);
-
-void hal_cmu_camera_mclk_disable(void);
+void hal_cmu_camera_mclk_disable(uint32_t spicam_base);
 
 void hal_cmu_rf_access_set_apb_mode(void);
 

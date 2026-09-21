@@ -20,7 +20,7 @@
 extern "C" {
 #endif
 
-#include "stdint.h"
+#include "plat_types.h"
 #include "hal_aud.h"
 
 #ifdef USB_EQ_TUNING
@@ -40,12 +40,9 @@ extern "C" {
 #define IIR_PARAM_NUM  (SW_IIR_PARAM_NUM + HW_DAC_IIR_PARAM_NUM)
 
 #else
-#if defined(CHIP_BEST1501) || defined(CHIP_BEST1501P) || defined(CHIP_BEST1502X) || \
-    defined(CHIP_BEST1503) || defined(CHIP_BEST1600) || defined(CHIP_BEST1603) || \
-    defined(CHIP_BEST1700) || defined(CHIP_BEST1702)
+#if defined(CHIP_BEST1501) || defined(CHIP_BEST1501P) || defined(CHIP_BEST1502X) \
+|| defined(CHIP_BEST1502P) || defined(CHIP_BEST1503) || defined(CHIP_BEST1306P)
 #define IIR_PARAM_NUM           (40)
-#elif defined(CHIP_BEST1607)
-#define IIR_PARAM_NUM           (58)
 #else
 #define IIR_PARAM_NUM           (20)
 #endif
@@ -76,14 +73,23 @@ typedef struct {
     IIR_PARAM_T param[IIR_PARAM_NUM];
 } IIR_CFG_T;
 
+typedef void (*boost_sysfreq_handler)(bool);
+
 int iir_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_bits,enum AUD_CHANNEL_NUM_T ch_num);
+int iir_set_buf(uint8_t *buf, uint32_t buf_size);
 int iir_set_cfg(const IIR_CFG_T *cfg);
 int iir_set_cfg_ch(const IIR_CFG_T *cfg, enum AUD_CHANNEL_NUM_T ch);
+int iir_set_2ch_cfg(const IIR_CFG_T *cfg_ch0, const IIR_CFG_T *cfg_ch1);
 int iir_run(uint8_t *buf, uint32_t len);
 int iir_close(void);
 
+void iir_boost_sysfreq_register(boost_sysfreq_handler func);
+
 int iir_set_gain_and_num(float gain0, float gain1, int num);
 int iir_set_param(uint8_t index, const IIR_PARAM_T *param);
+
+bool sw_iir_eq_is_updating(void);
+int32_t iir_smooth_set_ramp_time(uint32_t ms);
 
 void iir_update_cfg_tbl(uint8_t *buf, uint32_t  len);
 
@@ -91,7 +97,13 @@ void get_iir_coef(IIR_CFG_T *cfg, int iir_idx, int sample_rate, float *coef);
 
 uint32_t iir_cfg_find_peak_needed_size(uint32_t stages, int32_t nfft);
 
+void iir_cfg_sos2arm(enum AUD_SAMPRATE_T sample_rate, const IIR_CFG_T* cfg, float *pCoeffs);
+
 float iir_cfg_find_peak(enum AUD_SAMPRATE_T sample_rate, const IIR_CFG_T* cfg, int32_t nfft, float *peak_idx, float *work_buffer);
+
+void iir_process_dump(uint8_t magic_num);
+
+void iir_process_dump_cfg(const IIR_CFG_T *cfg);
 
 #ifdef __cplusplus
 }

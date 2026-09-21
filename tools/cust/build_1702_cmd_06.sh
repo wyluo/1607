@@ -455,6 +455,7 @@ CP2_COREBRIDGE_CFG="NOAPP=0 CROSS_CORE_CP_SUBSYS2=1 ${MCPP_CP2_CFG}"
 cp_subsys2_build="T=cp_subsys2 CHIP=$CHIPID NOSTD=0 NO_OVERLAY=1 -j8 \
 ${CP2_CUSTOMER_CFG} \
 ${LIB_DIR_CFG} ${GEN_LIB} \
+SPEECH_ARMCC_LIB=1 \
 ${CP1_DEFAULT_CFG} M55C3_MAIN_RAM_USE_SYS_RAM=1 CHIP_SUBSYS_M55C3=1 CP_SUBSYS2_TRC_TO_MCU=1 ${CFG_LST} ${CFG_CLEAN} ${CFG_ALLCLEAN}"
 
 # BTH main build command (headset role)
@@ -495,6 +496,7 @@ ${LIB_DIR_CFG} ${GEN_LIB} -j8"
 # Stereo configuration
 if [[ $STEREO_OPEN == "stereo_open" ]]; then
 cp_subsys_build="${cp_subsys_build} VOICE_ASSIST_STEREO=1 FREEMAN_ENABLED_STERO=1 BT_SVC_FW_PRODUCT=${BT_SVC_FW_PRODUCT}"
+cp_subsys2_build="${cp_subsys2_build} FREEMAN_ENABLED_STERO=1"
 bth_build_cmd="${bth_build_cmd} FREEMAN_ENABLED_STERO=1"
 speech_lib_build="${speech_lib_build} ANC_ASSIST_SUPPORT_FOUR_REF=1 FREEMAN_ENABLED_STERO=1"
 fi
@@ -550,6 +552,13 @@ make $cp_subsys_build
 make $cp_subsys1_build
 make $cp_subsys2_build
 make $bth_build_cmd
+
+# Fix: cp_subsys2 overwrites bare-name libmultimedia.a (contains speech) in 1702_06/,
+# restore the clean version (speech=0) from cp_subsys build output
+if [ -f out/cp_subsys/multimedia/algorithms/best1702_libmultimedia.a ]; then
+    cp -f out/cp_subsys/multimedia/algorithms/best1702_libmultimedia.a lib/bes/best1702/1702_06/
+    echo "Fixed: restored clean best1702_libmultimedia.a from cp_subsys"
+fi
 
 # Build info output
 echo ""

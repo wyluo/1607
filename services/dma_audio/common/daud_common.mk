@@ -77,55 +77,15 @@ else
 $(error unsupport DMA_RPC_SVR_CORE=$(DMA_RPC_SVR_CORE))
 endif
 
-ifneq ($(filter-out MASTER SLAVE, $(DMA_AUDIO_PLAY_ROLE)),)
-$(error Invalid DMA_AUDIO_PLAY_ROLE=$(DMA_AUDIO_PLAY_ROLE))
-endif
 P_SUFFIX :=$(DMA_AUDIO_PLAY_ROLE)
-ifneq ($(filter-out DAC1 DAC2 DAC3 I2S0 I2S1 TDM0 TDM1,$(DMA_AUDIO_PLAY_DEVICE)),)
-$(error Invalid DMA_AUDIO_PLAY_DEVICE=$(DMA_AUDIO_PLAY_DEVICE))
-endif
-ifeq ($(DMA_AUDIO_PLAY_DEVICE), DAC1)
-ccflags-y += -DDMA_AUDIO_PLAY_USE_DAC1
-else ifeq ($(DMA_AUDIO_PLAY_DEVICE), DAC2)
-ccflags-y += -DDMA_AUDIO_PLAY_USE_DAC2
-else ifeq ($(DMA_AUDIO_PLAY_DEVICE), DAC3)
-ccflags-y += -DDMA_AUDIO_PLAY_USE_DAC3
-else ifeq ($(DMA_AUDIO_PLAY_DEVICE), I2S0)
-ccflags-y += -DDMA_AUDIO_PLAY_USE_I2S0_$(P_SUFFIX)
-else ifeq ($(DMA_AUDIO_PLAY_DEVICE), I2S1)
-ccflags-y += -DDMA_AUDIO_PLAY_USE_I2S1_$(P_SUFFIX)
-else ifeq ($(DMA_AUDIO_PLAY_DEVICE), TDM0)
-ccflags-y += -DDMA_AUDIO_PLAY_USE_TDM0_$(P_SUFFIX)
-else ifeq ($(DMA_AUDIO_PLAY_DEVICE), TDM1)
-ccflags-y += -DDMA_AUDIO_PLAY_USE_TDM1_$(P_SUFFIX)
-else
-$(error Not support DMA_AUDIO_PLAY_DEVICE=$(DMA_AUDIO_PLAY_DEVICE) !!)
-endif
-
-ifneq ($(filter-out MASTER SLAVE, $(DMA_AUDIO_CAP_ROLE)),)
-$(error Invalid DMA_AUDIO_CAP_ROLE=$(DMA_AUDIO_CAP_ROLE))
-endif
 C_SUFFIX :=$(DMA_AUDIO_CAP_ROLE)
-ifneq ($(filter-out ADC1 ADC2 ADC3 I2S0 I2S1 TDM0 TDM1,$(DMA_AUDIO_CAP_DEVICE)),)
-$(error Invalid DMA_AUDIO_CAP_DEVICE=$(DMA_AUDIO_CAP_DEVICE))
-endif
-ifeq ($(DMA_AUDIO_CAP_DEVICE), ADC1)
-ccflags-y += -DDMA_AUDIO_CAP_USE_ADC1
-else ifeq ($(DMA_AUDIO_CAP_DEVICE), ADC2)
-ccflags-y += -DDMA_AUDIO_CAP_USE_ADC2
-else ifeq ($(DMA_AUDIO_CAP_DEVICE), ADC3)
-ccflags-y += -DDMA_AUDIO_CAP_USE_ADC3
-else ifeq ($(DMA_AUDIO_CAP_DEVICE), I2S0)
-ccflags-y += -DDMA_AUDIO_CAP_USE_I2S0_$(C_SUFFIX)
-else ifeq ($(DMA_AUDIO_CAP_DEVICE), I2S1)
-ccflags-y += -DDMA_AUDIO_CAP_USE_I2S1_$(C_SUFFIX)
-else ifeq ($(DMA_AUDIO_CAP_DEVICE), TDM0)
-ccflags-y += -DDMA_AUDIO_CAP_USE_TDM0_$(C_SUFFIX)
-else ifeq ($(DMA_AUDIO_CAP_DEVICE), TDM1)
-ccflags-y += -DDMA_AUDIO_CAP_USE_TDM1_$(C_SUFFIX)
-else
-$(error Not support DMA_AUDIO_CAP_DEVICE=$(DMA_AUDIO_CAP_DEVICE) !!)
-endif
+
+daud_flag_name = $(if $(filter $(2)1 $(2)2 $(2)3,$(DMA_AUDIO_$(1)_DEVICE)),\
+    DMA_AUDIO_$(1)_USE_$(DMA_AUDIO_$(1)_DEVICE),\
+    DMA_AUDIO_$(1)_USE_$(DMA_AUDIO_$(1)_DEVICE)_$(3))
+
+ccflags-y += -D$(strip $(call daud_flag_name,PLAY,DAC,$(P_SUFFIX)))
+ccflags-y += -D$(strip $(call daud_flag_name,CAP,ADC,$(C_SUFFIX)))
 
 ifeq ($(DMA_AUDIO_8K),1)
 ccflags-y += -DDMA_AUDIO_8K

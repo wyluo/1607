@@ -4,6 +4,10 @@ obj-y := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.c $(cur_dir)*.cpp $(cur
 
 obj-y += ../../tests/anc_usb/usb_audio_app.c
 
+ifeq ($(CFG_APP_OTAC),1)
+obj-y += ../../tests/anc_usb/usb_hid_app.cpp
+endif
+
 ifneq ($(VOWLAN_SUPPORT)-$(UTILS_ESHELL_EN), 1-1)
 obj-y += ../../tests/anc_usb/safe_queue.c
 endif

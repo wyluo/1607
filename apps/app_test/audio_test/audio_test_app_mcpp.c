@@ -85,6 +85,7 @@ static int16_t dump_pcm_cnt = 0;
 #endif
 
 #define CAPTURE_STREAM  APP_MCPP_STREAM_INDEX_1
+#define PLAYBACK_STREAM APP_MCPP_STREAM_INDEX_2
 
 static const APP_MCPP_CONFIG_T app_mcpp_test_cfg = {
     .name = "DEMO",
@@ -105,6 +106,25 @@ static const APP_MCPP_CONFIG_T app_mcpp_test_cfg = {
             .in_data_mode = {DATA_PROCESS_MODE_DEINTERLEAVE},
             .out_data_mode = {DATA_PROCESS_MODE_NONE},
             .wait_server_process = true,
+            .priority = {0},
+        },
+        {
+            .stream_enable = true,
+            .pcm_info = {
+                {
+                    .algo_name = "Demo_Playback",
+                    {
+                        .sample_rate = RX_SAMPLE_RATE,
+                        .sample_bytes = SAMPLE_BYTES,
+                        .io_frame_len = FRAME_LEN,
+                        .algo_frame_len = ALGO_FRAME_LEN,
+                    },
+                },
+            },
+            .in_data_mode = {DATA_PROCESS_MODE_DEINTERLEAVE},
+            .out_data_mode = {DATA_PROCESS_MODE_NONE},
+            .wait_server_process = true,
+            .priority = {2},
         },
     },
 };
@@ -173,6 +193,12 @@ static uint32_t codec_playback_callback(uint8_t *buf, uint32_t len)
         pcm_buf[i] = cache_buf[i];
     }
 
+    APP_MCPP_PCM_T pcm_cfg;
+    memset(&pcm_cfg, 0, sizeof(pcm_cfg));
+    pcm_cfg.in = pcm_buf;
+    pcm_cfg.out = pcm_buf;
+    app_mcpp_process(g_mcpp_st, PLAYBACK_STREAM, &pcm_cfg);
+
     return len;
 }
 
@@ -217,6 +243,12 @@ static int audio_test_app_mcpp_start(bool on)
         g_mcpp_st->stream[CAPTURE_STREAM].pcm_info[0].in.channel_num = tx_channel_num;
         g_mcpp_st->stream[CAPTURE_STREAM].pcm_info[0].out.channel_num = 1;
 
+        rx_channel_num = RX_CHANNEL_NUM_MAX;
+
+        memcpy(g_mcpp_st->stream[PLAYBACK_STREAM].server_core, g_mcpp_server_list, sizeof(g_mcpp_server_list));
+        g_mcpp_st->stream[PLAYBACK_STREAM].pcm_info[0].in.channel_num = rx_channel_num;
+        g_mcpp_st->stream[PLAYBACK_STREAM].pcm_info[0].out.channel_num = rx_channel_num;
+
         app_mcpp_open_all(g_mcpp_st);
 
         memset(&stream_cfg, 0, sizeof(stream_cfg));
@@ -234,8 +266,6 @@ static int audio_test_app_mcpp_start(bool on)
         TRACE(3, "[%s] Capture: sample rate: %d, data size: %d, channel num: %d", __func__, stream_cfg.sample_rate, stream_cfg.data_size, stream_cfg.channel_num);
         af_stream_open(CODEC_STREAM_ID, AUD_STREAM_CAPTURE, &stream_cfg);
         ASSERT(ret == 0, "codec capture failed: %d", ret);
-
-        rx_channel_num = RX_CHANNEL_NUM_MAX;
 
         memset(&stream_cfg, 0, sizeof(stream_cfg));
         stream_cfg.channel_num = rx_channel_num;

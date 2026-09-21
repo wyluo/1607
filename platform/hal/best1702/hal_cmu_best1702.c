@@ -1245,70 +1245,66 @@ void hal_cmu_pcm_clock_disable(void)
 {
 }
 
-void hal_cmu_spicam_clock_enable(void)
+void hal_cmu_spicam_clk_enable(uint32_t spicam_base)
 {
     hal_cmu_clock_enable(HAL_CMU_MOD_H_CAMSPI);
     hal_cmu_reset_clear(HAL_CMU_MOD_H_CAMSPI);
 }
 
-void hal_cmu_spicam_clock_disable(void)
+void hal_cmu_spicam_clk_disable(uint32_t spicam_base)
 {
     hal_cmu_reset_set(HAL_CMU_MOD_H_CAMSPI);
     hal_cmu_clock_disable(HAL_CMU_MOD_H_CAMSPI);
 }
 
-int hal_cmu_camera_mclk_set_div(uint32_t div)
+int hal_cmu_camera_mclk_enable(uint32_t spicam_base, uint32_t freq_mhz)
 {
     uint32_t lock;
-    uint32_t val;
-    uint32_t mask;
+    uint32_t sel = 0;
+    uint32_t div = 0;
+    uint32_t val = 0;
+    uint32_t mask = 0;
 
-    if (div == 0 || div == 1) {
-        val = 0xFF;
-    } else if ((div >= 2) && (div <= 5)) {
-        val = div - 2;
-    } else {
+    if (freq_mhz <= 0) {
         return 1;
+    } else if (freq_mhz <= 24) {
+        sel = 0;
+        div = 24 / freq_mhz;
+    } else if (freq_mhz <= 48) {
+        sel = 1;
+        div = 48 / freq_mhz;
+    } else {
+        return 2;
     }
 
-    mask = CMU_CAM_SPI_MCLK_SEL_DIV | CMU_CAM_SPI_MCLK_DIV_MASK;
-    lock = int_lock();
-    cmu->PERIPH_CLK2 &= ~mask;
-    if(val != 0xFF) {
-        cmu->PERIPH_CLK2 = SET_BITFIELD(cmu->PERIPH_CLK2, CMU_CAM_SPI_MCLK_DIV, div) | CMU_CAM_SPI_MCLK_SEL_DIV;
+    if (div > (CMU_CAM_SPI_MCLK_DIV_MASK >> CMU_CAM_SPI_MCLK_DIV_SHIFT) + 2) {
+        return 3;
     }
+    mask |= CMU_CAM_SPI_MCLK_SEL_DIV | CMU_CAM_SPI_MCLK_DIV_MASK;
+    if (div < 2) {
+        val &= ~CMU_CAM_SPI_MCLK_SEL_DIV;
+    } else {
+        val |= CMU_CAM_SPI_MCLK_DIV(div - 2) | CMU_CAM_SPI_MCLK_SEL_DIV;
+    }
+    mask |= CMU_CAM_SPI_MCLK_MUX_SEL;
+    if (sel == 0) {
+        val &= ~CMU_CAM_SPI_MCLK_MUX_SEL;
+    } else if (sel == 1) {
+        val |= CMU_CAM_SPI_MCLK_MUX_SEL;
+    } else {
+        return 12;
+    }
+    mask |= CMU_CAM_SPI_MCLK_CG_EN;
+    val |= CMU_CAM_SPI_MCLK_CG_EN;
+
+    lock = int_lock();
+    cmu->PERIPH_CLK2 = (cmu->PERIPH_CLK2 & ~mask) | val;
     int_unlock(lock);
 
     return 0;
 }
 
-int hal_cmu_camera_mclk_set_src(enum HAL_CMU_CAMERA_MCLK_SRC_T src)
-{
-    uint32_t lock;
-
-    lock = int_lock();
-    if (src == HAL_CMU_CAMERA_MCLK_SRC_OSC) {
-        cmu->PERIPH_CLK2 &= ~CMU_CAM_SPI_MCLK_MUX_SEL;
-    } else if (src == HAL_CMU_CAMERA_MCLK_SRC_OSCX2) {
-        cmu->PERIPH_CLK2 |= CMU_CAM_SPI_MCLK_MUX_SEL;
-    } else {
-        return 1;
-    }
-    int_unlock(lock);
-
-    return 0;
-}
-
-void hal_cmu_camera_mclk_enable(void)
-{
-    uint32_t lock;
-
-    lock = int_lock();
-    cmu->PERIPH_CLK2 |= CMU_CAM_SPI_MCLK_CG_EN;
-    int_unlock(lock);
-}
-
-void hal_cmu_camera_mclk_disable(void)
+void hal_cmu_camera_mclk_disable(uint32_t spicam_base)
 {
     uint32_t lock;
 

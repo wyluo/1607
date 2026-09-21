@@ -26,7 +26,7 @@ extern "C" {
  * 0: Continuous frame interval
  * 1~255: The number of discrete frame intervals supported (n)
 ********************************************************************/
-#define USB_CORE_BUFFER_SIZE                            ALIGN((640 * 480 * 3), 4)
+#define USB_CORE_BUFFER_SIZE                            ALIGN((1024 * 256 * 2), 4)
 
 #define CONTINUOUS_FRAME_INTERVAL                       0
 #define UVC_CVT_INR2FPS(inr)                            ((uint8_t)(1000000000.0 / (inr * 100)))
@@ -146,7 +146,6 @@ struct UVC_FRAME_CONFIG_T {
     uint8_t fps;
 };
 
-
 struct UVC_FRAME_T {
     /** Image data for this frame */
     uint8_t *data;
@@ -167,8 +166,6 @@ struct UVC_FRAME_T {
 };
 
 struct UVC_CONFIG_V4L2_T {
-    uint8_t *core_buffer;
-    uint32_t core_buffer_size;
     void (*stream_handler)(struct UVC_FRAME_T *frame);
     void (*status_handler)(enum UVC_STATE_T status);
 };

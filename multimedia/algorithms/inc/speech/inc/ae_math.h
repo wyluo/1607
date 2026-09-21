@@ -19,8 +19,10 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <math.h>
+#include "fastmath.h"
+#include "fastmath_approx.h"
 
-#ifdef __arm__
+#if defined(__arm__) || defined(__XCC__) || defined(__ZSP__)
 #include "arm_math.h"
 #endif
 
@@ -57,9 +59,9 @@
 
 #define SQUARE(x) ((x) * (x))
 
-#define DB2LIN(x) (powf(10.f, (x) / 20.f))
+#define DB2LIN(x) (pow10f_approx((x) / 20.f))
 
-#define LIN2DB(x) (20.f * log10f(x))
+#define LIN2DB(x) (20.f * log10f_approx(x))
 
 #ifdef VQE_SIMULATE
 #define AE_SIN(x) sinf(x)
@@ -85,6 +87,8 @@ float pow_int(float base, int exp);
 float expint(int n, float x);
 
 float sqrt_approx(float z);
+
+#define AE_RAND_MAX (32767)
 
 void speech_conv(float *x, float *y, short len1,int len2, float *out);
 

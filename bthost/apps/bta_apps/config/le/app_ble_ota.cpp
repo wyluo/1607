@@ -24,6 +24,10 @@
 
 #include "hal_trace.h"
 
+#if defined(BT_SVC_MODULE_IBRT_ENABLED)
+#include "bta_tws_ux_api.h"
+#endif
+
 #define APP_BLE_OTA_MAX_LEN (495)
 
 typedef enum app_ble_ota_attr_type
@@ -53,6 +57,33 @@ static bt_gatt_attr_t ble_ota_attr_list[APP_BLE_OTA_ATTR_TYPE_MAX] = {{0}};
 
 static app_ble_ota_env_t app_ota_env = {0};
 
+static APP_BLE_OTA_TARGET_ROLE_E app_ble_ota_get_target_role(void)
+{
+#if defined(BT_SVC_MODULE_IBRT_ENABLED)
+    bt_ui_role_t role = bta_tws_get_ui_role();
+
+    if (role == BT_IBRT_MASTER)
+    {
+        return APP_BLE_OTA_TARGET_ROLE_TWS_MASTER;
+    }
+    if (role == BT_IBRT_SLAVE)
+    {
+        return APP_BLE_OTA_TARGET_ROLE_TWS_SLAVE;
+    }
+    return APP_BLE_OTA_TARGET_ROLE_UNKNOWN;
+#else
+    /* Non-TWS products, including over-ear headsets, have no IBRT role. */
+    return APP_BLE_OTA_TARGET_ROLE_STANDALONE;
+#endif
+}
+
+static bool app_ble_ota_target_accepts_write(void)
+{
+    APP_BLE_OTA_TARGET_ROLE_E role = app_ble_ota_get_target_role();
+    return role == APP_BLE_OTA_TARGET_ROLE_STANDALONE ||
+           role == APP_BLE_OTA_TARGET_ROLE_TWS_MASTER;
+}
+
 static bool ble_ota_server_callback(bt_gatt_svc_t *svc, bt_gatts_event_t event, bt_gatts_callback_param_t param)
 {
     app_ota_event_param_t cb_param = {0};
@@ -64,6 +95,15 @@ static bool ble_ota_server_callback(bt_gatt_svc_t *svc, bt_gatts_event_t event, 
         case BT_GATTS_EVENT_CHAR_WRITE:
         {
             bt_gatts_char_write_t *p = param.char_write;
+
+            if (!app_ble_ota_target_accepts_write())
+            {
+                TRACE(0, "[OTA] reject write on ineligible target role=%d",
+                      app_ble_ota_get_target_role());
+                bta_gatts_send_write_rsp(svc->connhdl, p->token,
+                                         BT_ATT_ERR_WR_NOT_PERMITTED);
+                return true;
+            }
 
             if (p->value_offset != 0 || p->value_len == 0 || p->value == NULL)
             {
@@ -80,6 +120,30 @@ static bool ble_ota_server_callback(bt_gatt_svc_t *svc, bt_gatts_event_t event, 
             }
 
             bta_gatts_send_write_rsp(svc->connhdl, p->token, 0);
+            return true;
+        }
+        case BT_GATTS_EVENT_CHAR_READ:
+        {
+            bt_gatts_char_read_t *p = param.char_read;
+            app_ble_ota_target_info_t target_info =
+            {
+                {APP_BLE_OTA_TARGET_INFO_MAGIC_0,
+                 APP_BLE_OTA_TARGET_INFO_MAGIC_1},
+                APP_BLE_OTA_TARGET_INFO_VERSION,
+                (uint8_t)app_ble_ota_get_target_role(),
+            };
+
+            if (p->value_offset != 0)
+            {
+                bta_gatts_send_read_rsp(svc->connhdl, p->token,
+                                        BT_ATT_ERR_INVALID_OFFSET, NULL, 0);
+                return true;
+            }
+
+            bta_gatts_send_read_rsp(svc->connhdl, p->token, 0,
+                                    (uint8_t *)&target_info,
+                                    sizeof(target_info));
+            TRACE(1, "[OTA] target role read role=%d", target_info.role);
             return true;
         }
         case BT_GATTS_EVENT_DESC_WRITE:
@@ -170,7 +234,8 @@ static const bt_gatt_attr_t *app_ble_ota_build_attr_list(uint8_t *p_attr_size)
     ble_ota_attr_list[APP_BLE_OTA_ATTR_TYPE_SERVICE] =
         bta_gatts_build_attr(BT_ATTR_TYPE_PRI_SERVICE, &attr_info, &ble_ota_attr_mem[APP_BLE_OTA_ATTR_TYPE_SERVICE]);
 
-    attr_info.attr_prop = BT_GATT_PROP_WR_REQ | BT_GATT_PROP_WR_CMD | BT_GATT_PROP_NTF_PROP;
+    attr_info.attr_prop = BT_GATT_PROP_RD_REQ | BT_GATT_PROP_WR_REQ |
+                          BT_GATT_PROP_WR_CMD | BT_GATT_PROP_NTF_PROP;
     attr_info.attr_uuid = ble_ota_character_uuid_128_le;
     ble_ota_attr_list[APP_BLE_OTA_ATTR_TYPE_CHARACTER] =
         bta_gatts_build_attr(BT_ATTR_TYPE_CHARACTER, &attr_info, &ble_ota_attr_mem[APP_BLE_OTA_ATTR_TYPE_CHARACTER]);

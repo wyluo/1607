@@ -468,6 +468,9 @@ void hal_codec_sw_sync_play2_enable(void);
 void hal_codec_sw_sync_play3_open(void);
 void hal_codec_sw_sync_play3_close(void);
 void hal_codec_sw_sync_play3_enable(void);
+void hal_codec_sw_sync_play4_open(void);
+void hal_codec_sw_sync_play4_close(void);
+void hal_codec_sw_sync_play4_enable(void);
 
 void hal_codec_tune_adc2_resample_rate(enum AUD_STREAM_T stream, float ratio);
 void hal_codec_tune_adc3_resample_rate(enum AUD_STREAM_T stream, float ratio);

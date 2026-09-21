@@ -13,9 +13,8 @@
  * trademark and other intellectual property rights.
  *
  ****************************************************************************/
-#include "hal_timer.h"
-#include "cmsis_os.h"
 #include "string.h"
+#include "hal_cmu.h"
 #include "mcpp_client.h"
 #include "mcpp_cmd.h"
 #include "mcpp_core.h"
@@ -40,8 +39,9 @@ void mcpp_cli_result_process_cb_register(mcpp_cli_cmd_process_handler_t handler)
 }
 
 #ifndef MCPP_CMD_SIMPLE_COMPILATION
-static int32_t mcpp_cli_received_cmd_handler(uint8_t *ptr, uint16_t ptr_len)
+static int32_t mcpp_cli_received_cmd_handler(uint8_t *ptr, uint16_t ptr_len, void *response_ctx)
 {
+    (void)response_ctx;
     ASSERT(mcpp_check_rpc_cmd(ptr, ptr_len), "[%s] cmd len error:%d", __func__, ptr_len);
 
     MCPP_RPC_T *rpc_ptr = (MCPP_RPC_T *)ptr;
@@ -96,11 +96,7 @@ void mcpp_cli_reset(void)
 int32_t mcpp_cli_server_core_init(APP_MCPP_CORE_T core)
 {
     if (core_register_number[core] == 0) {
-        if (server_core_is_running(core) == false) {
-            mcpp_core_open(core);
-        } else {
-            core_register_number[core] = 1;
-        }
+        mcpp_core_open_peer(core);
     }
     core_register_number[core] += 1;
 
@@ -109,13 +105,7 @@ int32_t mcpp_cli_server_core_init(APP_MCPP_CORE_T core)
 
 int32_t mcpp_cli_wait_server_core_inited(APP_MCPP_CORE_T core)
 {
-    int32_t wait_cnt = 0;
-    while (server_core_is_opened(core) == false) {
-        osDelay(1);
-        if (wait_cnt++ > MCPP_OPEN_SERVER_CORE_WAIT_CNT) {
-            ASSERT(0, "%s: server core is hung, core:%d", __func__, core);
-        }
-    }
+    mcpp_core_wait_peer_opened(core, MCPP_OPEN_SERVER_CORE_WAIT_CNT);
 
     return 0;
 }
@@ -124,7 +114,7 @@ int32_t mcpp_cli_server_core_deinit(APP_MCPP_CORE_T core)
 {
     core_register_number[core] -= 1;
     if (core_register_number[core] == 0) {
-        mcpp_core_close(core);
+        mcpp_core_close_peer(core);
     } else if (core_register_number[core] < 0) {
         MCPP_LOG_I("[%s]:Error, core:%d, number:%d!", __func__, core, core_register_number[core]);
     }

@@ -226,9 +226,9 @@ void dma_audio_request_freq(enum DAUD_FREQ_USER_T user)
     if (daud_dsp_core_get() == DAUD_DSP_CORE_CP) {
         TRACE(0, "[%s]", __func__);
         // CP core share same clock source with Main MCU, no need operate clock
-#if defined(CHIP_BEST1702)
+        /*Need to do*/
         hal_sysfreq_req(HAL_SYSFREQ_USER_APP_0, DAUD_FREQ_CLOCK);
-#endif
+
         return;
     }
     if (daud_freq_user_map == 0) {
@@ -485,12 +485,6 @@ void dma_audio_forward_stream_close(enum AUD_STREAM_T stream)
 static POSSIBLY_UNUSED unsigned int mcu_rx_cp_data_handler(const void *data, unsigned int len)
 {
     TRACE(0, "[%s]", __func__);
-#ifdef AUDIO_DSP_ACCEL_CP_SUBSYS
-    if (mcpp_check_rpc_cmd(data, len)) {
-        mcpp_baremetal_received_data_handler(data, len);
-        return len;
-    }
-#endif
     unsigned int rlen = len;
 
 #if defined(CHIP_BEST1702)
@@ -533,12 +527,6 @@ static POSSIBLY_UNUSED unsigned int mcu_rx_cp_data_handler(const void *data, uns
 
 static POSSIBLY_UNUSED void mcu_tx_cp_data_handler(const void *data, unsigned int len)
 {
-#ifdef AUDIO_DSP_ACCEL_CP_SUBSYS
-    if (mcpp_check_rpc_cmd(data, len)) {
-        mcpp_baremetal_send_data_done_handler(data, len);
-        return;
-    }
-#endif
     dma_audio_tx_data_handler(data, len);
 }
 
@@ -562,7 +550,7 @@ static int dma_audio_cp_svr_open(void)
         }
         dsp_core_opened = 1;
     }
-
+    osDelay(100);
     TRACE(0, "[%s]: done", __func__);
     return 0;
 }

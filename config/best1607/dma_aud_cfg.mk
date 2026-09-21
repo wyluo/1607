@@ -19,7 +19,7 @@ export DMA_AUDIO_PLAY_DEVICE         ?= DAC3
 export DMA_AUDIO_PLAY_ROLE           ?= MASTER
 
 # capture device type: ADC1, ADC2, ADC3, TDM0, TDM1, I2S0, I2S1
-export DMA_AUDIO_CAP_DEVICE          ?= ADC2
+export DMA_AUDIO_CAP_DEVICE          ?= ADC3
 
 # tdm/i2s capture device role: master or slave
 export DMA_AUDIO_CAP_ROLE            ?= SLAVE
@@ -129,9 +129,7 @@ export DMA_AUDIO_2CH                 ?= 1
 endif
 
 ifeq ($(DMA_RPC_SVR),1)
-ifeq ($(DMA_RPC_SVR_CORE),CP1)
 export DMA_BUF_UNCACHE               ?= 1
-endif
 #-----------------------------------------
 # DMA AUDIO RPC SERVER CONFIG
 #-----------------------------------------

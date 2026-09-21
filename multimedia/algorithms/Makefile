@@ -1,37 +1,135 @@
 
 cur_dir := $(dir $(lastword $(MAKEFILE_LIST)))
 
+ifeq ($(CPU),hifi4)
+export __hifi4__ ?= 1
+endif
+ifeq ($(__hifi4__),1)
+subdir-ccflags-y += -D__hifi4__=1
+endif
+
+ifeq ($(CPU),hifi5s)
+export __hifi5s__ ?= 1
+endif
+ifeq ($(__hifi5s__),1)
+subdir-ccflags-y += -D__hifi5s__=1
+endif
+
+ifeq ($(MM_PLATFORM),zsp)
+export __zsp__ ?= 1
+endif
+ifeq ($(__zsp__),1)
+subdir-ccflags-y += -D__zsp__=1
+endif
+
 mmlib_obj :=
 
+ifneq ($(__hifi4__),1)
+ifneq ($(__hifi5s__),1)
+ifneq ($(__zsp__),1)
+ifneq ($(wildcard $(cur_dir)/src/algorithm/fft/src/Makefile),)
 mmlib_obj += src/algorithm/fft/src/
+endif
 
-mmlib_obj += src/audio/process/adp/src/
-mmlib_obj += src/audio/process/fir2iir/src/
+ifneq ($(wildcard $(cur_dir)/src/audio/process/iir/src/Makefile),)
 mmlib_obj += src/audio/process/iir/src/
-mmlib_obj += src/audio/process/common/src/
-mmlib_obj += src/audio/process/drc/src/
-mmlib_obj += src/audio/process/limiter/src/
-mmlib_obj += src/audio/process/resample/src/
-mmlib_obj += src/audio/process/integer_resampling/src/
-mmlib_obj += src/audio/process/bes_fir_filter/src/
-mmlib_obj += src/audio/process/floatlimiter/src/
-mmlib_obj += src/audio/process/adj_mc/src/
-mmlib_obj += src/audio/process/reverb/src/
-mmlib_obj += src/audio/process/sbcplc/src/
-mmlib_obj += src/audio/process/bass_enhancer/src/
-mmlib_obj += src/audio/process/reverberator/src/
-mmlib_obj += src/audio/process/musicplc/
-mmlib_obj += src/audio/process/audio_ramp/
-mmlib_obj += src/audio/process/adaptive_volume/src/
-mmlib_obj += src/audio/process/virtual_surround_process/src/
-mmlib_obj += src/audio/process/dynamic_eq/src/
+endif
 
-ifeq ($(AUDIO_DOWN_MIXER),1)
-mmlib_obj += src/audio/process/audio_down_mixer/
+ifneq ($(wildcard $(cur_dir)/src/audio/process/adp/src/Makefile),)
+mmlib_obj += src/audio/process/adp/src/
+endif
+
+ifneq ($(wildcard $(cur_dir)/src/audio/process/fir2iir/src/Makefile),)
+mmlib_obj += src/audio/process/fir2iir/src/
+endif
+
+ifneq ($(wildcard $(cur_dir)/src/audio/process/common/src/Makefile),)
+mmlib_obj += src/audio/process/common/src/
+endif
+
+ifneq ($(wildcard $(cur_dir)/src/audio/process/drc/src/Makefile),)
+mmlib_obj += src/audio/process/drc/src/
+endif
+
+ifneq ($(wildcard $(cur_dir)/src/audio/process/limiter/src/Makefile),)
+mmlib_obj += src/audio/process/limiter/src/
+endif
+
+ifneq ($(wildcard $(cur_dir)/src/audio/process/resample/src/Makefile),)
+mmlib_obj += src/audio/process/resample/src/
+endif
+
+ifneq ($(wildcard $(cur_dir)/src/audio/process/integer_resampling/src/Makefile),)
+mmlib_obj += src/audio/process/integer_resampling/src/
+endif
+
+ifneq ($(wildcard $(cur_dir)/src/audio/process/bes_fir_filter/src/Makefile),)
+mmlib_obj += src/audio/process/bes_fir_filter/src/
+endif
+
+ifneq ($(wildcard $(cur_dir)/src/audio/process/adj_mc/src/Makefile),)
+mmlib_obj += src/audio/process/adj_mc/src/
+endif
+
+ifneq ($(wildcard $(cur_dir)/src/audio/process/reverb/src/Makefile),)
+mmlib_obj += src/audio/process/reverb/src/
+endif
+
+ifneq ($(wildcard $(cur_dir)/src/audio/process/sbcplc/src/Makefile),)
+mmlib_obj += src/audio/process/sbcplc/src/
+endif
+
+ifneq ($(wildcard $(cur_dir)/src/audio/process/dynamic_boost/src/Makefile),)
+mmlib_obj += src/audio/process/dynamic_boost/src/
+endif
+
+ifneq ($(wildcard $(cur_dir)/src/audio/process/dynamic_eq/src/Makefile),)
+mmlib_obj += src/audio/process/dynamic_eq/src/
+endif
+
+ifneq ($(wildcard $(cur_dir)/src/audio/process/bass_enhancer/src/Makefile),)
+mmlib_obj += src/audio/process/bass_enhancer/src/
+endif
+
+ifneq ($(wildcard $(cur_dir)/src/audio/process/virtual_surround_process/src/Makefile),)
+mmlib_obj += src/audio/process/virtual_surround_process/src/
+endif
+
+ifneq ($(wildcard $(cur_dir)/src/audio/process/adaptive_volume/src/Makefile),)
+mmlib_obj += src/audio/process/adaptive_volume/src/
+endif
+
+ifneq ($(wildcard $(cur_dir)/src/audio/process/musicplc/Makefile),)
+mmlib_obj += src/audio/process/musicplc/
+endif
+
+ifneq ($(wildcard $(cur_dir)/src/audio/process/head_track/Makefile),)
+mmlib_obj += src/audio/process/head_track/
+endif
+
+ifneq ($(wildcard $(cur_dir)/src/audio/process/audio_ramp/Makefile),)
+mmlib_obj += src/audio/process/audio_ramp/
+endif
+
+endif
+endif
+endif
+
+ifneq ($(wildcard $(cur_dir)/src/audio/process/floatlimiter/src/Makefile),)
+mmlib_obj += src/audio/process/floatlimiter/src/
+endif
+
+export MULTIMEDIA_DEBUG ?=1
+ifeq ($(MULTIMEDIA_DEBUG),1)
+KBUILD_CPPFLAGS += -DMULTIMEDIA_DEBUG
+else
+KBUILD_CPPFLAGS += -DNDEBUG
 endif
 
 ifeq ($(FM_ENABLE),1)
+ifneq ($(wildcard $(cur_dir)src//fm/src/Makefile),)
 mmlib_obj += src/fm/
+endif
 endif
 
 ifeq ($(SPEECH_LIB),1)
@@ -42,71 +140,67 @@ endif
 endif
 endif
 
-MULTIMEDIA_LIB_NAME := $(CHIP)_libalgorithms
-
-ifeq ($(CPU),m55)
-MULTIMEDIA_LIB_NAME := $(MULTIMEDIA_LIB_NAME)_m55
-else ifeq ($(CPU),a7)
-MULTIMEDIA_LIB_NAME := $(MULTIMEDIA_LIB_NAME)_a7
+ifneq ($(filter 1,$(__hifi4__) $(__hifi5s__)),)
+mmlib_obj += src/hifi_dsp_lib/
 endif
 
-ifeq ($(ROM_UTILS_ON),1)
-MULTIMEDIA_LIB_NAME := $(MULTIMEDIA_LIB_NAME)_romaac
+GEN_LIB_NAME := $(CHIP)_libmultimedia
+
+ifeq ($(AUDIO_SECTION_ENABLE), 1)
+GEN_LIB_NAME := $(GEN_LIB_NAME)_eq
 endif
 
-ifeq ($(USE_TRACE_ID), 1)
-MULTIMEDIA_LIB_NAME := $(MULTIMEDIA_LIB_NAME)_log_compressed
+ifeq ($(CHIP_SUBSYS),sensor_hub)
+GEN_LIB_NAME := $(GEN_LIB_NAME)_$(CHIP_SUBSYS)
 endif
 
-ifeq ($(FREEMAN_ENABLED_STERO), 1)
-MULTIMEDIA_LIB_NAME := $(MULTIMEDIA_LIB_NAME)_stero
-endif
-
-ifeq ($(SPEECH_TX_1MIC_NS), 1)
-MULTIMEDIA_LIB_NAME := $(MULTIMEDIA_LIB_NAME)_1micns
-endif
-
-ifeq ($(SPEECH_TX_2MIC_NS8), 1)
-MULTIMEDIA_LIB_NAME := $(MULTIMEDIA_LIB_NAME)_2micns8
-endif
-
-ifeq ($(SPEECH_TX_3MIC_NS), 1)
-MULTIMEDIA_LIB_NAME := $(MULTIMEDIA_LIB_NAME)_3micns
-endif
-
-ifeq ($(CHIP_ROLE_CP),1)
-
-ifeq ($(CHIP_SUBSYS_M55C1),1)
-MULTIMEDIA_LIB_NAME := $(MULTIMEDIA_LIB_NAME)_subsys
-else ifeq ($(CHIP_SUBSYS_M55C2),1)
-MULTIMEDIA_LIB_NAME := $(MULTIMEDIA_LIB_NAME)_subsys1
-else ifeq ($(CHIP_SUBSYS_M55C3),1)
-MULTIMEDIA_LIB_NAME := $(MULTIMEDIA_LIB_NAME)_subsys2
-else
-MULTIMEDIA_LIB_NAME := $(MULTIMEDIA_LIB_NAME)_subsys3
-endif
-endif
-
-ifeq ($(VOICE_ASSIST_VPU_WSD_STANDALONE_DSP_ENABLED),1)
-MULTIMEDIA_LIB_NAME := $(MULTIMEDIA_LIB_NAME)_cp_vpu_wsd
-endif
-
-$(MULTIMEDIA_LIB_NAME)-y := $(mmlib_obj)
+root_dir := $(abspath $(dir $(realpath $(firstword $(MAKEFILE_LIST))))/..)
+sinclude $(root_dir)/config/lib.mk
+$(GEN_LIB_NAME)-y := $(mmlib_obj)
 
 rel_src_obj :=
 rel_src_obj += inc/audio/process/resample/coef/
 rel_src_obj += inc/speech/
 
-# LIB_BIN_DIR := multimedia/lib
-
-obj-y := $(MULTIMEDIA_LIB_NAME).a $(rel_src_obj)
+obj-y := $(GEN_LIB_NAME).a $(rel_src_obj)
 
 ifeq ($(SPEECH_ARMCC_LIB),1)
+ifeq ($(FREEMAN_ENABLED_STERO),1)
+obj-y += lib_speech_${CPU}_stero.a
+else
 obj-y += lib_speech_${CPU}.a
+endif
 endif
 
 subdir-ccflags-y += \
 	-Iutils/heap \
+	-Iinclude/cmsis_dsp \
+	$(NN_INCLUDE) \
 	$(NN_INCLUDES) \
+	$(CODEC_DSP_INCLUDES) \
 	-I$(APPS_DIR)/common \
-	-Iapps/anc_assist/inc
+	-Imultimedia/inc/
+
+ifneq ($(LTO_CFLAGS),)
+KBUILD_CFLAGS := $(filter-out $(LTO_CFLAGS),$(KBUILD_CFLAGS))
+KBUILD_CPPFLAGS := $(filter-out $(LTO_CPPFLAGS),$(KBUILD_CPPFLAGS))
+endif
+
+ifneq ($(filter 1,$(__hifi4__) $(__hifi5s__)),)
+subdir-ccflags-y += \
+    -Imultimedia/algorithms/inc/hifi_dsp_lib \
+    -Imultimedia/algorithms/inc/hifi_dsp_lib/dsp
+
+ifeq ($(HIFI_DSP_INCLUDE),)
+export HIFI_DSP_INCLUDE := -Inn/hifi-dsp/library/include \
+                           -Inn/hifi-dsp/library/include_private
+endif
+ifeq ($(HIFI_NN_INCLUDE),)
+export HIFI_NN_INCLUDE := -Inn/hifi-nn/include \
+                          -Inn/hifi-nn/include/nnlib \
+                          -Inn/hifi-nn/algo/common/include \
+                          -Inn/hifi-nn/algo/ndsp/hifi4/include \
+                          -Inn/hifi-nn/algo/ndsp/hifi5/include
+endif
+subdir-ccflags-y += $(HIFI_DSP_INCLUDE) $(HIFI_NN_INCLUDE) -Wno-implicit-function-declaration
+endif

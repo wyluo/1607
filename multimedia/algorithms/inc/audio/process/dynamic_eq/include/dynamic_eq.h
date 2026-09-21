@@ -24,6 +24,7 @@ extern "C" {
 #include "stdint.h"
 #include "hal_aud.h"
 #include "iirfilt.h"
+#include "custom_allocator.h"
 
 #define MAX_DYEQ_NUM  (6)
 
@@ -63,6 +64,8 @@ typedef struct
 typedef struct DynamicEqState_ DynamicEqState;
 
 DynamicEqState *dynamic_eq_create(int32_t sample_rate, int32_t frame_size, int32_t sample_bits, int32_t sw_ch_num, const DynamicEqConfig *cfg);
+
+DynamicEqState *dynamic_eq_create_with_custom_allocator(int32_t sample_rate, int32_t frame_size, int32_t sample_bits, int32_t sw_ch_num, const DynamicEqConfig *cfg, custom_allocator *allocator);
 
 int32_t dynamic_eq_process(DynamicEqState *st, uint8_t *input_pcm, int32_t pcm_len);
 

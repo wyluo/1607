@@ -340,16 +340,6 @@ int MAIN_ENTRY(void)
     mcx_init();
 #endif
 
-#ifdef APP_MCPP_CLI
-    extern void app_mcpp_init(void);
-    app_mcpp_init();
-#endif
-
-#ifdef APP_MCPP_SRV
-    extern void mcpp_srv_open(void);
-    mcpp_srv_open();
-#endif
-
 #ifdef NOAPP
     ret = hal_rmt_ipc_send(rmt_ipc_ep, handshake_msg, (sizeof(handshake_msg) - 1));
     ASSERT(ret == 0, "hal_rmt_ipc_send failed: %d", ret);
@@ -384,6 +374,16 @@ int MAIN_ENTRY(void)
 
 #ifdef DMA_AUDIO_APP
     dma_audio_app_init(true);
+#endif
+
+#ifdef APP_MCPP_CLI
+    extern void app_mcpp_init(void);
+    app_mcpp_init();
+#endif
+
+#ifdef APP_MCPP_SRV
+    extern void mcpp_srv_open(void);
+    mcpp_srv_open();
 #endif
 
 #ifdef SMF_RPC_M55

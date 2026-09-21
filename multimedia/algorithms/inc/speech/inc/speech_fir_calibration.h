@@ -29,15 +29,15 @@ typedef struct SpeechFirCalibState_ SpeechFirCalibState;
 #if defined(VQE_SIMULATE)
 #define FIR_CALIB_IMPL fir
 #else
-#define FIR_CALIB_IMPL hwfir
+#define FIR_CALIB_IMPL fir
 #endif
 #endif
 
 #define speech_fir_calib_init CONSTRUCT_FUNC_NAME(speech, FIR_CALIB_IMPL, calib_init)
 #define speech_fir_calib_destroy CONSTRUCT_FUNC_NAME(speech, FIR_CALIB_IMPL, calib_destroy)
 #define speech_fir_calib_process CONSTRUCT_FUNC_NAME(speech, FIR_CALIB_IMPL, calib_process)
-#define speech_fir_calib_get_delay CONSTRUCT_FUNC_NAME(speech, FIR_CALIB_IMPL, get_delay)
-#define speech_fir_calib_get_required_mips CONSTRUCT_FUNC_NAME(speech, FIR_CALIB_IMPL, get_required_mips)
+#define speech_fir_calib_get_delay CONSTRUCT_FUNC_NAME(speech, FIR_CALIB_IMPL, calib_get_delay)
+#define speech_fir_calib_get_required_mips CONSTRUCT_FUNC_NAME(speech, FIR_CALIB_IMPL, calib_get_required_mips)
 
 #ifdef __cplusplus
 extern "C" {

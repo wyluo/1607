@@ -19,10 +19,19 @@
 #include "usb_audio.h"
 #include "usb_hid_app.h"
 
-
 static USB_HID_DATA_RSP_T payload;
 static uint16_t payload_len;
 static USB_HID_CMD_RECV_CALLBACK usb_hid_cmd_callback[OP_USB_HID_CMD_HANDLER_NUM] = {NULL};
+
+#ifdef CFG_APP_OTAC
+static USB_HID_OTA_RECV_CALLBACK usb_hid_ota_recv_callback = NULL;
+#define USB_HID_OTA_TX_BUFFER_COUNT 2
+static APP_USB_HID_OTA_DATA_RSP_T usb_hid_ota_report[USB_HID_OTA_TX_BUFFER_COUNT];
+static uint8_t usb_hid_ota_report_index;
+static_assert(sizeof(APP_USB_HID_OTA_DATA_RSP_T) ==
+              HID_REPORT_USB_OTA_PACKET_SIZE,
+              "invalid USB OTA HID report size");
+#endif
 
 static bool usb_hid_app_cmd_get_report(struct EP0_TRANSFER *transfer)
 {
@@ -49,6 +58,11 @@ static bool usb_hid_app_cmd_set_report(struct EP0_TRANSFER *transfer)
     if (report_id == HID_REPORT_ID_REQ) {
         transfer->length = HID_REPORT_RSP_PACKET_SIZE;
     }
+#ifdef CFG_APP_OTAC
+    else if (report_id == HID_REPORT_ID_USB_OTA) {
+        transfer->length = HID_REPORT_USB_OTA_PACKET_SIZE;
+    }
+#endif
     transfer->stage = DATA_OUT_STAGE;
     return true;
 }
@@ -63,6 +77,36 @@ static bool usb_hid_app_cmd_received(struct EP0_TRANSFER *transfer)
     report_type = transfer->setup_pkt.wValue >> 8;
     report_id = transfer->setup_pkt.wValue & 0xFF;
     TRACE(0, "HID_REQ_SET_REPORT: report_id is %x",report_id);
+
+#ifdef CFG_APP_OTAC
+    if (report_id == HID_REPORT_ID_USB_OTA) {
+        TRACE(3, "HID OTA rx: len=%d type=%x id=%x",
+              (int)transfer->length, (unsigned int)report_type,
+              (unsigned int)report_id);
+        if (transfer->data == NULL) {
+            TRACE(0, "HID OTA rx: data is NULL");
+            return true;
+        }
+        TRACE(0, "HID OTA rx bytes: %02x %02x %02x %02x %02x %02x %02x %02x",
+              (unsigned int)transfer->data[0], (unsigned int)transfer->data[1],
+              (unsigned int)transfer->data[2], (unsigned int)transfer->data[3],
+              (unsigned int)transfer->data[4], (unsigned int)transfer->data[5],
+              (unsigned int)transfer->data[6], (unsigned int)transfer->data[7]);
+        APP_USB_HID_OTA_DATA_RSP_T *ota_report =
+            (APP_USB_HID_OTA_DATA_RSP_T *)transfer->data;
+        if (ota_report->report_id != HID_REPORT_ID_USB_OTA) {
+            TRACE(0, "%s invalid USB OTA report", __func__);
+            return true;
+        }
+        TRACE(1, "HID OTA rx callback registered=%d",
+              (int)(usb_hid_ota_recv_callback != NULL));
+        if (usb_hid_ota_recv_callback) {
+            usb_hid_ota_recv_callback(ota_report->param,
+                                      HID_REPORT_USB_OTA_PAYLOAD_SIZE);
+        }
+        return true;
+    }
+#endif
 
     if (pPayload->report_id != HID_REPORT_ID_REQ) {
         TRACE(1,"%s: worry repord id!", __func__);
@@ -81,7 +125,7 @@ static bool usb_hid_app_cmd_received(struct EP0_TRANSFER *transfer)
 
 static void usb_hid_app_send_rsp(uint8_t * cmdParam, uint16_t cmdParam_len)
 {
-    return hid_epint_in_send_report(cmdParam, cmdParam_len);
+    hid_epint_in_send_report(cmdParam, cmdParam_len);
 }
 
 //just for example
@@ -146,6 +190,34 @@ void usb_hid_cmd_handler_callback_register(USB_HID_CMD_RECV_CALLBACK func)
 {
     usb_hid_cmd_callback[OP_USB_HID_CMD_HANDLER0_ID] = func;
 }
+
+#ifdef CFG_APP_OTAC
+void app_usb_hid_ota_receive_data_register(USB_HID_OTA_RECV_CALLBACK callback)
+{
+    usb_hid_ota_recv_callback = callback;
+}
+
+bool app_usb_hid_ota_send_data(uint8_t *data, uint16_t len)
+{
+    if (data == NULL || len == 0 ||
+        len > HID_REPORT_USB_OTA_PAYLOAD_SIZE) {
+        return false;
+    }
+
+    APP_USB_HID_OTA_DATA_RSP_T *report =
+        &usb_hid_ota_report[usb_hid_ota_report_index];
+    memset(report, 0, sizeof(*report));
+    report->report_id = HID_REPORT_ID_USB_OTA_SEND;
+    memcpy(report->param, data, len);
+    TRACE(2, "HID OTA tx A1 call: len=%d report_len=%u",
+          (int)len, (unsigned int)sizeof(*report));
+    hid_epint_in_send_report((uint8_t *)report, sizeof(*report));
+
+    usb_hid_ota_report_index =
+        (usb_hid_ota_report_index + 1) % USB_HID_OTA_TX_BUFFER_COUNT;
+    return true;
+}
+#endif /* CFG_APP_OTAC */
 
 void usb_hid_app_init(void)
 {

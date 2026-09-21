@@ -1,6 +1,7 @@
 
 #ifndef __SPEECH_NS4_H__
 #define __SPEECH_NS4_H__
+#include "custom_allocator.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -16,6 +17,7 @@ struct SpeechNs4State_;
 typedef struct SpeechNs4State_ SpeechNs4State;
 
 SpeechNs4State *speech_ns4_create(int32_t sample_rate, int32_t frame_size, const SpeechNs4Config *cfg);
+SpeechNs4State *speech_ns4_create_with_custom_allocator(int32_t sample_rate, int32_t frame_size, const SpeechNs4Config *cfg, custom_allocator *allocator);
 int32_t speech_ns4_destroy(SpeechNs4State *st);
 int32_t speech_ns4_process(SpeechNs4State *st, int16_t *pcm_buf, int32_t pcm_len);
 

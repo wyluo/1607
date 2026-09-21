@@ -391,10 +391,6 @@ static void m55_dsp_rx_process_handler(uint8_t* p_data_buff, uint16_t length)
 {
     rpc_core_data_t* pDataPacket = (rpc_core_data_t *)p_data_buff;
 
-    //ingore the unkown cmdcode, instead of enter assert
-    if (pDataPacket->cmdcode >= M55_DSP_TASK_CMD_QTY)
-        return;
-
     rpc_cmd_inst_t* pInstance =
         m55_dsp_get_task_cmd_entry(pDataPacket->cmdcode);
 

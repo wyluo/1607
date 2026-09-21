@@ -22,6 +22,15 @@
 extern "C" {
 #endif
 
+/* MCX corebridge transport version (independent from mcx framework version) */
+#define MCX_COREBRIDGE_BRANCH "RC07"
+#define MCX_COREBRIDGE_VERSION_MAJOR 1
+#define MCX_COREBRIDGE_VERSION_MINOR 0
+#define MCX_COREBRIDGE_VERSION_PATCH 0
+
+#define MCX_COREBRIDGE_VERSION(a, b, c) (((a) << 16) | ((b) << 8) | (c))
+#define MCX_COREBRIDGE_VERSION_CODE     MCX_COREBRIDGE_VERSION(MCX_COREBRIDGE_VERSION_MAJOR, MCX_COREBRIDGE_VERSION_MINOR, MCX_COREBRIDGE_VERSION_PATCH)
+
 extern const mcx_node_ops_t mcx_corebridge_node_ops;
 extern const mcx_transport_ops_t mcx_corebridge_transport_ops;
 

@@ -29,13 +29,22 @@ extern "C" {
 
 #ifdef RTOS
 #include "cmsis_os2.h"
-#define MCPP_SRV_THREAD_PRIORITY             (osPriorityAboveNormal)
+/*
+ * Numeric priority tier configuration.
+ * A stream's priority is a uint32_t value: 0 maps to the base (highest)
+ * real thread priority MCPP_SRV_THREAD_BASE_PRIORITY; larger values map to
+ * lower real priorities, decreasing by MCPP_SRV_THREAD_PRIORITY_STEP per tier
+ * and clamped to MCPP_SRV_THREAD_MIN_PRIORITY.
+ */
+#define MCPP_SRV_THREAD_BASE_PRIORITY        (osPriorityAboveNormal)
+#define MCPP_SRV_THREAD_PRIORITY_STEP        (1)
+#define MCPP_SRV_THREAD_MIN_PRIORITY         (osPriorityNormal1)
 #define MCPP_SRV_THREAD_BOOST_PRIORITY1      (osPriorityHigh)
 #define MCPP_SRV_THREAD_BOOST_PRIORITY2      (osPriorityRealtime)
-#define USE_HIGH_AND_LOW_SRV_THREAD
 
-#ifdef USE_HIGH_AND_LOW_SRV_THREAD
-#define MCPP_SRV_LOW_THREAD_PRIORITY         (osPriorityNormal7)
+/* Maximum number of concurrently created server threads in the pool. */
+#ifndef MCPP_MAX_SRV_THREAD_NUMBER
+#define MCPP_MAX_SRV_THREAD_NUMBER           (3)
 #endif
 #endif
 
@@ -78,6 +87,8 @@ typedef struct {
     APP_MCPP_CORE_T client_core;
     APP_MCPP_STREAM_INDEX_T stream_index;
     APP_MCPP_SERVER_CORE_INDEX_T server_index;
+    uint32_t priority;
+    void *response_ctx;
 
     uint8_t *ptr;
     uint16_t ptr_len;
@@ -120,6 +131,35 @@ typedef struct {
     uint32_t fifo_time_total_us[APP_MCPP_STREAM_INDEX_MAX][APP_MCPP_SERVER_CORE_INDEX_MAX][2];   // [0:put, 1:get]
 #endif
 } _MCPP_SRV_CFG_T;
+
+#ifdef RTOS
+/*
+ * A work item references a single (srv_cfg, stream, server_index) processing
+ * unit that is owned by exactly one priority thread. Threads only traverse
+ * their own work list instead of the whole g_mcpp_srv_cfg array.
+ */
+typedef struct mcpp_srv_work {
+    _MCPP_SRV_CFG_T *srv_cfg;
+    APP_MCPP_STREAM_INDEX_T stream_index;
+    APP_MCPP_SERVER_CORE_INDEX_T server_index;
+    bool used;
+} mcpp_srv_work_t;
+
+/*
+ * A thread-pool entry describes one dynamically created server thread that
+ * serves a single priority tier (priority value). It is only created on
+ * demand (no pre-creation) and released when its register_number drops to 0.
+ */
+typedef struct {
+    osThreadId_t thread_tid;
+    osMessageQueueId_t msg_tid;
+    uint32_t priority;
+    osPriority_t os_priority;
+    int32_t register_number;
+    bool used;
+    mcpp_srv_work_t works[APP_MCPP_STREAM_INDEX_MAX * APP_MCPP_SERVER_CORE_INDEX_MAX];
+} mcpp_srv_thread_entry_t;
+#endif
 
 #ifdef __cplusplus
 }

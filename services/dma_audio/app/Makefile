@@ -120,3 +120,7 @@ ifeq ($(CODEC_WITH_DAC3),1)
 ccflags-y += -DCODEC_WITH_DAC3
 endif
 
+ifeq ($(CODEC_WITH_DAC4),1)
+ccflags-y += -DCODEC_WITH_DAC4
+endif
+

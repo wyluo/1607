@@ -76,8 +76,13 @@ static const uint32_t dma0_fifo_addr[DMA0_PERIPH_NUM] = {
     I2C2_BASE + 0x010,      // I2C2 TX
     I2C3_BASE + 0x010,      // I2C3 RX
     I2C3_BASE + 0x010,      // I2C3 TX
+#ifdef DMA_AUDIO_APP
+    CODEC_BASE + 0x740,     // CODEC RX3
+    CODEC_BASE + 0x740,     // CODEC TX3
+#else
     I2C4_BASE + 0x010,      // I2C4 RX
     I2C4_BASE + 0x010,      // I2C4 TX
+#endif
     SPI_BASE + 0x008,       // SPI RX
     SPI_BASE + 0x008,       // SPI TX
     SPILCD_BASE + 0x008,    // SPILCD RX
@@ -95,8 +100,13 @@ static const enum HAL_DMA_PERIPH_T dma0_fifo_periph[DMA0_PERIPH_NUM] = {
     HAL_GPDMA_I2C2_TX,
     HAL_GPDMA_I2C3_RX,
     HAL_GPDMA_I2C3_TX,
+#ifdef DMA_AUDIO_APP
+    HAL_AUDMA_CODEC_RX3,
+    HAL_AUDMA_CODEC_TX3,
+#else
     HAL_GPDMA_I2C4_RX,
     HAL_GPDMA_I2C4_TX,
+#endif
     HAL_GPDMA_SPI_RX,
     HAL_GPDMA_SPI_TX,
     HAL_GPDMA_SPILCD_RX,
@@ -108,7 +118,7 @@ static const enum HAL_DMA_PERIPH_T dma0_fifo_periph[DMA0_PERIPH_NUM] = {
 static const uint32_t dma0_fifo_addr[DMA0_PERIPH_NUM] = {
     CODEC_BASE + 0x740,     // CODEC RX3
     CODEC_BASE + 0xBC0,     // CODEC TX4
-    0,                      //
+    CODEC_BASE + 0x740,     // CODEC TX3
     0,                      //
     0,                      //
     0,                      //
@@ -127,7 +137,7 @@ static const uint32_t dma0_fifo_addr[DMA0_PERIPH_NUM] = {
 static const enum HAL_DMA_PERIPH_T dma0_fifo_periph[DMA0_PERIPH_NUM] = {
     HAL_AUDMA_CODEC_RX3,
     HAL_AUDMA_CODEC_TX4,
-    HAL_DMA_PERIPH_NULL,
+    HAL_AUDMA_CODEC_TX3,
     HAL_DMA_PERIPH_NULL,
     HAL_DMA_PERIPH_NULL,
     HAL_DMA_PERIPH_NULL,

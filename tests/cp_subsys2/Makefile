@@ -6,8 +6,10 @@ obj-y += ../../platform/drivers/cp_subsys2/cp_subsys2_msg_test.c
 ifeq ($(PSAP_SW_APP),1)
 export SPEECH_LIB := 1
 export NO_MULTIMEDIA_CODEC ?= 1
+ifeq ($(NOAPP),1)
 ifneq ($(ANC_ASSIST_DSP),1)
 obj-y += ../../multimedia/ ../../multimedia/algorithms/ ../../platform/drivers/codec_dsp/
+endif
 endif
 endif
 

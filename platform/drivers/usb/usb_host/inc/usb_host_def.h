@@ -26,6 +26,11 @@
                                                 (((uint32_t)(*(((uint8_t *)(addr)) + 2))) << 16) + \
                                                 (((uint32_t)(*(((uint8_t *)(addr)) + 3))) << 24)))
 
+#define USB_ALT_SETTING_MPS(wMaxPacketSize)                         (wMaxPacketSize & 0x7ff)
+#define USB_ALT_SETTING_MULTI(wMaxPacketSize)                       (((wMaxPacketSize & (3 << 11)) >> 11) + 1)
+#define USB_ALT_SETTING_MAX_PAYLOAD_SIZE(wMaxPacketSize)            \
+    (USB_ALT_SETTING_MPS(wMaxPacketSize) * USB_ALT_SETTING_MULTI(wMaxPacketSize))
+
 #define USB_TRACE_ERR(str, ...)                 TRACE(1,"[USB ERR] %s:" str,__func__, ##__VA_ARGS__);
 #define USB_TRACE_WARNING(str, ...)             TRACE(1,"[USB WARNING] %s:" str,__func__, ##__VA_ARGS__);
 #define USB_TRACE_WARNING_IF(X,str, ...)        if(X) {TRACE(1,"[USB WARNING] %s:" str,__func__, ##__VA_ARGS__);};
@@ -41,5 +46,7 @@
 /* USB config descriptors field offset */
 #define USB_DESC_bLength                        0
 #define USB_DESC_bDescriptorType                1
+
+// #define USB_SKIP_REPETITIVE_CONNECT
 
 #endif

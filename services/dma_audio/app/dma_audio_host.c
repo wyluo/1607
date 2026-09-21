@@ -469,6 +469,15 @@ static void dma_audio_device_set_sync_mode(enum AUD_STREAM_T stream,
             }
             break;
 #endif
+#ifdef CODEC_WITH_DAC4
+        case AUD_STREAM_USE_INT_CODEC4:
+            if (open) {
+                hal_codec_sw_sync_play4_open();
+            } else {
+                hal_codec_sw_sync_play4_close();
+            }
+            break;
+#endif
 #ifdef DMA_AUDIO_TDM_PLAYBACK
         case AUD_STREAM_USE_TDM0_MASTER:
         case AUD_STREAM_USE_TDM1_MASTER:
@@ -577,6 +586,11 @@ static void dma_audio_play_device_sync_enable(enum AUD_STREAM_USE_DEVICE_T devic
 #ifdef CODEC_WITH_DAC3
     case AUD_STREAM_USE_INT_CODEC3:
         hal_codec_sw_sync_play3_enable();
+        break;
+#endif
+#ifdef CODEC_WITH_DAC4
+    case AUD_STREAM_USE_INT_CODEC4:
+        hal_codec_sw_sync_play4_enable();
         break;
 #endif
     default:

@@ -35,12 +35,6 @@ ifeq ($(APP_RPC_M55_CP_SUBSYS2_EN),1)
 CFLAGS_app_rpc_api.o += -DAPP_RPC_M55_CP_SUBSYS2_EN
 endif
 
-ifeq ($(filter 1,$(DSP_HIFI4) $(DSP_M55) $(CP_SUBSYS_TEST) $(APP_DSP_M55) $(CP1_AS_SUBSYS) $(CP2_AS_SUBSYS)), )
-ifeq ($(filter dsp_m55 cp_subsys cp_subsys1 cp_subsys2, $(T)), )
-obj-y += ../cross_core_common/
-endif
-endif
-
 subdir-ccflags-y += \
     -Iplatform/hal \
     -Iutils/cqueue \

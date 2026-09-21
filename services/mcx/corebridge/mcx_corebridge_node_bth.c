@@ -26,7 +26,6 @@
 #endif
 #if defined(MCX_COREBRIDGE_BTH_HIFI)
 #include "mcu_dsp_hifi4_app.h"
-#include "dsp_hifi4_ipc.h"
 #endif
 #if defined(MCX_COREBRIDGE_BTH_SENS)
 #include "mcu_sensor_hub_app.h"

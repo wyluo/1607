@@ -287,11 +287,6 @@ int MAIN_ENTRY(void)
     mcx_init();
 #endif
 
-#ifdef APP_MCPP_SRV
-    extern void mcpp_srv_open(void);
-    mcpp_srv_open();
-#endif
-
 #if defined(__BTHOST_CONFIG__)
     extern int app_init(void);
     main_thread_tid = osThreadGetId();
@@ -331,6 +326,11 @@ int MAIN_ENTRY(void)
 #endif
 
     sensor_hub_test_cases();
+
+#ifdef APP_MCPP_SRV
+    extern void mcpp_srv_open(void);
+    mcpp_srv_open();
+#endif
 
 #if defined(MCX_ENABLE)
     mcx_example_init();

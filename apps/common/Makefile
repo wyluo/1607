@@ -5,6 +5,8 @@ obj-y := $(obj-y:.c=.o)
 obj-y := $(obj-y:.cpp=.o)
 obj-y := $(obj-y:.S=.o)
 
+obj-y += ../cross_core_common/
+
 subdir-ccflags-y += \
     $(BLUETOOTH_ADAPTER_INCLUDES) \
     -Iplatform/drivers/ana \

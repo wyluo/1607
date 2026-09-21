@@ -1366,6 +1366,22 @@ int voice_assist_fir_lms_process(process_frame_data_t *process_frame_data);
 #define ANC_VPU_MIC_CH          (0x0)
 #endif
 
+#ifndef ANC_FF_MIC_CH_L
+#define ANC_FF_MIC_CH_L        (0x0)
+#endif
+
+#ifndef ANC_FF_MIC_CH_R
+#define ANC_FF_MIC_CH_R        (0x0)
+#endif
+
+#ifndef ANC_FF1_MIC_CH_L
+#define ANC_FF1_MIC_CH_L        (0x0)
+#endif
+
+#ifndef ANC_FF1_MIC_CH_R
+#define ANC_FF1_MIC_CH_R        (0x0)
+#endif
+
 static float temp_buf[FIR_BLOCK_SIZE] = {0};
 static POSSIBLY_UNUSED int32_t _voice_assist_fir_lms_callback(anc_assist_frame_data_t *buf)
 {

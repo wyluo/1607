@@ -31,17 +31,17 @@ void printHex(const u8* d, int len);
 #define min(_a,_b) ((_a) < (_b) ? (_a) : (_b))
 #endif
 
-inline int LE16(const u8* d)
+static inline int LE16(const u8* d)
 {
     return d[0] | (d[1] << 8);
 }
 
-inline u32 BE32VAL(const u8* d)
+static inline u32 BE32VAL(const u8* d)
 {
     return (d[0] << 24) | (d[1] << 16) | (d[2] << 8) | d[3];
 }
 
-inline void BE32(u32 n, u8* d)
+static inline void BE32(u32 n, u8* d)
 {
     d[0] = (u8)(n >> 24);
     d[1] = (u8)(n >> 16);
@@ -49,7 +49,7 @@ inline void BE32(u32 n, u8* d)
     d[3] = (u8)n;
 }
 
-inline void BE16(u32 n, u8* d)
+static inline void BE16(u32 n, u8* d)
 {
     d[0] = (u8)(n >> 8);
     d[1] = (u8)n;

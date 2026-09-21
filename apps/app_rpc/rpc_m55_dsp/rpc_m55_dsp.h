@@ -145,7 +145,6 @@ typedef enum {
 #endif
 #endif
 
-    M55_DSP_TASK_CMD_QTY = CROSS_CORE_CMD_END,
 } RPC_M55_DSP_CMD_CODE_E;
 
 int32_t rpc_m55_dsp_send_cmd(uint16_t cmdcode, const uint8_t *p_buff, uint16_t length);

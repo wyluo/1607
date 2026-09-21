@@ -59,10 +59,12 @@ typedef struct
     // clip
     float   clip_threshold;
     int32_t banks;
-    int16_t filter_len;
+    int32_t filter_len;
     // ref power
     float   ref_thd;
     float   reset_ec_thd;
+    int32_t high_echo_band_start;
+    int32_t high_echo_band_end;
 } Ec2FloatConfig;
 
 struct Ec2FloatState_;
@@ -92,6 +94,8 @@ int32_t ec2float_get_adaptive_filter_length(Ec2FloatState *st);
 int32_t ec2float_get_adaptive_filter_data(Ec2FloatState *st, float *h);
 
 float ec2float_get_required_mips(Ec2FloatState *st);
+
+float ec2float_get_required_ram(Ec2FloatState *st);
 
 float ec2float_get_snr(Ec2FloatState *st);
 

@@ -22,14 +22,17 @@
 #include "app_bt_stream.h"
 #include "usb_audio_app.h"
 #include "btusb_audio.h"
+#include "btusb_switch_logic.h"
 #include "usbaudio_thread.h"
 #include "hal_usb.h"
 
 extern void btusbaudio_entry(void);
 extern void btusbaudio_exit(void);
+extern bool app_is_stack_ready(void);
 
 static bool btusb_usb_is_on = false;
 static enum BTUSB_MODE btusb_mode = BTUSB_MODE_INVALID;
+static enum BTUSB_MODE btusb_pending_mode = BTUSB_MODE_INVALID;
 static bool btusb_bt_audio_is_suspend = false;
 
 #if 1
@@ -483,6 +486,48 @@ void btusb_switch_to_usb_timer_cb(void const *n)
     osTimerDelete(btusb_switch_to_usb_timer_id);
 }
 
+void btusb_pending_release(void)
+{
+    struct BTUSB_LOGIC_CTX ctx;
+    enum BTUSB_LOGIC_ACT act;
+    enum BTUSB_MODE mode = BTUSB_MODE_INVALID;
+
+    ctx.mode = btusb_mode;
+    ctx.pending = btusb_pending_mode;
+    ctx.usb_is_on = btusb_usb_is_on;
+    ctx.stack_ready = app_is_stack_ready();
+
+    act = btusb_logic_release(&ctx, &mode);
+    if(act == BTUSB_LOGIC_ACT_PROCESS)
+    {
+        btusb_pending_mode = ctx.pending;
+    }
+
+    if(act == BTUSB_LOGIC_ACT_PROCESS)
+    {
+        BTUSB_DEBUG(1,"%s: stack ready, process pending mode-%d.",__func__,mode);
+        btusb_switch_process(mode);
+    }
+}
+
+/*
+ * called by app_notify_stack_ready() (bt host thread) when the bt stack
+ * becomes ready: only arm a one-shot timer to release the deferred switch on
+ * the osTimer thread. no polling is needed any more.
+ */
+void btusb_stack_ready_notify(void)
+{
+    bool has_pending;
+
+    has_pending = (btusb_pending_mode != BTUSB_MODE_INVALID);
+
+    if(has_pending)
+    {
+        BTUSB_DEBUG(1,"%s: release pending switch.",__func__);
+        btusb_pending_release();
+    }
+}
+
 void btusb_init(void)
 {
     BTUSB_DEBUG(1,"%s",__func__);
@@ -507,6 +552,12 @@ void btusb_init(void)
 
 void btusb_switch(enum BTUSB_MODE mode)
 {
+    struct BTUSB_LOGIC_CTX ctx;
+    enum BTUSB_LOGIC_ACT act;
+    bool usb_open = false;
+    bool usb_close = false;
+    bool pending_switch = false;
+
     if(mode != BTUSB_MODE_BT && mode != BTUSB_MODE_USB)
     {
         ASSERT(0, "%s:%d, mode = %d.",__func__,__LINE__,mode);
@@ -514,26 +565,68 @@ void btusb_switch(enum BTUSB_MODE mode)
 
     BTUSB_DEBUG(1,"[%s]: enter %d %d.",__func__, btusb_mode, mode);
 
-    if(btusb_mode == mode) {
-        return;
+    ctx.mode = btusb_mode;
+    ctx.pending = btusb_pending_mode;
+    ctx.usb_is_on = btusb_usb_is_on;
+    ctx.stack_ready = app_is_stack_ready();
+
+    act = btusb_logic_switch(&ctx, mode);
+
+    switch(act)
+    {
+    case BTUSB_LOGIC_ACT_NONE:
+        break;
+
+    case BTUSB_LOGIC_ACT_SET_MODE:
+        BTUSB_DEBUG(1,"%s: bt stack not ready, set mode-%d directly.",__func__,mode);
+        btusb_mode = ctx.mode;
+        break;
+
+    case BTUSB_LOGIC_ACT_PEND:
+        BTUSB_DEBUG(1,"%s: bt stack not ready, pend mode-%d.",__func__,mode);
+        btusb_pending_mode = ctx.pending;
+        if((mode == BTUSB_MODE_USB) && (btusb_mode == BTUSB_MODE_INVALID))
+        {
+            usb_open = true;
+        }
+        else if(ctx.usb_is_on)
+        {
+            usb_close = true;
+        }
+        btusb_mode = ctx.mode;
+        break;
+
+    default: /* BTUSB_LOGIC_ACT_PROCESS: bt stack ready */
+        if(ctx.mode == BTUSB_MODE_INVALID)
+        {
+            BTUSB_DEBUG(1,"%s: 1 switch to %d.",__func__,mode);
+            btusb_mode = mode;
+            if(mode == BTUSB_MODE_USB)
+            {
+                usb_open = true;
+            }
+        }
+        else
+        {
+            BTUSB_DEBUG(1,"%s: stack ready, queue mode-%d to timer thread.",__func__,mode);
+            btusb_pending_mode = mode;
+            btusb_mode = mode;
+            pending_switch = true;
+        }
+        break;
     }
 
-    if(btusb_mode == BTUSB_MODE_INVALID)
+    if(usb_open)
     {
-        if(mode == BTUSB_MODE_BT) {
-            BTUSB_DEBUG(1,"%s: 1 switch to BT mode.",__func__);
-            btusb_mode = BTUSB_MODE_BT;
-        }
-        else {
-            BTUSB_DEBUG(1,"%s: 1 switch to USB mode.",__func__);
-            btusb_usbaudio_open();
-            btusb_mode = BTUSB_MODE_USB;
-        }
+        btusb_usbaudio_open();
     }
-    else
+    else if(usb_close)
     {
-        BTUSB_DEBUG(1,"%s: 1 switch to %d.",__func__,mode);
-        btusb_switch_process(mode);
+        btusb_usbaudio_close();
+    }
+    if(pending_switch)
+    {
+        btusb_pending_release();
     }
 }
 

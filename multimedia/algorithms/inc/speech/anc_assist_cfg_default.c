@@ -1,4 +1,4 @@
-/***************************************************************************
+ /***************************************************************************
  *
  * Copyright 2015-2019 BES.
  * All rights reserved. All unpublished rights reserved.
@@ -16,13 +16,12 @@
 #include "plat_types.h"
 #include "anc_assist.h"
 
-
 #if defined (VOICE_ASSIST_CUSTOM_LEAK_DETECT)
-static const int custom_leak_detect_pcm_data[] = {
+const static int16_t custom_leak_detect_pcm_data[] = {
    #include "res/ld/tone_peco.h"
 };
-#else
-static const int custom_leak_detect_pcm_data[] = {
+#else 
+const static int16_t custom_leak_detect_pcm_data[] = {
    0,0,0
 };
 #endif
@@ -33,73 +32,91 @@ AncAssistConfig anc_assist_cfg = {
     .howling_debug_en = 0,
     .wind_debug_en = 0,
     .noise_debug_en = 0,
-    .psap_ns_en   = 0,
 
-    .enable_list_cfg = {
-        .ff_howling_en  = 0,
-        .fb_howling_en  = 0,
-        .noise_en   = 0,
-        .wind_en    = 0,
-        .pilot_en   = 0,
-        .pnc_en     = 0,
-        .noise_classify_en  = 0,
-        .wsd_en     = 0,
-        .extern_kws_en     = 0,
-        .extern_adaptive_eq_en     = 0,
-        .extern_adj_eq_en     = 0,
-        .adaptive_volume_en = 0,
-    },
-
+    .ff_howling_en  = 0,
+    .fb_howling_en  = 0,
+    .noise_en   = 0,
+    .noise_classify_en  = 0,
+    .wind_en    = 0,
+    .wind_single_mic_en = 0,
+	.pilot_en   = 0,
+	.pnc_en     = 0,
+    .wsd_en     = 0,
+    .extern_kws_en     = 0,
+    .iir_lms_en = 0,
+    .adaptive_volume_en = 0,
 
     .ff_howling_cfg = {
-        .ind0 = 32,         // 62.5Hz per 62.5*32=2k
+        .ind0 = 16,         // 62.5Hz per 62.5*32=2k
+#ifdef ASSIST_LOW_RAM_MOD
+        .ind1 = 60,         // 62.5*60=3.75k
+#else
         .ind1 = 120,        // 62.5*120=7.5k
-        .time_thd = 500,    // ff recover time 500*7.5ms=3.75s
-        .power_thd = 1e4f,
+#endif
+        .time_thd = 1000,   // ff recover time 500*7.5ms=3.75s
+        .power_thd = 1e3f,  // 4.6e10 0db
     },
 
     .fb_howling_cfg = {
-        .ind0 = 32,         // 62.5Hz per 62.5*32=2k
+        .ind0 = 16,         // 62.5Hz per 62.5*32=2k
+#ifdef ASSIST_LOW_RAM_MOD
+        .ind1 = 60,         // 62.5*60=3.75k
+#else
         .ind1 = 120,        // 62.5*120=7.5k
-        .time_thd = 500,    // ff recover time 500*7.5ms=3.75s
-        .power_thd = 1e5f,
+#endif
+        .time_thd = 1000,   // ff recover time 500*7.5ms=3.75s
+        .power_thd = 1e9f,  // 4.6e10 0db
     },
 
-    .psap_ns_cfg = {
-        .freq = {0, 1, 2, 5, 6, 10, 11, 16, 32, 48, 56, 61, 80, 96, 104, 128, 0}, //62.5Hz/sample
-        .psap_ns_power_thd = 0.5,     //to judge quite environment
-    },
-
-/*trans_table: The total number required of switch noise status
---------------------------------->next status
- |      quiet low middle strong
- |quiet
- |low
- |middle
- |strong
- |
- v
-current status
+/*
+trans_table[current_status,target_status]:The number of frames required to switch from current status to target status;
+time = trans_table[][]*window_size*period;
 */
     .noise_cfg = {
-        .strong_low_thd = 15,
-        .strong_limit_thd = 7.5,
-        .lower_low_thd = 1.5,
-        .lower_mid_thd = 3.5, 
-        .quiet_out_thd = 1,
-        .quiet_thd = 0.4,
+        .debug_en = 1,
+        .init_state = 4,
+        .strong_low_thd = 320,
+        .strong_limit_thd = 60,
+        .lower_low_thd = 3,
+        .lower_mid_thd = 17,
+        .quiet_out_thd = 1.5,
+        .quiet_thd = 0.2,
+        .extremely_quiet_out_thd = 0.25,
+        .extremely_quiet_in_thd = 0.1,
         .snr_thd = 100,
         .period = 16,
         .window_size = 5,
         .trans_table = {
-            {0, 12, 12,12},
-            {4, 0, 12, 12},
-            {4, 12, 0, 12},
-            {4, 12, 12, 0},
+            {0, 4, 12, 12, 18},
+            {4, 0, 12, 12, 18},
+            {4, 4, 0 , 12, 18},
+            {4, 4, 12, 0 , 18},
+            {4, 4, 12, 12, 0 },
         },
         .band_freq = {100, 400, 1000, 2000},
         .band_weight = {0.7, 0.3, 0},
     },
+
+    .noise_classify_cfg = {
+        .plane_thd = 700,
+        .plane_hold_thd = 350,
+        .transport_thd = 500,
+        .transport_hold_thd = 250,
+        .indoor_thd = 15,
+        .indoor_hold_thd = 40,
+        .snr_thd = 100,
+        .period = 16,
+        .window_size = 5,
+        .strong_count = 8,
+        .normal_count = 12,
+        .band_freq = {100, 250, 500, 1000},
+        .band_weight = {0.5, 0.5, 0},
+    },
+/*
+lower_stage1_wait_cnt : When the wind become lower,wait lower_stage1_wait_cnt and then change state.If the wind state change during the waiting time,the change is canceled.
+lower_stage2_keep_cnt : when the wind state change,such as normal to small,algo will return a intermediate state gain--gain_normal_to_small, keep lower_stage2_keep_cnt and then return gain_small.
+time = cnt * 7.5ms
+*/
 
     .ada_volume_detect_cfg = {
         .period_ms = 16,   // 7.5 ms * 16
@@ -110,19 +127,28 @@ current status
 
     .wind_cfg = {
         .scale_size = 8,           // freq range,8/scale=1k
-        .to_none_targettime = 500, // time=500*7.5ms=3.75s
+        .to_none_targettime = 500, // time=500*7.5ms=3.75s 
         .power_thd = 0.0001, 
-        .no_thd = 0.8,
-        .small_thd = 0.7,
-        .normal_thd = 0.55,
-        .strong_thd = 0.4,
-        .gain_none = 1.0,
-        .gain_small_to_none = 0.7500,
-        .gain_small = 0.5,
-        .gain_normal_to_small = 0.3750,
-        .gain_normal = 0.25,
-        .gain_strong_to_normal = 0.1563,
-        .gain_strong = 0.0625,
+		.no_thd = 0.8,		
+		.small_thd = 0.7,
+		.normal_thd = 0.55,
+		.strong_thd = 0.4,
+		.gain_none = 1.0,
+		.gain_small_to_none = 0.7500,				//xiaomiN77:small wind 3m; normal wind 5m; strong wind 7m
+		.gain_small = 0.667,
+		.gain_normal_to_small = 0.3750,
+		.gain_normal = 0.333,
+		.gain_strong_to_normal = 0.1563,
+		.gain_strong = 0,
+        .lower_stage1_wait_cnt = 1,
+        .lower_stage2_keep_cnt = 1,
+        .higher_stage1_wait_cnt = 2,
+        .higher_stage2_keep_cnt = 120,
+    },
+
+    .wind_single_mic_cfg = {
+        .close_delay = 7,      //turn into no wind
+        .other_delay = 2,     //larger wind
     },
 
     .pilot_cfg = {
@@ -152,17 +178,29 @@ current status
         .unwear_skip_energy_num = 12,
 
         .infra_ratio = 0.7,
+        .ultrasound_stable_tick = 2,
+        .ultrasound_stop_tick = 3,
+        .ultrasound_thd = 0.1,
 
         .custom_leak_detect_en = 0,
         .custom_leak_detect_playback_loop_num = 2,
         .custom_pcm_data = custom_leak_detect_pcm_data,
-        .custom_pcm_data_len = sizeof(custom_leak_detect_pcm_data) / sizeof(custom_leak_detect_pcm_data[0]),
+        .custom_pcm_data_len = sizeof(custom_leak_detect_pcm_data) / sizeof(int16_t),
         .gain_local_pilot_signal = 0.0,
     },
 
-    .prompt_cfg = {
+    .pnc_cfg = {
+        .pnc_lower_bound = 1400*256/16000,
+        .pnc_upper_bound = 1500*256/16000,
+        .out_lower_bound = 1400*256/16000,
+        .out_upper_bound = 1500*256/16000,
+        .cal_period = 12,
+        .out_thd = 100,
+    },
+	
+	.prompt_cfg = {
         .dump_en = 1,
-        .cal_period = 10,
+	    .cal_period = 10,
         .curve_num = 10,
         .max_env_energy = 1e9,
         .start_index = 1,
@@ -175,45 +213,11 @@ current status
         .thd3 = {1,-1,-3,-5,-7,-9,-11,-13,-15,-17}
     },
 
-    .auto_eq_cfg = {
-        .delay = 0,
-	    .cal_period = 500,
-        .thd = {0,-2,-4,-6,-8,-10},
-    },
-
-    .pnc_cfg = {
-        .pnc_lower_bound = 22,
-        .pnc_upper_bound = 25,
-	    .out_lower_bound = 34,
-	    .out_upper_bound = 38,
-        .cal_period = 25,
-        .out_thd = 8.0,
-    },
-
-    .stereo_wsd_cfg = {
-        .debug_en = false,
-        .feat = {150, 600, 150, 600, 300, 1700, 200, 1600, 200, 1700},
-        .feat_threshold = {
-            {0.075, 0.15, 235, 230, 7.5, 5.5, 5.5, 4.5, 200, 1500}, // sensitiveness: 0, low
-            {0.070, 0.15, 233, 0.0, 7.5, 0.0, 5.5, 0.0, 200, 1500}, // sensitiveness: 1, mid
-            {0.065, 0.15, 230, 0.0, 7.0, 0.0, 5.0, 0.0, 200, 1500}, // sensitiveness: 2, high
-        }
-    },
-
-    .noise_classify_cfg = {
-        .plane_thd = 700,
-        .plane_hold_thd = 350,
-        .transport_thd = 500,
-        .transport_hold_thd = 250,
-        .indoor_thd = 15,
-        .indoor_hold_thd = 40,
-        .snr_thd = 100,
-        .period = 16,
-        .window_size = 5,
-        .strong_count = 8,
-        .normal_count = 12,
-        .band_freq = {100, 250, 500, 1000},
-        .band_weight = {0.5, 0.5, 0},
+    .psap_ns_cfg = {
+        .PSAP_NS_CHANGE_CNT = 400,
+        .freq = {0, 1, 2, 5, 6, 10, 11, 16, 32, 48, 56, 61, 80, 96, 104, 128, 0}, //62.5Hz/sample
+        .psap_ns_power_thd = 0.5,     //to judge quite environment
+        .initial_status = 3,
     },
 
     .vpu_wsd_cfg = {

@@ -139,6 +139,21 @@ void arm_biquad_cascade_df1_mve_init_f32(
         pCoeffsMod++;
     }
 }
+
+void arm_biquad_cascade_df1_mve_generate_coefs_f32(
+      arm_biquad_casd_df1_inst_f32 * S,
+      const float32_t * pCoeffs)
+{
+    arm_biquad_mod_coef_f32 *pCoeffsMod = (arm_biquad_mod_coef_f32 *)S->pCoeffs;
+    /* Generate SIMD friendly modified coefs */
+    for (int i = 0; i < S->numStages; i++)
+    {
+        generateCoefsFastBiquadF32(pCoeffs[0], pCoeffs[1], pCoeffs[2], pCoeffs[3], pCoeffs[4], pCoeffsMod);
+        pCoeffs += 5;
+        pCoeffsMod++;
+    }
+}
+
 #endif 
 
 /**

@@ -17,7 +17,6 @@
 #define SPEECH_EQ_CFG_H
 
 #include "iirfilt.h"
-#include "custom_allocator.h"
 
 #define MAX_VQE_EQ_BAND 20
 
@@ -47,6 +46,6 @@ typedef struct
 	BiquardParam params[MAX_VQE_EQ_BAND];
 } EqConfig;
 
-void speech_eq_dump_config(const EqConfig *config, custom_allocator *allocator);
+void speech_eq_dump_config(const EqConfig *config);
 
 #endif

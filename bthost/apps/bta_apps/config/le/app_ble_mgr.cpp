@@ -19,6 +19,11 @@
 
 #include "app_ble_mgr.h"
 
+#ifdef CFG_APP_OTAC
+#include "app_ble_mota.h"
+#include "app_ble_otac.h"
+#endif
+
 #include "hal_trace.h"
 
 #if defined(ANCC_ENABLED)
@@ -252,6 +257,11 @@ void app_ble_mgr_init(uint16_t appearance)
 #if defined (FINDMY_ENABLED)
     app_ble_findmy_init();
 #endif
+
+#ifdef CFG_APP_OTAC
+    app_ble_mota_init();
+    app_ble_otac_init();
+#endif
 }
 
 void app_ble_mgr_deinit(void)
@@ -276,6 +286,11 @@ void app_ble_mgr_deinit(void)
 
 #if defined (FINDMY_ENABLED)
     app_ble_findmy_deinit();
+#endif
+
+#ifdef CFG_APP_OTAC
+    app_ble_otac_deinit();
+    app_ble_mota_deinit();
 #endif
 }
 

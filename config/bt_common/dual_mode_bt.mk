@@ -258,7 +258,9 @@ endif # BES_OTA
 
 ifeq ($(TOTA_v2),1)
 KBUILD_CPPFLAGS += -DTOTA_v2
+ifneq ($(CFG_APP_OTAC),1)
 KBUILD_CPPFLAGS += -DOTA_OVER_TOTA_ENABLED
+endif
 # export IS_BLE_TOTA_ENABLED ?= 1
 # ifeq ($(IS_BLE_TOTA_ENABLED),1)
 # ifeq ($(BLE),1)

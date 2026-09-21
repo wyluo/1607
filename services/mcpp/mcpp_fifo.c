@@ -14,7 +14,6 @@
  *
  ****************************************************************************/
 #include <stdint.h>
-#include "hal_timer.h"
 #include "heap_api.h"
 #include "mcpp_fifo.h"
 

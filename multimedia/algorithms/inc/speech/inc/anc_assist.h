@@ -13,33 +13,30 @@ extern "C" {
 #define ADAPT_FF_MIC_NUM (1)
 
 #if !defined(FREEMAN_ENABLED_STERO)
-#define MAX_FF_CHANNEL_NUM   (1)
-#define MAX_FB_CHANNEL_NUM   (1)
+#define MAX_FF_CHANNEL_NUM (1)
+#define MAX_FB_CHANNEL_NUM (1)
 #define MAX_TALK_CHANNEL_NUM (1)
-#if defined(VOICE_ASSIST_FIR_LMS_ENABLED)
-#define MAX_REF_CHANNEL_NUM  (2)
-#else
 #define MAX_REF_CHANNEL_NUM  (1)
-#endif
 #else
-#if (ADAPT_FF_MIC_NUM == 2)
-#define MAX_FF_CHANNEL_NUM   (4)
-#else
-#define MAX_FF_CHANNEL_NUM   (2)
-#endif
-#define MAX_FB_CHANNEL_NUM   (2)
+#define MAX_FF_CHANNEL_NUM (2)
+#define MAX_FB_CHANNEL_NUM (2)
 #define MAX_TALK_CHANNEL_NUM (2)
-#if defined(VOICE_ASSIST_FIR_LMS_ENABLED)
-#define MAX_REF_CHANNEL_NUM  (4)
-#else
 #define MAX_REF_CHANNEL_NUM  (2)
-#endif
 #endif
 
-#if defined(ANC_ASSIST_VPU_MIC)
-#define MAX_VPU_CHANNEL_NUM  (1)
+#if defined(VOICE_ASSIST_FF_FIR_LMS) || defined(VOICE_ASSIST_FIR_LMS_ENABLED) || defined(VOICE_ASSIST_FF_IIR_LMS)
+#undef MAX_REF_CHANNEL_NUM
+#define MAX_REF_CHANNEL_NUM  (2)
+#endif
+
+#ifdef ANC_ASSIST_16BIT
+typedef int16_t anc_assist_pcm_t;
+#define ANC_PCM_BITS (16)
+#define FREQ_SCALE (256)
 #else
-#define MAX_VPU_CHANNEL_NUM  (0)
+typedef float anc_assist_pcm_t;
+#define ANC_PCM_BITS (32)
+#define FREQ_SCALE (1)
 #endif
 
 // NOTE: This format is used to extend.
@@ -58,17 +55,16 @@ typedef enum {
     ANC_ASSIST_ALGO_ID_PNC 				= (0x1 << 8),
     ANC_ASSIST_ALGO_ID_WSD 				= (0x1 << 9),
     ANC_ASSIST_ALGO_ID_EXTERN_WD 		= (0x1 << 10),
-    ANC_ASSIST_ALGO_ID_PSAP_NS 			= (0x1 << 11),
-    ANC_ASSIST_ALGO_ID_FFT              = (0x1 << 12),
-    ANC_ASSIST_ALGO_ID_FIR_LMS          = (0x1 << 13),
-    ANC_ASSIST_ALGO_ID_ADAPTIVE_MODE    = (0x1 << 14),
+    ANC_ASSIST_ALGO_ID_FFT              = (0x1 << 11),
+    ANC_ASSIST_ALGO_ID_FIR_LMS          = (0x1 << 12),
+    ANC_ASSIST_ALGO_ID_ADAPTIVE_MODE    = (0x1 << 13),
 } anc_assist_algo_id_t;
 
 extern const char *howling_status_str[];
 extern const char *noise_status_str[];
 extern const char *wind_status_str[];
 extern const char *noise_classify_status_str[];
-extern const char *env_noise_str[];
+extern const char* const env_noise_str[];
 extern const char *energy_detection_str[];
 
 // ---------- Assist Status ----------
@@ -80,10 +76,88 @@ typedef enum {
 
 typedef enum {
     HOWLING_STATUS_INVALID = 0,
-    HOWLING_STATUS_NORMAL,
-    HOWLING_STATUS_HOWLING,
-    HOWLING_STATUS_DUALPEAK,
+	HOWLING_STATUS_NORMAL,
+	HOWLING_STATUS_HOWLING,
+	HOWLING_STATUS_DUALPEAK,
 } howling_status_t;
+
+typedef enum {
+    NOISE_STATUS_QUIET_EXTREMELY_ANC = 0,
+    NOISE_STATUS_QUIET_ANC,
+	NOISE_STATUS_LOWER_ANC,
+    NOISE_STATUS_MIDDLE_ANC,
+	NOISE_STATUS_STRONG_ANC,
+    NOISE_STATUS_QTY,
+} noise_status_t;
+
+typedef enum {
+    // NOISE_STATUS_INVALID = 0,
+    NOISE_STATUS_INDOOR_ANC = 1,
+    NOISE_STATUS_OUTDOOR_ANC,
+    NOISE_STATUS_TRANSPORT_ANC,
+    NOISE_STATUS_PLANE_ANC,
+} noise_classify_status_t;
+
+typedef enum {
+    NOISE_ENVIRONMENT_INVALID = 0,
+	NOISE_ENVIRONMENT_SILENCE,
+    NOISE_ENVIRONMENT_VEHICLE,
+    NOISE_ENVIRONMENT_BABBLE,
+    NOISE_ENVIRONMENT_HIGHFREQ,
+} noise_environment_t;
+
+typedef enum {
+    WIND_STATUS_INVALID = 0,
+    WIND_STATUS_NONE,				// 100%
+    WIND_STATUS_SMALL_TO_NONE,		// 75%
+	WIND_STATUS_SMALL,				// 50%
+    WIND_STATUS_NORMAL_TO_SMALL,	// 25%
+    WIND_STATUS_NORMAL,				// 0%
+	WIND_STATUS_STRONG_TO_NORMAL,
+	WIND_STATUS_STRONG,
+} wind_status_t;
+
+typedef enum {
+    WD_STATUS_IDLE = 0,
+    WD_STATUS_IN_EAR,
+    WD_STATUS_OUT_EAR,
+} wd_status_t;
+
+typedef enum {
+	ULTRASOUND_STATUS_IDLE = 0,
+	ULTRASOUND_STATUS_CHANGED,
+} ultrasound_status_t;
+
+typedef enum {
+    CUSTOM_LEAK_DETECT_STATUS_WAIT = 0,
+    CUSTOM_LEAK_DETECT_STATUS_RUNNING,
+	CUSTOM_LEAK_DETECT_STATUS_RESULT,
+    CUSTOM_LEAK_DETECT_STATUS_STOP,
+	CUSTOM_LEAK_DETECT_STATUS_UNKNOWN
+} custom_leak_detect_status_t;
+
+typedef enum {
+    PROMPT_LEAK_DETECT_STATUS_CLOSE = 0,
+    PROMPT_LEAK_DETECT_STATUS_RUNING,
+    PROMPT_LEAK_DETECT_STATUS_RESULT,
+    PROMPT_LEAK_DETECT_STATUS_UNKNOWN
+} prompt_leak_detect_status_t;
+
+typedef enum {
+    ANC_ASSIST_QUERY_STATUS_None = 0,
+    ANC_ASSIST_QUERY_STATUS_WIND,
+	ANC_ASSIST_QUERY_STATUS_NOISE,
+
+	ANC_ASSIST_QUERY_STATUS_UNKNOWN
+} assist_query_status_t;
+
+// ---------- Assist Cfg ----------
+typedef struct {
+	uint32_t	ind0;
+	uint32_t	ind1;
+	uint32_t	time_thd;
+	float		power_thd;
+} assist_howling_cfg_t;
 
 typedef enum {
     PSAP_NS_DELEVEL_CLOSE = 0,
@@ -95,110 +169,66 @@ typedef enum {
     PSAP_NS_DELEVEL_HIGHEST,
 } PSAP_NS_DELEVEL_t;
 
-typedef enum {
-    NOISE_STATUS_QUIET_EXTREMELY_ANC = 0,
-    NOISE_STATUS_QUIET_ANC,
-    NOISE_STATUS_LOWER_ANC,
-    NOISE_STATUS_MIDDLE_ANC,
-    NOISE_STATUS_STRONG_ANC,
-    NOISE_STATUS_QTY,
-} noise_status_t;
-
-typedef enum {
-    NOISE_STATUS_INDOOR_ANC = 1,
-    NOISE_STATUS_OUTDOOR_ANC,
-    NOISE_STATUS_TRANSPORT_ANC,
-    NOISE_STATUS_PLANE_ANC,
-} noise_classify_status_t;
-
-typedef enum {
-    NOISE_ENVIRONMENT_INVALID = 0,
-    NOISE_ENVIRONMENT_SILENCE,
-    NOISE_ENVIRONMENT_VEHICLE,
-    NOISE_ENVIRONMENT_BABBLE,
-    NOISE_ENVIRONMENT_HIGHFREQ,
-} noise_environment_t;
-
-typedef enum {
-    WIND_STATUS_INVALID = 0,
-    WIND_STATUS_NONE,				// 100%
-    WIND_STATUS_SMALL_TO_NONE,		// 75%
-    WIND_STATUS_SMALL,				// 50%
-    WIND_STATUS_NORMAL_TO_SMALL,	// 25%
-    WIND_STATUS_NORMAL,				// 0%
-    WIND_STATUS_STRONG_TO_NORMAL,
-    WIND_STATUS_STRONG,
-} wind_status_t;
-
-typedef enum {
-    WD_STATUS_IDLE = 0,
-    WD_STATUS_IN_EAR,
-    WD_STATUS_OUT_EAR,
-} wd_status_t;
-
-typedef enum {
-    CUSTOM_LEAK_DETECT_STATUS_WAIT = 0,
-    CUSTOM_LEAK_DETECT_STATUS_RUNNING,
-    CUSTOM_LEAK_DETECT_STATUS_RESULT,
-    CUSTOM_LEAK_DETECT_STATUS_STOP,
-    CUSTOM_LEAK_DETECT_STATUS_UNKNOWN
-} custom_leak_detect_status_t;
-
-typedef enum {
-    PROMPT_LEAK_DETECT_STATUS_CLOSE = 0,
-    PROMPT_LEAK_DETECT_STATUS_RUNING,
-    PROMPT_LEAK_DETECT_STATUS_RESULT,
-    PROMPT_LEAK_DETECT_STATUS_UNKNOWN
-} prompt_leak_detect_status_t;
-
-
-// ---------- Assist Cfg ----------
 typedef struct {
-	uint32_t	ind0;
-	uint32_t	ind1;
-	uint32_t	time_thd;
-	float		power_thd;
-} assist_howling_cfg_t;
-
-#define PSAP_BANK_SIZE (17)
-typedef struct {
-    int32_t       freq[PSAP_BANK_SIZE];
-    float         psap_ns_power_thd;
-} assist_psap_ns_cfg_t;
-
-typedef struct {
+	uint32_t    debug_en;
     uint32_t    init_state;
-    float       strong_low_thd;
+	float       strong_low_thd;
     float       strong_limit_thd;
     float       lower_low_thd;
     float       lower_mid_thd;
-    float		quiet_out_thd;
+    float       quiet_out_thd;
     float       quiet_thd;
+    float       extremely_quiet_out_thd;
+    float       extremely_quiet_in_thd;
     float       snr_thd;
     int         period;
     int         window_size;
-    uint32_t    trans_table[NOISE_STATUS_QTY][NOISE_STATUS_QTY];
+    int32_t     trans_table[5][5];
     float       band_freq[4];
     float       band_weight[3];
 } assist_noise_cfg_t;
 
+typedef struct {
+    float       plane_thd;
+    float       plane_hold_thd;
+    float       transport_thd;
+    float       transport_hold_thd;
+    float       indoor_thd;
+    float       indoor_hold_thd;
+    float       snr_thd;
+    int         period;
+    int         window_size;
+    int         strong_count;
+    int         normal_count;
+    float       band_freq[4];
+    float       band_weight[3];
+} assist_noise_classify_cfg_t;
 
 typedef struct {
-    uint32_t	scale_size;
+	uint32_t	scale_size;
     uint32_t    to_none_targettime;
     float       power_thd;
-    float       no_thd;
-    float       small_thd;
-    float       strong_thd;
+	float       no_thd;
+	float       small_thd;
+	float       strong_thd;
     float       normal_thd;
     float       gain_none;
     float       gain_small_to_none;
     float       gain_small;
-    float		gain_normal_to_small;
-    float		gain_normal;
+	float		gain_normal_to_small;
+	float		gain_normal;
     float       gain_strong_to_normal;
     float       gain_strong;
+    uint32_t    lower_stage1_wait_cnt;
+    uint32_t    lower_stage2_keep_cnt;
+    uint32_t    higher_stage1_wait_cnt;
+    uint32_t    higher_stage2_keep_cnt;
 } assist_wind_cfg_t;
+
+typedef struct {
+    uint32_t close_delay;
+	uint32_t other_delay;
+} assist_wind_single_mic_cfg_t;
 typedef struct {
     int  pnc_lower_bound;
     int  pnc_upper_bound;
@@ -211,7 +241,6 @@ typedef struct {
 #define PNC_MODE_NUM (11)
 typedef struct {
 	int dump_en;
-    int debug_en;
 	int delay;
 	int cal_period;
     uint32_t gain_smooth_ms;
@@ -233,15 +262,18 @@ typedef struct {
 	int unwear_skip_energy_num;
 
 	float infra_ratio;
+	int ultrasound_stable_tick;
+	int ultrasound_stop_tick;
+	float ultrasound_thd;
 
 	int custom_leak_detect_en;
 	int custom_leak_detect_playback_loop_num;
-	const int * custom_pcm_data;
+	const int16_t * custom_pcm_data;
 	int custom_pcm_data_len;
 	float gain_local_pilot_signal;
 } assist_pilot_cfg_t;
 
-#define PROMPT_CURVE_NUM (15)
+#define PROMPT_CURVE_NUM (18)
 typedef struct {
 	int dump_en;
 	int cal_period;
@@ -263,30 +295,15 @@ typedef struct {
 	int cal_period;
 	float thd[ASSIST_AUTO_EQ_NUM];
 } assist_auto_eq_cfg_t;
-typedef struct {
-    float       plane_thd;
-    float       plane_hold_thd;
-    float       transport_thd;
-    float       transport_hold_thd;
-    float       indoor_thd;
-    float       indoor_hold_thd;
-    float       snr_thd;
-    int         period;
-    int         window_size;
-    int         strong_count;
-    int         normal_count;
-    float       band_freq[4];
-    float       band_weight[3];
-} assist_noise_classify_cfg_t;
 
 #define NOISE_DETECT_BAND_NUM   (3)
 typedef struct {
     uint32_t    period_ms;
     float       smooth_factor;
+    float       inited_noise_db;
     float       band_freq[NOISE_DETECT_BAND_NUM+1];
     float       band_weight[NOISE_DETECT_BAND_NUM];
     float       speech_detect_prod_th;
-    float       inited_noise_db;
 } assist_noise_detect_cfg_t;
 
 #define NOISE_GAIN_MAPPING_MAX_NUM_NUM   (30)
@@ -316,66 +333,14 @@ typedef struct {
     float gain_db;
 } assist_adaptive_mode_res_t;
 
+#define PSAP_BANK_SIZE (17)
+//#define PSAP_NS_CHANGE_CNT (2000) // every 2000*7.5ms=15s set psap gain
 typedef struct {
-	uint32_t	ff_howling_en;
-	uint32_t	fb_howling_en;
-	uint32_t	noise_en;
-	uint32_t	noise_classify_en;
-	uint32_t	wind_en;
-	uint32_t    pilot_en;
-    uint32_t    custom_leak_en;
-	uint32_t	pnc_en;
-    uint32_t    stereo_wsd_en;
-	uint32_t	wsd_en;
-    uint32_t    vpu_wsd_en;
-    uint32_t    vpu_aec_en;
-    uint32_t    vpu_vad_en;
-    uint32_t    conversation_awareness_en;
-	uint32_t	extern_kws_en;
-    uint32_t    adaptive_mode_en;
-    uint32_t    ai_vad_en;
-	uint32_t	prompt_adaptive_en;
-    uint32_t    extern_adaptive_eq_en;
-    uint32_t    extern_adj_eq_en;
-	uint32_t 	autp_eq_en;
-	uint32_t    fir_lms_en;
-    uint32_t    adaptive_volume_en;
-    uint32_t 	extern_adj_eq_rev_en;
-} assist_enable_list_cfg_t;
-
-typedef enum {
-    ASSIST_ALGO_FF_HOWLING,
-    ASSIST_ALGO_FB_HOWLING,
-    ASSIST_ALGO_NOISE,
-    ASSIST_ALGO_NOISE_CLASSIFY,
-    ASSIST_ALGO_WIND,
-    ASSIST_ALGO_PILOT,
-    ASSIST_ALGO_CUSTOM_LEAK,
-    ASSIST_ALGO_PNC,
-    ASSIST_ALGO_WSD,
-    ASSIST_ALGO_CONVERSATION_AWARENESS,
-    ASSIST_ALGO_VPU_VAD,
-    ASSIST_ALGO_VPU_WSD,
-    ASSIST_ALGO_VPU_AEC,
-    ASSIST_ALGO_EXTERN_KWS,
-    ASSIST_ALGO_PROMPT,
-    ASSIST_ALGO_EXTERN_ADAPT_EQ,
-    ASSIST_ALGO_EXTERN_ADJ_EQ,
-    ASSIST_ALGO_AUTP_EQ,
-    ASSIST_ALGO_FIR_LMS,
-    ASSIST_ALGO_STEREO_WSD,
-    ASSIST_ALGO_ADAPTIVE_MODE,
-    ASSIST_ALGO_AI_VAD,
-    ASSIST_ALGO_ADAPTIVE_VOLUME,
-    ASSIST_ALGO_QTY,
-} assist_algo_t;
-
-#define WSD_SENSITIVENESS_LEVEL_NUM (3)
-typedef struct {
-    bool debug_en;
-    uint32_t feat[10];
-    float feat_threshold[WSD_SENSITIVENESS_LEVEL_NUM][10];
-} assist_stereo_wsd_cfg_t;
+    int32_t       PSAP_NS_CHANGE_CNT;
+    int32_t       freq[PSAP_BANK_SIZE];
+    float         psap_ns_power_thd;
+    int32_t       initial_status;
+} assist_psap_ns_cfg_t;
 
 typedef struct {
     bool debug_en;
@@ -433,17 +398,63 @@ typedef struct {
 } assist_vpu_wsd_res_t;
 
 typedef struct {
-    bool debug_en;
-    float energy_threshold;
-    float prod_threshold;
-} assist_vpu_vad_cfg_t;
-
-typedef struct {
     bool    debug_en;
     float   ai_vad_prod_threshold;
     uint32_t    in_frame_num;
     uint32_t    out_frame_num;
 } assist_conversation_awareness_cfg_t;
+
+typedef struct {
+    bool debug_en;
+    float energy_threshold;
+    float prod_threshold;
+} assist_vpu_vad_cfg_t;
+
+#define ASSIST_ENABLE_LIST_ENTRIES \
+    X(ff_howling_en, ASSIST_ALGO_FF_HOWLING) \
+    X(fb_howling_en, ASSIST_ALGO_FB_HOWLING) \
+    X(psap_ns_en, ASSIST_ALGO_PSAP_NS) \
+    X(noise_en, ASSIST_ALGO_NOISE) \
+    X(noise_classify_en, ASSIST_ALGO_NOISE_CLASSIFY) \
+    X(wind_en, ASSIST_ALGO_WIND) \
+    X(pilot_en, ASSIST_ALGO_PILOT) \
+    X(pnc_en, ASSIST_ALGO_PNC) \
+    X(wsd_en, ASSIST_ALGO_WSD) \
+    X(vpu_wsd_en, ASSIST_ALGO_VPU_WSD) \
+    X(vpu_aec_en, ASSIST_ALGO_VPU_AEC) \
+    X(extern_kws_en, ASSIST_ALGO_EXTERN_KWS) \
+    X(ultrasound_en, ASSIST_ALGO_ULTRASOUND) \
+    X(prompt_adaptive_en, ASSIST_ALGO_PROMPT) \
+    X(fir_lms_en, ASSIST_ALGO_FIR_LMS) \
+    X(ada_iir_en, ASSIST_ALGO_ADA_IIR) \
+    X(wind_single_mic_en, ASSIST_ALGO_WIND_SINGLE_MIC) \
+    X(optimal_tf_en, ASSIST_ALGO_OPTIMAL_TF) \
+    X(fir_anc_open_leak_en, ASSIST_ALGO_FIR_ANC_OPEN_LEAK) \
+    X(adaptive_volume_en, ASSIST_ALGO_ADAPTIVE_VOLUME) \
+    X(extern_adj_eq_rev_en, ASSIST_ALGO_EXTERN_ADJ_EQ_REV) \
+    X(iir_lms_en, ASSIST_ALGO_IIR_LMS) \
+    X(adaptive_mode_en, ASSIST_ALGO_ADAPTIVE_MODE) \
+    X(ai_vad_en, ASSIST_ALGO_AI_VAD) \
+    X(custom_leak_en, ASSIST_ALGO_CUSTOM_LEAK) \
+    X(conversation_awareness_en, ASSIST_ALGO_CONVERSATION_AWARENESS) \
+    X(vpu_vad_en, ASSIST_ALGO_VPU_VAD) \
+    X(extern_adaptive_eq_en, ASSIST_ALGO_EXTERN_ADAPT_EQ) \
+    X(extern_adj_eq_en, ASSIST_ALGO_EXTERN_ADJ_EQ) \
+    X(autp_eq_en, ASSIST_ALGO_AUTP_EQ) \
+    X(stereo_wsd_en, ASSIST_ALGO_STEREO_WSD)
+
+typedef struct {
+#define X(name, env) uint32_t name;
+    ASSIST_ENABLE_LIST_ENTRIES
+#undef X
+} assist_enable_list_cfg_t;
+
+typedef enum {
+#define X(name, env) env,
+    ASSIST_ENABLE_LIST_ENTRIES
+#undef X
+    ASSIST_ALGO_QTY,
+} assist_algo_t;
 
 typedef assist_vpu_vad_cfg_t assist_vpu_wsd_standalone_cfg_t;
 
@@ -459,24 +470,30 @@ typedef struct {
     uint32_t    howling_debug_en;
     uint32_t    wind_debug_en;
     uint32_t    noise_debug_en;
-    uint32_t    psap_ns_en;
 
-    // FF Howling
-    assist_enable_list_cfg_t enable_list_cfg;
+    union {
+        struct {
+#define X(name, env) uint32_t name;
+            ASSIST_ENABLE_LIST_ENTRIES
+#undef X
+        };
+
+        assist_enable_list_cfg_t enable_list_cfg;
+    };
 
 	assist_howling_cfg_t	ff_howling_cfg;
 	assist_howling_cfg_t	fb_howling_cfg;
+	assist_psap_ns_cfg_t    psap_ns_cfg;
 	assist_noise_cfg_t		noise_cfg;
-	assist_noise_classify_cfg_t	noise_classify_cfg;
-    assist_adaptive_mode_cfg_t adaptive_mode_cfg;
-    assist_noise_detect_cfg_t	ada_volume_detect_cfg;
+    assist_noise_classify_cfg_t	noise_classify_cfg;
+	assist_noise_detect_cfg_t	ada_volume_detect_cfg;
 	assist_wind_cfg_t		wind_cfg;
 	assist_pilot_cfg_t 		pilot_cfg;
 	assist_pnc_cfg_t  		pnc_cfg;
-    assist_stereo_wsd_cfg_t stereo_wsd_cfg;
 	assist_prompt_cfg_t     prompt_cfg;
 	assist_auto_eq_cfg_t    auto_eq_cfg;
-    assist_psap_ns_cfg_t    psap_ns_cfg;
+    assist_adaptive_mode_cfg_t adaptive_mode_cfg;
+	assist_wind_single_mic_cfg_t wind_single_mic_cfg;
     assist_vpu_wsd_cfg_t    vpu_wsd_cfg;
     assist_conversation_awareness_cfg_t conversation_awareness_cfg;
     assist_vpu_vad_cfg_t    vpu_vad_cfg;
@@ -492,33 +509,36 @@ typedef struct {
 	// Status changed flag
 	uint32_t	ff_gain_changed[MAX_FF_CHANNEL_NUM];
 	uint32_t	fb_gain_changed[MAX_FB_CHANNEL_NUM];
-	uint32_t	curve_changed[MAX_FB_CHANNEL_NUM];
+	uint32_t	curve_changed[MAX_FF_CHANNEL_NUM];
+	uint32_t    psap_changed;
 
 	// Who change gain or curve
     anc_assist_algo_id_t	ff_gain_id[MAX_FF_CHANNEL_NUM];
 	anc_assist_algo_id_t 	fb_gain_id[MAX_FB_CHANNEL_NUM];
-	anc_assist_algo_id_t 	curve_id[MAX_FB_CHANNEL_NUM];
+	anc_assist_algo_id_t 	curve_id[MAX_FF_CHANNEL_NUM];
 
 	// Gain or curve
 	float		ff_gain[MAX_FF_CHANNEL_NUM];
 	float		fb_gain[MAX_FB_CHANNEL_NUM];
-	uint32_t	curve_index[MAX_FB_CHANNEL_NUM];
-    float		psap_band_gain[PSAP_BANK_SIZE];
+	uint32_t	curve_index[MAX_FF_CHANNEL_NUM];
+	float		psap_band_gain[PSAP_BANK_SIZE];
 
-    // Result from every algo
+	// Result from every algo
     uint32_t    ff_howling_status[MAX_FF_CHANNEL_NUM];
     uint32_t    fb_howling_status[MAX_FB_CHANNEL_NUM];
-    uint32_t    hybrid_howling_status[MAX_FB_CHANNEL_NUM];
-    uint32_t    noise_classify_status;
+    uint32_t    hybrid_howling_status[MAX_FF_CHANNEL_NUM];
+	uint32_t 	noise_status[MAX_FF_CHANNEL_NUM];
     uint32_t    noise_environment;
-    uint32_t    wind_status;
+	uint32_t 	wind_status;
 
-    //noise
-    uint32_t    noise_status[MAX_FF_CHANNEL_NUM];
-    uint32_t    noise_adapt_changed[MAX_FF_CHANNEL_NUM];
+	//
+	uint32_t    noise_adapt_changed[MAX_FF_CHANNEL_NUM];
     float       noise_energy[MAX_FF_CHANNEL_NUM];
+    anc_assist_algo_status_t	ambient_monitor;
 
-    assist_adaptive_mode_res_t adaptive_mode_res;
+	// NOISE CLASSIFT
+	uint32_t    noise_classify_adapt_changed[MAX_FF_CHANNEL_NUM];
+    uint32_t    noise_classify_status[MAX_FF_CHANNEL_NUM];
 
 	// NOISE DETECTION
 	float	ada_volume_noise_energy;
@@ -533,12 +553,9 @@ typedef struct {
 	float      custom_leak_detect_result[MAX_FB_CHANNEL_NUM];
 	custom_leak_detect_status_t custom_leak_detect_status[MAX_FB_CHANNEL_NUM];
 
-	// prompt
-    int32_t     prompt_leak_detect_result[MAX_FB_CHANNEL_NUM];
-    prompt_leak_detect_status_t prompt_leak_detect_status[MAX_FB_CHANNEL_NUM];
-
-    bool stereo_wsd_flag_changed;
-    bool stereo_wsd_flag;
+    // vpu vad
+    bool vpu_vad_flag;
+    bool vpu_vad_flag_changed;
 
 	// Special result
 	// WSD
@@ -550,9 +567,20 @@ typedef struct {
     bool vpu_wsd_flag;
     bool vpu_wsd_flag_changed;
 
-    // vpu vad
-    bool vpu_vad_flag;
-    bool vpu_vad_flag_changed;
+    //prompt
+    int32_t     prompt_leak_detect_result[MAX_FB_CHANNEL_NUM];
+    prompt_leak_detect_status_t prompt_leak_detect_status[MAX_FB_CHANNEL_NUM];
+	//wind
+	int wind_temporaray_status;
+	// Special result
+    int32_t    	pnc_select_gain;
+	//fir_anc_open_leak
+    uint32_t fir_anc_wear_leak_changed;
+
+    assist_adaptive_mode_res_t adaptive_mode_res;
+
+    bool stereo_wsd_flag_changed;
+    bool stereo_wsd_flag;
 
     // conversation awareness
     bool conversation_awareness_flag;
@@ -631,7 +659,7 @@ static POSSIBLY_UNUSED inline bool all_of_bool(bool *status, uint32_t len, bool 
 
 AncAssistState *anc_assist_create(int sample_rate, int sample_bits, int ch_num, int frame_size, const AncAssistConfig *cfg, anc_assist_notify_func_t callback, custom_allocator *allocator);
 int32_t anc_assist_destroy(AncAssistState *st);
-AncAssistRes anc_assist_process(AncAssistState *st, float **ff_mic, uint8_t ff_ch_num, float **fb_mic, uint8_t fb_ch_num, float **talk_mic, uint8_t talk_ch_num, float **ref, uint8_t ref_ch_num, float *vpu_mic, uint32_t frame_len);
+AncAssistRes anc_assist_process(AncAssistState *st, anc_assist_pcm_t **ff_mic, uint8_t ff_ch_num, anc_assist_pcm_t **fb_mic, uint8_t fb_ch_num, anc_assist_pcm_t **talk_mic, uint8_t talk_ch_num, anc_assist_pcm_t **ref, uint8_t ref_ch_num, anc_assist_pcm_t *vpu_mic, uint32_t frame_len);
 int32_t anc_assist_set_cfg_sync(AncAssistState *st, AncAssistConfig *cfg);
 int32_t anc_assist_set_cfg(AncAssistState *st, AncAssistConfig *cfg);
 
@@ -640,19 +668,27 @@ void anc_assist_reset_pilot_state(AncAssistState *st);
 int32_t anc_assist_pilot_get_play_data(AncAssistState *st, float *pcm_buf, uint32_t pcm_len);
 int32_t anc_assist_pilot_set_play_fadeout(AncAssistState *st);
 int32_t anc_assist_pilot_set_play_sample_rate(AncAssistState *st, int32_t sample_rate);
+int32_t anc_assist_query_algo_status(assist_query_status_t query_id);
+
+// private function for prompt adaptive anc
+int32_t anc_assist_set_prompt_anc_calib(AncAssistState *st,int channel_idx, float band1_calib, float band2_calib, float band3_calib);
+int32_t anc_assist_get_prompt_anc_index(AncAssistState *st,int32_t *default_anc_index, float *band1, float *band2, float *band3,int32_t channel_idx);
+uint32_t anc_assist_get_AncAssistConfig_size(void);
+
+int32_t anc_assist_set_wind_working_status(int state);
+int32_t anc_assist_pilot_reset_status(AncAssistState *st);
+
+uint32_t app_anc_get_anc_assist_mic_chan_num(void);
+uint32_t app_anc_get_anc_assist_spk_chan_num(void);
+
+int32_t anc_assist_algo_reset_impl(AncAssistState *st, AncAssistConfig *cfg);
+
+void anc_assist_set_custom_leak_working_status(int32_t status);
 
 int32_t anc_assist_get_required_mips(AncAssistState *st);
 
-// private function for prompt adaptive anc
-int32_t anc_assist_get_prompt_anc_index(AncAssistState *st,int32_t * default_anc_index, float *band1, float *band2, float *band3, int channel_idx);
-int32_t anc_assist_set_prompt_anc_calib(AncAssistState *st,int channel_idx, float band1_calib, float band2_calib, float band3_calib);
-
-int32_t anc_assist_auto_eq_selection_set_working_status(AncAssistState *st,int32_t status,int channel_idx);
-int32_t anc_assist_auto_eq_selection_get_eq_index(AncAssistState *st,int channel_idx);
-
 int32_t assist_prompt_set_working_status(uint32_t status);
-int32_t anc_assist_algo_reset_impl(AncAssistState *st, AncAssistConfig *cfg);
-void anc_assist_set_custom_leak_working_status(int32_t status);
+
 #ifdef __cplusplus
 }
 #endif

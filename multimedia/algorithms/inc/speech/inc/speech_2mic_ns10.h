@@ -30,9 +30,17 @@ typedef struct {
     
     float       gamma;
     float       wind_gamma;
+    int32_t     echo_band_start;
+    int32_t     echo_band_end;
+    float       min_ovrd;
+    float       target_supp;
+    float       clip_threshold;
     float       wind_mic_switch_thr;
+    float       block_energy_thd;
+    float       mic_diff_min_thd;
+    float       mic_diff_max_thd;
     int32_t     wind_band_num;
-    int32_t     wind_band_freq[2];
+    int32_t     wind_band_freq[MAX_WIND_NUM];
 } Speech2MicNs10Config;
 
 struct Speech2MicNs10State_;

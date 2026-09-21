@@ -35,33 +35,13 @@
  */
 // #include "speexdsp_types.h"
 
-/*
-+------------------+---------------+---------------+--------------+
-|   SSP Version    | M55 10ms MIPS | M33 10ms MIPS | M33 8ms MIPS |
-+==================+===============+===============+==============+
-| Float Full Speed | 14M           | 24M           | 29M          |
-+------------------+---------------+---------------+--------------+
-| Float Low Speed  | 4.5M          | 9M            | 12M          |
-+------------------+---------------+---------------+--------------+
-NOTE:
-* Full Speed VS Low speed
-    a. Full Speed version update fir filter every frame.
-    2. Low Speed version update fir filter every five frame.
-    3. So the Low Speed version will consume low MIPS, but need more time to converge
-    4. In theory, we can let Low Speed version update fast at start point.
-
-* MIPS is related with frame len.
-    a. The frame len + fir len <= FFT len.
-    b. We can calculate MIPS for different frame len.
-    c. Base M33 8ms MIPS to estimate 10ms MIPS: 29M * (8m / 10ms) = 23.2M
-    d. The formula is: 29M * (8m / frame len)
-*/
+#include "custom_allocator.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-typedef float pcm_t;
+typedef short pcm_t;
 
 /** Obtain frame size used by the AEC */
 #define SSP_AEC_GET_FRAME_SIZE 3
@@ -95,24 +75,17 @@ typedef struct ssp_aec_st_t_ ssp_aec_st_t;
  * @param nb_speakers Number of speaker channels
  * @return Newly-created echo canceller state
  */
-ssp_aec_st_t *ssp_aec_create(int bits,
-                            int sample_rate,
-                            int frame_len,
-                            int filter_len,
-                            int delay,
-                            bool low_mips,
-                            int nb_mic,
-                            int nb_speakers,
-                            void *ext_malloc(size_t));
+ssp_aec_st_t *ssp_aec_create(int sample_rate, int frame_len, int filter_len, int delay, int nb_mic, int nb_speakers);
+
+ssp_aec_st_t *ssp_aec_create_with_custom_allocator(int sample_rate, int frame_len, int filter_len, int delay, int nb_mic, int nb_speakers, custom_allocator *allocator);
 
 /** Destroys an echo canceller state
  * @param st Echo canceller state
 */
-void ssp_aec_destroy(ssp_aec_st_t *st, void ext_free(void *));
+void ssp_aec_destroy(ssp_aec_st_t *st);
 
 /** Performs echo cancellation a frame, based on the audio sent to the speaker (no delay is added
  * to playback in this form)
- * Full Speed Version.
  *
  * @param st Echo canceller state
  * @param rec Signal from the microphone (near end + far end echo)
@@ -120,11 +93,6 @@ void ssp_aec_destroy(ssp_aec_st_t *st, void ext_free(void *));
  * @param out Returns near-end signal with echo removed
  */
 void ssp_aec_process(ssp_aec_st_t *st, const pcm_t *rec, const pcm_t *play, pcm_t *out);
-
-/**
- * Low Speed version
- */
-void ssp_aec_process_low_mips(ssp_aec_st_t *st, const pcm_t *rec, const pcm_t *play, pcm_t *out);
 
 /** Perform echo cancellation using internal playback buffer, which is delayed by two frames
  * to account for the delay introduced by most soundcards (but it could be off!)
@@ -153,6 +121,7 @@ void ssp_aec_reset(ssp_aec_st_t *st);
  * @return 0 if no error, -1 if request in unknown
  */
 int ssp_aec_ctl(ssp_aec_st_t *st, int request, void *ptr);
+
 
 
 struct ssp_decorr_st_t_;

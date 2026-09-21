@@ -28,6 +28,7 @@ extern "C" {
 
 typedef struct {
     bool debug_en;
+    bool high_recall_mode_en;
     uint16_t talk_vpu_db_gap_judge_delay_cnt;
     uint16_t talk_vpu_db_gap_cal_delay_cnt;
     bool talk_vpu_db_gap_judge_en;
@@ -48,7 +49,8 @@ void vpu_wsd_standalone_destroy(vpu_wsd_standalone_state_t *st);
 float vpu_nn_wsd_standalone_process_f32_output_prod(vpu_wsd_standalone_state_t *st, const float *ff, const float *ref, const float *pcm_in, float *pcm_out, uint32_t frame_len);
 float vpu_nn_wsd_standalone_get_stage1_prob(void);
 float vpu_nn_wsd_standalone_get_stage2_prob(void);
-
+void vpu_wsd_standalone_high_recall_mode_enable(vpu_wsd_standalone_state_t *st);
+void vpu_wsd_standalone_high_recall_mode_disable(vpu_wsd_standalone_state_t *st);
 
 #ifdef __cplusplus
 }

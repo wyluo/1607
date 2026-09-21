@@ -40,15 +40,19 @@ else
 GIT_REVISION := $(shell (which git >/dev/null 2>&1) && (git rev-parse --short HEAD 2>/dev/null))
 endif
 
+# Keep the OTA version format stable for clean and dirty builds.  Allow the
+# release build to override this value without hard-coding a commit id.
 ifneq ($(GIT_REVISION),)
-ifeq ($(WIN_PLAT),y)
-GIT_REVISION := $(GIT_REVISION)$(shell (git diff --quiet && git diff --cached --quiet) >nul 2>&1 || echo -$(VERSION_INFO))
-else
-GIT_REVISION := $(GIT_REVISION)$(shell (git diff --quiet && git diff --cached --quiet) >/dev/null 2>&1 || echo -$(VERSION_INFO))
+OTA_VERSION_INFO ?= $(VERSION_INFO)
+ifeq ($(strip $(OTA_VERSION_INFO)),)
+OTA_VERSION_INFO := $(T)
 endif
+OTA_GIT_VERSION ?= $(GIT_REVISION)$(if $(OTA_VERSION_INFO),-$(OTA_VERSION_INFO))
+else
+OTA_GIT_VERSION ?=
 endif
 
-CFLAGS_ota_control.o += -DGIT_VERSION=$(GIT_REVISION)
+CFLAGS_ota_control.o += -DGIT_VERSION=$(OTA_GIT_VERSION)
 
 CFLAGS_ota_config.o += -DBESLIB_INFO=$(BESLIB_INFO)
 

@@ -20,8 +20,6 @@
 extern "C" {
 #endif
 
-#include "plat_types.h"
-
 // len = fs / 1000 * ms
 #if defined(LOW_DELAY_SCO)
 // len = fs / 1000 * ms
@@ -33,63 +31,63 @@ extern "C" {
 #define SPEECH_FRAME_LEN_TO_MS(fs, len)     ( (len) / ( (fs) / 1000) )
 
 
-ALWAYS_INLINE static inline void speech_set_uint8(unsigned char *dst, unsigned char v, int len)
+static inline void speech_set_uint8(unsigned char *dst, unsigned char v, int len)
 {
     for (int i=0; i<len; i++) {
         dst[i] = v;
     }
 }
 
-ALWAYS_INLINE static inline void speech_set_int16(short *dst, short v, int len)
+static inline void speech_set_int16(short *dst, short v, int len)
 {
     for (int i=0; i<len; i++) {
         dst[i] = v;
     }
 }
 
-ALWAYS_INLINE static inline void speech_set_int32(int *dst, int v, int len)
+static inline void speech_set_int32(int *dst, int v, int len)
 {
     for (int i=0; i<len; i++) {
         dst[i] = v;
     }
 }
 
-ALWAYS_INLINE static inline void speech_set_f32(float *dst, float v, int len)
+static inline void speech_set_f32(float *dst, float v, int len)
 {
     for (int i=0; i<len; i++) {
         dst[i] = v;
     }
 }
 
-ALWAYS_INLINE static inline void speech_copy_uint8(unsigned char *dst, unsigned char *src, int len)
+static inline void speech_copy_uint8(unsigned char *dst, unsigned char *src, int len)
 {
     for (int i=0; i<len; i++) {
         dst[i] = src[i];
     }
 }
 
-ALWAYS_INLINE static inline void speech_copy_int16(short *dst, short *src, int len)
+static inline void speech_copy_int16(short *dst, short *src, int len)
 {
     for (int i=0; i<len; i++) {
         dst[i] = src[i];
     }
 }
 
-ALWAYS_INLINE static inline void speech_copy_int32(int *dst, int *src, int len)
+static inline void speech_copy_int32(int *dst, int *src, int len)
 {
     for (int i=0; i<len; i++) {
         dst[i] = src[i];
     }
 }
 
-ALWAYS_INLINE static inline void speech_copy_f32(float *dst, float *src, int len)
+static inline void speech_copy_f32(float *dst, float *src, int len)
 {
     for (int i=0; i<len; i++) {
         dst[i] = src[i];
     }
 }
 
-ALWAYS_INLINE static inline float speech_frame_size2time_ms(int sample_rate, int frame_size)
+static inline float speech_frame_size2time_ms(int sample_rate, int frame_size)
 {
     float frame_time;
 

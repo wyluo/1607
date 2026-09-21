@@ -78,7 +78,7 @@ DSP_M55 := 1
 subdir-ccflags-y += -DDSP_M55
 endif
 
-ifneq ($(filter 1,$(DSP_M55) $(DSP_M55C1) $(CP1_AS_SUBSYS) $(CP2_AS_SUBSYS)),)
+ifneq ($(filter 1,$(DSP_M55) $(DSP_M55C1) $(CP_AS_SUBSYS) $(CP1_AS_SUBSYS) $(CP2_AS_SUBSYS)),)
 obj-y += dsp_m55/
 endif
 

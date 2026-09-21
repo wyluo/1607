@@ -151,17 +151,6 @@ const struct RESAMPLE_COEF_T COEF_DEF(resample_coef_8p4k_to_8k) = {
     .coef_group = filter_8p4k_to_8k,
 };
 
-static const int16_t COEF_DEF(filter_16k_to_44p1k)[] = {
-    #include "resample_16k_to_44p1k_filter.txt"
-};
-const struct RESAMPLE_COEF_T COEF_DEF(resample_coef_16k_to_44p1k) = {
-    .upsample_factor = 441,
-    .downsample_factor = 160,
-    .phase_coef_num = 42,
-    .total_coef_num = ARRAY_SIZE(filter_16k_to_44p1k),
-    .coef_group = filter_16k_to_44p1k,
-};
-
 static const int16_t COEF_DEF(filter_16k_to_48k)[] = {
     #include "resample_16k_to_48k_filter.txt"
 };
@@ -294,17 +283,6 @@ const struct RESAMPLE_COEF_T COEF_DEF(resample_coef_16k_to_48k_or_32k_to_96k) = 
     .coef_group = filter_16k_to_48k_or_32k_to_96k,
 };
 
-static const int16_t COEF_DEF(filter_192k_to_48k)[] = {
-    #include "resample_192k_to_48k_filter.txt"
-};
-const struct RESAMPLE_COEF_T COEF_DEF(resample_coef_192k_to_48k) = {
-    .upsample_factor = 1,
-    .downsample_factor = 4,
-    .phase_coef_num = 96,
-    .total_coef_num = ARRAY_SIZE(filter_192k_to_48k),
-    .coef_group = filter_192k_to_48k,
-};
-
 static const int16_t COEF_DEF(filter_16k_to_96k_or_8k_to_48k)[] = {
     #include "resample_16k_to_96k_or_8k_to_48k_filter.txt"
 };
@@ -337,28 +315,6 @@ const struct RESAMPLE_COEF_T COEF_DEF(resample_coef_any_up256) = {
     .phase_coef_num = 24,
     .total_coef_num = ARRAY_SIZE(filter_any_up256),
     .coef_group = filter_any_up256,
-};
-
-static const int16_t COEF_DEF(filter_any_up256_64)[] = {
-    #include "resample_any_up256_64_filter.txt"
-};
-const struct RESAMPLE_COEF_T COEF_DEF(resample_coef_any_up256_64) = {
-    .upsample_factor = 256,
-    .downsample_factor = 0,
-    .phase_coef_num = 64,
-    .total_coef_num = ARRAY_SIZE(filter_any_up256_64),
-    .coef_group = filter_any_up256_64,
-};
-
-static const int16_t COEF_DEF(filter_any_up384_96)[] = {
-    #include "resample_any_up384_96_filter.txt"
-};
-const struct RESAMPLE_COEF_T COEF_DEF(resample_coef_any_up384_96) = {
-    .upsample_factor = 384,
-    .downsample_factor = 0,
-    .phase_coef_num = 96,
-    .total_coef_num = ARRAY_SIZE(filter_any_up384_96),
-    .coef_group = filter_any_up384_96,
 };
 
 static const int16_t COEF_DEF(filter_any_up512_32)[] = {

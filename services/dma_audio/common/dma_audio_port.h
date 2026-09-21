@@ -141,7 +141,8 @@ static inline bool dma_audio_use_codec_device(enum AUD_STREAM_USE_DEVICE_T devic
 {
     if ((device == AUD_STREAM_USE_INT_CODEC)
         || (device == AUD_STREAM_USE_INT_CODEC2)
-        || (device == AUD_STREAM_USE_INT_CODEC3)) {
+        || (device == AUD_STREAM_USE_INT_CODEC3)
+        || (device == AUD_STREAM_USE_INT_CODEC4)) {
         return true;
     }
     return false;

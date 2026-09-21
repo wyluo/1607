@@ -18,6 +18,10 @@ typedef struct
     float       gain_normal;
     float       gain_strong_to_normal;
     float       gain_strong;
+    uint32_t    lower_stage1_wait_cnt;
+    uint32_t    lower_stage2_keep_cnt;
+    uint32_t    higher_stage1_wait_cnt;
+    uint32_t    higher_stage2_keep_cnt;
 } WindIdentifyCfg;
 
 typedef struct
@@ -116,6 +120,15 @@ typedef struct {
     uint32_t energy_clac_start;
     uint32_t energy_clac_end;
     float    denoise_thd;
+
+    float noise_thd;
+    float   dist;
+    float bf_mic_calib_gain;
+    int32_t bf_min_frequency;
+    int32_t bf_max_frequency;
+    float bf_front_back_th;
+    float endfire_feature_thd;
+    int32_t speech_out_cnt_thd;
 } MicrophoneNearSpeechDetectionConfig;
 
 typedef enum {

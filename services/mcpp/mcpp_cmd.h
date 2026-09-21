@@ -17,17 +17,13 @@
 #define __MCPP_CMD_H__
 
 #include "app_mcpp_comm.h"
+#ifndef MCPP_CMD_SIMPLE_COMPILATION
+#include "mcx.h"
+#endif
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-typedef struct {
-    uint16_t    core;
-
-    uint16_t    rsp_cmd;
-    uint16_t    no_rsp_cmd;
-} MCPP_CMD_CFG_T;
 
 typedef enum {
     MCPP_RPC_CMD_NULL,
@@ -64,7 +60,7 @@ typedef struct {
     uint8_t    data[MCPP_RPC_DATA_CMD_PACKAGE_MAX_SIZE];
 } MCPP_RPC_DATA_T;
 
-typedef int32_t(*mcpp_rpc_cmd_handler_t)(uint8_t *ptr, uint16_t len);
+typedef int32_t(*mcpp_rpc_cmd_handler_t)(uint8_t *ptr, uint16_t len, void *response_ctx);
 
 #ifndef MCPP_CMD_SIMPLE_COMPILATION
 void mcpp_cmd_received_client_cb_register(mcpp_rpc_cmd_handler_t handler);
@@ -84,11 +80,15 @@ int32_t mcpp_cmd_send_rpc_data(MCPP_RPC_DATA_T *rpc_data, uint8_t *ptr, uint16_t
 
 void mcpp_send_rsp_cmd(uint8_t *param, uint16_t length, APP_MCPP_CORE_T target_core);
 void mcpp_send_no_rsp_cmd(uint8_t *param, uint16_t length, APP_MCPP_CORE_T target_core);
-void mcpp_cmd_send_empty_rsp(APP_MCPP_CORE_T core_client);
-void mcpp_cmd_send_rsp(APP_MCPP_CORE_T core_client, uint8_t *data, uint16_t len);
 
-void mcpp_baremetal_send_data_done_handler(const void *data, uint32_t len);
-uint32_t mcpp_baremetal_received_data_handler(const void *data, uint32_t len);
+/* Register recv callbacks for a single endpoint. Called by mcpp_core_open_peer
+ * for main cores (before mcx_open), and by mcpp_cmd_dsp_recv_setup for DSP cores. */
+void mcpp_cmd_register_recv(mcx_endpoint_t ep);
+
+/* Send asynchronous response to the requesting peer after the server has
+ * finished processing a claimed request (ret >= 0 in mcpp_mcx_request_cb).
+ * For same-core requests (response_ctx == NULL) this is a no-op. */
+void mcpp_cmd_respond_async(void *response_ctx);
 #else
 static inline void mcpp_cmd_received_client_cb_register(mcpp_rpc_cmd_handler_t handler) { };
 static inline void mcpp_cmd_received_server_cb_register(mcpp_rpc_cmd_handler_t handler) { };
@@ -99,11 +99,8 @@ static inline bool mcpp_check_rpc_cmd(const void *data, uint16_t len) { return 0
 
 static inline void mcpp_send_rsp_cmd(uint8_t *param, uint16_t length, APP_MCPP_CORE_T target_core) { };
 static inline void mcpp_send_no_rsp_cmd(uint8_t *param, uint16_t length, APP_MCPP_CORE_T target_core) { };
-static inline void mcpp_cmd_send_empty_rsp(APP_MCPP_CORE_T core_client) { };
-static inline void mcpp_cmd_send_rsp(APP_MCPP_CORE_T core_client, uint8_t *data, uint16_t len) { };
 
-static inline void mcpp_baremetal_send_data_done_handler(const void *data, uint32_t len) { };
-static inline uint32_t mcpp_baremetal_received_data_handler(const void *data, uint32_t len) { return 0; };
+static inline void mcpp_cmd_respond_async(void *response_ctx) { };
 #endif
 
 #ifdef __cplusplus

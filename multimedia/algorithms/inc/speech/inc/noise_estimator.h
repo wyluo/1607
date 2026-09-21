@@ -16,6 +16,8 @@
 #ifndef __NOISE_ESTIMATOR_H__
 #define __NOISE_ESTIMATOR_H__
 
+#include "custom_allocator.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -35,7 +37,7 @@ struct NoiseEstimatorState_;
 
 typedef struct NoiseEstimatorState_ NoiseEstimatorState;
 
-NoiseEstimatorState *NoiseEstimator_create(int32_t sample_rate, int32_t frame_size, const NoiseEstimatorConfig *cfg, void *get_ext_buff(size_t));
+NoiseEstimatorState *NoiseEstimator_create(int32_t sample_rate, int32_t frame_size, const NoiseEstimatorConfig *cfg, custom_allocator *allocator);
 
 int32_t NoiseEstimator_destroy(NoiseEstimatorState *st);
 

@@ -19,7 +19,7 @@
 #include "hal_trace.h"
 #else
 #define ASSERT(cond, str, ...)      { if (!(cond)) { fprintf(stderr, str, ##__VA_ARGS__); while(1); } }
-#define TRACE(num, str, ...)             do { fprintf(stdout, str, ##__VA_ARGS__); fprintf(stdout, "\n"); } while (0)
+#define LOG_I(str, ...)             do { fprintf(stdout, str, ##__VA_ARGS__); fprintf(stdout, "\n"); } while (0)
 #endif
 
 // Enable this MACRO, Get same data with speex fft
@@ -34,7 +34,7 @@ struct ext_f32_config {
    int32_t mode;
 };
 
-static POSSIBLY_UNUSED void *ext_f32_fft_init(int32_t size, int32_t mode, void *ext_fft_malloc(size_t))
+static POSSIBLY_UNUSED void *ext_f32_fft_init(int32_t size, int32_t mode, void *ext_fft_malloc(uint32_t))
 {
     arm_status status;
     struct ext_f32_config *st = ext_fft_malloc(1 * sizeof(struct ext_f32_config));

@@ -534,6 +534,10 @@ static void run_test_cases(void)
     mbw_test();
 #endif
 
+#ifdef SPICAM_TEST
+    spicam_test();
+#endif
+
 #ifdef SPI_NORFLASH_TEST
     spi_norflash_test();
 #endif

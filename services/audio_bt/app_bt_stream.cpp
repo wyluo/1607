@@ -4074,6 +4074,13 @@ int app_play_linein_onoff(bool onoff)
 #if !defined(NO_OVERLAY)
         app_overlay_unloadall();
 #endif
+
+#ifdef AUDIO_OUTPUT_ROUTE_SELECT
+        if (stream_route_info.output_route_info)
+        {
+            app_bt_output_route_deinit();
+        }
+#endif
         app_sysfreq_req(APP_SYSFREQ_USER_APP_0, APP_SYSFREQ_32K);
      }
 

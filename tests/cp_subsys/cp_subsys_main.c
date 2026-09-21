@@ -240,13 +240,6 @@ static unsigned int rx_handler(const void *data, unsigned int len)
     uint32_t ret_len = len;
     uint32_t i = CORE_IRQ_HDLR_PRIO_LOW;
 
-#if defined(APP_MCPP_SRV) && !defined(RTOS)
-    if (mcpp_check_rpc_cmd(data, len)) {
-        mcpp_baremetal_received_data_handler(data, len);
-        return len;
-    }
-#endif
-
 #if defined(MCX_ENABLE)
     if (mcx_is_valid_message_buffer(data, len)) {
         mcx_received_handler(data, len);
@@ -275,13 +268,6 @@ static unsigned int rx_handler(const void *data, unsigned int len)
 static void tx_handler(const void *data, unsigned int len)
 {
     uint32_t i = CORE_IRQ_HDLR_PRIO_LOW;
-
-#if defined(APP_MCPP_SRV) && !defined(RTOS)
-    if (mcpp_check_rpc_cmd(data, len)) {
-        mcpp_baremetal_send_data_done_handler(data, len);
-        return;
-    }
-#endif
 
 #if defined(MCX_ENABLE)
     if (mcx_is_valid_message_buffer(data, len)) {
@@ -431,11 +417,6 @@ int MAIN_ENTRY(void)
     mcx_init();
 #endif
 
-#ifdef APP_MCPP_SRV
-    extern void mcpp_srv_open(void);
-    mcpp_srv_open();
-#endif
-
 #ifdef NOAPP
     ret = hal_rmt_ipc_send(rmt_ipc_ep, handshake_msg, (sizeof(handshake_msg) - 1));
     ASSERT(ret == 0, "hal_rmt_ipc_send failed: %d", ret);
@@ -473,6 +454,11 @@ int MAIN_ENTRY(void)
 #ifdef DMA_POLLING
     dma_polling_srv_core_init();
     dma_polling_algo_user_init();
+#endif
+
+#ifdef APP_MCPP_SRV
+    extern void mcpp_srv_open(void);
+    mcpp_srv_open();
 #endif
 
 #if defined(MCX_ENABLE)

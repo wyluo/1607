@@ -24,6 +24,22 @@ export DMA_AUDIO_CAP_DEVICE          ?= ADC3
 # tdm/i2s capture device role: master or slave
 export DMA_AUDIO_CAP_ROLE            ?= SLAVE
 
+ifneq ($(filter-out MASTER SLAVE, $(DMA_AUDIO_PLAY_ROLE)),)
+$(error Invalid DMA_AUDIO_PLAY_ROLE=$(DMA_AUDIO_PLAY_ROLE))
+endif
+
+ifneq ($(filter-out MASTER SLAVE, $(DMA_AUDIO_CAP_ROLE)),)
+$(error Invalid DMA_AUDIO_CAP_ROLE=$(DMA_AUDIO_CAP_ROLE))
+endif
+
+ifneq ($(filter-out DAC1 DAC2 DAC3 I2S0 I2S1 TDM0 TDM1, $(DMA_AUDIO_PLAY_DEVICE)),)
+$(error Invalid DMA_AUDIO_PLAY_DEVICE=$(DMA_AUDIO_PLAY_DEVICE))
+endif
+
+ifneq ($(filter-out ADC1 ADC2 ADC3 I2S0 I2S1 TDM0 TDM1, $(DMA_AUDIO_CAP_DEVICE)),)
+$(error Invalid DMA_AUDIO_CAP_DEVICE=$(DMA_AUDIO_CAP_DEVICE))
+endif
+
 ifeq ($(DMA_RPC_SVR_CORE),M55)
 export BTH_AS_MAIN_MCU               := 1
 #export BTH_USE_SYS_PERIPH            := 1
@@ -194,6 +210,7 @@ export CODEC_TIMER              := 1
 export CODEC_WITH_ADC2          ?= 1
 export CODEC_WITH_ADC3          ?= 1
 export CODEC_WITH_DAC3          ?= 1
+export CODEC_WITH_DAC4          ?= 1
 endif # TDM
 endif
 endif # DMA_AUDIO_APP

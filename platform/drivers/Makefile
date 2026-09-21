@@ -112,3 +112,7 @@ endif
 ifeq ($(WIFI_BT_COEX_SUPPORT),1)
 obj-y += coex/
 endif
+
+ifeq ($(CHIP_HAS_SPICAM),1)
+obj-y += spi_camera/
+endif

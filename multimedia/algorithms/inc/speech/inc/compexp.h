@@ -40,7 +40,7 @@ typedef struct CompexpState_ CompexpState;
 extern "C" {
 #endif
 
-CompexpState *compexp_create(int32_t sample_rate, int32_t frame_size, const CompexpConfig *cfg, custom_allocator *allocator);
+CompexpState *compexp_create(int32_t sample_rate, int32_t frame_size, const CompexpConfig *config);
 
 CompexpState *compexp_create_with_custom_allocator(int32_t sample_rate, int32_t frame_size, const CompexpConfig *config, custom_allocator *allocator);
 
@@ -55,6 +55,8 @@ int32_t compexp_process_adj_eq(CompexpState *st, float *pcm_buf, int32_t pcm_len
 int32_t compexp_process_int24(CompexpState *st, int32_t *pcm_buf, int32_t pcm_len);
 
 float compexp_get_required_mips(CompexpState *st);
+
+float compexp_get_required_ram(CompexpState *st);
 
 CompexpState *psap_compexp_create(int32_t sample_rate, int32_t frame_size, const CompexpConfig *config, custom_allocator *allocator);
 

@@ -102,6 +102,9 @@ extern IIR_CFG_T g_audio_eq_mc_cfg_running;
 #endif
 
 #ifdef __HW_DAC_IIR_LIMITER__
+#ifndef EQ_HW_DAC_IIR_LIMITER_LIST_NUM
+#define EQ_HW_DAC_IIR_LIMITER_LIST_NUM 1
+#endif
 extern const hw_dac_limiter_cfg_t * const POSSIBLY_UNUSED hw_dac_iir_limiter_cfg_list[EQ_HW_DAC_IIR_LIMITER_LIST_NUM];
 #endif
 

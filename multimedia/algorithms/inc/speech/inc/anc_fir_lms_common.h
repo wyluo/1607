@@ -32,21 +32,10 @@ extern "C" {
 #ifndef VQE_SIMULATE
 #include "anc_process.h"
 #else
+#include "hal_aud.h"
 // copy from anc_process.h
 #define AUD_COEF_LEN        (500)
-
-enum ANC_TYPE_T {
-    ANC_NOTYPE          = 0,
-    ANC_FEEDFORWARD     = (1 << 0),
-    ANC_FEEDBACK        = (1 << 1),
-    ANC_TALKTHRU        = (1 << 2),
-    ANC_MUSICCANCLE     = (1 << 3),
-    ANC_SPKCALIB        = (1 << 4),
-    ANC_DEHOWLING       = (1 << 5),
-    PSAP_FEEDFORWARD    = (1 << 6),
-    PSAP_EQ             = (1 << 7),
-    PSAP_SW             = (1 << 8),
-};
+#define AUD_IIR_NUM        (13)
 
 typedef struct _aud_fir_item
 {
@@ -68,10 +57,6 @@ typedef struct _struct_anc_fir_cfg
 } struct_anc_fir_cfg;
 #endif
 
-#define CALC_PZ_SZ_ON_FREQ_DOMAIN
-
-// #define ADAPTIVE_FF_IIR
-
 // #define SERIES_FIR
 
 #ifdef SERIES_FIR
@@ -88,11 +73,13 @@ typedef struct _struct_anc_fir_cfg
 
 // #define WEAR_LEAK_STATUS_CHANGED_DETECT
 // #define MC_FIR_LMS_ENABLED
+// #define ADAPTIVE_FF_IIR // disabled by default
+// #define NO_OPTIMAL_TF   // disabled by default
 
 #if (FIR_CHANNEL_NUM == 2)
 #define LOCAL_FIR_LEN (960)
 #else
-#define LOCAL_FIR_LEN (960 * 2)
+#define LOCAL_FIR_LEN (960)
 #endif
 
 #define FIR_SAMPLE_RATE (32000)
@@ -104,6 +91,63 @@ typedef struct _struct_anc_fir_cfg
 #else
 #define FIR_BLOCK_SIZE (120)
 #endif
+
+#define SKIP_FRAME_COUNT (70)
+
+#if defined(VOICE_ASSIST_FF_IIR_LMS)
+#define FIR_CAPTURE_SAMPLE_RATE (16000)
+#define FIR_CAPTURE_BLOCK_SIZE (120)
+#else
+#define FIR_CAPTURE_SAMPLE_RATE (32000)
+#define FIR_CAPTURE_BLOCK_SIZE (240)
+#endif
+
+typedef enum
+{
+    ANC_FF_FIR_LMS_STAGE_IDLE = 0,
+    ANC_FF_FIR_LMS_STAGE_SKIP,
+    ANC_FF_FIR_LMS_STAGE_PNC,
+    ANC_FF_FIR_LMS_STAGE_WAITING_ANC_ON,
+    ANC_FF_FIR_LMS_STAGE_ANC,
+    ANC_FF_FIR_LMS_STAGE_WAITING_ADAPTIVE_ANC_ON,
+    ANC_FF_FIR_LMS_STAGE_ADAPTIVE_IIR,
+    ANC_FF_FIR_LMS_STAGE_ADAPTIVE_ANC,
+    ANC_FF_FIR_LMS_STAGE_NORMAL_ANC,
+    ANC_FF_FIR_LMS_STAGE_WAITING_ANC_OFF,
+    ANC_FF_FIR_LMS_STAGE_NUM,
+} ANC_FF_FIR_LMS_STAGE;
+
+typedef enum
+{
+    ANC_FF_FIR_LMS_RES_NORMAL = 0,
+    ANC_FF_FIR_LMS_RES_PZ_ERR,
+    ANC_FF_FIR_LMS_RES_SZ_ERR,
+    ANC_FF_FIR_LMS_RES_BACKTRACK,
+    ANC_FF_FIR_LMS_RES_BYPASS_FF_FIR,
+    ANC_FF_FIR_LMS_RES_CONVERGENT,
+    ANC_FF_FIR_LMS_RES_IN_CONVERGING,
+} ANC_FF_FIR_LMS_RES;
+
+static POSSIBLY_UNUSED const char *stage_desc[ANC_FF_FIR_LMS_STAGE_NUM] = {
+    "IDLE",
+    "SKIP",
+    "PNC",
+    "WAITING ANC ON",
+    "ANC",
+    "WAITING ADAPTIVE ANC ON",
+    "ADAPTIVE IIR",
+    "ADAPTIVE ANC",
+    "NORMAL ANC",
+    "WAITING ANC OFF",
+};
+
+typedef enum
+{
+    ANC_FF_FIR_LMS_FREQ_LOW = 0, // event detection
+    ANC_FF_FIR_LMS_FREQ_MID,     // event detection + aec
+    ANC_FF_FIR_LMS_FREQ_HIGH,    // event detection + aec + fir
+    ANC_FF_FIR_LMS_FREQ_NONE,          // close
+} ANC_FF_FIR_LMS_FREQ;
 
 typedef struct {
     float ff_gain;
@@ -118,6 +162,10 @@ typedef struct {
     float       q;
 }Biquard_Param;
 
+#ifdef VQE_SIMULATE
+#define AUD_IIR_NUM 8
+#endif
+
 typedef struct {
     bool reverse;
     float ref_gain;
@@ -125,43 +173,59 @@ typedef struct {
     Biquard_Param filt[AUD_IIR_NUM];
 }FIR_LMS_FILTER_CFG_T;
 
-#ifdef ADAPTIVE_FF_IIR
-typedef struct{
-    uint32_t debug_en;
-    int32_t max_cnt;
-    float g_gain_delta;
-    float g_gain_threshold;
-    float gain_delta;
-    float freq_delta;
-    float q_delta;
-    float mu;
-
-    float loss_thresh;
-    float delta_thresh;
-    uint32_t start_freq;
-    uint32_t end_freq;
-    uint32_t start_filter_idx;
-} ADA_FF_IIR_CFG_T;
-#endif
+typedef struct {
+    bool cached;
+    float g_gain;
+    FIR_LMS_FILTER_CFG_T filt_cfg;
+} IIR_LMS_FILTER_CACHE_T;
 
 typedef struct {
-    float **ff_mic;
+    anc_assist_pcm_t **ff_mic;
     uint8_t ff_ch_num;
-    float **fb_mic;
+    anc_assist_pcm_t **fb_mic;
     uint8_t fb_ch_num;
-    float **talk_mic;
+    anc_assist_pcm_t **talk_mic;
     uint8_t talk_ch_num;
-    float **ref;
+    anc_assist_pcm_t **ref;
     uint8_t ref_ch_num;
-    float *vpu_mic;
+    anc_assist_pcm_t *vpu_mic;
     uint32_t frame_len;
 } process_frame_data_t;
 
-int32_t dsp_set_anc_fir_cfg(struct_anc_fir_cfg *cfg, enum ANC_TYPE_T cmd, enum AUD_CHANNEL_MAP_T map);
+typedef struct
+{
+    // Status changed flag
+    uint32_t    ff_gain_changed[MAX_FF_CHANNEL_NUM];
+    uint32_t    fb_gain_changed[MAX_FB_CHANNEL_NUM];
+    uint32_t    curve_changed[MAX_FB_CHANNEL_NUM];
+    uint32_t    fir_flag_changed;
 
-int32_t fir_lms_anc_set_iir(enum ANC_TYPE_T anc_type, uint32_t index, int32_t *coeffs, int32_t len, enum AUD_CHANNEL_MAP_T map);
+    // Who change gain or curve
+    anc_assist_algo_id_t    ff_gain_id[MAX_FF_CHANNEL_NUM];
+    anc_assist_algo_id_t    fb_gain_id[MAX_FB_CHANNEL_NUM];
+    anc_assist_algo_id_t    curve_id[MAX_FB_CHANNEL_NUM];
+    anc_assist_algo_id_t    fir_flag_id;
+
+    // Gain or curve
+    float   ff_gain[MAX_FF_CHANNEL_NUM];
+    float   fb_gain[MAX_FB_CHANNEL_NUM];
+    uint32_t    curve_index[MAX_FB_CHANNEL_NUM];
+    uint32_t    fir_flag;
+
+    noise_status_t noise_status;
+    wind_status_t wind_status;
+
+} ANCFFFirLmsRes;
 
 typedef int32_t (*anc_ff_fir_lms_set_anc_fir_cfg_handler_t)(struct_anc_fir_cfg *cfg, enum ANC_TYPE_T cmd, enum AUD_CHANNEL_MAP_T map);
+
+typedef int32_t (*anc_ff_fir_lms_set_iir_handler_t)(enum ANC_TYPE_T anc_type, uint32_t index, int32_t *coeffs, int32_t len);
+
+#if defined(VOICE_ASSIST_FF_IIR_LMS)
+typedef void (*anc_ff_fir_lms_set_fir_freq_handler_t)(ANC_FF_FIR_LMS_FREQ freq, int line);
+#else
+typedef void (*anc_ff_fir_lms_set_fir_freq_handler_t)(int freq, int line);
+#endif
 
 typedef void (*anc_ff_fir_lms_convergence_handler_t)(void);
 

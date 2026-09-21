@@ -33,17 +33,12 @@ extern const struct RESAMPLE_COEF_T resample_coef_48k_to_50p7k;
 extern const struct RESAMPLE_COEF_T resample_coef_8k_to_8p4k;
 extern const struct RESAMPLE_COEF_T resample_coef_8p4k_to_8k;
 
-extern const struct RESAMPLE_COEF_T resample_coef_16k_to_44p1k;
 extern const struct RESAMPLE_COEF_T resample_coef_16k_to_48k;
 extern const struct RESAMPLE_COEF_T resample_coef_48k_to_16k;
 extern const struct RESAMPLE_COEF_T resample_coef_48k_to_32k;
 
-extern const struct RESAMPLE_COEF_T resample_coef_48k_to_24k_or_96k_to_48k_or_16k_to_8k;
-extern const struct RESAMPLE_COEF_T resample_coef_192k_to_48k;
-
 extern const struct RESAMPLE_COEF_T resample_coef_any_up64;
 extern const struct RESAMPLE_COEF_T resample_coef_any_up256;
-extern const struct RESAMPLE_COEF_T resample_coef_any_up256_64;
 extern const struct RESAMPLE_COEF_T resample_coef_any_up512_32;
 extern const struct RESAMPLE_COEF_T resample_coef_any_up512_36;
 

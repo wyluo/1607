@@ -25,6 +25,12 @@
 #include "sha256.h"
 #include "hal_norflash.h"
 
+#if defined(CFG_APP_OTAC) && defined(USB_HID_COMMAND_ENABLE)
+/* Keep CONN_RESPONSE within the 63-byte HID IN payload. */
+#define USB_HID_TOTA_RANDOM_KEY_MIN_SIZE 16
+#define USB_HID_TOTA_RANDOM_KEY_MAX_SIZE 42
+#endif
+
 static bool _is_tota_initiate = false;
 
 typedef struct {
@@ -99,7 +105,21 @@ static uint8_t _generate_random_algorithm(uint8_t id, uint8_t a, uint8_t b)
 
 static void _generate_random_key()
 {
-    uint8_t random_length = rand() % (MAX_RANDOM_KEY_SIZE + 1);
+    uint8_t random_length;
+#if defined(CFG_APP_OTAC) && defined(USB_HID_COMMAND_ENABLE)
+    if (tota_get_connect_path() == APP_TOTA_VIA_USB)
+    {
+        random_length = USB_HID_TOTA_RANDOM_KEY_MIN_SIZE +
+            rand() % (USB_HID_TOTA_RANDOM_KEY_MAX_SIZE -
+                      USB_HID_TOTA_RANDOM_KEY_MIN_SIZE + 1);
+        TOTA_LOG_DBG(1, "USB HID random list capped, len=0x%x",
+                     random_length);
+    }
+    else
+#endif
+    {
+        random_length = rand() % (MAX_RANDOM_KEY_SIZE + 1);
+    }
     if ( random_length < 16 )
     {
         random_length += 16;

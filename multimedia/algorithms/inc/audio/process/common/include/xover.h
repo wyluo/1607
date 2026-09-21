@@ -3,6 +3,7 @@
 #define XOVER_H
 
 #include "iirfilt.h"
+#include "custom_allocator.h"
 
 struct XoverState_;
 
@@ -12,7 +13,7 @@ typedef struct XoverState_ XoverState;
 extern "C" {
 #endif
 
-XoverState *crossover_design(int fs, int f0, int size);
+XoverState *crossover_design(int fs, int f0, int size, custom_allocator *allocator);
 
 void crossover_destroy(XoverState *st);
 

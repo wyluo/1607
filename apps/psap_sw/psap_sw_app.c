@@ -32,7 +32,7 @@
 /* M55 core and HIFI core*/
 #define PSAP_FRAME_MS           (1)
 
-#if 1
+#ifndef __AUDIO_RESAMPLE__
 #define PSAP_SAMP_RATE          (AUD_SAMPRATE_96000)
 #else
 #define PSAP_SAMP_RATE          (AUD_SAMPRATE_101562)
@@ -60,12 +60,6 @@
 #define AF_COEF_PINGPONG        (2)
 
 #define SAMPLE_CNT_PER_MS(rate) ((rate + (1000 - 1)) / 1000)
-
-#if PSAP_SAMP_RATE == AUD_SAMPRATE_96000
-#define PSAP_SAMP_RATE_REAL     (AUD_SAMPRATE_101562)
-#else
-#define PSAP_SAMP_RATE_REAL     (PSAP_SAMP_RATE)
-#endif
 
 static bool g_psap_sw_app_status = false;
 
@@ -123,7 +117,7 @@ static void psap_sw_stream_setup(void)
     memset((void *)&capture_cfg, 0, sizeof(capture_cfg));
 
     capture_cfg.irq_mode    = true;
-    capture_cfg.sample_rate = PSAP_SAMP_RATE_REAL;
+    capture_cfg.sample_rate = PSAP_SAMP_RATE;
     capture_cfg.bits        = PSAP_SAMP_BITS;
     capture_cfg.channel_map = PSAP_CAPT_CHAN_MAP;
     capture_cfg.channel_num = hal_codec_get_input_map_chan_num(PSAP_CAPT_CHAN_MAP);
@@ -137,7 +131,7 @@ static void psap_sw_stream_setup(void)
 
     memset((void *)&playback_cfg, 0, sizeof(playback_cfg));
     playback_cfg.irq_mode    = true;
-    playback_cfg.sample_rate = PSAP_SAMP_RATE_REAL;
+    playback_cfg.sample_rate = PSAP_SAMP_RATE;
     playback_cfg.bits        = PSAP_SAMP_BITS;
     playback_cfg.channel_map = PSAP_PLAY_CHAN_MAP;
     playback_cfg.channel_num = hal_codec_get_input_map_chan_num(PSAP_PLAY_CHAN_MAP);

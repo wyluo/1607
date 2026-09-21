@@ -17,17 +17,18 @@
 #ifndef __ANC_FF_FIR_LMS_AEC_H__
 #define __ANC_FF_FIR_LMS_AEC_H__
 
+#include "custom_allocator.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-#include "custom_allocator.h"
 
 typedef struct ANCFFFIRlmsAecSt_ ANCFFFIRlmsAecSt;
 
 ANCFFFIRlmsAecSt *anc_fir_lms_aec_init(int sample_rate, int frame_size, custom_allocator *allocator);
 void anc_fir_lms_aec_destroy(ANCFFFIRlmsAecSt *st);
 void anc_fir_lms_aec_process_f32(ANCFFFIRlmsAecSt *st, float *in, float *ref, float *out);
+void anc_fir_lms_aec_process_q15(ANCFFFIRlmsAecSt *st, int16_t *in, int16_t *ref, int16_t *out);
 
 #ifdef __cplusplus
 }

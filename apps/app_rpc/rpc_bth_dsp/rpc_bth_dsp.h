@@ -163,7 +163,6 @@ typedef enum {
     CROSS_CORE_INSTANT_CMD_GAF_DECODE_INIT_RSP_TO_CORE = 0x48,
 #endif
 #endif
-    BTH_DSP_TASK_CMD_QTY = CROSS_CORE_CMD_END,
 } RPC_BTH_DSP_CMD_CODE_E;
 
 int32_t rpc_bth_dsp_send_cmd(uint16_t cmdcode, const uint8_t *p_buff, uint16_t length);

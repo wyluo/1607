@@ -18,6 +18,7 @@
 #include "plat_types.h"
 #include "hal_timer.h"
 #include "mcx_corebridge_transport.h"
+#include "mcx_corebridge.h"
 #include "mcx_utils.h"
 
 #ifdef MCX_TARGET_NODE_HIFI
@@ -50,6 +51,8 @@ static POSSIBLY_UNUSED inline void mcx_corebridge_unlock(void)
 
 mcx_status_t mcx_corebridge_transport_init(void *config)
 {
+    MCX_LOG_I("%s, mcx corebridge transport v%d.%d.%d", MCX_COREBRIDGE_BRANCH,
+              MCX_COREBRIDGE_VERSION_MAJOR, MCX_COREBRIDGE_VERSION_MINOR, MCX_COREBRIDGE_VERSION_PATCH);
     mcx_corebridge_load_cmd_cfg();
     if (g_mcx_corebridge_mutex_id == NULL) {
         g_mcx_corebridge_mutex_id = osMutexNew(&mcxCorebridgeMutexAttr);

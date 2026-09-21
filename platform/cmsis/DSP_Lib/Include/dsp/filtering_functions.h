@@ -446,6 +446,10 @@ extern "C"
       const float32_t * pCoeffs, 
       arm_biquad_mod_coef_f32 * pCoeffsMod, 
       float32_t * pState);
+
+ void arm_biquad_cascade_df1_mve_generate_coefs_f32(
+      arm_biquad_casd_df1_inst_f32 * S,
+      const float32_t * pCoeffs);
 #endif
   
   void arm_biquad_cascade_df1_init_f32(
@@ -453,7 +457,6 @@ extern "C"
         uint8_t numStages,
   const float32_t * pCoeffs,
         float32_t * pState);
-
 
 /**
  * @brief Convolution of floating-point sequences.

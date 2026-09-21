@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include "custom_allocator.h"
+#include "speech_common.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -13,7 +14,9 @@ typedef struct {
     int32_t     ref_delay;
     float       talk_error_threshold;
     float       ff_error_threshold;
-
+    int32_t     talk_filter_len;
+    int32_t     ff_filter_len;
+    float       ref_pre_scale;
 } Speech2MicPreafConfig;
 
 struct Speech2MicPreafState_;
@@ -29,6 +32,8 @@ int32_t speech_2mic_preaf_process(Speech2MicPreafState *st, int16_t *pcm_buf, in
 float speech_2mic_preaf_get_required_mips(Speech2MicPreafState *st);
 
 int32_t speech_2mic_preaf_set_config(Speech2MicPreafState *st, const Speech2MicPreafConfig *cfg);
+
+void speech_2mic_preaf_reset_coef(void *state);
 
 #ifdef __cplusplus
 }

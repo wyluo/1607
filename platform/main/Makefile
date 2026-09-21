@@ -103,7 +103,7 @@ endif
 ifeq ($(NOAPP),1)
 ifneq ($(filter 1,$(USB_SERIAL_TEST) $(USB_SERIAL_SPEED_TEST) $(USB_SERIAL_DIRECT_XFER_TEST) $(USB_AUDIO_TEST) $(USB_MTP_TEST) $(USB_MSD_TEST) $(USB_COMPOSITE_TEST) $(I2C_TEST) $(I2S_TEST) \
 					$(AF_TEST) $(VD_TEST) $(VAD_TEST) $(CP_TEST) $(CP_SUBSYS_TEST) $(CP_SUBSYS1_TEST) $(CP_SUBSYS2_TEST) $(CSP_SUBSYS_TEST) $(TDM_TEST) $(SEC_ENG_TEST) $(A7_DSP_TEST) $(A55_TEST) \
-					$(TRANSQ_TEST) $(FLASH_TEST) $(PSRAM_TEST) $(PSRAMUHS_TEST) $(SPI_NORFLASH_TEST) \
+					$(TRANSQ_TEST) $(FLASH_TEST) $(PSRAM_TEST) $(PSRAMUHS_TEST) $(SPI_NORFLASH_TEST) $(SPICAM_TEST) \
 					$(SENSOR_HUB_TEST) $(SENSOR_TEST) $(MBW_TEST) $(BECO_TEST) $(U55_TEST) $(TFLITE_IF_TEST) $(TZ_TEST) $(FT_TEST) \
 					$(BT_CONN_TEST) $(BT_CONN_SIMU) $(MINIMA_TEST) $(LIS25BA_TEST) $(PWM_TEST) $(TRNG_TEST) $(IR_TEST) \
 					$(RSA_TEST) $(DAC_TEST) $(DAC_TEST_COMBINED) $(ADC2_TEST) $(NANDFLASH_TEST) $(SDMMC_TEST) $(SDIO_HOST_TEST) $(SDIO_HOST_SIGNAL_TEST) \
@@ -518,6 +518,12 @@ obj-y += ../../tests/hwtest/spi_norflash_test.c
 obj-y += ../../platform/drivers/spi_norflash/
 ccflags-y += -DSPI_NORFLASH_TEST
 endif #SPI_NORFLASH_TEST
+
+ifeq ($(SPICAM_TEST),1)
+obj-y += ../../tests/hwtest/spicam_test.c
+obj-y += ../../platform/drivers/spi_camera/
+ccflags-y += -DSPICAM_TEST -Iplatform/drivers/spi_camera
+endif #SPICAM_TEST
 
 ifeq ($(SEC_ENG_TEST),1)
 obj-y += ../../tests/hwtest/sec_eng_test.c ../../utils/hexdump/

@@ -2,6 +2,7 @@
 #define BASS_ENHANCER_H
 
 #include <stdint.h>
+#include "custom_allocator.h"
 
 typedef struct
 {
@@ -20,7 +21,9 @@ typedef struct BassEnhancerState_ BassEnhancerState;
 extern "C" {
 #endif
 
-BassEnhancerState *bass_enhancer_init(int sample_rate, int frame_size, int sample_bit, int sw_ch_num, int hw_ch_num, const BassEnhancerConfig *cfg);
+BassEnhancerState *bass_enhancer_init(int sample_rate, int frame_size, int sample_bit, int sw_ch_num, int hw_ch_num,  const BassEnhancerConfig *cfg);
+
+BassEnhancerState *bass_enhancer_init_with_custom_allocator(int sample_rate, int frame_size, int sample_bit, int sw_ch_num, int hw_ch_num,  const BassEnhancerConfig *cfg, custom_allocator *allocator);
 
 void bass_enhancer_destroy(BassEnhancerState *st);
 

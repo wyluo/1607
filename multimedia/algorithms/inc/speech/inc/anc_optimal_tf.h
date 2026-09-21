@@ -52,8 +52,6 @@ float* anc_optimal_tf_get_TF(anc_optimal_tf_inst* inst);
 
 float anc_optimal_tf_get_TF_feature(anc_optimal_tf_inst* inst);
 
-float anc_optimal_tf_get_TF_feature2(anc_optimal_tf_inst* inst);
-
 void anc_optimal_tf_set_Pz(anc_optimal_tf_inst *inst, float *Pz, uint32_t len);
 
 #ifdef __cplusplus

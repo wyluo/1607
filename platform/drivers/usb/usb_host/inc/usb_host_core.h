@@ -92,6 +92,31 @@ extern "C" {
 
 #define USB_HOST_MAX_NUM_PIPE                               12
 
+//buffer header descriptor Index
+#define USB_HOST_BUFFER_HEADER_LEN                          0
+#define USB_HOST_BUFFER_HEADER_ERROR                        4
+#define USB_HOST_BUFFER_HEADER_PIPE                         5
+#define USB_HOST_BUFFER_HEADER_NUM_PACKETS                  6
+#define USB_HOST_BUFFER_HEADER_TLEN(x)                      (8 + (x) * 8)
+#define USB_HOST_BUFFER_HEADER_PLEN(x)                      (USB_HOST_BUFFER_HEADER_TLEN(x) + 2)
+#define USB_HOST_BUFFER_HEADER_DESC_STATUS(x)               (USB_HOST_BUFFER_HEADER_TLEN(x) + 4)
+
+#ifdef USB_SG_DMA
+
+#define USB_HOST_NUM_CTRL_PIPE                              2
+#define USB_HOST_NUM_ISO_PIPE                               1
+#define USB_HOST_NUM_BULK_PIPE                              0
+#define USB_HOST_NUM_INT_PIPE                               0
+
+#define USB_HOST_SG_ISO_XFER_NUM                            2
+#define USB_HOST_SG_ISO_PACKETS_NUM                         16
+#define USB_HOST_SG_ISO_XFER_QUEUE_NUM                      32
+//USB_HOST_BUFFER_HEADER_SIZE Always a multiple of 4
+#define USB_HOST_BUFFER_HEADER_SIZE                         (8 + USB_HOST_SG_ISO_PACKETS_NUM * 8)
+#else
+#define USB_HOST_BUFFER_HEADER_SIZE                         16
+#endif
+
 enum USB_HOST_EP_TYPE_T {
     USB_HOST_CTRL = 0,
     USB_HOST_ISO  = 1,
@@ -151,17 +176,6 @@ union USB_HOST_SETUP_T {
         uint16_t wValue;
         uint16_t wIndex;
         uint16_t wLength;
-    } b;
-};
-
-union USB_HOST_BUFFER_HEADER_T {
-    uint8_t d8[8];
-    struct {
-        uint16_t tlen;
-        uint16_t plen;
-        uint8_t error;
-        uint8_t pipe;
-        uint16_t reserved;
     } b;
 };
 
@@ -246,14 +260,14 @@ struct USB_HOST_CONFIGUARATION_INFO_T {
 };
 
 typedef void (*USB_HOST_STATE_CALLBACK_T)(enum USB_HOST_STATE_T status);
-typedef void (*USB_HOST_ISOC_CALLBACK_T)(struct USB_HOST_BUFFER_T*);
+typedef void (*USB_HOST_ISOC_CALLBACK_T)(struct USB_HOST_BUFFER_T *buffer);
 typedef enum USB_DIRECT_STREAM_ANALYSIS_RESULT(*USB_HOST_ISOC_DIRECT_ANALYSIS_CALLBACK_T)(uint8_t *data, uint32_t size);
 
 int usb_host_open(enum USB_USER_ID_T user_id, USB_HOST_STATE_CALLBACK_T state_callback);
 
 void usb_host_close(enum USB_USER_ID_T user_id);
 
-int usb_host_alloc_pipe(uint8_t *pipe, uint8_t ep_address, uint8_t bmAttributes, uint16_t mps);
+int usb_host_alloc_pipe(uint8_t *pipe, struct USB_HOST_ENDPOINT_DESCRIPTOR_T *ep_desc);
 
 int usb_host_close_pipe(uint8_t pipe);
 
@@ -265,6 +279,8 @@ int usb_host_control_transfer(union USB_HOST_SETUP_T *setup, uint8_t *buff, uint
 
 int usb_host_stream_transfer(uint8_t pipe,
                              uint32_t stream_size, uint8_t *buffer_for_data, uint32_t buffer_size, USB_HOST_ISOC_CALLBACK_T cb);
+
+int usb_host_stream_buffer_completed(uint8_t pipe, struct USB_HOST_BUFFER_T *buffer);
 
 int usb_host_direct_stream_transfer(uint8_t pipe, uint32_t stream_size, uint8_t *buffer_for_data, uint32_t buffer_size,
                                     USB_HOST_ISOC_CALLBACK_T cb, USB_HOST_ISOC_DIRECT_ANALYSIS_CALLBACK_T analysis_cb);
@@ -279,9 +295,13 @@ int usb_host_find_class(enum USB_CLASS_T class);
 
 int usb_host_get_host_info(struct USB_HOST_CONFIGUARATION_INFO_T *info);
 
+int usb_host_get_host_dev_desc(struct USB_HOST_DEV_DESC_T *desc);
+
 int usb_host_ctrl(enum USB_HOST_CTRL_T ctrl);
 
 int usb_host_check_error(uint8_t pipe, uint16_t len, int error);
+
+int usb_host_check_desc_status(uint8_t pipe, uint16_t len, int desc_status);
 
 uint32_t usb_host_addr_cache_to_uncache(uint32_t addr);
 

@@ -47,8 +47,8 @@ static const uint32_t dma0_fifo_addr[DMA0_PERIPH_NUM] = {
     I2C1_BASE + 0x010,      // I2C1 TX
     SPILCD_BASE + 0x008,    // SPILCD RX
     SPILCD_BASE + 0x008,    // SPILCD TX
-    UART3_BASE + 0x000,     // UART3 RX
-    UART3_BASE + 0x000,     // UART3 TX
+    CODEC_BASE + 0x740,     // CODEC RX3
+    CODEC_BASE + 0x740,     // CODEC TX3
 };
 
 static const enum HAL_DMA_PERIPH_T dma0_fifo_periph[DMA0_PERIPH_NUM] = {
@@ -66,8 +66,8 @@ static const enum HAL_DMA_PERIPH_T dma0_fifo_periph[DMA0_PERIPH_NUM] = {
     HAL_GPDMA_I2C1_TX,
     HAL_GPDMA_SPILCD_RX,
     HAL_GPDMA_SPILCD_TX,
-    HAL_GPDMA_UART3_RX,
-    HAL_GPDMA_UART3_TX,
+    HAL_AUDMA_CODEC_RX3,
+    HAL_AUDMA_CODEC_TX3,
 };
 #elif defined(CHIP_SUBSYS_M55C2)
 static const uint32_t dma0_fifo_addr[DMA0_PERIPH_NUM] = {

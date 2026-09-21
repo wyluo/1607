@@ -6,24 +6,11 @@
 #include "custom_allocator.h"
 #include "event_detection_cfg.h"
 #include "anc_assist.h"
-#include "app_anc_assist_comm.h"
 
 // #define FB_HOWLING_DETECTION
 
-#if (ADAPT_FF_MIC_NUM == 2)
-#define EVENT_MAX_FF_CHANNEL_NUM MAX_FF_CHANNEL_NUM/2
-#else
-#define EVENT_MAX_FF_CHANNEL_NUM MAX_FF_CHANNEL_NUM
-#endif
-
-#define MAX_REF_BEFORE_ANC_CHANNEL_NUM (MAX_REF_CHANNEL_NUM - FIR_CHANNEL_NUM)
-// #define MAX_REF_BEFORE_ANC_CHANNEL_NUM MAX_REF_CHANNEL_NUM 
-
-#define ENABLE_EVENT_DETECTION
-#ifdef ENABLE_EVENT_DETECTION
 #define EVENT_DETECTION_SAMPLE_RATE (16000)
 #define EVENT_DETECTION_FRAME_SIZE (120)
-#endif
 
 #define ANC_FF_FIR_LMS_FIR_FLAG_UPDATE_W                    (1 << 0)
 #define ANC_FF_FIR_LMS_FIR_FLAG_UPDATE_W_SHIFT              (0)
@@ -50,26 +37,27 @@ typedef struct
 typedef struct
 {
     // Status changed flag
-    uint32_t    ff_gain_changed[EVENT_MAX_FF_CHANNEL_NUM];
+    uint32_t    ff_gain_changed[MAX_FF_CHANNEL_NUM];
     uint32_t    fb_gain_changed[MAX_FB_CHANNEL_NUM];
     uint32_t    curve_changed[MAX_FB_CHANNEL_NUM];
     uint32_t    fir_flag_changed;
 
     // Who change gain or curve
-    anc_assist_algo_id_t    ff_gain_id[EVENT_MAX_FF_CHANNEL_NUM];
+    anc_assist_algo_id_t    ff_gain_id[MAX_FF_CHANNEL_NUM];
     anc_assist_algo_id_t    fb_gain_id[MAX_FB_CHANNEL_NUM];
     anc_assist_algo_id_t    curve_id[MAX_FB_CHANNEL_NUM];
     anc_assist_algo_id_t    fir_flag_id;
 
     // Gain or curve
-    float   ff_gain[EVENT_MAX_FF_CHANNEL_NUM];
+    float   ff_gain[MAX_FF_CHANNEL_NUM];
     float   fb_gain[MAX_FB_CHANNEL_NUM];
     uint32_t    curve_index[MAX_FB_CHANNEL_NUM];
     uint32_t    fir_flag;
 
     howling_status_t fb_howling_status[MAX_FB_CHANNEL_NUM];
-    howling_status_t hybrid_howling_status[EVENT_MAX_FF_CHANNEL_NUM];
-    noise_status_t noise_status[EVENT_MAX_FF_CHANNEL_NUM];
+    howling_status_t hybrid_howling_status[MAX_FF_CHANNEL_NUM];
+    noise_status_t noise_status[MAX_FF_CHANNEL_NUM];
+    float noise_energy[MAX_FF_CHANNEL_NUM];
     wind_status_t wind_status;
 
 } EventDetectionRes;
@@ -87,7 +75,7 @@ typedef struct
 } EventController;
 
 typedef struct {
-    float *inbuf;
+    anc_assist_pcm_t *inbuf;
     float *ft;
     float *ps;
 } mic_freq_t;
@@ -109,5 +97,9 @@ int32_t event_detection_reset_fir_flag(EventDetectionState* st,EventDetectionRes
 void event_detection_set_anc_on_flag(EventDetectionState* st, bool flag);
 
 void event_detection_set_ff_fir_enable(EventDetectionState *st,bool flag);
+
+int32_t event_detection_reset(EventDetectionState* st, EventDetectionRes *res);
+
+void event_detection_set_noise_status(EventDetectionState *st, noise_status_t noise_status);
 
 #endif

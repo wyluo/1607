@@ -19,7 +19,7 @@
 #include "hal_trace.h"
 #else
 #define ASSERT(cond, str, ...)      { if (!(cond)) { fprintf(stderr, str, ##__VA_ARGS__); while(1); } }
-#define TRACE(num, str, ...)        do { fprintf(stdout, str, ##__VA_ARGS__); fprintf(stdout, "\n"); } while (0)
+#define LOG_I(str, ...)        do { fprintf(stdout, str, ##__VA_ARGS__); fprintf(stdout, "\n"); } while (0)
 #define POSSIBLY_UNUSED
 #include "stdio.h"
 #endif
@@ -34,7 +34,7 @@ static int32_t extern_heap_init(uint8_t *input_heap_buff,uint32_t heap_size)
     heap_buff = input_heap_buff;
     heap_buff_size = heap_size;
     heap_buff_size_used = 0;
-    TRACE(2,"[%s] Heap size = %d", __func__, heap_buff_size);
+    LOG_I("[%s] Heap size = %d", __func__, heap_buff_size);
     
     memset((uint8_t *)heap_buff, 0, heap_buff_size);
     return 0;
@@ -42,7 +42,7 @@ static int32_t extern_heap_init(uint8_t *input_heap_buff,uint32_t heap_size)
 
 static POSSIBLY_UNUSED int32_t extern_heap_deinit(void)
 {
-    TRACE(4,"[%s] heap = %d, used = %d, free = %d", __func__, heap_buff_size, heap_buff_size_used, heap_buff_size - heap_buff_size_used);
+    LOG_I("[%s] heap = %d, used = %d, free = %d", __func__, heap_buff_size, heap_buff_size_used, heap_buff_size - heap_buff_size_used);
 
     return 0;
 }
@@ -68,17 +68,17 @@ static void *extern_get_buff(uint32_t size)
         size = size + (4 - size % 4);
     }
 
-    // TRACE(3,"[%s] Free: %d; Alloc: %d", __func__, buff_size_free, size);
+    // LOG_I("[%s] Free: %d; Alloc: %d", __func__, buff_size_free, size);
 
     ASSERT(size <= buff_size_free, "[%s] size = %d > free size = %d", __func__, size, buff_size_free);
 
     heap_buff_size_used += size;
-    // TRACE("Allocate %d, now used %d left %d", size, heap_buff_size_used, extern_heap_get_free_buff_size());
+    // LOG_I("Allocate %d, now used %d left %d", size, heap_buff_size_used, extern_heap_get_free_buff_size());
 
     return (void *)buf_ptr;
 }
 
-static void *extern_alloc(size_t size)
+static void *extern_alloc(uint32_t size)
 {
     void *mem_ptr = extern_get_buff(size);
 
@@ -87,12 +87,12 @@ static void *extern_alloc(size_t size)
     return mem_ptr;
 }
 
-static POSSIBLY_UNUSED void *extern_malloc(size_t size)
+static POSSIBLY_UNUSED void *extern_malloc(uint32_t size)
 {
     return extern_alloc(size);
 }
 
-static POSSIBLY_UNUSED void *extern_calloc(int nitems, int size)
+static POSSIBLY_UNUSED void *extern_calloc(uint32_t nitems, uint32_t size)
 {
     return extern_alloc(nitems * size);
 }

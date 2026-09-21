@@ -76,7 +76,8 @@ struct USBC_T {
     __IO uint32_t HPTXSTS;                  //0x00000410
     __IO uint32_t HAINT;                    //0x00000414
     __IO uint32_t HAINTMSK;                 //0x00000418
-    __IO uint32_t Reserved_0000041C[9];     //0x0000041C
+    __IO uint32_t HFLBADDR;                 //0x0000041C
+    __IO uint32_t Reserved_0000041C[8];     //0x00000420
     __IO uint32_t HPRT;                     //0x00000440
     __IO uint32_t Reserved_00000444[0x2F];  //0x00000444
     struct
@@ -1044,6 +1045,12 @@ struct USBC_T {
 #define USBC_HCDMAN_DMAADDR_MASK                    (0xffffffff<<0)
 #define USBC_HCDMAN_DMAADDR_SHIFT                    (0)
 
+//HCDMAN
+//SCATTER/GATHER DMA MODE
+#define USBC_HCDMAN_CTD(n)                        (((n)&0x3f)<<3)
+#define USBC_HCDMAN_CTD_MASK                      (0x3f<<3)
+#define USBC_HCDMAN_CTD_SHIFT                     (3)
+
 //HCDMABN
 #define USBC_HCDMABN_DMAADDR(n)                    (((n)&0xffffffff)<<0)
 #define USBC_HCDMABN_DMAADDR_MASK                    (0xffffffff<<0)
@@ -1668,6 +1675,7 @@ struct USBIF_T {
 #define USBIF_00_CFG_EXT_ADP                (1 << 9)
 #define USBIF_00_CFG_EXT_OTG                (1 << 10)
 #define USBIF_00_CFG_EXT_RID                (1 << 11)
+#define USBIF_00_CFG_ISO_LPM_NAK_EN         (1 << 12)
 #define USBIF_00_CFG_DR_PLL                 (1 << 16)
 #define USBIF_00_CFG_DR_SUSPEND             (1 << 17)
 #define USBIF_00_CFG_REG_PLL                (1 << 24)

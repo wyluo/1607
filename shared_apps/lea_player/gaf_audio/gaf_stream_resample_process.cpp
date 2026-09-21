@@ -128,7 +128,7 @@ int32_t gaf_stream_resample_capture_up_init(GAF_AUDIO_STREAM_INFO_T *stream_info
         }
 
         if (g_cap_resample_heap == NULL && g_cap_resample_heap_buf == NULL) {
-            g_cap_resample_heap_size = frame_len * channel_num * g_capture_upsample_factor * sizeof(float) + 1024;
+            g_cap_resample_heap_size = frame_len * channel_num * g_capture_upsample_factor * sizeof(float) + 2048;
             g_cap_resample_heap_buf = (uint8_t *)app_audio_mempool_calloc(g_cap_resample_heap_size, sizeof(int8_t));
             g_cap_resample_heap = heap_register(g_cap_resample_heap_buf, g_cap_resample_heap_size);
         }
@@ -276,7 +276,7 @@ int32_t gaf_stream_resample_playback_dn_init(GAF_AUDIO_STREAM_INFO_T *stream_inf
         }
 
         if (g_play_resample_heap == NULL) {
-            g_play_resample_heap_size = frame_len * stream_cfg->channel_num * g_playback_downsample_factor * sizeof(float) + 1024;
+            g_play_resample_heap_size = frame_len * stream_cfg->channel_num * g_playback_downsample_factor * sizeof(float) + 2048;
             g_play_resample_heap_buf = (uint8_t *)app_audio_mempool_calloc(g_play_resample_heap_size, sizeof(int8_t));
             g_play_resample_heap = heap_register(g_play_resample_heap_buf, g_play_resample_heap_size);
         }
