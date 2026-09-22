@@ -154,6 +154,18 @@ ifeq ($(CHIP_SUBSYS),sensor_hub)
 GEN_LIB_NAME := $(GEN_LIB_NAME)_$(CHIP_SUBSYS)
 endif
 
+ifeq ($(CHIP_ROLE_CP),1)
+ifeq ($(CHIP_SUBSYS_M55C1),1)
+GEN_LIB_NAME := $(GEN_LIB_NAME)_subsys
+else ifeq ($(CHIP_SUBSYS_M55C2),1)
+GEN_LIB_NAME := $(GEN_LIB_NAME)_subsys1
+else ifeq ($(CHIP_SUBSYS_M55C3),1)
+GEN_LIB_NAME := $(GEN_LIB_NAME)_subsys2
+else
+GEN_LIB_NAME := $(GEN_LIB_NAME)_subsys3
+endif
+endif
+
 root_dir := $(abspath $(dir $(realpath $(firstword $(MAKEFILE_LIST))))/..)
 sinclude $(root_dir)/config/lib.mk
 $(GEN_LIB_NAME)-y := $(mmlib_obj)

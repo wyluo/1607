@@ -137,6 +137,10 @@ ifeq ($(USE_TRACE_ID), 1)
 USB_DEV_LIB_NAME := $(USB_DEV_LIB_NAME)_log_compressed
 endif
 
+ifeq ($(USB_HID_COMMAND_ENABLE),1)
+USB_DEV_LIB_NAME := $(USB_DEV_LIB_NAME)_hid
+endif
+
 CFLAGS_usb_audio.o += $(UAUD_CFG_FLAGS)
 CFLAGS_usb_dev_desc.o += $(UAUD_CFG_FLAGS)
 ifeq ($(USB_AUDIO_CDC_COMPOSITE), 1)
