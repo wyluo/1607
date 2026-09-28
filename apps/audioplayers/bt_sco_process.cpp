@@ -47,14 +47,18 @@
 
 #if defined(SPEECH_TX_24BIT)
 typedef int     TX_PCM_T;
+#define TX_PCM_BITS (24)
 #else
 typedef short   TX_PCM_T;
+#define TX_PCM_BITS (16)
 #endif
 
 #if defined(SPEECH_RX_24BIT)
 typedef int     RX_PCM_T;
+#define RX_PCM_BITS (24)
 #else
 typedef short   RX_PCM_T;
+#define RX_PCM_BITS (16)
 #endif
 
 extern TX_PCM_T *aec_echo_buf;
@@ -443,14 +447,14 @@ int bt_sco_process_init(int _sco_sample_rate,
 
     if (tx_codec_sample_rate != tx_vqe_sample_rate) {
         TRACE(1, "[%s] TX CODEC <-- Resample --> VQE", __func__);
-        uplink_resample_codec2vqe_st = multi_iir_resample_init(tx_codec_frame_length * _capture_channel_num, sizeof(TX_PCM_T) * 8,  _capture_channel_num, iir_resample_choose_mode(tx_codec_sample_rate, tx_vqe_sample_rate));
+        uplink_resample_codec2vqe_st = multi_iir_resample_init(tx_codec_frame_length * _capture_channel_num, TX_PCM_BITS,  _capture_channel_num, iir_resample_choose_mode(tx_codec_sample_rate, tx_vqe_sample_rate));
     } else {
         uplink_resample_codec2vqe_st = NULL;
     }
 
     if (rx_vqe_sample_rate != rx_codec_sample_rate) {
         TRACE(1, "[%s] RX VQE <-- Resample --> CODEC", __func__);
-        downlink_resample_vqe2codec_st = iir_resample_init(rx_vqe_frame_length, sizeof(RX_PCM_T) * 8, iir_resample_choose_mode(rx_vqe_sample_rate, rx_codec_sample_rate));
+        downlink_resample_vqe2codec_st = iir_resample_init(rx_vqe_frame_length, RX_PCM_BITS, iir_resample_choose_mode(rx_vqe_sample_rate, rx_codec_sample_rate));
     } else {
         downlink_resample_vqe2codec_st = NULL;
     }
@@ -459,7 +463,7 @@ int bt_sco_process_init(int _sco_sample_rate,
 #if defined(SPEECH_TX_AEC) || defined(SPEECH_TX_AEC2) || defined(SPEECH_TX_AEC3) || defined(SPEECH_TX_AEC2FLOAT)|| defined(SPEECH_TX_2MIC_NS7) || defined(SPEECH_TX_2MIC_NS8) || defined(SPEECH_TX_3MIC_NS) || defined(SPEECH_TX_THIRDPARTY)|| defined(SPEECH_TX_4MIC_NS)
     if (tx_vqe_sample_rate != rx_codec_sample_rate) {
         TRACE(1, "[%s] RX ECHO <-- Resample --> TX ECHO", __func__);
-        resample_echo_st = iir_resample_init(rx_codec_frame_length, sizeof(RX_PCM_T) * 8, iir_resample_choose_mode(rx_codec_sample_rate, tx_vqe_sample_rate));
+        resample_echo_st = iir_resample_init(rx_codec_frame_length, RX_PCM_BITS, iir_resample_choose_mode(rx_codec_sample_rate, tx_vqe_sample_rate));
     } else
 #endif
 #endif

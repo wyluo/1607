@@ -41,6 +41,7 @@
 static uint8_t *g_medMemPool = NULL;
 
 static uint32_t tx_sample_bytes = sizeof(int16_t);
+static uint32_t tx_sample_bits = 16;
 static uint32_t usb_sample_bytes = sizeof(int16_t);
 static enum AUD_SAMPRATE_T codec_sample_rate = AUD_SAMPRATE_16000;
 static enum AUD_SAMPRATE_T vqe_sample_rate = AUD_SAMPRATE_16000;
@@ -214,8 +215,10 @@ void speech_process_init(int usb_sample_rate, int usb_sample_bit, int frame_len,
 
 #ifdef SPEECH_TX_24BIT
     tx_sample_bytes = sizeof(int32_t);
+    tx_sample_bits = 24;
 #else
     tx_sample_bytes = sizeof(int16_t);
+    tx_sample_bits = 16;
 #endif
 
     usb_sample_bytes = usb_sample_bit <= AUD_BITS_16 ? 2 : 4;
@@ -288,7 +291,7 @@ void speech_process_init(int usb_sample_rate, int usb_sample_bit, int frame_len,
 
     if (codec_sample_rate != vqe_sample_rate) {
         tx_resample_codec2vqe_st = multi_iir_resample_init(codec_sample_rate * SPEECH_PROCESS_FRAME_MS / 1000 * tx_channel_num,
-            tx_sample_bytes * 8,
+            tx_sample_bits,
 #ifdef SPEECH_TX_AEC_CODEC_REF
             SPEECH_CODEC_CAPTURE_CHANNEL_NUM + 1,
 #else
@@ -299,7 +302,7 @@ void speech_process_init(int usb_sample_rate, int usb_sample_bit, int frame_len,
 
     if (vqe_sample_rate != usb_sample_rate) {
         tx_resample_vqe2usb_st = iir_resample_init(tx_vqe_frame_len,
-            tx_sample_bytes * 8,
+            tx_sample_bits,
             iir_resample_choose_mode(vqe_sample_rate, usb_sample_rate));
     }
 
