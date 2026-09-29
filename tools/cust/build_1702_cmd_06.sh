@@ -547,6 +547,10 @@ rm -f out/best1702_ibrt/best1702_ibrt.bin
 
 # Build execution
 make $bootloader_build
+
+if [ -f config/noapp_test/target.mk ]; then
+    make $speech_lib_build
+fi
 make $speech_lib_build
 make $cp_subsys_build
 make $cp_subsys1_build
