@@ -12,4 +12,5 @@ subdir-ccflags-y += \
     $(BLUETOOTH_ADAPTER_INCLUDES) \
     -Iservices/nv_section/factory_section \
     -Iapps/common \
+    -Iplatform/drivers/bt/ \
     -Iapps/main

@@ -65,7 +65,7 @@ ccflags-y += -DVOICE_ASSIST_LL
 DMA_AUDIO_ALGO      ?= 1
 DMA_AUDIO_NO_MEMCPY ?= 1
 DAUD_USE_HEAP       ?= 1
-DAUD_HEAP_SIZE      ?= 0x6000
+DAUD_HEAP_SIZE      ?= 0xC00
 endif
 
 ifeq ($(DMA_AUDIO_SW_RESAMPLE),1)

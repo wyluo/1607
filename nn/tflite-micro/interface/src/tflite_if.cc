@@ -20,6 +20,7 @@
 #include "tensorflow/lite/micro/micro_profiler_interface.h"
 #include "tensorflow/lite/micro/micro_mutable_op_resolver.h"
 #include "tensorflow/lite/micro/cortex_m_generic/debug_log_callback.h"
+#include "tensorflow/lite/schema/schema_utils.h"
 
 #ifndef TFLM_OPERATORS_NUM
 #define TFLM_OPERATORS_NUM 98
@@ -261,4 +262,93 @@ void tflite_if_destory(TfliteState *st)
     }
 
     FreeMem(st);
+}
+
+int tflite_if_diagnose_ops(
+    const void *model_data,
+    size_t model_size,
+    tflite_if_register_ops_cb register_ops,
+    custom_allocator *allocator)
+{
+    if (!model_data || !allocator || !register_ops) {
+        TRACE(TR_LEVEL_ERROR, "Invalid null parameter(s)");
+        return -1;
+    }
+
+    const tflite::Model *model = tflite::GetModel(model_data);
+    if (model == nullptr || model->subgraphs() == nullptr) {
+        TRACE(TR_LEVEL_ERROR, "Invalid model");
+        return -1;
+    }
+
+    auto *opcodes = model->operator_codes();
+    if (opcodes == nullptr) {
+        TRACE(TR_LEVEL_ERROR, "No operator codes in model");
+        return -1;
+    }
+
+    TfliteOpResolver *resolver = CreateResolver(allocator);
+    if (!resolver) {
+        TRACE(TR_LEVEL_ERROR, "Resolver create failed");
+        return -1;
+    }
+    register_ops(resolver);
+
+    int missing_count = 0;
+    TRACE(TR_LEVEL_INFO, "[%s] Checking %d operator codes...", __func__, opcodes->size());
+    for (size_t i = 0; i < opcodes->size(); i++) {
+        const auto *opcode = opcodes->Get(i);
+        auto builtin_code = tflite::GetBuiltinCode(opcode);
+
+        const TFLMRegistration *reg = nullptr;
+        if (builtin_code == tflite::BuiltinOperator_CUSTOM) {
+            const char *custom_name = opcode->custom_code() ? opcode->custom_code()->c_str() : "(null)";
+            reg = resolver->impl.FindOp(custom_name);
+            if (reg == nullptr) {
+                TRACE(TR_LEVEL_ERROR, "[%s] missing custom op: %s", __func__, custom_name);
+                missing_count++;
+            }
+        } else {
+            reg = resolver->impl.FindOp(builtin_code);
+            if (reg == nullptr) {
+                // Convert ALL_CAPS name to CamelCase for easier lookup of register functions
+                // TRANSPOSE -> Transpose, AVERAGE_POOL_2D -> AveragePool2D
+                char camel_name[64];
+                const char *upper_name = tflite::EnumNameBuiltinOperator(builtin_code);
+                size_t si = 0, di = 0;
+                bool new_word = true;
+                while (upper_name[si] && di < sizeof(camel_name) - 1) {
+                    char c = upper_name[si++];
+                    if (c == '_') { new_word = true; continue; }
+                    bool is_alpha = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
+                    if (new_word) {
+                        if (is_alpha && c >= 'a' && c <= 'z') c -= 32;
+                        new_word = false;
+                    } else {
+                        if (is_alpha) {
+                            // Letter after a digit stays uppercase (e.g. 2D), otherwise lowercase
+                            if (di > 0 && camel_name[di-1] >= '0' && camel_name[di-1] <= '9') {
+                                if (c >= 'a' && c <= 'z') c -= 32;
+                            } else {
+                                if (c >= 'A' && c <= 'Z') c += 32;
+                            }
+                        }
+                    }
+                    camel_name[di++] = c;
+                }
+                camel_name[di] = '\0';
+                TRACE(TR_LEVEL_ERROR, "tflite_if_op_add_%s(r);", camel_name);
+                missing_count++;
+            }
+        }
+    }
+
+    if (missing_count == 0) {
+        TRACE(TR_LEVEL_INFO, "[%s] All operators registered.", __func__);
+    } else {
+        TRACE(TR_LEVEL_ERROR, "[%s] %d operator(s) not registered.", __func__, missing_count);
+    }
+
+    DestroyResolver(resolver);
+    return missing_count;
 }

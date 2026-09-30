@@ -1,18 +1,18 @@
 /***************************************************************************
- *
- * Copyright 2022-2023 BES.
- * All rights reserved. All unpublished rights reserved.
- *
- * No part of this work may be used or reproduced in any form or by any
- * means, or stored in a database or retrieval system, without prior written
- * permission of BES.
- *
- * Use of this work is governed by a license granted by BES.
- * This work contains confidential and proprietary information of
- * BES. which is protected by copyright, trade secret,
- * trademark and other intellectual property rights.
- *
- ****************************************************************************/
+*
+* Copyright 2015-2026 BES.
+* All rights reserved. All unpublished rights reserved.
+*
+* No part of this work may be used or reproduced in any form or by any
+* means, or stored in a database or retrieval system, without prior written
+* permission of BES.
+*
+* Use of this work is governed by a license granted by BES.
+* This work contains confidential and proprietary information of
+* BES. which is protected by copyright, trade secret,
+* trademark and other intellectual property rights.
+*
+****************************************************************************/
 #include "capsensor_algorithm.h"
 #include "hal_trace.h"
 #include "string.h"
@@ -20,9 +20,9 @@
 #include "math.h"
 #include "hal_timer.h"
 #include "capsensor_driver.h"
+#include <inttypes.h>
 
 #define CAP_TICKS_TO_MS(tick)    TICKS_TO_MS(tick)
-#define SLIDE_BUF_LEN            10
 
 enum CAPSENSOR_USER_T {
     capsensor_user_slide_ch0 = (1 << 0),
@@ -33,20 +33,6 @@ static enum CAPSENSOR_USER_T capsensor_common_map = 0;
 
 static uint64_t key_state_pressed_timer_start[CAP_USED_TOUCH_NUM] = {0};
 static uint64_t key_state_pressed_timer_stop[CAP_USED_TOUCH_NUM] = {0};
-static uint8_t slide_flag = 0;
-static uint8_t slide_center_flag = 0;
-static float slide_buff[CAP_USED_TOUCH_NUM][SLIDE_BUF_LEN] = {0};
-static float slide_buff_max[CAP_USED_TOUCH_NUM] = {0};
-static float slide_front_buff[CAP_USED_TOUCH_NUM][SLIDE_BUF_LEN*2] = { 0 };
-static float slide_last_buff[CAP_USED_TOUCH_NUM][SLIDE_BUF_LEN*2] = { 0 };
-static float slide_moment_t1[CAP_USED_TOUCH_NUM] = {0};
-static float slide_moment_t2[CAP_USED_TOUCH_NUM] = {0};
-static signed int pressed_flag_index[CAP_USED_TOUCH_NUM] = { 0 };
-static signed int keyup_flag_index[CAP_USED_TOUCH_NUM] = { 0 };
-static signed int c2_delta_index[CAP_USED_TOUCH_NUM] = { 0 };
-static signed int c4_delta_index[CAP_USED_TOUCH_NUM] = { 0 };
-static bool pitch_formula_Di[CAP_USED_TOUCH_NUM] = { 0 };
-static bool pitch_formula_Di_key_up[CAP_USED_TOUCH_NUM] = { 0 };
 
 // Global variables
 static bool click_up_flag[CAP_USED_TOUCH_NUM] = {0};
@@ -105,70 +91,46 @@ static int on_ear_delay_count1=0;
 static int on_ear_delay_flag=0;
 static uint8_t ear_wait_state = 0;
 
-static uint64_t sample_cnt[CAP_USED_WEAR_NUM] = {0};
+static uint64_t sample_cnt[CAP_USED_TOUCH_NUM] = {0};
 
-// signed int sample_cnt_get(uint8_t channels) {
-//     assert(channels < CAP_USED_WEAR_NUM);
-//     return sample_cnt[channels];
-// }
 static int cnt_gap_time = 0;
-// static uint8_t two_ch_slide_thre = 3;
-// static uint8_t three_ch_slide_thre = 5;
 
 static float finger_pos = 0;
 
-#define SLIDE_GAP_METHOD
-#define SLIDE_VAR_METHOD
 
-#ifdef SLIDE_VAR_METHOD
-#define pos_var_thre 50
-//var method
-static float pos_former_var = 0;
-static float pos_var_value = 0;
-static float pos_mean_value = 0;
 static float pos_count_value = 0;
-#endif
-
 static float finger_press_pos = 0;
 static bool pos_judge_slide = false;
 static bool current_pos_flag = true;
-static float pos_data[CAP_USED_WEAR_NUM] = {0};
+static float pos_data[CAP_USED_TOUCH_NUM] = {0};
 
-static uint16_t ms_per_cnt = 15;
+static uint16_t ms_per_cnt = 25;
 #define pitch 30
 static int8_t chan_long_press_flag       = -1;
 
-#ifdef SLIDE_GAP_METHOD
-static float pos_max_val = 0;
-static float pos_min_val = 0;
+
+
 static float pos_former_max_val = 0;
 static float pos_former_min_val = 0;
 static bool first_data_flag = true;
+
+static float pos_gap_thre = 15;
+
+
+static bool slide_status_wait_release = false;
+
+#ifdef CAPSENSOR_SLIDE
 static int max_cnt = 0;
 static int min_cnt = 0;
 static int total_cnt = 0;
-static float pos_gap_thre = 15;
-#endif
-
-#ifdef SLIDE_VAR_METHOD
-static void welford_update_var(float currVal) {
-    pos_count_value++;
-    float delta = currVal - pos_mean_value;
-    pos_mean_value += delta / pos_count_value;
-    float delta2 = currVal - pos_mean_value;
-    pos_var_value += delta * delta2;
-
-    return;
-}
-#endif
+static float pos_max_val = 0;
+static float pos_min_val = 0;
 
 static float swipe_distance = 0;
 float capsensor_get_swipe_distance(void)
 {
     return swipe_distance;
 }
-
-static bool slide_status_wait_release = false;
 
 static inline float cal_finger_pos(float *data) {
 
@@ -185,7 +147,7 @@ static inline float cal_finger_pos(float *data) {
     }
 
 }
-
+#endif
 static inline int cal_time_gap_for_cnt(int start_cnt, int stop_cnt) {
     return (stop_cnt - start_cnt) * ms_per_cnt;
 }
@@ -221,10 +183,17 @@ void capsensor_get_learn_offset(int* m_learn_offset0, int* m_learn_offset1)
 
 void capsensor_set_offset(int m_offset0, int m_offset1)
 {
+#ifndef CAPSENSOR_WEAR_USE_ONE_PAD
     if(m_offset0 == 0 || m_offset1 == 0)
     {
         calculate_flag = true;
     }
+#else
+    if(m_offset0 == 0)
+    {
+        calculate_flag = true;
+    }
+#endif
     offset[0] = m_offset0;
     offset[1] = m_offset1;
 }
@@ -265,8 +234,13 @@ void capsensor_get_diff(int* m_wear_diff0, int* m_wear_diff1, int* m_touch_diff0
     *m_wear_diff0 = (int)(samp_diff[0] * wear_diffKr[0]);
     *m_wear_diff1 = (int)(samp_diff[1] * wear_diffKr[1]);
     *m_touch_diff0 = (int)touch_diff[0];
+#ifdef CAPSENSOR_SLIDE
     *m_touch_diff1 = (int)touch_diff[1];
     *m_touch_diff2 = (int)touch_diff[2];
+#else
+    *m_touch_diff1 = 0;
+    *m_touch_diff2 = 0;
+#endif
 }
 
 void capsensor_set_box_state(int m_in_box_state)
@@ -323,7 +297,7 @@ void capsensor_get_offear_rootcase(int* m_offear_rootcase)
  * @param cap_ref pointer of data
  * @return bool true is calcuate successfully.
  ***************************************************************************/
-static bool calculate_offset_value(uint32_t *data, bool flag, int16_t count, int * offset,  int *cap_detect, int *cap_ref)
+static bool calculate_offset_value(uint32_t *data, bool flag, int16_t count, int * offset_m,  int *cap_detect, int *cap_ref)
 {
     bool ret_val = false;
     static uint16_t cal_count = 0;   // calculate count.
@@ -338,18 +312,18 @@ static bool calculate_offset_value(uint32_t *data, bool flag, int16_t count, int
     }
 
     for (uint8_t i = 0; i < CAP_DETECT_WEAR_NUM; i++) {
-        offset_val[i] = (data[wear_data_index[i+2]] - data[wear_data_index[i]]); //offset:2-0 , 3-1
-        cap_ref[i] = cap_ref[i] + data[wear_data_index[i+2]];       //ref:2 3
-        cap_detect[i] = cap_detect[i] + data[wear_data_index[i]];   //det:0 1
+        offset_val[i] = (data[wear_data_index[i+2]] - data[wear_data_index[i]]); //offset_m:2-0 , 3-1
+        cap_ref[i] = cap_ref[i] + data[wear_data_index[i]];       //ref:0 1
+        cap_detect[i] = cap_detect[i] + data[wear_data_index[i+2]];   //det:2 3
         offset_val_sum[i] += offset_val[i];
     }
 
-    // calculate offset value.
+    // calculate offset_m value.
     if (flag == true) {
         cal_count++;
         if (cal_count >= cal_count_max) {
-            offset[0] = offset_val_sum[0] / (cal_count);
-            offset[1] = offset_val_sum[1] / (cal_count);
+            offset_m[0] = offset_val_sum[0] / (cal_count);
+            offset_m[1] = offset_val_sum[1] / (cal_count);
 
             cap_ref[0]=cap_ref[0]/(cal_count);
             cap_ref[1]=cap_ref[1]/(cal_count);
@@ -360,7 +334,7 @@ static bool calculate_offset_value(uint32_t *data, bool flag, int16_t count, int
             cal_count = 0;
             memset(offset_val_sum,0,sizeof(offset_val_sum));
             ret_val   = true;
-            CAPSENSOR_TRACE(0, "offset[0]=%d,  offset[1]=%d", (offset[0]), (offset[1]));
+            CAPSENSOR_TRACE(0, "offset[0]=%d,  offset[1]=%d", (offset_m[0]), (offset_m[1]));
         }
     }
     return ret_val;
@@ -399,15 +373,15 @@ int calcuate_ch_adc_sum(struct capsensor_sample_data * data, int ch_num, uint32_
  * @param void
  * @return void
  ***************************************************************************/
-void capsensor_wear_config_init(void)  //detect channel: 0,1 //ref channel: 2,3
+void capsensor_wear_config_init(void)  //detect channel: 2,3 //ref channel: 0,1
 {
-    wear_data_index[0] = cap_wear_config.wear_detect_channel_0;
-    wear_data_index[1] = cap_wear_config.wear_detect_channel_1;
-    wear_data_index[2] = cap_wear_config.wear_reference_channel_0;
-    wear_data_index[3] = cap_wear_config.wear_reference_channel_1;
+    wear_data_index[0] = cap_wear_config.wear_reference_channel_0;
+    wear_data_index[1] = cap_wear_config.wear_reference_channel_1;
+    wear_data_index[2] = cap_wear_config.wear_detect_channel_0;
+    wear_data_index[3] = cap_wear_config.wear_detect_channel_1;
 }
 
-int mse_evaluation_stable1(int samp_diff0_last[],int samp_diff1_last[],uint8_t mse_len,float th1)
+int mse_evaluation_stable1(int samp_diff0_last[],int samp_diff1_last[],uint8_t mse_len_m,float th1)
 {
     float ave0=0;
     float ave1=0;
@@ -420,15 +394,15 @@ int mse_evaluation_stable1(int samp_diff0_last[],int samp_diff1_last[],uint8_t m
 
     ave0=samp_diff0_last[0];
     ave1=samp_diff1_last[0];
-    for(i=1;i<mse_len;i++)
+    for(i=1;i<mse_len_m;i++)
     {
         mse0 = mse0 + (float)fabs(samp_diff0_last[i]-ave0);
         mse0 = mse0 + (float)fabs(samp_diff1_last[i]-ave1);
     }
-    mse0=mse0/(float)(mse_len-1)/2.0;
+    mse0=mse0/(float)(mse_len_m-1)/2.0;
     mse1=mse0;
 
-    for(i=0;i<mse_len;i++)
+    for(i=0;i<mse_len_m;i++)
     {
         if(samp_diff0_last[i]>max0)
         {
@@ -451,12 +425,12 @@ int mse_evaluation_stable1(int samp_diff0_last[],int samp_diff1_last[],uint8_t m
             mj1=i;
         }
     }
-    if(mse_len==6)
+    if(mse_len_m==6)
     {
         if((mi0==2)||(mi0==3))
         {
             mse0=0;
-            for(i=0;i<mse_len;i++)
+            for(i=0;i<mse_len_m;i++)
             {
                 mse0 = mse0 + (float)fabs(samp_diff0_last[i]-samp_diff0_last[mi0])*scale_coef1;
             }
@@ -464,7 +438,7 @@ int mse_evaluation_stable1(int samp_diff0_last[],int samp_diff1_last[],uint8_t m
         else if((mj0==2)||(mj0==3))
         {
             mse0=0;
-            for(i=0;i<mse_len;i++)
+            for(i=0;i<mse_len_m;i++)
             {
                 mse0 = mse0 + (float)fabs(samp_diff0_last[i]-samp_diff0_last[mj0])*scale_coef1;
             }
@@ -472,7 +446,7 @@ int mse_evaluation_stable1(int samp_diff0_last[],int samp_diff1_last[],uint8_t m
         else
         {
             mse0=0;
-            for(i=1;i<mse_len;i++)
+            for(i=1;i<mse_len_m;i++)
             {
                 mse0 = mse0 + (float)fabs(samp_diff0_last[i]-samp_diff0_last[0]);
             }
@@ -480,26 +454,26 @@ int mse_evaluation_stable1(int samp_diff0_last[],int samp_diff1_last[],uint8_t m
 
         if((mi1==2)||(mi1==3))
         {
-            for(i=0;i<mse_len;i++)
+            for(i=0;i<mse_len_m;i++)
             {
                 mse0 = mse0 + (float)fabs(samp_diff1_last[i]-samp_diff1_last[mi1])*scale_coef1;
             }
         }
         else if((mj1==2)||(mj1==3))
         {
-            for(i=0;i<mse_len;i++)
+            for(i=0;i<mse_len_m;i++)
             {
                 mse0 = mse0 + (float)fabs(samp_diff1_last[i]-samp_diff1_last[mj1])*scale_coef1;
             }
         }
         else
         {
-            for(i=1;i<mse_len;i++)
+            for(i=1;i<mse_len_m;i++)
             {
                 mse0 = mse0 + (float)fabs(samp_diff1_last[i]-samp_diff1_last[0]);
             }
         }
-        mse0=mse0/(float)(mse_len-1)/2.0;
+        mse0=mse0/(float)(mse_len_m-1)/2.0;
     }
 
     CAPSENSOR_TRACE(0, "mse_evaluation_stable1 mse0=%d", (int)(mse0));
@@ -592,8 +566,8 @@ CAP_KEY_STATUS capsensor_wear_process(struct capsensor_sample_data * data, int c
     int cur_offset1_mean = 0;
     int cur_offset0_std = 0;
     int cur_offset1_std = 0;
-    static int cap_detect[CAP_DETECT_WEAR_NUM] = {0};
-    static int cap_ref[CAP_DETECT_WEAR_NUM] = {0};
+    static int cap_detect[CAP_DETECT_WEAR_NUM] = {0, 0};
+    static int cap_ref[CAP_DETECT_WEAR_NUM] = {0, 0};
     static int cap_detect0_last[CAP_DETECT_BUF_LEN] = {0};
     static int cap_detect1_last[CAP_DETECT_BUF_LEN] = {0};
     static int samp_diff0_last[SAMP_DIFF_BUF_LEN] = {0};
@@ -618,6 +592,8 @@ CAP_KEY_STATUS capsensor_wear_process(struct capsensor_sample_data * data, int c
             return status;
         }
         calculate_flag = false;
+        cap_ref[0] = 0;
+        cap_ref[1] = 0;
     }
 
     for (i = 0; i < SAMP_DIFF_BUF_LEN - 1; i++) {
@@ -628,19 +604,14 @@ CAP_KEY_STATUS capsensor_wear_process(struct capsensor_sample_data * data, int c
     samp_offset0_last[0] = chan_data_sum[wear_data_index[2]] - chan_data_sum[wear_data_index[0]];
     samp_offset1_last[0] = chan_data_sum[wear_data_index[3]] - chan_data_sum[wear_data_index[1]];
     if (initial_offset >= 0) {
-        cap_detect0_last[initial_offset] = chan_data_sum[wear_data_index[0]];
-        cap_detect1_last[initial_offset] = chan_data_sum[wear_data_index[1]];
+        cap_detect0_last[initial_offset] = chan_data_sum[wear_data_index[2]];
+        cap_detect1_last[initial_offset] = chan_data_sum[wear_data_index[3]];
+        cap_ref[0] = cap_ref[0] + chan_data_sum[wear_data_index[0]];
+        cap_ref[1] = cap_ref[1] + chan_data_sum[wear_data_index[1]];
 
         if(initial_offset == 0) {
-            cap_ref[0] = 0;
-            cap_ref[1] = 0;
-            for(i = 0; i < CAP_DETECT_BUF_LEN - 1; i++)
-            {
-                cap_ref[0] = cap_ref[0] + chan_data_sum[wear_data_index[2]];
-                cap_ref[1] = cap_ref[1] + chan_data_sum[wear_data_index[3]];
-            }
-            cap_ref[0] = cap_ref[0] / (CAP_DETECT_BUF_LEN - 1);
-            cap_ref[1] = cap_ref[1] / (CAP_DETECT_BUF_LEN - 1);
+            cap_ref[0] = cap_ref[0] / (CAP_DETECT_BUF_LEN);
+            cap_ref[1] = cap_ref[1] / (CAP_DETECT_BUF_LEN);
         }
         initial_offset--;
         if(initial_offset != -1) {
@@ -649,21 +620,21 @@ CAP_KEY_STATUS capsensor_wear_process(struct capsensor_sample_data * data, int c
         }
     }
 
-    cap_ref[0] = (int)((cap_ref[0] * (1 - u_ref)) + (chan_data_sum[wear_data_index[2]] * u_ref));  //DC
-    cap_detect[0] = chan_data_sum[wear_data_index[0]];
+    cap_ref[0] = (int)((cap_ref[0] * (1 - u_ref)) + (chan_data_sum[wear_data_index[0]] * u_ref));  //DC
+    cap_detect[0] = chan_data_sum[wear_data_index[2]];
     for (i = 0; i < CAP_DETECT_AVE_N - 1; i++) {
         cap_detect[0] = cap_detect[0] + cap_detect0_last[i];
     }
     cap_detect[0] = cap_detect[0] / (CAP_DETECT_AVE_N);
-    samp_diff[0] = cap_ref[0] - cap_detect[0] - offset[0];
+    samp_diff[0] = cap_detect[0] - cap_ref[0] - offset[0];
 
-    cap_ref[1] = (int)((cap_ref[1] * (1 - u_ref)) + (chan_data_sum[wear_data_index[3]] * u_ref));
-    cap_detect[1] = chan_data_sum[wear_data_index[1]];
+    cap_ref[1] = (int)((cap_ref[1] * (1 - u_ref)) + (chan_data_sum[wear_data_index[1]] * u_ref));
+    cap_detect[1] = chan_data_sum[wear_data_index[3]];
     for (i = 0; i < CAP_DETECT_AVE_N - 1; i++) {
         cap_detect[1] = cap_detect[1] + cap_detect1_last[i];
     }
     cap_detect[1] = cap_detect[1] /(CAP_DETECT_AVE_N);
-    samp_diff[1] = cap_ref[1] - cap_detect[1] - offset[1];
+    samp_diff[1] = cap_detect[1] - cap_ref[1] - offset[1];
     CAPSENSOR_TRACE(0, "cap_ref[0]=%d, cap_ref[1]=%d", (int)(cap_ref[0]),  (int)(cap_ref[1]));
     CAPSENSOR_TRACE(0, "cap_detect[0]=%d, cap_detect[1]=%d",  (int)(cap_detect[0]),  (int)(cap_detect[1]));
     CAPSENSOR_TRACE(0, "samp_diff[0]=%d, samp_diff[1]=%d",  (int)(samp_diff[0]),  (int)(samp_diff[1]));
@@ -674,8 +645,8 @@ CAP_KEY_STATUS capsensor_wear_process(struct capsensor_sample_data * data, int c
         cap_detect0_last[CAP_DETECT_BUF_LEN - 1 - i] = cap_detect0_last[CAP_DETECT_BUF_LEN - 2 - i];
         cap_detect1_last[CAP_DETECT_BUF_LEN - 1 - i] = cap_detect1_last[CAP_DETECT_BUF_LEN - 2 - i];
     }
-    cap_detect0_last[0] = chan_data_sum[wear_data_index[0]];
-    cap_detect1_last[0] = chan_data_sum[wear_data_index[1]];
+    cap_detect0_last[0] = chan_data_sum[wear_data_index[2]];
+    cap_detect1_last[0] = chan_data_sum[wear_data_index[3]];
 
     for (i=0;i<SAMP_DIFF_BUF_LEN-1;i++) {
         samp_diff0_last[SAMP_DIFF_BUF_LEN-1-i]=samp_diff0_last[SAMP_DIFF_BUF_LEN-2-i];
@@ -701,12 +672,12 @@ CAP_KEY_STATUS capsensor_wear_process(struct capsensor_sample_data * data, int c
     cur_offset0_last[0]=offset0_cur;
     cur_offset1_last[0]=offset1_cur;
 
-    if(cur_offset1_last[CUR_OFFSET_BUF_LENGTH - 1] != 0)
+    if(cur_offset0_last[CUR_OFFSET_BUF_LENGTH - 1] != 0)
     {
         baseline_middle_offset0 = capsensor_calculate_offset0_middle(cur_offset0_last, CUR_OFFSET_BUF_LENGTH);
         baseline_middle_offset1 = capsensor_calculate_offset1_middle(cur_offset1_last, CUR_OFFSET_BUF_LENGTH);
-        CAPSENSOR_TRACE(0, "baseline_middle_offset0=%d", baseline_middle_offset0);
-        CAPSENSOR_TRACE(0, "baseline_middle_offset1=%d", baseline_middle_offset1);
+        CAPSENSOR_TRACE(0, "baseline_middle_cur_offset0=%d", baseline_middle_offset0);
+        CAPSENSOR_TRACE(0, "baseline_middle_cur_offset1=%d", baseline_middle_offset1);
 
         for (i=0;i<MIDDLE_OFFSET_BUF_LENGTH-1;i++)
         {
@@ -716,81 +687,86 @@ CAP_KEY_STATUS capsensor_wear_process(struct capsensor_sample_data * data, int c
         middle_offset0_last[0]=baseline_middle_offset0;
         middle_offset1_last[0]=baseline_middle_offset1;
 
-        for(int i = 0; i < MIDDLE_OFFSET_BUF_LENGTH; i++)
+        if(middle_offset0_last[MIDDLE_OFFSET_BUF_LENGTH - 1] != 0)
         {
-            cur_offset0_mean = cur_offset0_mean + middle_offset0_last[i];
-            cur_offset1_mean = cur_offset1_mean + middle_offset1_last[i];
-        }
-        cur_offset0_mean = cur_offset0_mean/MIDDLE_OFFSET_BUF_LENGTH;
-        cur_offset1_mean = cur_offset1_mean/MIDDLE_OFFSET_BUF_LENGTH;
-        CAPSENSOR_TRACE(0, "cur_offset0_mean=%d", cur_offset0_mean);
-        CAPSENSOR_TRACE(0, "cur_offset1_mean=%d", cur_offset1_mean);
-
-        for(int i = 0; i < MIDDLE_OFFSET_BUF_LENGTH; i++)
-        {
-            cur_offset0_std = cur_offset0_std + abs(cur_offset0_mean - middle_offset0_last[i]);
-            cur_offset1_std = cur_offset1_std + abs(cur_offset1_mean - middle_offset1_last[i]);
-        }
-        cur_offset0_std = cur_offset0_std/MIDDLE_OFFSET_BUF_LENGTH;
-        cur_offset1_std = cur_offset1_std/MIDDLE_OFFSET_BUF_LENGTH;
-        CAPSENSOR_TRACE(0, "cur_offset0_std=%d", cur_offset0_std);
-        CAPSENSOR_TRACE(0, "cur_offset1_std=%d", cur_offset1_std);
-
-#if (CHIP_CAPSENSOR_VER > 0)
-        if (baseline_middle_offset0 > offset[0]) {
-#else
-        if (baseline_middle_offset0 < offset[0]) {
-#endif
-            if(!out_box_flag)
+            for(int index = 0; index < MIDDLE_OFFSET_BUF_LENGTH; index++)
             {
-                CAPSENSOR_TRACE(0, "baselineoffset update 0.65 middle offset[0]=%d", baseline_middle_offset0);
-                offset[0] = (int)(offset[0]*0.65 + baseline_middle_offset0*0.35);
+                cur_offset0_mean = cur_offset0_mean + middle_offset0_last[index];
+                cur_offset1_mean = cur_offset1_mean + middle_offset1_last[index];
             }
-            else
+            cur_offset0_mean = cur_offset0_mean/MIDDLE_OFFSET_BUF_LENGTH;
+            cur_offset1_mean = cur_offset1_mean/MIDDLE_OFFSET_BUF_LENGTH;
+            CAPSENSOR_TRACE(0, "cur_offset0_mean=%d", cur_offset0_mean);
+            CAPSENSOR_TRACE(0, "cur_offset1_mean=%d", cur_offset1_mean);
+
+            for(int index = 0; index < MIDDLE_OFFSET_BUF_LENGTH; index++)
             {
-                if(cur_offset0_std < cap_wear_config.cap_wear_offset0_update_std)
+                cur_offset0_std = cur_offset0_std + abs(cur_offset0_mean - middle_offset0_last[index]);
+                cur_offset1_std = cur_offset1_std + abs(cur_offset1_mean - middle_offset1_last[index]);
+            }
+            cur_offset0_std = cur_offset0_std/MIDDLE_OFFSET_BUF_LENGTH;
+            cur_offset1_std = cur_offset1_std/MIDDLE_OFFSET_BUF_LENGTH;
+            CAPSENSOR_TRACE(0, "cur_offset0_std=%d", cur_offset0_std);
+            CAPSENSOR_TRACE(0, "cur_offset1_std=%d", cur_offset1_std);
+
+            baseline_middle_offset0 = capsensor_calculate_offset0_middle(middle_offset0_last, MIDDLE_OFFSET_BUF_LENGTH);
+            baseline_middle_offset1 = capsensor_calculate_offset1_middle(middle_offset1_last, MIDDLE_OFFSET_BUF_LENGTH);
+            CAPSENSOR_TRACE(0, "baseline_middle_mid_offset0=%d", baseline_middle_offset0);
+            CAPSENSOR_TRACE(0, "baseline_middle_mid_offset1=%d", baseline_middle_offset1);
+#if (CHIP_CAPSENSOR_VER > 0)
+            if (baseline_middle_offset0 < offset[0]) {
+#else
+            if (baseline_middle_offset0 > offset[0]) {
+#endif
+                if(!out_box_flag)
                 {
-                    baseline_middle_offset0 = capsensor_calculate_offset0_middle(middle_offset0_last, MIDDLE_OFFSET_BUF_LENGTH);
-                    CAPSENSOR_TRACE(0, "baselineoffset update 0.65 offset[0]=%d", baseline_middle_offset0);
+                    CAPSENSOR_TRACE(0, "baselineoffset update 0.65 middle offset[0]=%d", baseline_middle_offset0);
                     offset[0] = (int)(offset[0]*0.65 + baseline_middle_offset0*0.35);
                 }
-            }
-        }
-        else
-        {
-            if((abs)(offset[0] - baseline_middle_offset0) < cap_wear_config.cap_wear_offset0_update_threshold)
-            {
-                offset[0] = (int)(offset[0]*0.98 + baseline_middle_offset0*0.02);
-                CAPSENSOR_TRACE(0, "baselineoffset update 0.98 offset[0]=%d", offset[0]);
-            }
-        }
-
-#if (CHIP_CAPSENSOR_VER > 0)
-        if (baseline_middle_offset1 > offset[1]) {
-#else
-        if (baseline_middle_offset1 < offset[1]) {
-#endif
-            if(!out_box_flag)
-            {
-                CAPSENSOR_TRACE(0, "baselineoffset update 0.65 middle offset[1]=%d", baseline_middle_offset1);
-                offset[1] = (int)(offset[1]*0.65 + baseline_middle_offset1*0.35);
+                else
+                {
+                    if(cur_offset0_std < cap_wear_config.cap_wear_offset0_update_std)
+                    {
+                        CAPSENSOR_TRACE(0, "baselineoffset update 0.65 offset[0]=%d", baseline_middle_offset0);
+                        offset[0] = (int)(offset[0]*0.65 + baseline_middle_offset0*0.35);
+                    }
+                }
             }
             else
             {
-                if(cur_offset1_std < cap_wear_config.cap_wear_offset1_update_std)
+                if((abs)(offset[0] - baseline_middle_offset0) < cap_wear_config.cap_wear_offset0_update_threshold)
                 {
-                    baseline_middle_offset1 = capsensor_calculate_offset1_middle(middle_offset1_last, MIDDLE_OFFSET_BUF_LENGTH);
-                    CAPSENSOR_TRACE(0, "baselineoffset update 0.65 offset[1]=%d", baseline_middle_offset1);
-                    offset[1] = (int)(offset[1]*0.65 + baseline_middle_offset1*0.35);
+                    offset[0] = (int)(offset[0]*0.98 + baseline_middle_offset0*0.02);
+                    CAPSENSOR_TRACE(0, "baselineoffset update 0.98 offset[0]=%d", offset[0]);
                 }
             }
-        }
-        else
-        {
-            if((abs)(offset[1] - baseline_middle_offset1) < cap_wear_config.cap_wear_offset1_update_threshold)
+
+#if (CHIP_CAPSENSOR_VER > 0)
+            if (baseline_middle_offset1 < offset[1]) {
+#else
+            if (baseline_middle_offset1 > offset[1]) {
+#endif
+                if(!out_box_flag)
+                {
+                    CAPSENSOR_TRACE(0, "baselineoffset update 0.65 middle offset[1]=%d", baseline_middle_offset1);
+                    offset[1] = (int)(offset[1]*0.65 + baseline_middle_offset1*0.35);
+                }
+                else
+                {
+                    if(cur_offset1_std < cap_wear_config.cap_wear_offset1_update_std)
+                    {
+                        CAPSENSOR_TRACE(0, "baselineoffset update 0.65 offset[1]=%d", baseline_middle_offset1);
+                        offset[1] = (int)(offset[1]*0.65 + baseline_middle_offset1*0.35);
+                    }
+                }
+            }
+            else
             {
-                offset[1] = (int)(offset[1]*0.98 + baseline_middle_offset1*0.02);
-                CAPSENSOR_TRACE(0, "baselineoffset update 0.98 offset[1]=%d", offset[1]);
+                if((abs)(offset[1] - baseline_middle_offset1) < cap_wear_config.cap_wear_offset1_update_threshold)
+                {
+                    offset[1] = (int)(offset[1]*0.98 + baseline_middle_offset1*0.02);
+                    CAPSENSOR_TRACE(0, "baselineoffset update 0.98 offset[1]=%d", offset[1]);
+                }
             }
         }
     }
@@ -812,9 +788,9 @@ CAP_KEY_STATUS capsensor_wear_process(struct capsensor_sample_data * data, int c
             }
 
 #if (CHIP_CAPSENSOR_VER > 0)
-            if(max_offset[0] < baseline_middle_offset0)
-#else
             if(max_offset[0] > baseline_middle_offset0)
+#else
+            if(max_offset[0] < baseline_middle_offset0)
 #endif
             {
                 max_offset[0] = baseline_middle_offset0;
@@ -837,9 +813,9 @@ CAP_KEY_STATUS capsensor_wear_process(struct capsensor_sample_data * data, int c
             }
 
 #if (CHIP_CAPSENSOR_VER > 0)
-            if(max_offset[1] < baseline_middle_offset1)
-#else
             if(max_offset[1] > baseline_middle_offset1)
+#else
+            if(max_offset[1] < baseline_middle_offset1)
 #endif
             {
                 max_offset[1] = baseline_middle_offset1;
@@ -877,15 +853,16 @@ CAP_KEY_STATUS capsensor_wear_process(struct capsensor_sample_data * data, int c
             if(box_close_count >= cap_wear_config.cap_wear_in_box_count)
             {
                 CAPSENSOR_TRACE(0, "box close count OK!");
+                CAPSENSOR_TRACE(0, "box close cap_wear_offset_max=%d", cap_wear_config.cap_wear_offset_max);
                 box_offset[0] = offset0_cur;
                 box_offset[1] = offset1_cur;
                 rootcase0 = 3;
                 rootcase1 = 3;
 
 #if (CHIP_CAPSENSOR_VER > 0)
-                if(max_offset[0] > (box_offset[0] + cap_wear_config.cap_wear_in_box_diff1))
+                if(max_offset[0] < (box_offset[0] - cap_wear_config.cap_wear_in_box_diff1))
 #else
-                if(max_offset[0] < box_offset[0])
+                if(max_offset[0] > (box_offset[0] + cap_wear_config.cap_wear_in_box_diff1))
 #endif
                 {
                     rootcase0 = 4;
@@ -901,11 +878,13 @@ CAP_KEY_STATUS capsensor_wear_process(struct capsensor_sample_data * data, int c
                             if(max_offset[0] > learn_offset[0])
                             {
                                 learn_offset[0] = (int)(learn_offset[0]*0.6 + max_offset[0]*0.4);
+                                offset[0] = learn_offset[0];
                                 CAPSENSOR_TRACE(0, "box close update 0.6 learn_offset[0]=%d", learn_offset[0]);
                             }
                             else
                             {
                                 learn_offset[0] = (int)(learn_offset[0]*0.8 + max_offset[0]*0.2);
+                                offset[0] = learn_offset[0];
                                 CAPSENSOR_TRACE(0, "box close update 0.8 learn_offset[0]=%d", learn_offset[0]);
                             }
                         }
@@ -913,9 +892,9 @@ CAP_KEY_STATUS capsensor_wear_process(struct capsensor_sample_data * data, int c
                 }
 
 #if (CHIP_CAPSENSOR_VER > 0)
-                if(max_offset[1] > (box_offset[1] + cap_wear_config.cap_wear_in_box_diff2))
+                if(max_offset[1] < (box_offset[1] - cap_wear_config.cap_wear_in_box_diff2))
 #else
-                if(max_offset[1] < box_offset[1])
+                if(max_offset[1] > (box_offset[1] + cap_wear_config.cap_wear_in_box_diff2))
 #endif
                 {
                     rootcase1 = 4;
@@ -931,11 +910,13 @@ CAP_KEY_STATUS capsensor_wear_process(struct capsensor_sample_data * data, int c
                             if(max_offset[1] > learn_offset[1])
                             {
                                 learn_offset[1] = (int)(learn_offset[1]*0.6 + max_offset[1]*0.4);
+                                offset[1] = learn_offset[1];
                                 CAPSENSOR_TRACE(0, "box close update 0.6 learn_offset[1]=%d", learn_offset[1]);
                             }
                             else
                             {
                                 learn_offset[1] = (int)(learn_offset[1]*0.8 + max_offset[1]*0.2);
+                                offset[1] = learn_offset[1];
                                 CAPSENSOR_TRACE(0, "box close update 0.8 learn_offset[1]=%d", learn_offset[1]);
                             }
                         }
@@ -999,9 +980,17 @@ CAP_KEY_STATUS capsensor_wear_process(struct capsensor_sample_data * data, int c
     }
 
 #if (CHIP_CAPSENSOR_VER > 0)
-    if ((samp_diff[0] <= threshold_high[0]) || (samp_diff[1] <= threshold_high[1])) {
+#ifdef CAPSENSOR_WEAR_USE_ONE_PAD
+    if ((samp_diff[0] >= threshold_high[0]) || (samp_diff[1] >= threshold_high[1])) {
 #else
     if ((samp_diff[0] >= threshold_high[0]) && (samp_diff[1] >= threshold_high[1])) {
+#endif
+#else
+#ifdef CAPSENSOR_WEAR_USE_ONE_PAD
+    if ((samp_diff[0] <= threshold_high[0]) || (samp_diff[1] <= threshold_high[1])) {
+#else
+    if ((samp_diff[0] <= threshold_high[0]) && (samp_diff[1] <= threshold_high[1])) {
+#endif
 #endif
         CAPSENSOR_TRACE(0, "ON_EAR DECTECT");
         if (status.event != CAP_KEY_EVENT_ON_EAR && ear_wait_state == 0) {
@@ -1041,9 +1030,9 @@ CAP_KEY_STATUS capsensor_wear_process(struct capsensor_sample_data * data, int c
     }
 
 #if (CHIP_CAPSENSOR_VER > 0)
-    if ((samp_diff[0] > threshold_low[0]) && (samp_diff[1] > threshold_low[1])) {
-#else
     if ((samp_diff[0] < threshold_low[0]) && (samp_diff[1] < threshold_low[1])) {
+#else
+    if ((samp_diff[0] > threshold_low[0]) && (samp_diff[1] > threshold_low[1])) {
 #endif
         CAPSENSOR_TRACE(0, "OFF_EAR DECTECT");
         ear_wait_state = 0;
@@ -1062,20 +1051,8 @@ CAP_KEY_STATUS capsensor_wear_process(struct capsensor_sample_data * data, int c
         ear_on_count = 0;
     }
 
-    int t1 = 0;
-    if(samp_diff0_last[16] < -(cap_wear_config.cap_wear_jump_threshold1 + 3000))
-    {
-        CAPSENSOR_TRACE(0, " t1 = cap_wear_jump_threshold1 + 3000");
-        t1 = -(cap_wear_config.cap_wear_jump_threshold1 + 3000);
-    }
-    else
-    {
-        CAPSENSOR_TRACE(0, " t1 = samp_diff0_last[16]");
-        t1 = samp_diff0_last[16];
-    }
-
 #if (CHIP_CAPSENSOR_VER > 0)
-    if(samp_diff0_last[0] - t1 > cap_wear_config.cap_wear_jump_threshold1)
+    if(samp_diff0_last[16] - samp_diff0_last[0] > cap_wear_config.cap_wear_jump_threshold1)
 #else
     if(samp_diff0_last[10] - samp_diff0_last[0] > cap_wear_config.cap_wear_jump_threshold1)
 #endif
@@ -1098,19 +1075,8 @@ CAP_KEY_STATUS capsensor_wear_process(struct capsensor_sample_data * data, int c
         sensor0_off_count = 0;
     }
 
-    if(samp_diff1_last[16] < -(cap_wear_config.cap_wear_jump_threshold2 + 3000))
-    {
-        CAPSENSOR_TRACE(0, " t1 = cap_wear_jump_threshold2 + 3000");
-        t1 = -(cap_wear_config.cap_wear_jump_threshold2 + 3000);
-    }
-    else
-    {
-        CAPSENSOR_TRACE(0, " t1 = samp_diff1_last[16]");
-        t1 = samp_diff1_last[16];
-    }
-
 #if (CHIP_CAPSENSOR_VER > 0)
-    if(samp_diff1_last[0] - t1 > cap_wear_config.cap_wear_jump_threshold2)
+    if(samp_diff1_last[16] - samp_diff1_last[0] > cap_wear_config.cap_wear_jump_threshold2)
 #else
     if(samp_diff1_last[10] - samp_diff1_last[0] > cap_wear_config.cap_wear_jump_threshold2)
 #endif
@@ -1252,8 +1218,10 @@ void capsensor_set_touch_diffkr(float m_touch_diffKr0, float m_touch_diffKr1, fl
 void capsensor_touch_config_init(void)
 {
     touch_data_index[0] = cap_touch_config.slide_channel_0;
+#ifdef CAPSENSOR_SLIDE
     touch_data_index[1] = cap_touch_config.slide_channel_1;
     touch_data_index[2] = cap_touch_config.slide_channel_2;
+#endif
 }
 
 void capsensor_set_pos_gap_thre(float m_pos_gap_thre)
@@ -1265,6 +1233,7 @@ void capsensor_set_ms_per_cnt(uint16_t m_ms_per_cnt)
 {
     ms_per_cnt = m_ms_per_cnt;
 }
+
 /***************************************************************************
  * @brief calculate dc value
  *
@@ -1309,109 +1278,6 @@ float dc_value(int xin, uint8_t index)
     return dc[index];
 }
 
-static void calucate_cap_max_value(uint8_t channels)
-{
-    slide_buff_max[channels] = slide_front_buff[channels][0]; //????????????????????
-
-    for (int i = 1; i < SLIDE_BUF_LEN*2; i++) {
-
-        if (fabs(slide_front_buff[channels][i]) > fabs(slide_buff_max[channels])) { //?????????????��????????
-            slide_buff_max[channels] = slide_front_buff[channels][i];  // update max cap value
-        }
-    }
-}
-
-static float calucate_th1_moment(uint8_t channels)
-{
-    float t1 = 0;
-    float target = (slide_buff_max[channels] * 0.5f);  // ?????
-    float closest = slide_front_buff[channels][9];      // ????keydown???????????????
-    // float minDistance = fabsf(slide_front_buff[channels][9] - target);  // ???????��????
-
-    for (int i = 4; i < SLIDE_BUF_LEN + 5; i++) { //slide_front_buff[4]-[14]
-        // float distance = fabsf(slide_front_buff[channels][i] - target);
-        //CAPSENSOR_TRACE(0,"minDistance:%d, distance%d slide_front_buff[%d][%d]:%d  target:%d", (int)minDistance, (int)distance, channels, i, (int)slide_front_buff[channels][i], (int)target);
-        // if (distance <= minDistance && slide_front_buff[channels][i] < target && slide_front_buff[channels][i-1] > target && slide_front_buff[channels][i] < slide_front_buff[channels][i-1]) {
-        if (slide_front_buff[channels][i] < target && slide_front_buff[channels][i-1] > target) {
-            // minDistance = distance;
-            closest = slide_front_buff[channels][i];
-
-            t1 = (target - slide_front_buff[channels][i-1])/(closest - slide_front_buff[channels][i-1]);
-            c2_delta_index[channels] = i - (SLIDE_BUF_LEN - 1);
-#if CAPSENSOR_FLOAT_PRINTF
-            CAPSENSOR_TRACE(0, "[0] index:%d c2:%d c1=%d, th1*max= %d", i, (int)closest, (int)slide_front_buff[channels][i-1],  (int)target);
-            CAPSENSOR_TRACE(0, "[%s] c2 index:%d", __func__, c2_delta_index[channels]);
-#endif
-        }
-    }
-
-    if (t1 == 0 && target < slide_front_buff[channels][8] && target > closest) {
-        t1 = (target - slide_front_buff[channels][8]) / (closest - slide_front_buff[channels][8]);
-        c2_delta_index[channels] = 0;
-#if CAPSENSOR_FLOAT_PRINTF
-        CAPSENSOR_TRACE(0, "[1] c2:%d c1=%d, th1*max= %d\n", (int)closest, (int)slide_front_buff[channels][8], (int)target);
-        CAPSENSOR_TRACE(0, "[%s] c2 index:%d", __func__, c2_delta_index[channels]);
-#endif
-    }
-
-    return t1;
-}
-
-// static float calucate_th2_moment(uint8_t channels)
-// {
-//     float t2 = 0;
-//     float target = (slide_buff_max[channels] * 0.5f);  // Ŀ����
-//     float closest = slide_last_buff[channels][9];      // ����keyupʱ����Ŀ���������
-//     // float minDistance = fabsf(slide_last_buff[channels][9] - target);  // ��ʼ����С����
-
-//     for (int j = 4; j < SLIDE_BUF_LEN + 5; j++) { //slide_last_buff[4]-[14]
-//         // float distance = fabsf(slide_last_buff[channels][j] - target);
-//         //CAPSENSOR_TRACE(0,"minDistance:%d, distance%d slide_last_buff[%d][%d]:%d  target:%d", (int)minDistance, (int)distance, channels, j, (int)slide_last_buff[channels][j], (int)target);
-//         // if (distance <= minDistance && slide_last_buff[channels][j] > target && slide_last_buff[channels][j - 1] < target && slide_last_buff[channels][j] > slide_last_buff[channels][j - 1]) {
-//         if (slide_last_buff[channels][j] > target && slide_last_buff[channels][j - 1] < target) {
-//             // minDistance = distance;
-//             closest = slide_last_buff[channels][j];
-
-//             t2 = (slide_last_buff[channels][j-1] - target)/(slide_last_buff[channels][j-1] - closest);
-//             c4_delta_index[channels] = j - (SLIDE_BUF_LEN - 1);
-// #if CAPSENSOR_FLOAT_PRINTF
-//             CAPSENSOR_TRACE(0, "[0] index:%d c4:%d c3=%d, th2*max= %d", j, (int)closest, (int)slide_last_buff[channels][j-1],  (int)target);
-//             CAPSENSOR_TRACE(0, "[%s] c4 index:%d", __func__, c4_delta_index[channels]);
-// #endif
-//         }
-//     }
-
-//     if (t2 == 0 && target > slide_last_buff[channels][8] && target < closest) {
-//         t2 = (slide_last_buff[channels][8] - target) / (slide_last_buff[channels][8] - closest);
-//         c4_delta_index[channels] = 0;
-// #if CAPSENSOR_FLOAT_PRINTF
-//         CAPSENSOR_TRACE(0, "[1] c4:%d c3=%d, th2*max= %d\n", (int)closest, (int)slide_last_buff[channels][8], (int)target);
-//         CAPSENSOR_TRACE(0, "[%s] c4 index:%d", __func__, c4_delta_index[channels]);
-// #endif
-//     }
-
-//     return t2;
-// }
-
-void find_front_buf_len_point(uint8_t channels)
-{
-    for (uint8_t i = 10; i < SLIDE_BUF_LEN*2; i++) {
-        slide_front_buff[channels][i] = 0;
-    }
-    for (uint8_t i = 0; i < SLIDE_BUF_LEN; i++) {
-        slide_front_buff[channels][SLIDE_BUF_LEN - i - 1] = slide_buff[channels][SLIDE_BUF_LEN - i - 1];
-    }
-}
-
-void find_last_buf_len_point(uint8_t channels)
-{
-    for (uint8_t i = 10; i < SLIDE_BUF_LEN*2; i++) {
-        slide_last_buff[channels][i] = 0;
-    }
-    for (uint8_t i = 0; i < SLIDE_BUF_LEN; i++) {
-        slide_last_buff[channels][SLIDE_BUF_LEN - i - 1] = slide_buff[channels][SLIDE_BUF_LEN - i - 1];
-    }
-}
 
 /***************************************************************************
  * @brief calculate the states of touch button
@@ -1428,7 +1294,6 @@ static uint8_t key_driver(int xin, float dc, uint8_t pre_state, uint8_t channels
     float t1;
     float keydown_threshold;
     static float key_pressure_sum[CAP_USED_TOUCH_NUM] = {0};
-    
     static bool long_press_reset             = 0;
     static bool longlong_press_flag          = 0;
 
@@ -1470,10 +1335,6 @@ static uint8_t key_driver(int xin, float dc, uint8_t pre_state, uint8_t channels
                 key_state_pressed_timer_start[channels] = timer_start[channels];
                 CAPSENSOR_TRACE(1, "<0> touch keydown[%d] ,timer:%lld ", channels, key_state_pressed_timer_start[channels]);
 
-                find_front_buf_len_point(channels);
-                pressed_flag_index[channels] = 0;
-
-                pitch_formula_Di[channels] = true;  //��ʼ����X��ʽ�ı�־
             }
             break;
         case KEY_STATE_PRESSED:
@@ -1487,10 +1348,6 @@ static uint8_t key_driver(int xin, float dc, uint8_t pre_state, uint8_t channels
 
                 timer_stop[channels] = sample_cnt[channels];
 
-                if (pressed_flag_index[channels] < 10) {
-                    slide_front_buff[channels][pressed_flag_index[channels] + SLIDE_BUF_LEN] = (float)xin - dc;
-                    pressed_flag_index[channels]++;
-                }
 
                 cnt_gap_time = cal_time_gap_for_cnt(timer_start[channels], timer_stop[channels]);
                 if (cnt_gap_time >= cap_touch_config.cap_key_long_interval)
@@ -1507,7 +1364,6 @@ static uint8_t key_driver(int xin, float dc, uint8_t pre_state, uint8_t channels
                         }
                     }
 
-                    slide_flag = 0;
                     chan_long_press_flag = channels;
                     cap_state[channels].cur_state = KEY_STATE_WAIT_RELEASE;
 
@@ -1516,8 +1372,6 @@ static uint8_t key_driver(int xin, float dc, uint8_t pre_state, uint8_t channels
             }
             else
             {
-                pitch_formula_Di[channels] = false;  //ֹͣ����X��ʽ�ı�־
-                pitch_formula_Di_key_up[channels] = true;  //����ʱ��һ֡
                 click_up_flag[channels] = true;
                 CAPSENSOR_TRACE(1, "<1> touch pressed[%d] = %f > %f", channels, (double)(xin - dc), (double)keydown_threshold);
                 if (cap_state[channels].pre_state == KEY_STATE_PRESSED)
@@ -1543,15 +1397,7 @@ static uint8_t key_driver(int xin, float dc, uint8_t pre_state, uint8_t channels
                     cnt_gap_time = cal_time_gap_for_cnt(timer_start[channels], timer_stop[channels]);
                     CAPSENSOR_TRACE(1, "timer = %d key_click!", cnt_gap_time);
 
-                    calucate_cap_max_value(channels); //??????????????10????????????
-                    slide_moment_t1[channels] = calucate_th1_moment(channels); //??t1??��??????
 
-                    find_last_buf_len_point(channels); //???????????10????
-#if CAPSENSOR_FLOAT_PRINTF
-                    int sdm_int = (int)slide_moment_t1[channels];
-                    int sdm_float = (int)((slide_moment_t1[channels]-(float)(sdm_int))*1000000);
-                    CAPSENSOR_TRACE(1, "[%s] slide_moment_t1_float[%d] = %d.%06d !!!", __func__, channels, sdm_int, sdm_float);
-#endif
                     uint16_t cap_key_click_min_duration_thre = 0;
                     if (cap_state[channels].pre_state < CAP_KEY_EVENT_CLICK)
                     cap_key_click_min_duration_thre = cap_touch_config.cap_key_click_min_duration;
@@ -1561,11 +1407,14 @@ static uint8_t key_driver(int xin, float dc, uint8_t pre_state, uint8_t channels
                         (cnt_gap_time > cap_key_click_min_duration_thre))
                     {
                         key_return = CAP_KEY_EVENT_CLICK;
-                        keyup_flag_index[channels] = 0;
                     }
                     else
                     {
-                        slide_flag = 0;
+                        for(int i = 0; i < CAP_USED_TOUCH_NUM; i++)
+                        {
+                            cap_state[i].cur_state = KEY_STATE_NONE;
+                        }
+
                         CAPSENSOR_TRACE(1, "KEY_STATE_PRESSED-->APP_KEY_EVENT_UP!");
                         key_return = CAP_KEY_EVENT_UP;
                     }
@@ -1632,55 +1481,36 @@ static uint8_t key_driver(int xin, float dc, uint8_t pre_state, uint8_t channels
     return key_return;
 }   /* end key_driver */
 
-// static uint8_t cap_get_user(uint8_t channels)
-// {
-//     uint8_t user_map = 0;
-//     user_map = (1 << channels);
-//     return user_map;
-// }
 
 static uint8_t capsensor_event_judge(uint64_t * timer_start, uint64_t * timer_stop)
 {
     uint8_t key_event = CAP_KEY_EVENT_NONE;
     if (cap_state[0].cur_state ==  CAP_KEY_EVENT_NONE
+#ifdef CAPSENSOR_SLIDE
             && cap_state[1].cur_state == CAP_KEY_EVENT_NONE
-            && cap_state[2].cur_state == CAP_KEY_EVENT_NONE) {
+            && cap_state[2].cur_state == CAP_KEY_EVENT_NONE
+#endif
+            ) {
+
         bool clear_state_flag = false;
-        if (cap_state[0].pre_state >= cap_state[1].pre_state && cap_state[0].pre_state >= cap_state[2].pre_state) {
-            cnt_gap_time = cal_time_gap_for_cnt(timer_start[0], timer_stop[0]);
-            if (cnt_gap_time >= cap_touch_config.cap_key_double_interval) {
-                key_event = cap_state[0].pre_state;
-                clear_state_flag = true;
-                CAPSENSOR_TRACE(1, "key_event=%d", key_event);
-            }
-        } else if (cap_state[1].pre_state >= cap_state[0].pre_state && cap_state[1].pre_state >= cap_state[2].pre_state) {
-            cnt_gap_time = cal_time_gap_for_cnt(timer_start[1], timer_stop[1]);
-            if (cnt_gap_time >= cap_touch_config.cap_key_double_interval) {
-                key_event = cap_state[1].pre_state;
-                clear_state_flag = true;
-                CAPSENSOR_TRACE(1, "key_event=%d", key_event);
-            }
-        } else if (cap_state[2].pre_state >= cap_state[0].pre_state && cap_state[2].pre_state >= cap_state[1].pre_state) {
-            cnt_gap_time = cal_time_gap_for_cnt(timer_start[2], timer_stop[2]);
-            if (cnt_gap_time >= cap_touch_config.cap_key_double_interval) {
-                key_event = cap_state[2].pre_state;
-                clear_state_flag = true;
-                CAPSENSOR_TRACE(1, "key_event=%d", key_event);
-            }
+        uint8_t max_ch = 0;
+#ifdef CAPSENSOR_SLIDE
+        for (uint8_t i = 1; i < CAP_USED_TOUCH_NUM; i++) {
+            if (cap_state[i].pre_state > cap_state[max_ch].pre_state)
+                max_ch = i;
+        }
+#endif
+        cnt_gap_time = cal_time_gap_for_cnt(timer_start[max_ch], timer_stop[max_ch]);
+        if (cnt_gap_time >= cap_touch_config.cap_key_double_interval) {
+            key_event = cap_state[max_ch].pre_state;
+            clear_state_flag = true;
+            CAPSENSOR_TRACE(1, "key_event=%d", key_event);
         }
 
         if (clear_state_flag) {
-            slide_flag = 0;
-            slide_center_flag = 0;
-            for(uint8_t i=0;i < 3;i++) {
+            for(uint8_t i=0;i < CAP_USED_TOUCH_NUM;i++) {
                 reset_flag[i] = false;
                 cap_state[i].pre_state = CAP_KEY_EVENT_NONE;
-                slide_moment_t1[i] = 0;
-                slide_moment_t2[i] = 0;
-                c2_delta_index[i] = 0;
-                c4_delta_index[i] = 0;
-                pressed_flag_index[i] = 0;
-                keyup_flag_index[i] = 0;
             }
         }
     }
@@ -1702,12 +1532,6 @@ uint8_t key_read(int xin, float dc, uint8_t *key, uint8_t channels, uint64_t * t
 {
     uint8_t key_return = CAP_KEY_EVENT_NONE;
 
-    for (uint8_t i = SLIDE_BUF_LEN - 1; i > 0; i--) {
-        slide_buff[channels][SLIDE_BUF_LEN - 1 - i] = slide_buff[channels][SLIDE_BUF_LEN - i];
-    }
-
-    slide_buff[channels][9] = (float)xin-dc;
-
     *key = key_driver(xin, dc, cap_state[channels].pre_state, channels, timer_start, timer_stop);
 
     CAPSENSOR_TRACE(0, "key driver result %d", *key);
@@ -1716,8 +1540,13 @@ uint8_t key_read(int xin, float dc, uint8_t *key, uint8_t channels, uint64_t * t
     CAPSENSOR_TRACE(0, "slide_status_wait_release %d", slide_status_wait_release);
 
     if (cap_state[0].cur_state == CAP_KEY_EVENT_NONE &&
+#ifdef CAPSENSOR_SLIDE
         cap_state[1].cur_state == CAP_KEY_EVENT_NONE &&
-        cap_state[2].cur_state == CAP_KEY_EVENT_NONE) {
+        cap_state[2].cur_state == CAP_KEY_EVENT_NONE
+#else
+        true
+#endif
+        ) {
             slide_happend_before_long_press = false;
             slide_status_wait_release = false;
             pos_former_max_val = 0;
@@ -1734,10 +1563,8 @@ uint8_t key_read(int xin, float dc, uint8_t *key, uint8_t channels, uint64_t * t
         pos_former_min_val = 0;
         first_data_flag = true;
         pos_count_value = 0;
-        pos_var_value = 0;
-        pos_mean_value = 0;
     }
-    
+
     // slide event reported before reaching long press time
     if (slide_status_wait_release && chan_long_press_flag == -1) {
         slide_happend_before_long_press = true;
@@ -1754,16 +1581,14 @@ uint8_t key_read(int xin, float dc, uint8_t *key, uint8_t channels, uint64_t * t
         *key = CAP_KEY_EVENT_NONE;
     }
     
-
+#ifdef CAPSENSOR_SLIDE
     if ((cap_state[0].cur_state != CAP_KEY_EVENT_NONE || 
         cap_state[1].cur_state != CAP_KEY_EVENT_NONE || 
         cap_state[2].cur_state != CAP_KEY_EVENT_NONE) && !slide_status_wait_release) {
         if (current_pos_flag) {
-            // pos_judge_slide = false;
             current_pos_flag = false;
             finger_press_pos = finger_pos;
 
-            #ifdef SLIDE_GAP_METHOD
             // gap method
             if (first_data_flag) {
                 CAPSENSOR_TRACE(0, "===start record x-pos===");
@@ -1796,17 +1621,14 @@ uint8_t key_read(int xin, float dc, uint8_t *key, uint8_t channels, uint64_t * t
                     min_cnt = total_cnt;
                 }
             }
-            #endif
 
-            #ifdef SLIDE_VAR_METHOD
-            // var method
-            pos_former_var = pos_var_value;
-            welford_update_var(finger_pos);
-            #endif
+            pos_count_value++;
+
+
         }
     } else {
         if (current_pos_flag) {
-            #ifdef SLIDE_GAP_METHOD
+
             // gap method
             float pos_cur_gap = pos_former_max_val - pos_former_min_val;
             CAPSENSOR_TRACE(0, "x_pos gap %d.%.2d",(int)pos_cur_gap,(int)((pos_cur_gap-(int)(pos_cur_gap))*100));
@@ -1818,28 +1640,8 @@ uint8_t key_read(int xin, float dc, uint8_t *key, uint8_t channels, uint64_t * t
             }
 
             current_pos_flag = false;
-            // finger_press_pos = 0;
-
-            // first_data_flag = true;
-            // pos_former_max_val = 0;
-            // pos_former_min_val = 0;
-            #endif
-
-            #ifdef SLIDE_VAR_METHOD
-            // var method
-            if (pos_count_value > 1)
-            pos_var_value =  pos_former_var / (pos_count_value-1);
-
-            // if (pos_var_value > pos_var_thre)
-            // pos_judge_slide = true;
-
-            current_pos_flag = false;
-            finger_press_pos = 0;
-
-            pos_var_value = 0;
             pos_count_value = 0;
-            pos_mean_value = 0;
-            #endif
+            finger_press_pos = 0;
         }
     }
 
@@ -1852,49 +1654,35 @@ uint8_t key_read(int xin, float dc, uint8_t *key, uint8_t channels, uint64_t * t
         pos_former_max_val = 0;
         pos_former_min_val = 0;
         first_data_flag = true;
-        pos_var_value = 0;
         pos_count_value = 0;
-        pos_mean_value = 0;
         CAPSENSOR_TRACE(0, "x_pos judge slide when there stil have channels not released");
         CAPSENSOR_TRACE(0, "max_cnt %d, min_cnt %d",max_cnt,min_cnt);
     } else {
         pos_judge_slide = false;
     }
 
-
-
     if (pos_judge_slide) {
 
         if (max_cnt < min_cnt) {
             key_return = CAP_KEY_EVENT_UPSLIDE;
             CAPSENSOR_TRACE(0,"capensor state = raw finger position correct upslide!");
-            for (uint8_t i = 0;i < 3;i++) {
+            for (uint8_t i = 0;i < CAP_USED_TOUCH_NUM;i++) {
                 cap_state[i].pre_state = CAP_KEY_EVENT_NONE;
             }
 
-            for (uint8_t i = 0;i < 3;i++) {
-                pressed_flag_index[i] = 0;
-                keyup_flag_index[i] = 0;
-            }
             return key_return;
         } else if (max_cnt > min_cnt ) {
             key_return = CAP_KEY_EVENT_DOWNSLIDE;
 
             CAPSENSOR_TRACE(0,"capensor state = raw finger position correct downslide!");
-            for (uint8_t i = 0;i < 3;i++) {
+            for (uint8_t i = 0;i < CAP_USED_TOUCH_NUM;i++) {
                 cap_state[i].pre_state = CAP_KEY_EVENT_NONE;
             }
 
-            for (uint8_t i = 0;i < 3;i++) {
-                pressed_flag_index[i] = 0;
-                keyup_flag_index[i] = 0;
-            }
             return key_return;
         }
-
-       
     }
-
+#endif
     switch(cap_state[channels].pre_state)
     {
         case CAP_KEY_EVENT_NONE:
@@ -1915,6 +1703,11 @@ uint8_t key_read(int xin, float dc, uint8_t *key, uint8_t channels, uint64_t * t
             if(*key == CAP_KEY_EVENT_DOWN)
             {
                 key_return = CAP_KEY_EVENT_DOWN;
+            }
+
+            if(*key == CAP_KEY_EVENT_UP)
+            {
+                key_return = CAP_KEY_EVENT_UP;
             }
 
             if (*key == CAP_KEY_EVENT_CLICK)
@@ -1948,7 +1741,7 @@ uint8_t key_read(int xin, float dc, uint8_t *key, uint8_t channels, uint64_t * t
                 {
                     timer_stop[channels] = sample_cnt[channels];
                     cnt_gap_time = cal_time_gap_for_cnt(timer_start[channels], timer_stop[channels]);
-                    CAPSENSOR_TRACE(1, " slide_flag status =%d", slide_flag);
+
                     CAPSENSOR_TRACE(1, " single click cnt_gap_time =%d", cnt_gap_time);
                     if (!pos_judge_slide && !slide_status_wait_release && cnt_gap_time >= cap_touch_config.cap_key_double_interval)
                     {
@@ -1968,6 +1761,12 @@ uint8_t key_read(int xin, float dc, uint8_t *key, uint8_t channels, uint64_t * t
             {
                 key_return = CAP_KEY_EVENT_DOWN;
             }
+
+            if(*key == CAP_KEY_EVENT_UP)
+            {
+                key_return = CAP_KEY_EVENT_UP;
+            }
+
             if (*key == CAP_KEY_EVENT_CLICK)
             {
                 key_return = CAP_KEY_EVENT_UP;
@@ -2009,6 +1808,12 @@ uint8_t key_read(int xin, float dc, uint8_t *key, uint8_t channels, uint64_t * t
             {
                 key_return = CAP_KEY_EVENT_DOWN;
             }
+
+            if(*key == CAP_KEY_EVENT_UP)
+            {
+                key_return = CAP_KEY_EVENT_UP;
+            }
+
             if (*key == CAP_KEY_EVENT_CLICK)
             {
                 key_return = CAP_KEY_EVENT_UP;
@@ -2050,6 +1855,12 @@ uint8_t key_read(int xin, float dc, uint8_t *key, uint8_t channels, uint64_t * t
             {
                 key_return = CAP_KEY_EVENT_DOWN;
             }
+
+            if(*key == CAP_KEY_EVENT_UP)
+            {
+                key_return = CAP_KEY_EVENT_UP;
+            }
+
             if (*key == CAP_KEY_EVENT_CLICK)
             {
                 key_return = CAP_KEY_EVENT_UP;
@@ -2079,6 +1890,12 @@ uint8_t key_read(int xin, float dc, uint8_t *key, uint8_t channels, uint64_t * t
             {
                 key_return = CAP_KEY_EVENT_DOWN;
             }
+
+            if(*key == CAP_KEY_EVENT_UP)
+            {
+                key_return = CAP_KEY_EVENT_UP;
+            }
+
             if (*key == CAP_KEY_EVENT_CLICK)
             {
                 key_return = CAP_KEY_EVENT_UP;
@@ -2110,31 +1927,9 @@ uint8_t key_read(int xin, float dc, uint8_t *key, uint8_t channels, uint64_t * t
                 key_return = CAP_KEY_EVENT_DOWN;
             }
 
-            if (*key == CAP_KEY_EVENT_CLICK)
+            if(*key == CAP_KEY_EVENT_UP)
             {
                 key_return = CAP_KEY_EVENT_UP;
-                cap_state[channels].pre_state = CAP_KEY_EVENT_SEVENCLICK;
-                timer_start[channels] = sample_cnt[channels];
-                cnt_gap_time = cal_time_gap_for_cnt(timer_start[channels], timer_stop[channels]);
-                CAPSENSOR_TRACE(1, " seven click times =%d", cnt_gap_time);
-            }
-            else
-            {
-                timer_stop[channels] = sample_cnt[channels];
-                cnt_gap_time = cal_time_gap_for_cnt(timer_start[channels], timer_stop[channels]);
-                if (cnt_gap_time >= cap_touch_config.cap_key_rampage_interval)
-                {
-                    key_return = CAP_KEY_EVENT_SIXCLICK;
-                    reset_flag[channels] = false;
-                    cap_state[channels].pre_state = CAP_KEY_EVENT_NONE;
-                    CAPSENSOR_TRACE(1, "six click times =%d", cnt_gap_time);
-                }
-            }
-            break;
-        case CAP_KEY_EVENT_SEVENCLICK:
-            if(*key == CAP_KEY_EVENT_DOWN)
-            {
-                key_return = CAP_KEY_EVENT_DOWN;
             }
 
             if (*key == CAP_KEY_EVENT_CLICK)
@@ -2151,10 +1946,48 @@ uint8_t key_read(int xin, float dc, uint8_t *key, uint8_t channels, uint64_t * t
                 cnt_gap_time = cal_time_gap_for_cnt(timer_start[channels], timer_stop[channels]);
                 if (cnt_gap_time >= cap_touch_config.cap_key_rampage_interval)
                 {
-                    key_return = CAP_KEY_EVENT_SEVENCLICK;
-                    reset_flag[channels] = false;
-                    cap_state[channels].pre_state = CAP_KEY_EVENT_NONE;
-                    CAPSENSOR_TRACE(1, "seven click times =%d", cnt_gap_time);
+                    //capsensor_common_map &= ~cap_get_user(channels);
+                    if (capsensor_common_map == 0) {
+                        key_return = capsensor_event_judge(timer_start, timer_stop);
+                        CAPSENSOR_TRACE(1, "six click time =%d", cnt_gap_time);
+                    } else {
+                        CAPSENSOR_TRACE(1, "capsensor_common_map =%d , other channel pressed!!!", capsensor_common_map);
+                    }
+                }
+            }
+            break;
+        case CAP_KEY_EVENT_SEVENCLICK:
+            if(*key == CAP_KEY_EVENT_DOWN)
+            {
+                key_return = CAP_KEY_EVENT_DOWN;
+            }
+
+            if(*key == CAP_KEY_EVENT_UP)
+            {
+                key_return = CAP_KEY_EVENT_UP;
+            }
+
+            if (*key == CAP_KEY_EVENT_CLICK)
+            {
+                key_return = CAP_KEY_EVENT_UP;
+                cap_state[channels].pre_state = CAP_KEY_EVENT_SEVENCLICK;
+                timer_start[channels] = sample_cnt[channels];
+                cnt_gap_time = cal_time_gap_for_cnt(timer_start[channels], timer_stop[channels]);
+                CAPSENSOR_TRACE(1, " seven click times =%d", cnt_gap_time);
+            }
+            else
+            {
+                timer_stop[channels] = sample_cnt[channels];
+                cnt_gap_time = cal_time_gap_for_cnt(timer_start[channels], timer_stop[channels]);
+                if (cnt_gap_time >= cap_touch_config.cap_key_rampage_interval)
+                {
+                    //capsensor_common_map &= ~cap_get_user(channels);
+                    if (capsensor_common_map == 0) {
+                        key_return = capsensor_event_judge(timer_start, timer_stop);
+                        CAPSENSOR_TRACE(1, "seven click time =%d", cnt_gap_time);
+                    } else {
+                        CAPSENSOR_TRACE(1, "capsensor_common_map =%d , other channel pressed!!!", capsensor_common_map);
+                    }
                 }
             }
             break;
@@ -2179,6 +2012,7 @@ CAP_KEY_STATUS capsensor_touch_process(struct capsensor_sample_data * data, int 
     uint8_t keydown = 0;
     uint8_t counti  = 0;
     CAP_KEY_STATUS status;
+    memset(&status, 0, sizeof(status));
 
     for (uint8_t i = 0; i < CAP_USED_TOUCH_NUM; i++) {
         sample_cnt[i]++;
@@ -2200,8 +2034,9 @@ CAP_KEY_STATUS capsensor_touch_process(struct capsensor_sample_data * data, int 
     }
 
     current_pos_flag = true;
+#ifdef CAPSENSOR_SLIDE
     finger_pos = cal_finger_pos(pos_data);
-
+#endif
     for (uint8_t i = 0; i < CAP_USED_TOUCH_NUM; i++) {
 
         if ((keydown == CAP_KEY_EVENT_CLICK) || (keydown == CAP_KEY_EVENT_UP)) { //debounce
@@ -2275,16 +2110,42 @@ CAP_KEY_STATUS capsensor_touch_process(struct capsensor_sample_data * data, int 
                 case CAP_KEY_EVENT_UPSLIDE:
                     status.event = key;
                     CAPSENSOR_TRACE(1, "chan=%d presskey=%d is upsilde click", touch_data_index[i], status.event);
-                    // CAPSENSOR_TRACE(0, "capsensor state [d1]1= : %d.%04d", (int)d1, (int)((d1-(int)d1)*10000));
-                    // CAPSENSOR_TRACE(0, "capsensor state [d2]1= : %d.%04d",  (int)d2, (int)((d2-(int)d2)*10000));
                 break;
 
                 case CAP_KEY_EVENT_DOWNSLIDE:
                     status.event = key;
                     CAPSENSOR_TRACE(1, "chan=%d presskey=%d is downslide click", touch_data_index[i], status.event);
-                    // CAPSENSOR_TRACE(0, "capsensor state [d1]2= : %d.%04d", (int)d1, (int)((d1-(int)d1)*10000));
-                    // CAPSENSOR_TRACE(0, "capsensor state [d2]2= : %d.%04d",  (int)d2, (int)((d2-(int)d2)*10000));
                 break;
+
+                case CAP_KEY_EVENT_CLICK_AND_UPSLIDE:
+                    status.event = key;
+                    CAPSENSOR_TRACE(1, "chan=%d presskey=%d is click and upslide", touch_data_index[i], status.event);
+                    break;
+
+                case CAP_KEY_EVENT_CLICK_AND_DOWNSLIDE:
+                    status.event = key;
+                    CAPSENSOR_TRACE(1, "chan=%d presskey=%d is click and downslide", touch_data_index[i], status.event);
+                    break;
+
+                case CAP_KEY_EVENT_DOUBLECLICK_AND_UPSLIDE:
+                    status.event = key;
+                    CAPSENSOR_TRACE(1, "chan=%d presskey=%d is double click and upslide", touch_data_index[i], status.event);
+                    break;
+
+                case CAP_KEY_EVENT_DOUBLECLICK_AND_DOWNSLIDE:
+                    status.event = key;
+                    CAPSENSOR_TRACE(1, "chan=%d presskey=%d is double click and downslide", touch_data_index[i], status.event);
+                    break;
+
+                case CAP_KEY_EVENT_TRIPLECLICK_AND_UPSLIDE:
+                    status.event = key;
+                    CAPSENSOR_TRACE(1, "chan=%d presskey=%d is triple click and upslide", touch_data_index[i], status.event);
+                    break;
+
+                case CAP_KEY_EVENT_TRIPLECLICK_AND_DOWNSLIDE:
+                    status.event = key;
+                    CAPSENSOR_TRACE(1, "chan=%d presskey=%d is triple click and downslide", touch_data_index[i], status.event);
+                    break;
 
                 case CAP_KEY_EVENT_CLICK_AND_LONGPRESS:
                     status.event = key;
@@ -2319,4 +2180,3 @@ CAP_KEY_STATUS capsensor_touch_process(struct capsensor_sample_data * data, int 
 
     return status;
 }
-

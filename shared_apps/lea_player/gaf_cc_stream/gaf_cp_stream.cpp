@@ -83,6 +83,14 @@ void gaf_cp_stop_process(void)
     {
         LOG_I("%s", __func__);
         cp_accel_close(CP_TASK_AOB_CODEC);
+#ifdef ISO_USE_INTERSYS2
+        while (cp_accel_init_done() == true)
+        {
+            LOG_D("[%s] Delay...", __func__);
+            osDelay(1);
+        }
+        norflash_api_flush_enable(NORFLASH_API_USER_CP);
+#endif
     }
 }
 
@@ -100,7 +108,7 @@ void gaf_cp_start_process(void)
             LOG_D("[%s] Delay...", __func__);
             osDelay(1);
         }
-#ifndef GAF_OFFLOAD_ENABLE
+#ifndef ISO_USE_INTERSYS2
         norflash_api_flush_enable(NORFLASH_API_USER_CP);
 #endif
         LOG_I("%s", __func__);

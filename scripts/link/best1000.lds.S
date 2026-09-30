@@ -1430,13 +1430,12 @@ SECTIONS
 
 		*(.sram_rodata*)
 #ifdef FAST_RAM_RUN_LC3_CODEC
-        *:lc3_com*.o(.data* .rodata*)
-        *:lc3_dec*.o(.data* .rodata*)
-        *:lc3_enc*.o(.data* .rodata*)
-        *:plc.o(.data* .rodata*)
-        *:music_plc.o(.data* .rodata*)
+		*:lc3_com*.o(.data* .rodata*)
+		*:lc3_dec*.o(.data* .rodata*)
+		*:lc3_enc*.o(.data* .rodata*)
 #endif
-
+		*:plc.o(.data* .rodata*)
+		*:music_plc.o(.data* .rodata*)
 		*(.sram_data*)
 #if (RAMCP_SIZE == 0)
 		*(.cp_data*)
@@ -1829,9 +1828,10 @@ SECTIONS
 		*:lc3_com*.o(.text*)
 		*:lc3_dec*.o(.text*)
 		*:lc3_enc*.o(.text*)
-        *:plc.o(.text*)
-        *:music_plc.o(.text*)
 #endif
+		*:plc.o(.text*)
+		*:music_plc.o(.text*)
+		*:plc_com.o(.text*)
 
 #if defined(A2DP_SCALABLE_ON)
 		*:util.o(.text*)

@@ -98,3 +98,7 @@ endif
 ifeq ($(CORE_BRIDGE_MULTI_HDLR),1)
 ccflags-y += -DCORE_BRIDGE_MULTI_HDLR -Iplatform/drivers/stream_dma_rpc
 endif
+
+ifeq ($(DMA_AUDIO_APP),1)
+ccflags-y += -DDMA_AUDIO_APP -Iservices/dma_audio/app -Iservices/dma_audio/common
+endif

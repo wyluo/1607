@@ -3,6 +3,20 @@ cur_dir := $(dir $(lastword $(MAKEFILE_LIST)))
 obj-y :=
 subdir-ccflags-y := -DBES_MODIFICATION
 
+# Convert macro definitions to ensure build/compile flag compatibility
+ifeq ($(U55_TEST),1)
+export ETHOSU_TEST := 1
+endif
+
+ifeq ($(U55_FRAMEWORK_TEST),1)
+export ETHOSU_PLATFORM_TEST := 1
+endif
+
+# Add all test items
+ifneq ($(filter 1,$(ETHOSU_TEST)),)
+obj-y += test/
+endif
+
 ifeq ($(BECO),1)
 obj-y += beco/
 endif
@@ -11,25 +25,24 @@ ifeq ($(NN_LIB),1)
 obj-y += cmsis-nn/
 endif
 
-ifeq ($(ETHOSU_ARCH), u55)
+ifneq ($(filter u55 u65 u85,$(ETHOSU_ARCH)),)
 obj-y += ethosu-driver/
-subdir-ccflags-y += -DETHOSU -DETHOSU55 -DETHOSU_ARCH=$(ETHOSU_ARCH)
+subdir-ccflags-y += -DETHOSU -DETHOSU_ARCH=$(ETHOSU_ARCH) -DETHOSU$(patsubst u%,%,$(ETHOSU_ARCH))
 
-ifeq ($(ETHOSU_DRIVER_TEST),1)
-# TODO: Move test code to ethosu-driver folder
-obj-y += ethosu-platform/
-
-else ifeq ($(TFLITE_IF_TEST),1)
+ifeq ($(TFLITE_IF_TEST),1)
 export TFLITE_MICRO_ENABLE := 1
 
 else ifeq ($(EXECUTORCH_IF_TEST),1)
 export EXECUTORCH_ENABLE := 1
 
-else
+else ifneq ($(ETHOSU_DRIVER_TEST),1)
 export TFLITE_MICRO_ENABLE := 1
 obj-y += ethosu-platform/
 obj-y += ethosu-software/
 endif
+
+else ifneq ($(ETHOSU_ARCH),)
+$(error Invalid NPU configuration: ETHOSU_ARCH='$(ETHOSU_ARCH)'. Supported values: u55 u65 u85)
 endif
 
 ifeq ($(TFLITE_MICRO_ENABLE),1)

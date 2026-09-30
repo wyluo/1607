@@ -62,6 +62,7 @@
 #include "cp_subsys1.h"
 #include "cp_subsys1_core.h"
 #include "cp_subsys_msg.h"
+#include "mcu_dsp_m55c1_app.h"
 #elif defined(DMA_RPC_SVR_CORE_CP2)
 #include "cp_subsys2.h"
 #include "cp_subsys2_core.h"
@@ -244,7 +245,9 @@ void dma_audio_request_freq(enum DAUD_FREQ_USER_T user)
 
 #else /* !NOAPP */
         // request freq for main CPU
-        app_sysfreq_req(DAUD_HOST_FREQ_USER, (enum APP_SYSFREQ_FREQ_T)DAUD_HOST_FREQ_CLOCK);
+        if(hal_sysfreq_get() < DAUD_HOST_FREQ_CLOCK){
+            app_sysfreq_req(DAUD_HOST_FREQ_USER, (enum APP_SYSFREQ_FREQ_T)DAUD_HOST_FREQ_CLOCK);
+        }
 #if defined(CHIP_BEST1600) || defined(CHIP_BEST1603) || defined(CHIP_BEST1700)
 #if !defined(DMA_RPC_SVR_CORE_BTH)
         // request freq for DSP core
@@ -254,6 +257,7 @@ void dma_audio_request_freq(enum DAUD_FREQ_USER_T user)
 
 #endif /* NOAPP */
     }
+    TRACE(0, "[%s] FREQ:%d", __func__, hal_cmu_sys_get_freq());
     daud_freq_user_map |= (1 << user);
 #endif /* DMA_RPC_CLI */
 }
@@ -568,12 +572,21 @@ static int dma_audio_cp_svr_close(void)
 #if defined(DMA_RPC_SVR_CORE_CP1)
 static int dma_audio_cp1_svr_open(void)
 {
-    int r = 0;
+    volatile int tmcnt = DMA_AUDIO_MAX_WAIT_TIME_MS / DMA_AUDIO_DLY_TIME_MS;
     TRACE(0, "[%s]", __func__);
     if (!dsp_core_opened) {
-        r = cp_subsys1_open(mcu_rx_cp_data_handler, mcu_tx_cp_data_handler);
-        ASSERT(r == 0, "[%s]: cp_subsys1_open failed, r=%d", __func__, r);
-        osDelay(100);
+        // app_cross_core_first_init(APP_CROSS_CORE_M55);
+        app_cross_core_init(APP_CROSS_CORE_M55C1_USER_DMA_AUDIO);
+
+        TRACE(1, "[%s]: wait DSP boot ...", __func__);
+        while (!app_cross_core_is_running(APP_CROSS_CORE_CP_SUBSYS1)) {
+            osDelay(DMA_AUDIO_DLY_TIME_MS);
+            tmcnt--;
+            if (tmcnt == 0) {
+                TRACE(1, "[%s]: WARNING: wait timeout", __func__);
+                return -1;
+            }
+        }
         dsp_core_opened = 1;
     }
     TRACE(0, "[%s]: done", __func__);
@@ -583,11 +596,8 @@ static int dma_audio_cp1_svr_open(void)
 
 static int dma_audio_cp1_svr_close(void)
 {
-    int r = 0;
-
     if (dsp_core_opened) {
-        r = cp_subsys1_close();
-        ASSERT(r == 0, "[%s]: cp_subsys1_close failed, r=%d", __func__, r);
+        app_cross_core_deinit(APP_CROSS_CORE_M55C1_USER_DMA_AUDIO);
 
         dsp_core_opened = 0;
     }
@@ -743,8 +753,6 @@ static int dma_audio_hifi4_svr_open(void)
         }
         dsp_core_opened = 1;
     }
-    // hal_subsysfreq_req(HAL_CMU_CP_SUBSYS_ID_0, HAL_CMU_FREQ_208M);
-    // hal_subsysfreq_req(HAL_CMU_CP_SUBSYS_ID_3, HAL_CMU_FREQ_208M);
     TRACE(0, "[%s]: done", __func__);
     return 0;
 }

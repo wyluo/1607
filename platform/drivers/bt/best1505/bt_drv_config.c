@@ -1477,6 +1477,7 @@ static void btdrv_ble_modem_config(void)
 
 static void btdrv_bt_modem_config(void)
 {
+    enum HAL_CHIP_METAL_ID_T metal_id = hal_get_chip_metal_id();
     BT_DRV_TRACE(1,"%s",__func__);
 
     besmdm_rx_adc_clock_rate_setf(0x1);
@@ -1565,13 +1566,22 @@ static void btdrv_bt_modem_config(void)
     // tx_if BT -600K HDT -3.125MHz
     besmdm_reg_tx_if_bypass_other_setf(0x0);
     besmdm_reg_tx_if_bypass_hdt_setf(0x0);
-    besmdm_reg_fs_if_det_phase_dfe_other_setf(0xFCCD);
-    besmdm_reg_fs_if_det_phase_dfe_hdt_setf(0xEF55);
+    //besmdm_reg_fs_if_det_phase_dfe_other_setf(0xFCCD);
+    //besmdm_reg_fs_if_det_phase_dfe_hdt_setf(0xEF55);
     besmdm_reg_rssi_clk_cnt_max_hdtx_2_setf(0x1FF);
-    besmdm_reg_fs_if_det_phase_dfe_hdt_setf(0xF2AB);
+
+    if (metal_id >= HAL_CHIP_METAL_ID_1) {
+        // f_freq m2500k_1505_HDT_BT-450Kdig
+        besmdm_reg_fs_if_det_phase_dfe_hdt_setf(0xF555);
+        besmdm_reg_fs_if_det_phase_dfe_other_setf(0xFD9A);
+    } else {
+        // tx_if BT -600K HDT -3.125MHz
+        besmdm_reg_fs_if_det_phase_dfe_hdt_setf(0xF2AB);
+        besmdm_reg_fs_if_det_phase_dfe_other_setf(0xFCCD);
+    }
 
     // hdt ifs adjust
-    bes_reg_hdt_ifs_adjust_pack(0x0, 0x2, 0x2);
+    //bes_reg_hdt_ifs_adjust_pack(0x0, 0x2, 0x2);
     besmdm_reg_hdt_tx_gain_en_setf(0x1);
     besmdm_reg_hdt_tx_gain_scale_setf(0x1F8);
 #ifdef __HW_AGC__
@@ -1591,11 +1601,12 @@ static void btdrv_bt_modem_config(void)
     besmdm_cnt_lock_th_bt_ble_4m_setf(0x450);
     besmdm_cnt_lock_th_ant_1m_pt_1_pt_2_setf(0x01E00180);
     besmdm_cnt_lock_th_ant_2m_pt_1_pt_2_setf(0x030002A0);
+
     besmdm_hwagc_rrc_gain_sel_setf(0x1);
 #endif
 
     // hdt rssi base
-    besmdm_rxbase_pwr_0_setf(0x183);
+    besmdm_rxbase_pwr_0_setf(0x181);
     besmdm_rxbase_pwr_1_setf(0x188);
     besmdm_rxbase_pwr_2_setf(0x193);
     besmdm_rxbase_pwr_3_setf(0x19A);
@@ -1603,7 +1614,7 @@ static void btdrv_bt_modem_config(void)
     besmdm_rxbase_pwr_5_setf(0x1A5);
     besmdm_rxbase_pwr_6_setf(0x1A8);
     besmdm_rxbase_pwr_7_setf(0x1AE);
-    besmdm_reg_rx_base_pwr_0_lb_hdt_4m_setf(0x184);
+    besmdm_reg_rx_base_pwr_0_lb_hdt_4m_setf(0x182);
     besmdm_reg_rx_base_pwr_1_lb_hdt_4m_setf(0x189);
     besmdm_reg_rx_base_pwr_2_lb_hdt_4m_setf(0x194);
     besmdm_reg_rx_base_pwr_3_lb_hdt_4m_setf(0x19B);
@@ -1631,6 +1642,10 @@ static void btdrv_bt_modem_config(void)
     besmdm_reg_tx_startupdel_hdt_setf(0x28);
     besmdm_reg_tx_startupdel_hdt__4m_setf(0x50);
     besmdm_reg_oversampling__1m_hdt_setf(0xB);
+
+    // Fix HDT STS false alarm issue, avoid DGC gain lock error causing no sync
+    besmdm_reg_dgc_bw_hdtx_2_setf(0x0);
+    besmdm_reg_rssi_acq_dly_hdtx_2_setf(0x92);
 
     // tx digital gain
     besmdm_gfsk_dsg_den_setf(0x7);
@@ -1792,7 +1807,7 @@ static void btdrv_mhdt_config(void)
     BT_DRV_TRACE(1,"%s",__func__);
     //add MDHT config here
 
-    btdrv_hdt_4m_txpathdly_pack(0x1, 0xC, 0x36, 0x8);
+    btdrv_hdt_4m_txpathdly_pack(0x1, 0xC, 0x38, 0x8);
     btdrv_hdt_4m_rxpathdly_pack(0x0, 0x1E, 0x0);
     btdrv_hdt_2m_txpathdly_pack(0xC, 0x36, 0x8);
     btdrv_hdt_2m_rxpathdly_pack(0x0, 0x1E, 0x0);

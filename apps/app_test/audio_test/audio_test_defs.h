@@ -19,6 +19,8 @@
 // 8k RAM
 // #define AUDIO_TEST_STREAM
 
+// #define AUDIO_TEST_AUDIO_DEVELOPER
+
 #define AUDIO_TEST_PLAYBACK
 
 // #define AUDIO_TEST_SCO_CODEC

@@ -16,6 +16,10 @@
 #ifndef __VOICE_ASSIST_LL_H__
 #define __VOICE_ASSIST_LL_H__
 
+#ifdef VOICE_ASSIST_LL_HOWLING
+#include "assist_ll_howling.h"
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -43,6 +47,9 @@ typedef struct {
     voice_assist_ll_id_t id;
     uint32_t data;
     //Adding third-party variables, the following is only an example
+#ifdef VOICE_ASSIST_LL_HOWLING
+    assist_ll_howling_res_t assist_ll_howling_res;
+#endif
 } voice_assist_ll_result_t;
 
 #ifdef DMA_RPC_CLI

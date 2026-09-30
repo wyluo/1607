@@ -163,6 +163,7 @@ void daud_set_thread_stream_notify(DAUD_THREAD_STREAM_NOTIFY_T notify);
 
 void *daud_heap_malloc(uint32_t size);
 void daud_heap_free(void *ptr);
+void daud_heap_info(size_t *total, size_t *used, size_t *max_used);
 
 uint32_t daud_samp_bits_to_size(uint32_t bits);
 

@@ -80,6 +80,8 @@ int bts_lea_uc_cli_input_user_func_get(bt_svc_lea_uc_cli_input_func_t * func);
 
 void bt_svc_lea_uc_cli_conn_report(uint8_t conn_idx, uint8_t direction);
 
+void bt_svc_lea_uc_cli_input_conn_change(bool conn);
+
 bt_svc_lea_uc_cli_input_param_t* bts_lea_uc_cli_get_input_param(void);
 
 void bt_svc_lea_uc_client_start_ble_audio(uint8_t con_lid);

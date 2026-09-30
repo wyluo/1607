@@ -45,7 +45,9 @@
  * Defines
  ******************************************************************************/
 
+#ifndef UNUSED
 #define UNUSED(x) ((void)x)
+#endif
 
 #define BYTES_IN_32_BITS 4
 #define MASK_16_BYTE_ALIGN (0xF)
@@ -212,7 +214,11 @@ int __attribute__((weak)) ethosu_semaphore_take(void *sem, uint64_t timeout)
     struct ethosu_semaphore_t *s = sem;
     while (s->count == 0)
     {
+#ifdef __WFE
         __WFE();
+#else
+        break;
+#endif
         // Baremetal pseudo-example check if timeout triggered:
         // if (SEV_timer_triggered()) {
         //     return -1;
@@ -227,7 +233,9 @@ int __attribute__((weak)) ethosu_semaphore_give(void *sem)
 {
     struct ethosu_semaphore_t *s = sem;
     s->count++;
+#ifdef __SEV
     __SEV();
+#endif
     return 0;
 }
 
@@ -554,7 +562,11 @@ int ethosu_wait(struct ethosu_driver *drv, bool block)
             ret = 1;
             break;
         }
-        // fall through
+#ifdef BES_MODIFICATION
+        // Intentional fall-through to ETHOSU_JOB_DONE: reuse cache invalidate + semaphore take.
+        // Use attribute instead of "/* fall through */" comment because HiFi XCC ignores the comment.
+        __attribute__((fallthrough));
+#endif
     case ETHOSU_JOB_DONE:
         // Invalidate cache for base pointers marked to be invalidated, typically the
         // scratch tensor base pointer containing the tensor arena.

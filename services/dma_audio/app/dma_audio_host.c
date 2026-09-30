@@ -867,11 +867,13 @@ void dma_audio_on(bool on, struct DAUD_STREAM_CONFIG_T *cap_cfg, struct DAUD_STR
               stream_cfg.sample_rate, stream_cfg.bits,
               (uint32_t)stream_cfg.data_ptr, stream_cfg.data_size);
 
+#ifndef VOICE_ASSIST_LL_HOWLING
         ret = af_stream_open(DAUD_STREAM_ID, AUD_STREAM_PLAYBACK, &stream_cfg);
         ASSERT(ret == 0, "af_stream_open playback failed: %d", ret);
 
         ret = dma_audio_device_sync_open(AUD_STREAM_PLAYBACK, &stream_cfg);
         ASSERT(ret == 0, "sync_open playback failed: %d", ret);
+#endif
 
         memset(&stream_cfg, 0, sizeof(stream_cfg));
         memset(&daud_cfg, 0, sizeof(daud_cfg));
@@ -921,8 +923,10 @@ void dma_audio_on(bool on, struct DAUD_STREAM_CONFIG_T *cap_cfg, struct DAUD_STR
         ret = dma_audio_device_sync_open(AUD_STREAM_CAPTURE, &stream_cfg);
         ASSERT(ret == 0, "sync_open capture failed: %d", ret);
 
+#ifndef VOICE_ASSIST_LL_HOWLING
         ret = af_stream_start(DAUD_STREAM_ID, AUD_STREAM_PLAYBACK);
         ASSERT(ret == 0, "af_stream_start playback failed: %d", ret);
+#endif
 
         ret = af_stream_start(DAUD_STREAM_ID, AUD_STREAM_CAPTURE);
         ASSERT(ret == 0, "af_stream_start capture failed: %d", ret);

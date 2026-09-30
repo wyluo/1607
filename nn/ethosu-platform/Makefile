@@ -1,15 +1,6 @@
 cur_dir := $(dir $(lastword $(MAKEFILE_LIST)))
 
-ifeq ($(BES_ETHOSU_TEST),1)
-src_files := applications/bes_demo/bes_ethosu_test.cpp
-else ifeq ($(ETHOSU_DRIVER_TEST),1)
-src_files := \
-	applications/driver_unit_tests/command_stream.cpp \
-	applications/driver_unit_tests/conv_unit_test.cpp \
-	applications/driver_unit_tests/irq_unit_test.cpp
-else
 src_files := applications/baremetal/inference_test.cpp
-endif
 
 ifneq ($(ETHOSU_TEST_MODEL),)
 subdir-ccflags-y += -Inn/ethosu-platform/applications/baremetal/models/$(ETHOSU_TEST_MODEL)

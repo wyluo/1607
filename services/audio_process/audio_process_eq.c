@@ -1674,6 +1674,32 @@ void audio_get_eq_para(int *para_buf, uint8_t cfg_flag)
 }
 #endif
 
+IIR_CFG_T *audio_eq_get_sw_iir_cfg(void)
+{
+#ifdef AUDIO_EQ_SW_IIR_UPDATE_CFG
+    return &audio_eq.sw_iir_cfg;
+#else
+    return NULL;
+#endif
+}
+
+IIR_CFG_T *audio_eq_get_hw_dac_iir_cfg(void)
+{
+#ifdef AUDIO_EQ_HW_DAC_IIR_UPDATE_CFG
+#if defined(__IIR_EQ_PROCESS_LR_2CH__)
+    if (iir_channel_status == IIR_CHANNEL_SELECT_RCHNL) {
+        return &audio_eq.hw_dac_iir_cfg2;
+    } else {
+        return &audio_eq.hw_dac_iir_cfg;
+    }
+#else
+    return &audio_eq.hw_dac_iir_cfg;
+#endif
+#else
+    return NULL;
+#endif
+}
+
 int audio_process_eq_init(void)
 {
 #if defined(AUDIO_EQ_TUNING)

@@ -265,6 +265,23 @@ static void audio_test_stream_switch(const char *cmd)
 #endif
 }
 
+extern int32_t audio_developer_test(bool audio_dump_en, bool data_dump_en, bool plot_en);
+static void audio_test_audio_developer(const char *cmd)
+{
+    AUDIO_TEST_LOG_I("[%s] cmd len: %d", __func__, strlen(cmd));
+
+#if defined(AUDIO_TEST_AUDIO_DEVELOPER)
+    uint32_t audio_dump_en = true;
+    uint32_t data_dump_en = true;
+    uint32_t plot_en = true;
+
+    if (strlen(cmd) > 0) {
+        sscanf(cmd, "audio_dump:%u, data_dump:%u, plot:%u", &audio_dump_en, &data_dump_en, &plot_en);
+    }
+    audio_developer_test(audio_dump_en, data_dump_en, plot_en);
+#endif
+}
+
 extern int32_t audio_test_playback(uint32_t fs, uint32_t type, float gain);
 static void audio_test_playback_switch(const char *cmd)
 {
@@ -1344,6 +1361,26 @@ static void audio_test_assist_vpu_vad_switch(const char *cmd)
 #endif
 }
 
+#if defined(ANC_ASSIST_ENABLED) && defined(VOICE_ASSIST_ASC_ENABLED)
+#include "app_voice_assist_asc.h"
+#endif
+
+static void audio_test_assist_asc_switch(const char *cmd)
+{
+#if defined(ANC_ASSIST_ENABLED) && defined(VOICE_ASSIST_ASC_ENABLED)
+    static bool flag = true;
+    if (flag) {
+        app_voice_assist_asc_open();
+        AUDIO_TEST_LOG_I("[%s]:open", __FUNCTION__);
+        flag = 0;
+    } else {
+        app_voice_assist_asc_close();
+        AUDIO_TEST_LOG_I("[%s]:close", __FUNCTION__);
+        flag = 1;
+    }
+#endif
+}
+
 #if defined(ANC_ASSIST_ENABLED) && defined(VOICE_ASSIST_CONVERSATION_AWARENESS_ENABLED)
 #include "app_voice_assist_conversation_awareness.h"
 #endif
@@ -1548,11 +1585,13 @@ const audio_test_func_t audio_test_func[]= {
     {"i2c_switch",          audio_test_i2c_switch},
     {"anc_switch",          audio_test_anc_switch},
     {"stream_switch",       audio_test_stream_switch},
+    {"audio_developer",     audio_test_audio_developer},
     {"playback_switch",     audio_test_playback_switch},
     {"voice_assist",        audio_test_voice_assist_switch},
     {"voice_assist_vpu_wsd_switch", audio_test_assist_vpu_wsd_switch},
     {"voice_assist_vpu_vad_switch", audio_test_assist_vpu_vad_switch},
     {"voice_assist_ca_switch",      audio_test_assist_conversation_awareness_switch},
+    {"voice_assist_asc_switch", audio_test_assist_asc_switch},
     {"kws_switch",          audio_test_kws_switch},
     {"nn_kws",              audio_test_kws},
     {"nn_vad",              audio_test_vad},

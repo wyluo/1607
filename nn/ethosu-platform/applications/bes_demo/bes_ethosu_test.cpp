@@ -143,7 +143,7 @@ int bes_ethosu_test(void)
     return 0;
 }
 
-int ethosu_test(void)
+int ethosu_platform_test(void)
 {
     return bes_ethosu_test();
 }

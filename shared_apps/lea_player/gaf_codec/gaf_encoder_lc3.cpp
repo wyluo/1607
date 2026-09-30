@@ -284,7 +284,11 @@ static void gaf_audio_lc3_encoder_init(uint8_t instance_handle, void *_codec_inf
     p_lc3_enc_info->bitrate       = 0;
     p_lc3_enc_info->is_interlaced = 1;
     p_lc3_enc_info->epmode        = LC3_API_EP_OFF;
+#ifdef AOB_LOW_LATENCY_MODE
+    p_lc3_enc_info->ltpf_flag     = 0;
+#else
     p_lc3_enc_info->ltpf_flag     = 1;
+#endif
     p_lc3_enc_info->quan_prec     = 48;
     p_lc3_enc_info->sample_rate   = codec_info->sample_rate;
     p_lc3_enc_info->channels      = codec_info->num_channels;

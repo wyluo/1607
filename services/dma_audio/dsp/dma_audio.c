@@ -596,6 +596,21 @@ void daud_heap_free(void *ptr)
         heap_free(daud_heap_handle, ptr);
     }
 }
+
+void daud_heap_info(size_t *total, size_t *used, size_t *max_used)
+{
+    multi_heap_info_t info;
+    heap_get_info(daud_heap_handle, &info);
+
+    if (total != NULL)
+        *total = info.total_bytes;
+
+    if (used  != NULL)
+        *used = info.total_allocated_bytes;
+
+    if (max_used != NULL)
+        *max_used = info.total_bytes - info.minimum_free_bytes;
+}
 #endif
 
 #ifdef DMA_AUDIO_SW_RESAMPLE

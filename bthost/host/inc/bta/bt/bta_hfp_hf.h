@@ -181,15 +181,6 @@ int bta_hf_battery_report(uint8_t level);
 
 /**
  ****************************************************************************************
- * @brief       Enable/Disable voice assistant.
- * @param[in]   is_enable:
- * @return      0 if successful, non-zero otherwise.
- ****************************************************************************************
- */
-int bta_hf_control_voice_assistant(bool is_enable);
-
-/**
- ****************************************************************************************
  * @brief       Get ciev call state.
  * @param[in]   addr: Pointer to the Bluetooth address of the AG device.
  * @return      Call status.
@@ -253,7 +244,32 @@ int bta_hfp_hf_send_battery_level(const bt_bdaddr_t *addr, uint8_t level);
  */
 int bta_hf_send_at_cmd(const bt_bdaddr_t *bd_addr, const char *at_cmd_str);
 
+/**
+ ****************************************************************************************
+ * @brief       Determine whether the hf voice reconization is active.
+ * @param[in]   addr: Pointer to the Bluetooth address of the AG device.
+ * @return      true if enable, false disable.
+ ****************************************************************************************
+ */
 bool bta_hf_is_voice_rec_active(const bt_bdaddr_t *addr);
+
+/**
+ ****************************************************************************************
+ * @brief       enable the hf voice reconization.
+ * @param[in]   addr: Pointer to the Bluetooth address of the AG device & ebale: true enable, false disable.
+ * @return      0 if successful, non-zero otherwise.
+ ****************************************************************************************
+ */
+ int bta_hf_voice_rec_active_enable(const bt_bdaddr_t *addr, bool enable);
+
+/**
+ ****************************************************************************************
+ * @brief       Determine whether the call is virtual call
+ * @param[in]   addr: Pointer to the Bluetooth address of the AG device.
+ * @return      true is yes, false no.
+ ****************************************************************************************
+ */
+bool bta_hf_current_is_virtual_call(const bt_bdaddr_t *addr);
 
 #ifdef __cplusplus
 }

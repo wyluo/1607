@@ -38,7 +38,11 @@
 */
 
 //BTC power off section define
-#define IP_PROG_DELAY_DFT         (3)
+#ifdef AOB_LOW_LATENCY_MODE
+#define IP_PROG_DELAY_DFT (2)
+#else
+#define IP_PROG_DELAY_DFT (3)
+#endif
 #define BTC_LP_OFF                (0x0000)
 #define LOGIC_POWEROFF_EN         (0x0004)
 

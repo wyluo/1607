@@ -106,6 +106,9 @@ int32_t voice_assist_init()
 #ifdef VOICE_ASSIST_VPU_WSD_ENABLED
     app_voice_assist_vpu_wsd_init();
 #endif
+#ifdef VOICE_ASSIST_ASC_ENABLED
+    app_voice_assist_asc_init();
+#endif
 
     voice_assist_user_info_t *user_index = app_anc_assist_get_user_index();
     for (uint8_t i=0; i < ANC_ASSIST_USER_MAX ; ++i) {

@@ -44,7 +44,6 @@ typedef struct
     uint16_t cap_key_triple_interval;
     uint16_t cap_key_ultra_interval;
     uint16_t cap_key_rampage_interval;
-    uint16_t cap_key_slide_up_interval;
     uint16_t cap_key_long_interval;
     uint16_t cap_key_longlong_interval;
     uint16_t cap_dc_reset_interval;
@@ -108,6 +107,12 @@ enum CAP_EXTEND_KEY_EVENT_T{
     CAP_KEY_EVENT_CLICK_AND_LONGLONGPRESS ,
     CAP_KEY_EVENT_DOUBLECLICK_AND_LONGLONGPRESS ,
     CAP_KEY_EVENT_TRIPLECLICK_AND_LONGLONGPRESS ,
+    CAP_KEY_EVENT_CLICK_AND_UPSLIDE ,
+    CAP_KEY_EVENT_CLICK_AND_DOWNSLIDE ,
+    CAP_KEY_EVENT_DOUBLECLICK_AND_UPSLIDE ,
+    CAP_KEY_EVENT_DOUBLECLICK_AND_DOWNSLIDE ,
+    CAP_KEY_EVENT_TRIPLECLICK_AND_UPSLIDE ,
+    CAP_KEY_EVENT_TRIPLECLICK_AND_DOWNSLIDE ,
 };
 
 struct capsensor_sample_data {

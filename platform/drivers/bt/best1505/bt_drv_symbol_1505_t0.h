@@ -153,6 +153,7 @@
 #define RX_MONITOR_3M_RXGAIN_T0_ADDR                                  0XC00047C8
 #define RX_RECORD_T0_ADDR                                             0XC00069A2
 #define LLM_LOCAL_LE_MTK_FEATS_T0_ADDR                                0XC000A408
+#define LLM_ALL_LOCAL_LE_FEATS_T0_ADDR                                0XC000486A
 #define LM_LOCAL_SUPP_MTK_MHDT_FEATS_T0_ADDR                          0XC00057B0
 #define DBG_BT_SCHE_SETTING_COEX_CIS_T0_ADDR                          0XC000DDF2
 #define DBG_BT_SCHE_SETTING_COEX_BIS_T0_ADDR                          0XC000DDE4

@@ -177,6 +177,90 @@ int bta_avrcp_ct_register_notification(const bt_bdaddr_t *addr, bt_avrcp_event_i
 
 /**
  ****************************************************************************************
+ * @brief       Enable or disable AVRCP track changed handling.
+ *
+ *              When enabled, the SDK registers TRACK_CHANGED / PLAY_POS_CHANGED
+ *              notifications during capability negotiation, and handles,
+ *              re-registers, and reports playback position upon receiving them.
+ *              When disabled, the SDK skips all track change related handling.
+ *
+ *              This option is also the parent switch of
+ *              avrcp_get_element_attributes_enable; the latter only takes effect when
+ *              this option is enabled.
+ *
+ * @param[in]   enable: true to enable, false to disable.
+ * @return      0 if successful, non-zero otherwise.
+ ****************************************************************************************
+ */
+int bta_avrcp_enable_track_changed(bool enable);
+
+/**
+ ****************************************************************************************
+ * @brief       Enable or disable automatic GetElementAttributes query by the SDK
+ *              on track change.
+ *
+ *              When enabled, the SDK automatically sends a get element attributes
+ *              query to the peer upon media status change or track change, and
+ *              parses and reports the media information. When disabled, the SDK
+ *              does not send this query automatically; the upper layer can call
+ *              bta_avrcp_ct_get_element_attributes() to query on demand.
+ *
+ *              Note: this option only takes effect when
+ *              avrcp_track_change_enable is enabled.
+ *
+ * @param[in]   enable: true to enable, false to disable.
+ * @return      0 if successful, non-zero otherwise.
+ ****************************************************************************************
+ */
+int bta_avrcp_enable_get_element_attributes(bool enable);
+
+/**
+ ****************************************************************************************
+ * @brief       CT send GetElementAttributes command to query the media element
+ *              attributes of the currently playing media item.
+ *
+ * @param[in]   addr: Pointer to the Bluetooth address of peer device.
+ *
+ * @param[in]   attr_mask: Bitmask of the media attributes to query.
+ *              Each bit selects one attribute:
+ *                bit0 (0x01): Title (M). Text field representing the title,
+ *                             song name or content description.
+ *                bit1 (0x02): Artist Name (O). Text field representing
+ *                             artist(s), performer(s) or group.
+ *                bit2 (0x04): Album Name (O). Text field representing the
+ *                             title of the recording (source).
+ *                bit3 (0x08): Track Number (O). Numeric ASCII string
+ *                             containing the order number of the audio file.
+ *                bit4 (0x10): Total Number of Tracks (O). Numeric ASCII
+ *                             string containing the total number of tracks.
+ *                bit5 (0x20): Genre (O). Text field representing the category
+ *                             of the composition.
+ *                bit6 (0x40): Playing Time (O). Numeric ASCII string
+ *                             containing the length in milliseconds.
+ *                bit7 (0x80): Default Cover Art (O). BIP image handle.
+ *
+ *              Multiple attributes can be requested by OR-ing the above
+ *              bit values. Passing 0 requests all supported attributes.
+ *
+ *              The selected attributes are returned via
+ *              recv_element_attrs_cb in bt_avrcp_callbacks_t.
+ *
+ * @return      0 if successful, non-zero otherwise.
+ ****************************************************************************************
+ */
+int bta_avrcp_ct_get_element_attributes(const bt_bdaddr_t *addr, uint32_t attr_mask);
+
+/**
+ ****************************************************************************************
+ * @brief       CT send get play status command
+ * @param[in]   addr: Pointer to the Bluetooth address of peer device.
+ * @return      0 if successful, non-zero otherwise.
+ ****************************************************************************************
+ */
+int bta_avrcp_ct_get_play_status(const bt_bdaddr_t *addr);
+
+/**
+ ****************************************************************************************
  * @brief       AVRCP init, configure SDP attribute arrays for CT and/or TG
  * @param[in]   params: init parameters, NULL for default config
  ****************************************************************************************

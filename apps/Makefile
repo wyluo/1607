@@ -157,6 +157,10 @@ ifeq ($(APP_UVC_DEMO),1)
 obj-y += usbhost_uvc/
 endif
 
+ifeq ($(SPP_TRACE),1)
+obj-y += spp_trace/
+endif
+
 subdir-ccflags-y += -Iapps/app_test/apptester \
 					-Iapps/audioplayers \
 					-Iapps/anc/inc \

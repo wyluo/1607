@@ -210,9 +210,5 @@ subdir-ccflags-y += -Wno-double-promotion -Wno-unused-variable -Wno-unused-funct
 subdir-ccflags-y += \
     $(NN_INCLUDES) \
     -I$(CMSIS_NN_PATH) \
-    $(AUDIO_ALGORITHMS_INCLUDES) \
-    -Imultimedia/inc/speech/inc \
-    -Iservices/multimedia/speech/inc \
-    -Iservices/multimedia/algorithm/speech/inc \
     -Iutils/heap/ \
     -Inn/tflite-micro/interface/inc

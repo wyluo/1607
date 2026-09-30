@@ -69,6 +69,9 @@ uint32_t bt_audio_set_dynamcic_boost_eq_cfg(IIR_CFG_T *iir_cfg);
 
 void audio_process_reset_eq_buffer(void);
 
+IIR_CFG_T *audio_eq_get_sw_iir_cfg(void);
+IIR_CFG_T *audio_eq_get_hw_dac_iir_cfg(void);
+
 #ifdef __cplusplus
 }
 #endif

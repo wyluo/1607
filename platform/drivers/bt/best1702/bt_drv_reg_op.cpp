@@ -4093,24 +4093,11 @@ void bt_drv_reg_op_turning_cig_anchor(int32_t shift)
 {
     BT_DRV_REG_OP_ENTER();
     BT_DRV_REG_OP_CLK_ENB();
-    if(btc_symbol_addr.turning_offset_addr && (shift > -9) && (shift < 9))
+
+    if (btc_symbol_addr.turning_offset_addr)
     {
-        if (shift < -6)
-        {
-            shift = -6;
-        }else if (shift > 6)
-        {
-            shift = 6;
-        }
+        shift = (shift > 2) ? 2 : ((shift < -2) ? -2 : shift);
         *(volatile int32_t *)(btc_symbol_addr.turning_offset_addr) = shift;
-    }
-    else if (btc_symbol_addr.turning_offset_addr && (shift > 9))
-    {
-        *(volatile int32_t *)(btc_symbol_addr.turning_offset_addr) = 8;
-    }
-    else if (btc_symbol_addr.turning_offset_addr && (shift < -9))
-    {
-        *(volatile int32_t *)(btc_symbol_addr.turning_offset_addr) = -8;
     }
 
     BT_DRV_REG_OP_CLK_DIB();
@@ -4227,7 +4214,6 @@ void bt_drv_reg_op_init(void)
 
 #if defined(AOB_LOW_LATENCY_MODE) && defined(__ENABLE_ISO_TIME_CHECK__)
     bt_drv_reg_op_bt_iso_interval_2_5ms_enable(true);
-    bt_drv_reg_op_multi_cis_sch_plan_setting(1, 16);
 #else
     bt_drv_reg_op_bt_iso_interval_2_5ms_enable(false);
 #endif

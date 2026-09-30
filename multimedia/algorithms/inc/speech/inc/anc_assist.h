@@ -441,7 +441,8 @@ typedef struct {
     X(extern_adaptive_eq_en, ASSIST_ALGO_EXTERN_ADAPT_EQ) \
     X(extern_adj_eq_en, ASSIST_ALGO_EXTERN_ADJ_EQ) \
     X(autp_eq_en, ASSIST_ALGO_AUTP_EQ) \
-    X(stereo_wsd_en, ASSIST_ALGO_STEREO_WSD)
+    X(stereo_wsd_en, ASSIST_ALGO_STEREO_WSD) \
+    X(asc_en, ASSIST_ALGO_ASC)
 
 typedef struct {
 #define X(name, env) uint32_t name;

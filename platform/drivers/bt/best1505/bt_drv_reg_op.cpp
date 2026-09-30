@@ -130,6 +130,8 @@ struct patch_address
 #if (EXT_FEM_CTRL != FEM_CTRL_MODE_OFF)
     uint32_t fem_ctrl_mode_addr;
 #endif /*EXT_FEM_CTRL*/
+    uint32_t tuning_offset_addr;
+    uint32_t llm_all_local_le_feats_addr;
 };
 
 // define the struct_offset structure
@@ -225,6 +227,8 @@ void bt_drv_reg_op_global_symbols_init(void)
 #if (EXT_FEM_CTRL != FEM_CTRL_MODE_OFF)
         btc_symbol_addr.fem_ctrl_mode_addr = FEM_CTRL_MODE_1505_T0_ADDR;
 #endif /*EXT_FEM_CTRL*/
+        btc_symbol_addr.tuning_offset_addr = TUNING_OFFSET_1505_T0_ADDR;
+        btc_symbol_addr.llm_all_local_le_feats_addr = LLM_ALL_LOCAL_LE_FEATS_T0_ADDR;
 
         //BT ROM T0 struct offset
         btc_symbol_offset.off_bsse_in_dbhfsc_dbg_val = OFF_BSSE_IN_DBHFSC_DBG_T0;
@@ -3443,6 +3447,34 @@ __STATIC_FORCEINLINE void bt_drv_reg_op_set_fem_ctrl_mode(uint8_t mode)
 }
 #endif /*EXT_FEM_CTRL*/
 
+void bt_drv_reg_op_turning_cig_anchor(int32_t shift)
+{
+    BT_DRV_REG_OP_ENTER();
+    BT_DRV_REG_OP_CLK_ENB();
+
+    if (btc_symbol_addr.tuning_offset_addr)
+    {
+        shift = (shift > 2) ? 2 : ((shift < -2) ? -2 : shift);
+        *(volatile int32_t *)(btc_symbol_addr.tuning_offset_addr) = shift;
+    }
+
+    BT_DRV_REG_OP_CLK_DIB();
+    BT_DRV_REG_OP_EXIT();
+}
+
+void bt_drv_reg_op_le_hdt_support_en(void)
+{
+    if (btc_symbol_addr.llm_all_local_le_feats_addr)
+    {
+        BT_DRV_REG_OP_ENTER();
+        BT_DRV_REG_OP_CLK_ENB();
+        *(uint8_t *) (btc_symbol_addr.llm_all_local_le_feats_addr + 9) = 0xff;
+        *(uint8_t *) (btc_symbol_addr.llm_all_local_le_feats_addr + 10) = 0xff;
+        BT_DRV_REG_OP_CLK_DIB();
+        BT_DRV_REG_OP_EXIT();
+    }
+}
+
 void bt_drv_reg_op_init(void)
 {
     BT_DRV_TRACE(1,"%s", __func__);
@@ -3457,11 +3489,13 @@ void bt_drv_reg_op_init(void)
 
     btdrv_regop_rx_gain_ths_3m_init();
 
+    bt_drv_reg_op_le_hdt_support_en();
+
 #ifdef PCM_PRIVATE_DATA_FLAG
     bt_drv_reg_op_sco_pri_data_init();
 #endif
 
-#if defined(AOB_LOW_LATENCY_MODE)
+#if defined(AOB_LOW_LATENCY_MODE) && defined(__ENABLE_ISO_TIME_CHECK__)
     bt_drv_reg_op_bt_iso_interval_2_5ms_enable(true);
 #else
     bt_drv_reg_op_bt_iso_interval_2_5ms_enable(false);

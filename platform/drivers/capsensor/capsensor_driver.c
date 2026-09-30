@@ -37,7 +37,7 @@ const TouchConfig cap_touch_config=
     .slide_channel_1                = WORKING_CH1,
     .slide_channel_2                = WORKING_CH2,
 #else
-    .slide_channel_0                = WORKING_CH1,
+    .slide_channel_0                = WORKING_CH2,
     .slide_channel_1                = WORKING_NULL,
     .slide_channel_2                = WORKING_NULL,
 #endif
@@ -47,7 +47,6 @@ const TouchConfig cap_touch_config=
     .cap_key_triple_interval        = CAP_KEY_TRIPLE_INTERVAL ,  // triple key interval
     .cap_key_ultra_interval         = CAP_KEY_ULTRA_INTERVAL  ,  // ultra  key interval
     .cap_key_rampage_interval       = CAP_KEY_RAMPAGE_INTERVAL,  // rampage key interval
-    .cap_key_slide_up_interval      = CAP_KEY_SLIDE_UP_INTERVAL, // slide up key interval
     .cap_key_long_interval          = CAP_KEY_LONG_INTERVAL    , // 1000ms
     .cap_key_longlong_interval      = CAP_KEY_LONGLONG_INTERVAL, // 5000ms
     .cap_dc_reset_interval          = CAP_DC_RESET_INTERVAL    , // 20000ms
@@ -56,10 +55,10 @@ const TouchConfig cap_touch_config=
 //Wear confign
 const WearConfig cap_wear_config=
 {
-    .wear_detect_channel_0             = WORKING_CH2,
-    .wear_detect_channel_1             = WORKING_CH4,
-    .wear_reference_channel_0          = WORKING_CH0,
-    .wear_reference_channel_1          = WORKING_CH5,
+    .wear_detect_channel_0             = WORKING_CH4,
+    .wear_detect_channel_1             = WORKING_CH6,
+    .wear_reference_channel_0          = WORKING_CH1,
+    .wear_reference_channel_1          = WORKING_CH3,
     .cap_wear_threshold_high1          = CAP_WEAR_THRESHOLD_HIGH1,
     .cap_wear_threshold_high2          = CAP_WEAR_THRESHOLD_HIGH2,
     .cap_wear_threshold_low1           = CAP_WEAR_THRESHOLD_LOW1,
@@ -95,6 +94,7 @@ void capsensor_drv_start(void)
     capsensor_cfg.samp_fs = capsensor_samp_fs_get();   //cap samp fs
     capsensor_cfg.ch_map = capsensor_ch_map_get();     //cap_channel_set
 
+    capsensor_gpio_init();
     capsensor_setup_cfg(&capsensor_cfg);
     capsensor_sar_baseline_init();
 

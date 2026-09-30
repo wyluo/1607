@@ -754,6 +754,10 @@ ifeq ($(TZ_TRIGGER),1)
 CFLAGS_hal_tz_trigger.o += -DTZ_TRIGGER
 endif
 
+ifeq ($(SPP_TRACE),1)
+CFLAGS_hal_trace.o += -DSPP_TRACE
+endif
+
 ifneq ($(UART_CLK_DIV),)
 CFLAGS_hal_uart.o += -DUART_CLK_DIV=$(UART_CLK_DIV)
 endif
@@ -1165,6 +1169,14 @@ endif
 
 ifeq ($(SPI_VOLTAGE_VMEM),1)
 IOMUX_CFG_FLAGS += -DSPI_VOLTAGE_VMEM
+endif
+
+ifneq ($(SPI_IOMUX_CLK_INDEX),)
+IOMUX_CFG_FLAGS += -DSPI_IOMUX_CLK_INDEX=$(SPI_IOMUX_CLK_INDEX)
+endif
+
+ifneq ($(SPI_IOMUX_DIO_INDEX),)
+IOMUX_CFG_FLAGS += -DSPI_IOMUX_DIO_INDEX=$(SPI_IOMUX_DIO_INDEX)
 endif
 
 ifeq ($(SPI_IOMUX_4WIRE),1)

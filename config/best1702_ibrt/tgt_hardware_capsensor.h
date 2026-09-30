@@ -41,15 +41,20 @@ extern "C" {
 
 /*customers can be modified parameters*/
 // touch key
-#define CAP_KEYDOWN_TH              (-8000) // key down
-#define CAP_KEYUP_TH                (-6000) // key up
-#define CAP_KEY_CLICK_MAX_DURATION  (350)   // 350m
-#define CAP_KEY_CLICK_MIN_DURATION  (50)    // 50ms
+#define CAP_KEYDOWN_TH              (-3500)  // key down
+#define CAP_KEYUP_TH                (-2400)  // key up
+#define CAP_KEY_SLIDE_MS_PER_CNT    (25)
+#define CAP_KEY_TOUCH_MS_PER_CNT    (65)
+#define CAP_KEY_CLICK_MAX_DURATION  (450)    // 450m
+#ifdef CAPSENSOR_SLIDE
+#define CAP_KEY_CLICK_MIN_DURATION  (CAP_KEY_SLIDE_MS_PER_CNT-5)
+#else
+#define CAP_KEY_CLICK_MIN_DURATION  (CAP_KEY_TOUCH_MS_PER_CNT-5)
+#endif
 #define CAP_KEY_DOUBLE_INTERVAL     (400)   // double key interval
 #define CAP_KEY_TRIPLE_INTERVAL     (400)   // triple key interval
 #define CAP_KEY_ULTRA_INTERVAL      (400)   // ultra  key interval
 #define CAP_KEY_RAMPAGE_INTERVAL    (400)   // rampage key interval
-#define CAP_KEY_SLIDE_UP_INTERVAL   (5)     // slide up key interval
 #define CAP_KEY_LONG_INTERVAL       (1000)  // 1000ms
 #define CAP_KEY_LONGLONG_INTERVAL   (5000)  // 5000ms
 #define CAP_DC_RESET_INTERVAL       (20000) // 20000ms
@@ -57,10 +62,10 @@ extern "C" {
 // end touch key
 
 // wear detect
-#define CAP_WEAR_THRESHOLD_HIGH1            -8000
-#define CAP_WEAR_THRESHOLD_HIGH2            -12000
-#define CAP_WEAR_THRESHOLD_LOW1             -6000
-#define CAP_WEAR_THRESHOLD_LOW2             -10000
+#define CAP_WEAR_THRESHOLD_HIGH1            8000
+#define CAP_WEAR_THRESHOLD_HIGH2            12000
+#define CAP_WEAR_THRESHOLD_LOW1             6000
+#define CAP_WEAR_THRESHOLD_LOW2             10000
 #define CAP_WEAR_TWOPAD_THRESHOLD1          12000
 #define CAP_WEAR_TWOPAD_STATE_WIN1          12
 #define CAP_WEAR_EAR_ON_STATE_WIN           15
@@ -79,7 +84,7 @@ extern "C" {
 #define CAP_WEAR_OFFSET0_UPDATE_STD         200
 #define CAP_WEAR_OFFSET1_UPDATE_STD         200
 // end wear detect
-/*customers can be modified parameters*/
+/* customers can be modified parameters */
 
 #define CAP_CH0             (1 << 0)
 #define CAP_CH1             (1 << 1)

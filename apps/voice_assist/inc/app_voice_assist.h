@@ -75,6 +75,9 @@ int32_t voice_assist_user_init(void);
 #if defined(VOICE_ASSIST_VPU_WSD_ENABLED)
 #include "app_voice_assist_vpu_wsd.h"
 #endif
+#if defined(VOICE_ASSIST_ASC_ENABLED)
+#include "app_voice_assist_asc.h"
+#endif
 #if defined(VOICE_ASSIST_ADAPTIVE_MODE_ENABLED)
 #include "app_voice_assist_adaptive_mode.h"
 #endif

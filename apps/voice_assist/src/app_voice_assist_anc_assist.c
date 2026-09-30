@@ -588,6 +588,7 @@ static uint32_t* assist_get_algo_field(assist_algo_t algo)
         case ASSIST_ALGO_AUTP_EQ:         return &anc_assist_cfg.enable_list_cfg.autp_eq_en;
         case ASSIST_ALGO_FIR_LMS:         return &anc_assist_cfg.enable_list_cfg.fir_lms_en;
         case ASSIST_ALGO_STEREO_WSD:      return &anc_assist_cfg.enable_list_cfg.stereo_wsd_en;
+        case ASSIST_ALGO_ASC:             return &anc_assist_cfg.enable_list_cfg.asc_en;
         default:                          return NULL;
     }
 }

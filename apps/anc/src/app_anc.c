@@ -42,6 +42,9 @@
 #if defined(VOICE_ASSIST_FIR_LMS_ENABLED)
 #include "app_voice_assist_fir_lms.h"
 #endif
+#if defined(VOICE_ASSIST_ASC_ENABLED)
+#include "app_voice_assist_asc.h"
+#endif
 #endif
 #ifdef VOICE_DETECTOR_EN
 #include "app_voice_detector.h"
@@ -962,6 +965,10 @@ static void app_anc_open_impl(app_anc_mode_t mode)
 #endif
 }
 
+#ifdef VOICE_ASSIST_LL
+extern int32_t voice_assist_ll_app_open(void);
+extern int32_t voice_assist_ll_app_close(void);
+#endif
 static void app_anc_close_impl(app_anc_mode_t mode)
 {
     TRACE(0, "[%s] mode: %d", __func__, mode);
@@ -1052,6 +1059,17 @@ static anc_status_t app_anc_switch_mode_impl(anc_status_t status, app_anc_mode_t
             }else if (custom_mode_old == ANC_CUSTOM_MODE_FIR_TT) {
                 app_voice_assist_fir_lms_set_tt_algo_status(0);
             }
+#ifdef VOICE_ASSIST_LL_HOWLING
+            if (custom_mode_old != ANC_CUSTOM_MODE_OFF && custom_mode_new == ANC_CUSTOM_MODE_OFF) {
+                voice_assist_ll_app_close();
+            }
+#endif
+#if defined(VOICE_ASSIST_ASC_ENABLED)
+            if ((custom_mode_old == ANC_CUSTOM_MODE_ADAPTIVE || custom_mode_old == ANC_CUSTOM_MODE_ADAPTIVE_DEEP_ANC) 
+            && custom_mode_new != ANC_CUSTOM_MODE_ADAPTIVE && custom_mode_new != ANC_CUSTOM_MODE_ADAPTIVE_DEEP_ANC) {
+                app_voice_assist_asc_close();
+            }
+#endif
         }
 #endif
         if (g_app_anc_mode == APP_ANC_MODE_OFF) {
@@ -1123,9 +1141,20 @@ static anc_status_t app_anc_switch_mode_impl(anc_status_t status, app_anc_mode_t
                     app_voice_assist_fir_lms_start_fir();
                 }
             }
+#ifdef VOICE_ASSIST_LL_HOWLING
+            if (custom_mode_new != ANC_CUSTOM_MODE_OFF) {
+                voice_assist_ll_app_open();
+            }
+#endif
+#if defined(VOICE_ASSIST_ASC_ENABLED)
+            if ((custom_mode_new == ANC_CUSTOM_MODE_ADAPTIVE || custom_mode_new == ANC_CUSTOM_MODE_ADAPTIVE_DEEP_ANC) 
+                && custom_mode_old != ANC_CUSTOM_MODE_ADAPTIVE && custom_mode_old != ANC_CUSTOM_MODE_ADAPTIVE_DEEP_ANC) {
+                app_voice_assist_asc_open();
         }
 #endif
-        g_app_anc_mode = mode;
+            g_app_anc_mode = mode;
+        }
+#endif
     }
 
     return status;

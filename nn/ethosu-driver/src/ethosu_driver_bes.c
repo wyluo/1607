@@ -28,8 +28,13 @@
 #define RTOS_UTILS
 #endif
 
-#define NPU_IRQn        U55_IRQn
-#define NPU_BASE_ADDR   SYS_U55_BASE
+#ifndef ETHOSU_IRQn
+#define ETHOSU_IRQn         U55_IRQn
+#endif
+
+#ifndef ETHOSU_BASE_ADDR
+#define ETHOSU_BASE_ADDR    U55_BASE
+#endif
 
 #if defined(ETHOSU_FAST_MEMORY_SIZE) && ETHOSU_FAST_MEMORY_SIZE > 0
 __attribute__((aligned(16), section(".bss.ethosu_scratch"))) uint8_t ethosu_scratch[ETHOSU_FAST_MEMORY_SIZE];
@@ -38,6 +43,7 @@ __attribute__((aligned(16), section(".bss.ethosu_scratch"))) uint8_t ethosu_scra
 #define ETHOSU_FAST_MEMORY_SIZE 0
 #endif
 
+static bool g_ethosu_is_opened = false;
 static struct ethosu_driver g_ethosu_driver;
 
 /*
@@ -137,6 +143,11 @@ static void npu_irq_handler(void)
     ethosu_irq_handler(&g_ethosu_driver);
 }
 
+bool ethosu_bes_is_opened(void)
+{
+    return g_ethosu_is_opened;
+}
+
 int ethosu_bes_open(void)
 {
     int ret = 0;
@@ -147,13 +158,13 @@ int ethosu_bes_open(void)
     hal_cmu_u55_enable();
     hal_cmu_u55_set_freq(HAL_CMU_U55_FREQ_96M);
 
-    NVIC_SetVector(NPU_IRQn, (uint32_t)npu_irq_handler);
-    NVIC_SetPriority(NPU_IRQn, IRQ_PRIORITY_NORMAL);
-    NVIC_ClearPendingIRQ(NPU_IRQn);
-    NVIC_EnableIRQ(NPU_IRQn);
+    NVIC_SetVector(ETHOSU_IRQn, (uint32_t)npu_irq_handler);
+    NVIC_SetPriority(ETHOSU_IRQn, IRQ_PRIORITY_NORMAL);
+    NVIC_ClearPendingIRQ(ETHOSU_IRQn);
+    NVIC_EnableIRQ(ETHOSU_IRQn);
 
     ret = ethosu_init(&g_ethosu_driver,
-                (void *)(NPU_BASE_ADDR),
+                (void *)(ETHOSU_BASE_ADDR),
                 ethosu_scratch,
                 ETHOSU_FAST_MEMORY_SIZE,
                 1,
@@ -161,18 +172,22 @@ int ethosu_bes_open(void)
 
     hal_cmu_u55_set_freq(HAL_CMU_U55_FREQ_32K);
 
-    if (ret != 0) {
+    if (ret) {
         TRACE(0, "Failed to initialize ethosu.\n");
+        return -1;
     }
 
-    TRACE(0, "[%s] ... OK", __func__);
+    g_ethosu_is_opened = true;
 
+    TRACE(0, "[%s] ... OK", __func__);
     return 0;
 }
 
 int ethosu_bes_close(int user)
 {
     TRACE(0, "[%s] ...", __func__);
+
+    g_ethosu_is_opened = false;
 
     ethosu_deinit(&g_ethosu_driver);
     hal_cmu_u55_disable();

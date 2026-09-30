@@ -107,6 +107,8 @@ enum ethosu_request_clients
  * Prototypes (weak functions in driver)
  ******************************************************************************/
 
+bool ethosu_bes_is_opened(void);
+
 /**
  * Open ethosu hardware in BES platform.
  *

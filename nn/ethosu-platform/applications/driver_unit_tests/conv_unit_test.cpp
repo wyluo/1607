@@ -377,7 +377,7 @@ int conv_test() {
     return errors;
 }
 
-int ethosu_test(void)
+int ethosu_platform_test(void)
 {
     return conv_test();
 }

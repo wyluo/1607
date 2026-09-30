@@ -30,7 +30,7 @@
 #if defined(APP_TRACE_RX_HEAP)
 #include "heap_api.h"
 #else
-#define APP_TRACE_RX_CMD_BUF_SIZE   128
+#define APP_TRACE_RX_CMD_BUF_SIZE       256
 #endif
 
 #define APP_TRACE_RX_HEAD_SIZE   4

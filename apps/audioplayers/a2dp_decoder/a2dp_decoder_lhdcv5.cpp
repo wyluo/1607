@@ -946,10 +946,11 @@ int a2dp_audio_lhdcv5_decode_frame(uint8_t *buffer, uint32_t buffer_bytes)
 
 int a2dp_audio_lhdcv5_preparse_packet(btif_media_header_t *header, uint8_t *buffer, uint32_t buffer_bytes)
 {
+    uint8_t frame_mtu = (*buffer & A2DP_LHDC_HDR_FRAME_NO_MASK) >> 2;
     a2dp_audio_lhdc_lastframe_info.sequenceNumber = header->sequenceNumber;
     a2dp_audio_lhdc_lastframe_info.timestamp = header->timestamp;
     a2dp_audio_lhdc_lastframe_info.curSubSequenceNumber = 0;
-    a2dp_audio_lhdc_lastframe_info.totalSubSequenceNumber = 0;
+    a2dp_audio_lhdc_lastframe_info.totalSubSequenceNumber = frame_mtu;
     a2dp_audio_lhdc_lastframe_info.frame_samples = A2DP_LHDCV5_OUTPUT_FRAME_SAMPLES;
     a2dp_audio_lhdc_lastframe_info.list_samples = A2DP_LHDCV5_OUTPUT_FRAME_SAMPLES;
     a2dp_audio_lhdc_lastframe_info.decoded_frames = 0;
@@ -1156,11 +1157,18 @@ static int a2dp_audio_lhdcv5_headframe_info_get(A2DP_AUDIO_HEADFRAME_INFO_T *hea
     if (a2dp_audio_list_length(list) && ((node = a2dp_audio_list_begin(list)) != NULL))
     {
         node = a2dp_audio_list_begin(list);
-        decoder_frame_p = (a2dp_audio_lhdc_decoder_frame_t *)a2dp_audio_list_node(node);
-        headframe_info->sequenceNumber = decoder_frame_p->header.sequenceNumber;
-        headframe_info->timestamp = decoder_frame_p->header.timestamp;
-        headframe_info->curSubSequenceNumber = decoder_frame_p->header.curSubSequenceNumber;
-        headframe_info->totalSubSequenceNumber = decoder_frame_p->header.totalSubSequenceNumber;
+        if (node)
+        {
+            decoder_frame_p = (a2dp_audio_lhdc_decoder_frame_t *)a2dp_audio_list_node(node);
+            headframe_info->sequenceNumber = decoder_frame_p->header.sequenceNumber;
+            headframe_info->timestamp = decoder_frame_p->header.timestamp;
+            headframe_info->curSubSequenceNumber = decoder_frame_p->header.curSubSequenceNumber;
+            headframe_info->totalSubSequenceNumber = decoder_frame_p->header.totalSubSequenceNumber;        }
+        else
+        {
+            memset(headframe_info, 0, sizeof(A2DP_AUDIO_HEADFRAME_INFO_T));
+            return A2DP_DECODER_AUDIO_LIST_ERROR;
+        }
     }
     else
     {

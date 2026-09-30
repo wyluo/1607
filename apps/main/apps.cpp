@@ -269,6 +269,10 @@ extern "C" void cfg_bin_init(void);
 extern "C" int32_t audio_test_cmd_init(void);
 #endif
 
+#ifdef SPP_TRACE
+#include "spp_trace.h"
+#endif
+
 #ifdef AUDIO_HEARING_COMPSATN
 extern "C" int32_t hearing_det_cmd_init(void);
 #endif
@@ -2414,6 +2418,10 @@ int app_init(void)
     }
 
     TRACE(1,"\n\n\n bt_stack_init_done:%d \n\n\n", pwron_case);
+
+#ifdef SPP_TRACE
+    spp_trace_init();
+#endif
 
     app_application_ready_to_start_callback();
     if (pwron_case == APP_POWERON_CASE_REBOOT){

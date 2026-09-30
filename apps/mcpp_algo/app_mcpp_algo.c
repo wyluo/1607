@@ -29,6 +29,12 @@
 #define FRAMEWORK_VOICE_ASSIST_BUF_SIZE  (1024 * 30)
 #endif
 
+#ifdef VOICE_ASSIST_ASC_ENABLED
+#define FRAMEWORK_ASC_BUF_SIZE  (1024 * 30)
+#else
+#define FRAMEWORK_ASC_BUF_SIZE  (1024 * 0)
+#endif
+
 uint32_t get_mcpp_algo_heap_buffer_size(const char *name)
 {
     uint32_t heap_buf_size = FRAMEWORK_DEFAULT_BUF_SIZE;
@@ -44,7 +50,9 @@ uint32_t get_mcpp_algo_heap_buffer_size(const char *name)
     } else if (strcmp(name, "DEMO") == 0) {
         heap_buf_size = FRAMEWORK_DEMO_BUF_SIZE;
     } else if (strcmp(name, "FIR_LMS") == 0) {
-        heap_buf_size = FRAMEWORK_VOICE_ASSIST_BUF_SIZE;
+        heap_buf_size = FRAMEWORK_VOICE_ASSIST_BUF_SIZE + FRAMEWORK_ASC_BUF_SIZE;
+    } else if (strcmp(name, "ASC") == 0) {
+        heap_buf_size = FRAMEWORK_ASC_BUF_SIZE + FRAMEWORK_VOICE_ASSIST_BUF_SIZE;
     } else if (strcmp(name, "LEA_CALL") == 0) {
         heap_buf_size = FRAMEWORK_CALL_BUF_SIZE;
     }

@@ -7,7 +7,7 @@ ifeq ($(DMA_AUDIO_APP),1)
 export DAUD_DSP_MHZ                  ?= 104
 
 # APP role clock freqeuncy
-export DAUD_APP_MHZ                  ?= 26
+export DAUD_APP_MHZ                  ?= 52
 
 # dma rpc server core type: M55, HIFI4, CP, SENS, BTH
 export DMA_RPC_SVR_CORE              ?= CP1
@@ -19,7 +19,7 @@ export DMA_AUDIO_PLAY_DEVICE         ?= DAC3
 export DMA_AUDIO_PLAY_ROLE           ?= MASTER
 
 # capture device type: ADC1, ADC2, ADC3, TDM0, TDM1, I2S0, I2S1
-export DMA_AUDIO_CAP_DEVICE          ?= ADC3
+export DMA_AUDIO_CAP_DEVICE          ?= ADC2
 
 # tdm/i2s capture device role: master or slave
 export DMA_AUDIO_CAP_ROLE            ?= SLAVE
@@ -205,8 +205,8 @@ ifneq ($(DMA_AUDIO_USE_TDM0_SLAVE)-$(DMA_AUDIO_USE_TDM1_SLAVE),0-0)
 ifeq ($(DMA_AUDIO_USE_TDM0_SLAVE),1)
 export I2S0_IOMUX_INDEX         ?= 45
 endif
-export AF_DEVICE_TDM            ?= 1
-export CODEC_TIMER              := 1
+export AF_DEVICE_TDM            := 0
+export CODEC_TIMER              := 0
 export CODEC_WITH_ADC2          ?= 1
 export CODEC_WITH_ADC3          ?= 1
 export CODEC_WITH_DAC3          ?= 1

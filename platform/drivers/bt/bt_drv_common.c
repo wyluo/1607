@@ -435,6 +435,10 @@ void WEAK bt_drv_reg_op_set_dhkey_calc_mode(uint8_t calc_by_host)
 {
 }
 
+void WEAK bt_drv_reg_op_multi_cis_sch_plan_setting(uint8_t enable, uint16_t iso_interval)
+{
+}
+
 #ifdef BTC_CPUDUMP_BASE
 #ifndef BTC_DUMPPC_TOTAL_NUM
 #define BTC_DUMPPC_TOTAL_NUM    0x2000/4

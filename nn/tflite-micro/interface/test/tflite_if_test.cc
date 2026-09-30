@@ -42,12 +42,13 @@
 #include MODEL_STR(models/TFLITE_IF_TEST_MODEL/model.h)
 #include MODEL_STR(models/TFLITE_IF_TEST_MODEL/output.h)
 
-#define OP_COUNT 98
+#define OP_COUNT 99
 #define SIZE_PER_OP 48
 #define BASE_HEAP_BUFF_SIZE 256
 // ext_heap provides alloc function
 #define HEAP_BUFF_SIZE       (SIZE_PER_OP * OP_COUNT + BASE_HEAP_BUFF_SIZE)
-#include "ext_heap.h"
+static uint8_t heap_buff[HEAP_BUFF_SIZE];
+#include "heap_api.h"
 
 // Default to 32 byte alignment for tensor arena due to cache line size
 static NN_DATA_RAM_LOC __attribute__((aligned(32))) uint8_t TFLuTensorArena[tensorArenaSize];
@@ -107,8 +108,7 @@ static bool compareOfm(uint8_t **outputs, uint8_t *datas[], uint32_t data_size, 
             const unsigned char *out_data = (unsigned char*)outputs[ch];
             for (uint32_t i = 0; i < lens[ch]; i++) {
                 if (out_data[i] != exp[i]) {
-                    TRACE(TR_LEVEL_ERROR, "Expected output tensor data mismatch: index=%u, offset=%u, "
-                            "expected=%02x, network=%02x\n",
+                    TRACE(TR_LEVEL_ERROR, "Output[%u][%u] mismatch: expected=%02x, network=%02x",
                             ch,
                             i,
                             exp[i],
@@ -168,9 +168,11 @@ int tflite_if_test(void)
     uint8_t *outputs_[num_outputs];
 
     TRACE(0, "########## [%s] model: %s ##########", __func__, modelName);
-    TRACE(0, "[%s] model addr: %p, size: %d, TFLuTensorArena addr: %p\n", __func__, networkModelData, sizeof(networkModelData), TFLuTensorArena);
+    TRACE(0, "[%s] model addr: %p, size: %d, TensorArena addr: %p, size: %d\n", __func__,
+        networkModelData, sizeof(networkModelData), TFLuTensorArena, tensorArenaSize);
 
-    ext_heap_init();
+    med_heap_init(heap_buff, HEAP_BUFF_SIZE);
+    custom_allocator *allocator = default_allocator();
 
     TfliteState* st = tflite_if_create(
         inputs_,
@@ -180,10 +182,16 @@ int tflite_if_test(void)
         networkModelData,
         sizeof(networkModelData),
         _register_ops,
-        &ext_allocator
+        allocator
     );
 
     if (st == nullptr) {
+        tflite_if_diagnose_ops(
+            networkModelData,
+            sizeof(networkModelData),
+            _register_ops,
+            allocator
+        );
         return -1;
     }
 
@@ -198,8 +206,6 @@ int tflite_if_test(void)
 
     tflite_if_destory(st);
     st = nullptr;
-
-    ext_heap_deinit();
 
     return 0;
 }

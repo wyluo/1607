@@ -2259,6 +2259,9 @@ void bt_drv_reg_op_enable_3wire_tports(void)
 
 void bt_drv_reg_op_afh_assess_en(bool en)
 {
+#ifdef TX_IQ_CAL_5G
+    en = false;
+#endif
 #if defined(__AFH_ASSESS__)
     static bool en_back = false;
     if(en == en_back)
@@ -4022,10 +4025,6 @@ void bt_drv_reg_op_init(void)
     bt_drv_reg_op_bt_iso_interval_2_5ms_enable(true);
 #else
     bt_drv_reg_op_bt_iso_interval_2_5ms_enable(false);
-#endif
-
-#if defined(AOB_LOW_LATENCY_MODE) && defined(BT_SVC_FW_PRODUCT_DONGLE)
-    bt_drv_reg_op_multi_cis_sch_plan_setting(1, 16);
 #endif
 
 #if defined(BT_MASTER_SLEEP) && defined(PMU_CLK_USE_EXT_CRYSTAL)

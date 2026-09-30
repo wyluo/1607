@@ -1114,10 +1114,11 @@ int a2dp_audio_lhdc_decode_frame(uint8_t *buffer, uint32_t buffer_bytes)
 
 int a2dp_audio_lhdc_preparse_packet(btif_media_header_t *header, uint8_t *buffer, uint32_t buffer_bytes)
 {
+    uint8_t frame_mtu = (*buffer & A2DP_LHDC_HDR_FRAME_NO_MASK) >> 2;
     a2dp_audio_lhdc_lastframe_info.sequenceNumber = header->sequenceNumber;
     a2dp_audio_lhdc_lastframe_info.timestamp = header->timestamp;
     a2dp_audio_lhdc_lastframe_info.curSubSequenceNumber = 0;
-    a2dp_audio_lhdc_lastframe_info.totalSubSequenceNumber = 0;
+    a2dp_audio_lhdc_lastframe_info.totalSubSequenceNumber = frame_mtu;
     a2dp_audio_lhdc_lastframe_info.frame_samples = A2DP_LHDC_OUTPUT_FRAME_SAMPLES;
     a2dp_audio_lhdc_lastframe_info.list_samples = A2DP_LHDC_OUTPUT_FRAME_SAMPLES;
     a2dp_audio_lhdc_lastframe_info.decoded_frames = 0;

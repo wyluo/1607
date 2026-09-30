@@ -41,7 +41,7 @@
 #include "cmsis_os.h"
 #endif
 #define LONG_TIME_FRAME_MS          (6)
-#define REAL_TIME_FRAME_MS          (1)
+#define REAL_TIME_FRAME_MS          (2)
 
 #ifdef DMA_RPC_CLI
 #include "dma_audio_host.h"
@@ -52,17 +52,25 @@
 #define VOICE_ASSIST_LL_FRAME_MS           (REAL_TIME_FRAME_MS)
 
 #define VOICE_ASSIST_LL_PLAY_DEV           (AUD_STREAM_USE_INT_CODEC3)
-#define VOICE_ASSIST_LL_CAPT_DEV           (AUD_STREAM_USE_INT_CODEC3)
+#define VOICE_ASSIST_LL_CAPT_DEV           (AUD_STREAM_USE_INT_CODEC2)
 
 #if 1
+#ifdef VOICE_ASSIST_LL_HOWLING
+#define VOICE_ASSIST_LL_SAMP_RATE          (16000)
+#else
 #define VOICE_ASSIST_LL_SAMP_RATE          (96000)
+#endif
 #else
 #define VOICE_ASSIST_LL_SAMP_RATE          (AUD_SAMPRATE_101562)
 #endif
 #define VOICE_ASSIST_LL_SAMP_BITS          (AUD_BITS_24)
 
 /* ANC_TALK_MIC_CH_L | ANC_FF_MIC_CH_L | ANC_FB_MIC_CH_L | ANC_REF_MIC_CH */
+#ifdef VOICE_ASSIST_LL_HOWLING
+#define VOICE_ASSIST_LL_CAPT_CHAN_MAP      (ANC_FB_MIC_CH_L | ANC_FF_MIC_CH_L)
+#else
 #define VOICE_ASSIST_LL_CAPT_CHAN_MAP      (ANC_TALK_MIC_CH_L | ANC_FF_MIC_CH_L)
+#endif
 /* AUD_CHANNEL_MAP_CH0 | AUD_CHANNEL_MAP_CH1 */
 #define VOICE_ASSIST_LL_PLAY_CHAN_MAP      (CFG_HW_AUD_OUTPUT_PATH_SPEAKER_DEV)
 
@@ -165,6 +173,16 @@ static void voice_assist_ll_stream_setup(void)
 #endif
 }
 
+#ifdef VOICE_ASSIST_LL_HOWLING
+#include "anc_assist.h"
+#include "anc_assist_anc.h"
+extern int32_t anc_ramp_set_time(uint32_t ms);
+extern int32_t anc_ramp_get_time(void);
+#include "app_anc.h"
+#endif
+
+POSSIBLY_UNUSED static int32_t fade_time;
+
 void voice_assist_ll_get_result(uint8_t *data, uint32_t len)
 {
     ASSERT(len == sizeof(voice_assist_ll_result_t), "len %d != %d", len, sizeof(voice_assist_ll_result_t));
@@ -172,6 +190,32 @@ void voice_assist_ll_get_result(uint8_t *data, uint32_t len)
     voice_assist_ll_result_t result;
 
     memcpy(&result, data, len);
+
+#ifdef VOICE_ASSIST_LL_HOWLING
+    assist_ll_howling_res_t assist_ll_howling_res = result.assist_ll_howling_res;
+
+    if(assist_ll_howling_res.algo_status == ASSIST_LL_HOWLING_ALGO_STATUS_CHANGED){
+        if (assist_ll_howling_res.status == ASSIST_LL_HOWLING_STATUS_HOWLING){
+            fade_time = anc_ramp_get_time();
+            anc_ramp_set_time(1);
+            app_anc_set_gain(ANC_GAIN_USER_LL_HOWLING, ANC_FEEDFORWARD, 0.0);
+            app_anc_set_gain(ANC_GAIN_USER_LL_HOWLING, ANC_FEEDBACK, 0.0);
+#ifdef VOICE_ASSIST_FIR_LMS_ENABLED
+            app_anc_set_gain(ANC_GAIN_USER_LL_HOWLING, ANC_TALKTHRU, 0.0);
+            app_anc_set_gain(ANC_GAIN_USER_LL_HOWLING, ANC_FEEDFORWARD1, 0.0);
+#endif            
+        }
+        else{    
+            anc_ramp_set_time(fade_time);
+            app_anc_set_gain(ANC_GAIN_USER_LL_HOWLING, ANC_FEEDFORWARD, 1.0);
+            app_anc_set_gain(ANC_GAIN_USER_LL_HOWLING, ANC_FEEDBACK, 1.0);
+#ifdef VOICE_ASSIST_FIR_LMS_ENABLED
+            app_anc_set_gain(ANC_GAIN_USER_LL_HOWLING, ANC_TALKTHRU, 1.0);
+            app_anc_set_gain(ANC_GAIN_USER_LL_HOWLING, ANC_FEEDFORWARD1, 1.0);
+#endif
+        }
+    }
+#endif
 
     // TRACE(0, "[%s] data:%d", __func__, result.data);
 }
@@ -242,9 +286,10 @@ static uint32_t g_play_channel_num = 0;
 
 static uint32_t g_cap_frame_len = 0;
 static uint32_t g_play_frame_len = 0;
-static uint32_t g_long_time_frame_len = 0;
 static uint32_t g_gain_left_shift = 0;
 
+#ifdef VOICE_ASSIST_LL_DSP_LONG_TIME_ENABLE
+static uint32_t g_long_time_frame_len = 0;
 static uint32_t g_buf_sum_len = 0;
 
 static struct kfifo g_voice_assist_ll_long_time_fifo;
@@ -307,6 +352,31 @@ static void voice_assist_ll_dsp_long_time_init()
 
     return;
 }
+#endif
+
+#ifdef VOICE_ASSIST_LL_HOWLING
+static const assist_ll_howling_cfg_t assist_ll_howling_cfg = {
+    .debug_en = false,
+    .ff_howling_cfg = {
+        .ind0 = 1,         // 250Hz
+        .ind1 = 32,        // 8kHz
+        .time_thd = 2500,    // ff recover time 2500*2ms=5s
+        .power_thd = 1e4f,
+    },
+    .fb_howling_cfg = {
+        .ind0 = 1,         // 250Hz
+        .ind1 = 32,        // 8kHz
+        .time_thd = 2500,    // fb recover time 2500*2ms=5s
+        .power_thd = 1000e5f,
+    },
+};
+
+static assist_ll_howling_inst_t *assist_ll_howling_st = NULL;
+
+#define HEAP_BUFF_SIZE (1024 * 5)
+static ALIGNED(4) uint8_t ll_howling_ext_heap[HEAP_BUFF_SIZE];
+#include "ext_heap.h"
+#endif
 
 static int32_t voice_assist_ll_stream_init(struct DAUD_STREAM_CONFIG_T *cap_cfg, struct DAUD_STREAM_CONFIG_T *play_cfg)
 {
@@ -325,9 +395,11 @@ static int32_t voice_assist_ll_stream_init(struct DAUD_STREAM_CONFIG_T *cap_cfg,
     g_play_channel_num = play_cfg->channel_num;
     g_play_frame_len = play_cfg->data_size / 2 / sizeof(VOICE_PCM_T) / g_play_channel_num;
 
+#ifdef VOICE_ASSIST_LL_DSP_LONG_TIME_ENABLE
     g_long_time_frame_len = LONG_TIME_FRAME_MS * cap_cfg->sample_rate / 1000;
 
     long_time_size = sizeof(VOICE_PCM_T) * g_long_time_frame_len * g_cap_channel_num;
+#endif
 
     g_gain_left_shift = SHIFT_DEFAULT;
 
@@ -339,15 +411,26 @@ static int32_t voice_assist_ll_stream_init(struct DAUD_STREAM_CONFIG_T *cap_cfg,
     TRACE(0, "[%s] g_cap_channel_num: %d, g_play_channel_num: %d", __func__, g_cap_channel_num, g_play_channel_num);
 
 #ifdef VOICE_ASSIST_LL_AUDIO_DUMP
-    audio_dump_init(g_cap_frame_len, sizeof(short), 1);
+    audio_dump_init(g_cap_frame_len, sizeof(short), 2);
 #endif
 
+#ifdef VOICE_ASSIST_LL_DSP_LONG_TIME_ENABLE
     voice_assist_ll_dsp_long_time_init();
+#endif
+
+#ifdef VOICE_ASSIST_LL_HOWLING
+    ext_heap_init(ll_howling_ext_heap);
+    assist_ll_howling_st = assist_ll_howling_create(cap_cfg->sample_rate, g_cap_frame_len, &assist_ll_howling_cfg, &ext_allocator);
+#endif
 
 #ifdef VOICE_ASSIST_LL_MCPS
     //96：This is the main frequency value, it needs to be changed to the actual main frequency value
     stream_mcps_start(g_stream_mcps_name, g_cap_frame_len / (cap_cfg->sample_rate  / 1000), 3000);
 #endif
+
+    size_t total = 0, used = 0, max_used = 0;
+    daud_heap_info(&total, &used, &max_used);
+    TRACE(3,"daud heap mem: total - %d, used - %d, max_used - %d.", total, used, max_used);
 
     return 0;
 }
@@ -362,8 +445,15 @@ static int32_t voice_assist_ll_stream_deinit(void)
     stream_mcps_stop(g_stream_mcps_name);
 #endif
 
+#ifdef VOICE_ASSIST_LL_DSP_LONG_TIME_ENABLE
     daud_heap_free(g_voice_assist_ll_thread_buf);
     daud_heap_free(g_long_time_buf);
+#endif
+
+#ifdef VOICE_ASSIST_LL_HOWLING
+    assist_ll_howling_destory(assist_ll_howling_st);
+    ext_heap_deinit();
+#endif
 
     return 0;
 }
@@ -393,7 +483,9 @@ static int32_t voice_assist_ll_dsp_real_time_process(uint8_t *play_buf, uint32_t
     VOICE_PCM_T *cap_pcm_buf = (VOICE_PCM_T *)cap_buf;
     VOICE_PCM_T *play_pcm_buf = (VOICE_PCM_T *)play_buf;
 
+#ifdef VOICE_ASSIST_LL_DSP_LONG_TIME_ENABLE
     voice_assist_ll_dsp_store_time_process(cap_buf, cap_len);
+#endif
 
     ASSERT(cap_len == g_cap_frame_len * g_cap_channel_num * sizeof(VOICE_PCM_T), "[%s] cap_len is invalid: %d", __func__, cap_len);
     ASSERT(play_len == g_play_frame_len * g_play_channel_num * sizeof(VOICE_PCM_T), "[%s] play_len is invalid: %d", __func__, play_len);
@@ -401,6 +493,7 @@ static int32_t voice_assist_ll_dsp_real_time_process(uint8_t *play_buf, uint32_t
 #ifdef VOICE_ASSIST_LL_AUDIO_DUMP
     audio_dump_clear_up();
     audio_dump_add_channel_data_from_multi_channels_32bit_to_16bit(0, cap_pcm_buf, g_cap_frame_len, g_cap_channel_num, 0, 8);
+    audio_dump_add_channel_data_from_multi_channels_32bit_to_16bit(1, cap_pcm_buf, g_cap_frame_len, g_cap_channel_num, 1, 8);
     audio_dump_run();
 #endif
 
@@ -408,12 +501,31 @@ static int32_t voice_assist_ll_dsp_real_time_process(uint8_t *play_buf, uint32_t
     stream_mcps_run_pre(g_stream_mcps_name);
 #endif
 
+#ifdef VOICE_ASSIST_LL_HOWLING
+    float ff_buf[g_cap_frame_len];
+    float fb_buf[g_cap_frame_len];
+    for (int i = 0; i < g_cap_frame_len; i++){
+        ff_buf[i] = (float)(((int *)cap_pcm_buf)[i * g_cap_channel_num + 1]);    //ch0
+        fb_buf[i] = (float)(((int *)cap_pcm_buf)[i * g_cap_channel_num + 0]);    //ch1
+    }
+
+    assist_ll_howling_res_t assist_ll_howling_res = assist_ll_howling_process(assist_ll_howling_st, ff_buf, fb_buf, g_cap_frame_len);
+#endif
+
 //return test start
     static uint32_t idx;
     static voice_assist_ll_result_t result;
     result.data = idx++;
     result.id = VOICE_ASSIST_LL_REAL_TIME;
+
+#ifdef VOICE_ASSIST_LL_HOWLING
+    if(assist_ll_howling_res.algo_status == ASSIST_LL_HOWLING_ALGO_STATUS_CHANGED){
+        result.assist_ll_howling_res = assist_ll_howling_res;
+        dma_audio_algo_return_result((uint8_t *)&result, sizeof(result));
+    }
+#else
     dma_audio_algo_return_result((uint8_t *)&result, sizeof(result));
+#endif
 //return test end
 
     if (g_play_channel_num == 1) {

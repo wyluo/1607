@@ -374,6 +374,10 @@ void bts_hfp_hf_set_reject_dev(uint8_t device_id);
 
 bool bts_hfp_hf_is_voice_rec_active(const bt_bdaddr_t *addr);
 
+bts_status_t bts_hfp_hf_voice_rec_active_enable(const bt_bdaddr_t *addr, bool enable);
+
+bool bts_hfp_hf_current_is_virtual_call(const bt_bdaddr_t *addr);
+
 /**
  ****************************************************************************************
  *    _   _ _____ ____          _    ____

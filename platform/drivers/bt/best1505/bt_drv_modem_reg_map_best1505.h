@@ -1924,8 +1924,8 @@ __STATIC_FORCEINLINE void besmdm_fsc_if_bw4m_pack(uint16_t fscifbw4m, uint16_t r
 
 __STATIC_FORCEINLINE void besmdm_macphy_glich_en_setf(uint8_t macphyglichen)
 {
-    ASSERT_ERR((((uint32_t)macphyglichen << 0) & ~((uint32_t)0x00020000)) == 0);
-    REG_PL_WR(BESMDM_RXGFSK_RX_STO_ADDR, (REG_PL_RD(BESMDM_RXGFSK_RX_STO_ADDR) & ~((uint32_t)0x00020000)) | ((uint32_t)macphyglichen << 0));
+    ASSERT_ERR((((uint32_t)macphyglichen << 17) & ~((uint32_t)0x00020000)) == 0);
+    REG_PL_WR(BESMDM_RXGFSK_RX_STO_ADDR, (REG_PL_RD(BESMDM_RXGFSK_RX_STO_ADDR) & ~((uint32_t)0x00020000)) | ((uint32_t)macphyglichen << 17));
 }
 
 __STATIC_FORCEINLINE void besmdm_maxhold_delaycnt_th_setf(uint16_t maxholddelaycntth)
@@ -5663,4 +5663,110 @@ __STATIC_FORCEINLINE void bes_reg_hdt_ifs_adjust_unpack(uint8_t* ifsadjust3, uin
     *ifsadjust3 = (localVal & ((uint32_t)0x00FF0000)) >> 16;
     *ifsadjust2 = (localVal & ((uint32_t)0x0000FF00)) >> 8;
     *ifsadjust1 = (localVal & ((uint32_t)0x000000FF)) >> 0;
+}
+
+/**
+ * @brief REG_REF_POWER_16QAM register definition
+ * <pre>
+ *   Bits           Field Name   Reset Value
+ *  -----   ------------------   -----------
+ *  28:27     reg_dgc_bw_hdtx2   0x0
+ *  26:19     reg_dgc_skip_num   0x0
+ *  18:00   reg_ref_power_16qam   0x0
+ * </pre>
+ */
+#define BESMDM_REG_REF_POWER_16QAM_ADDR   0xD0350C38
+__STATIC_FORCEINLINE void besmdm_reg_ref_power_16qam_pack(uint8_t regdgcbwhdtx2, uint8_t regdgcskipnum, uint32_t regrefpower16qam)
+{
+    ASSERT_ERR((((uint32_t)regdgcbwhdtx2 << 27) & ~((uint32_t)0x18000000)) == 0);
+    ASSERT_ERR((((uint32_t)regdgcskipnum << 19) & ~((uint32_t)0x07F80000)) == 0);
+    ASSERT_ERR((((uint32_t)regrefpower16qam << 0) & ~((uint32_t)0x0007FFFF)) == 0);
+    REG_PL_WR(BESMDM_REG_REF_POWER_16QAM_ADDR,  ((uint32_t)regdgcbwhdtx2 << 27) | ((uint32_t)regdgcskipnum << 19) | ((uint32_t)regrefpower16qam << 0));
+}
+
+__STATIC_FORCEINLINE void besmdm_reg_dgc_bw_hdtx_2_setf(uint8_t regdgcbwhdtx2)
+{
+    ASSERT_ERR((((uint32_t)regdgcbwhdtx2 << 27) & ~((uint32_t)0x18000000)) == 0);
+    REG_PL_WR(BESMDM_REG_REF_POWER_16QAM_ADDR, (REG_PL_RD(BESMDM_REG_REF_POWER_16QAM_ADDR) & ~((uint32_t)0x18000000)) | ((uint32_t)regdgcbwhdtx2 << 27));
+}
+
+__STATIC_FORCEINLINE void besmdm_reg_dgc_skip_num_setf(uint8_t regdgcskipnum)
+{
+    ASSERT_ERR((((uint32_t)regdgcskipnum << 19) & ~((uint32_t)0x07F80000)) == 0);
+    REG_PL_WR(BESMDM_REG_REF_POWER_16QAM_ADDR, (REG_PL_RD(BESMDM_REG_REF_POWER_16QAM_ADDR) & ~((uint32_t)0x07F80000)) | ((uint32_t)regdgcskipnum << 19));
+}
+
+__STATIC_FORCEINLINE void besmdm_reg_ref_power_16qam_setf(uint32_t regrefpower16qam)
+{
+    ASSERT_ERR((((uint32_t)regrefpower16qam << 0) & ~((uint32_t)0x0007FFFF)) == 0);
+    REG_PL_WR(BESMDM_REG_REF_POWER_16QAM_ADDR, (REG_PL_RD(BESMDM_REG_REF_POWER_16QAM_ADDR) & ~((uint32_t)0x0007FFFF)) | ((uint32_t)regrefpower16qam << 0));
+}
+
+/**
+ * @brief REG_RSSI_ACQ_HDTX2 register definition
+ * <pre>
+ *   Bits           Field Name   Reset Value
+ *  -----   ------------------   -----------
+ *  31:24   reg_rssi_window_rst_delay_hdtx2   0x0
+ *  23:16   reg_rssi_acq_dly_hdtx2   0x0
+ *  15:08   reg_rssi_acq_min_hdtx2   0x0
+ *  07:00   reg_rssi_acq_thr_hdtx2   0x0
+ * </pre>
+ */
+#define BESMDM_REG_RSSI_ACQ_HDTX2_ADDR   0xD0350DD0
+__STATIC_FORCEINLINE void besmdm_reg_rssi_acq_hdtx2_pack(uint8_t regrssiwindowrstdelayhdtx2, uint8_t regrssiacqdlyhdtx2, uint8_t regrssiacqminhdtx2, uint8_t regrssiacqthrhdtx2)
+{
+    ASSERT_ERR((((uint32_t)regrssiwindowrstdelayhdtx2 << 24) & ~((uint32_t)0xFF000000)) == 0);
+    ASSERT_ERR((((uint32_t)regrssiacqdlyhdtx2 << 16) & ~((uint32_t)0x00FF0000)) == 0);
+    ASSERT_ERR((((uint32_t)regrssiacqminhdtx2 << 8) & ~((uint32_t)0x0000FF00)) == 0);
+    ASSERT_ERR((((uint32_t)regrssiacqthrhdtx2 << 0) & ~((uint32_t)0x000000FF)) == 0);
+    REG_PL_WR(BESMDM_REG_RSSI_ACQ_HDTX2_ADDR,  ((uint32_t)regrssiwindowrstdelayhdtx2 << 24) | ((uint32_t)regrssiacqdlyhdtx2 << 16) | ((uint32_t)regrssiacqminhdtx2 << 8) | ((uint32_t)regrssiacqthrhdtx2 << 0));
+}
+
+__STATIC_FORCEINLINE uint8_t besmdm_reg_rssi_window_rst_delay_hdtx_2_getf(void)
+{
+    uint32_t localVal = REG_PL_RD(BESMDM_REG_RSSI_ACQ_HDTX2_ADDR);
+    return ((localVal & ((uint32_t)0xFF000000)) >> 24);
+}
+
+__STATIC_FORCEINLINE void besmdm_reg_rssi_window_rst_delay_hdtx_2_setf(uint8_t regrssiwindowrstdelayhdtx2)
+{
+    ASSERT_ERR((((uint32_t)regrssiwindowrstdelayhdtx2 << 24) & ~((uint32_t)0xFF000000)) == 0);
+    REG_PL_WR(BESMDM_REG_RSSI_ACQ_HDTX2_ADDR, (REG_PL_RD(BESMDM_REG_RSSI_ACQ_HDTX2_ADDR) & ~((uint32_t)0xFF000000)) | ((uint32_t)regrssiwindowrstdelayhdtx2 << 24));
+}
+
+__STATIC_FORCEINLINE uint8_t besmdm_reg_rssi_acq_dly_hdtx_2_getf(void)
+{
+    uint32_t localVal = REG_PL_RD(BESMDM_REG_RSSI_ACQ_HDTX2_ADDR);
+    return ((localVal & ((uint32_t)0x00FF0000)) >> 16);
+}
+
+__STATIC_FORCEINLINE void besmdm_reg_rssi_acq_dly_hdtx_2_setf(uint8_t regrssiacqdlyhdtx2)
+{
+    ASSERT_ERR((((uint32_t)regrssiacqdlyhdtx2 << 16) & ~((uint32_t)0x00FF0000)) == 0);
+    REG_PL_WR(BESMDM_REG_RSSI_ACQ_HDTX2_ADDR, (REG_PL_RD(BESMDM_REG_RSSI_ACQ_HDTX2_ADDR) & ~((uint32_t)0x00FF0000)) | ((uint32_t)regrssiacqdlyhdtx2 << 16));
+}
+
+__STATIC_FORCEINLINE uint8_t besmdm_reg_rssi_acq_min_hdtx_2_getf(void)
+{
+    uint32_t localVal = REG_PL_RD(BESMDM_REG_RSSI_ACQ_HDTX2_ADDR);
+    return ((localVal & ((uint32_t)0x0000FF00)) >> 8);
+}
+
+__STATIC_FORCEINLINE void besmdm_reg_rssi_acq_min_hdtx_2_setf(uint8_t regrssiacqminhdtx2)
+{
+    ASSERT_ERR((((uint32_t)regrssiacqminhdtx2 << 8) & ~((uint32_t)0x0000FF00)) == 0);
+    REG_PL_WR(BESMDM_REG_RSSI_ACQ_HDTX2_ADDR, (REG_PL_RD(BESMDM_REG_RSSI_ACQ_HDTX2_ADDR) & ~((uint32_t)0x0000FF00)) | ((uint32_t)regrssiacqminhdtx2 << 8));
+}
+
+__STATIC_FORCEINLINE uint8_t besmdm_reg_rssi_acq_thr_hdtx_2_getf(void)
+{
+    uint32_t localVal = REG_PL_RD(BESMDM_REG_RSSI_ACQ_HDTX2_ADDR);
+    return ((localVal & ((uint32_t)0x000000FF)) >> 0);
+}
+
+__STATIC_FORCEINLINE void besmdm_reg_rssi_acq_thr_hdtx_2_setf(uint8_t regrssiacqthrhdtx2)
+{
+    ASSERT_ERR((((uint32_t)regrssiacqthrhdtx2 << 0) & ~((uint32_t)0x000000FF)) == 0);
+    REG_PL_WR(BESMDM_REG_RSSI_ACQ_HDTX2_ADDR, (REG_PL_RD(BESMDM_REG_RSSI_ACQ_HDTX2_ADDR) & ~((uint32_t)0x000000FF)) | ((uint32_t)regrssiacqthrhdtx2 << 0));
 }

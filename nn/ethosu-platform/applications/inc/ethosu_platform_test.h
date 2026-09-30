@@ -24,7 +24,7 @@ extern "C" {
 
 /**
  * conv_test, bes_ethosu_test and runInference_test are old API, will be deleted.
- * ethosu_test is new API. Use MACRO to change test case
+ * ethosu_platform_test is new API. Use MACRO to change test case
  */
 int conv_test();
 
@@ -32,7 +32,7 @@ int bes_ethosu_test();
 
 int runInference_test();
 
-int ethosu_test();
+int ethosu_platform_test();
 
 #ifdef __cplusplus
 }

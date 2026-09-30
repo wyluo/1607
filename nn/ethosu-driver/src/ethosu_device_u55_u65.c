@@ -221,8 +221,10 @@ enum ethosu_error_codes ethosu_dev_soft_reset(struct ethosu_device *dev)
     struct reset_r reset;
 
     reset.word        = 0;
+#ifndef BES_MODIFICATION
     reset.pending_CPL = dev->privileged ? PRIVILEGE_LEVEL_PRIVILEGED : PRIVILEGE_LEVEL_USER;
     reset.pending_CSL = dev->secure ? SECURITY_LEVEL_SECURE : SECURITY_LEVEL_NON_SECURE;
+#endif
 
     // Reset and set security level
     LOG_INFO("Soft reset NPU");
@@ -239,12 +241,14 @@ enum ethosu_error_codes ethosu_dev_soft_reset(struct ethosu_device *dev)
         return ETHOSU_GENERIC_FAILURE;
     }
 
+#ifndef BES_MODIFICATION
     // Verify that NPU has switched security state and privilege level
     if (ethosu_dev_verify_access_state(dev) != true)
     {
         LOG_ERR("Failed to switch security state and privilege level");
         return ETHOSU_GENERIC_FAILURE;
     }
+#endif
 
     // Reinitialize AXI settings
     ethosu_dev_axi_init(dev);

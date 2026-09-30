@@ -1125,7 +1125,7 @@ void dsp_2_btc_intersys_open(uint8_t *ptr, uint16_t len)
 {
     int ret = 0;
     bool flowctrl = false;
-
+    hal_intersys_close(btc2dsp_intersys_id, HAL_INTERSYS_MSG_HCI);
     ret = hal_intersys_open(btc2dsp_intersys_id, HAL_INTERSYS_MSG_HCI,
                             btc2dsp_rx, btc2dsp_bt_tx, flowctrl);
     if (ret)

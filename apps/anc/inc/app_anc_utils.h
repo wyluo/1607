@@ -23,6 +23,7 @@ typedef enum {
     ANC_GAIN_USER_APP_ANC_FADE,
     ANC_GAIN_USER_ANC_ASSIST,
     ANC_GAIN_USER_TUNING,
+    ANC_GAIN_USER_LL_HOWLING,
     ANC_GAIN_USER_QTY
 } anc_gain_user_t;
 

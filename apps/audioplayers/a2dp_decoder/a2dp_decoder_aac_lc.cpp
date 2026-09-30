@@ -928,7 +928,7 @@ int a2dp_audio_aac_lc_preparse_packet(btif_media_header_t * header, uint8_t *buf
     a2dp_audio_aac_lastframe_info.sequenceNumber = header->sequenceNumber;
     a2dp_audio_aac_lastframe_info.timestamp = header->timestamp;
     a2dp_audio_aac_lastframe_info.curSubSequenceNumber = 0;
-    a2dp_audio_aac_lastframe_info.totalSubSequenceNumber = 0;
+    a2dp_audio_aac_lastframe_info.totalSubSequenceNumber = 1;
     a2dp_audio_aac_lastframe_info.frame_samples = AAC_OUTPUT_FRAME_SAMPLES;
     a2dp_audio_aac_lastframe_info.list_samples = AAC_OUTPUT_FRAME_SAMPLES;
     a2dp_audio_aac_lastframe_info.decoded_frames = 0;

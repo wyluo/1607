@@ -181,7 +181,7 @@ int runInference_test(void) {
     return failed;
 }
 
-int ethosu_test(void)
+int ethosu_platform_test(void)
 {
     return runInference_test();
 }

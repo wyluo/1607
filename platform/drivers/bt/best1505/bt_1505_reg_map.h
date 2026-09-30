@@ -123,6 +123,12 @@ __STATIC_FORCEINLINE void cmu_manual_en_aon_setf(uint8_t manualenaon)
 }
 
 #define CMU_CLKREG_ADDR   (CFG_CMU_BASE_ADDR + 0x38)
+__STATIC_FORCEINLINE void cmu_pol_clk_oscx4_setf(uint8_t polclk_oscx4)
+{
+    ASSERT_ERR((((uint32_t)polclk_oscx4 << 25) & ~((uint32_t)0x02000000)) == 0);
+    REG_PL_WR(CMU_CLKREG_ADDR, (REG_PL_RD(CMU_CLKREG_ADDR) & ~((uint32_t)0x02000000)) | ((uint32_t)polclk_oscx4 << 25));
+}
+
 __STATIC_FORCEINLINE void cmu_pol_clk_dac_setf(uint8_t polclkdac)
 {
     ASSERT_ERR((((uint32_t)polclkdac << 13) & ~((uint32_t)0x00002000)) == 0);
@@ -1086,7 +1092,7 @@ __STATIC_FORCEINLINE void bt_agc_ble_rx_dig_i_2v_bypass_setf(uint8_t digi2vbypas
  *  -----   ------------------   -----------
  *     23       mode_timing_en   0
  *  22:16         bt_txpwrdn4m   0x0
- *  15:08         bt_txpwrup4m   0x0
+ *  15:07         bt_txpwrup4m   0x0
  *  06:00       bt_txpathdly4m   0x0
  * </pre>
  */
@@ -1095,9 +1101,9 @@ __STATIC_FORCEINLINE void btdrv_hdt_4m_txpathdly_pack(uint8_t modetimingen, uint
 {
     ASSERT_ERR((((uint32_t)modetimingen << 23) & ~((uint32_t)0x00800000)) == 0);
     ASSERT_ERR((((uint32_t)bttxpwrdn4m << 16) & ~((uint32_t)0x007F0000)) == 0);
-    ASSERT_ERR((((uint32_t)bttxpwrup4m << 8) & ~((uint32_t)0x0000FF00)) == 0);
+    ASSERT_ERR((((uint32_t)bttxpwrup4m << 7) & ~((uint32_t)0x0000FF80)) == 0);
     ASSERT_ERR((((uint32_t)bttxpathdly4m << 0) & ~((uint32_t)0x0000007F)) == 0);
-    REG_BT_WR(BT_HDT_4M_TXPATHDLY_ADDR,  ((uint32_t)modetimingen << 23) | ((uint32_t)bttxpwrdn4m << 16) | ((uint32_t)bttxpwrup4m << 8) | ((uint32_t)bttxpathdly4m << 0));
+    REG_BT_WR(BT_HDT_4M_TXPATHDLY_ADDR,  ((uint32_t)modetimingen << 23) | ((uint32_t)bttxpwrdn4m << 16) | ((uint32_t)bttxpwrup4m << 7) | ((uint32_t)bttxpathdly4m << 0));
 }
 
 /**
@@ -4185,5 +4191,150 @@ __INLINE void bes_reg_hdt_bis_farx_wait_reg_hbhdt_txpwrup_setf(uint8_t reghbhdtt
 {
     ASSERT_ERR((((uint32_t)reghbhdttxpwrup << 0) & ~((uint32_t)0x000000FF)) == 0);
     REG_PL_WR(BES_REG_HDT_BIS_FARX_WAIT_ADDR, (REG_PL_RD(BES_REG_HDT_BIS_FARX_WAIT_ADDR) & ~((uint32_t)0x000000FF)) | ((uint32_t)reghbhdttxpwrup << 0));
+}
+
+/**
+ * @brief RFUSE_CONTROL register definition
+ * <pre>
+ *   Bits           Field Name   Reset Value
+ *  -----   ------------------   -----------
+ *  31:28      reg_dly_fetch_tx_time[30:27]   0x0
+ *  27:26            reg_bypass_snerr        0x0
+ *  25            reg_delay_fetch_tx_en      0x0
+ *  24            reg_5g_6g_en               0x0
+ *  23            reg_5g_6g_en_dr            0x0
+ *  22:20       reg_rxnexgtrig[22:20]       0x0
+ *  19:17       reg_txnegtrig_num[19:17]    0x0
+ *  16            reg_rxpostrig_num_h       0x0
+ *  15            reg_txpostrig_num_h       0x0
+ *  14            em_ready_mode              0x0
+ *  13            adv_monitor_en             0x0
+ *  12            reg_chsd_rstn_en           0x0
+ *  11:4        reg_chsd_enable_cnt[11:4]   0x0
+ *  3            reg_tesco_no_started_fix    0x0
+ *  2            reg_pkntcnt_usecswinsz_org  0x0
+ *  1:0          reg_hdt_bs_rxpadding_mode[1:0] 0x0
+ * </pre>
+ */
+#define RFUSE_CONTROL_ADDR   0xD02215EC
+#define RFUSE_CONTROL_OFFSET 0x000000EC
+#define RFUSE_CONTROL_INDEX  0x0000003A
+#define RFUSE_CONTROL_RESET  0x00000000
+
+__STATIC_FORCEINLINE void rfuse_control_pack(uint32_t reg_dly_fetch_tx_time, uint8_t reg_bypass_snerr, uint8_t reg_delay_fetch_tx_en, uint8_t reg_5g_6g_en, uint8_t reg_5g_6g_en_dr, uint32_t reg_rxnexgtrig, uint32_t reg_txnegtrig_num, uint8_t reg_rxpostrig_num_h, uint8_t reg_txpostrig_num_h, uint8_t em_ready_mode, uint8_t adv_monitor_en, uint8_t reg_chsd_rstn_en, uint16_t reg_chsd_enable_cnt, uint8_t reg_tesco_no_started_fix, uint8_t reg_pkntcnt_usecswinsz_org, uint16_t reg_hdt_bs_rxpadding_mode)
+{
+    ASSERT_ERR((((uint32_t)reg_dly_fetch_tx_time << 28) & ~((uint32_t)0xF0000000)) == 0);
+    ASSERT_ERR((((uint32_t)reg_bypass_snerr << 26) & ~((uint32_t)0x0C000000)) == 0);
+    ASSERT_ERR((((uint32_t)reg_delay_fetch_tx_en << 25) & ~((uint32_t)0x02000000)) == 0);
+    ASSERT_ERR((((uint32_t)reg_5g_6g_en << 24) & ~((uint32_t)0x01000000)) == 0);
+    ASSERT_ERR((((uint32_t)reg_5g_6g_en_dr << 23) & ~((uint32_t)0x00800000)) == 0);
+    ASSERT_ERR((((uint32_t)reg_rxnexgtrig << 20) & ~((uint32_t)0x00700000)) == 0);
+    ASSERT_ERR((((uint32_t)reg_txnegtrig_num << 17) & ~((uint32_t)0x000E0000)) == 0);
+    ASSERT_ERR((((uint32_t)reg_rxpostrig_num_h << 16) & ~((uint32_t)0x00010000)) == 0);
+    ASSERT_ERR((((uint32_t)reg_txpostrig_num_h << 15) & ~((uint32_t)0x00008000)) == 0);
+    ASSERT_ERR((((uint32_t)em_ready_mode << 14) & ~((uint32_t)0x00004000)) == 0);
+    ASSERT_ERR((((uint32_t)adv_monitor_en << 13) & ~((uint32_t)0x00002000)) == 0);
+    ASSERT_ERR((((uint32_t)reg_chsd_rstn_en << 12) & ~((uint32_t)0x00001000)) == 0);
+    ASSERT_ERR((((uint32_t)reg_chsd_enable_cnt << 4) & ~((uint32_t)0x00000FF0)) == 0);
+    ASSERT_ERR((((uint32_t)reg_tesco_no_started_fix << 3) & ~((uint32_t)0x00000008)) == 0);
+    ASSERT_ERR((((uint32_t)reg_pkntcnt_usecswinsz_org << 2) & ~((uint32_t)0x00000004)) == 0);
+    ASSERT_ERR((((uint32_t)reg_hdt_bs_rxpadding_mode << 0) & ~((uint32_t)0x00000003)) == 0);
+    REG_PL_WR(RFUSE_CONTROL_ADDR, ((uint32_t)reg_dly_fetch_tx_time << 28) | ((uint32_t)reg_bypass_snerr << 26) | ((uint32_t)reg_delay_fetch_tx_en << 25) | ((uint32_t)reg_5g_6g_en << 24) | ((uint32_t)reg_5g_6g_en_dr << 23) | ((uint32_t)reg_rxnexgtrig << 20) | ((uint32_t)reg_txnegtrig_num << 17) | ((uint32_t)reg_rxpostrig_num_h << 16) | ((uint32_t)reg_txpostrig_num_h << 15) | ((uint32_t)em_ready_mode << 14) | ((uint32_t)adv_monitor_en << 13) | ((uint32_t)reg_chsd_rstn_en << 12) | ((uint32_t)reg_chsd_enable_cnt << 4) | ((uint32_t)reg_tesco_no_started_fix << 3) | ((uint32_t)reg_pkntcnt_usecswinsz_org << 2) | ((uint32_t)reg_hdt_bs_rxpadding_mode << 0));
+}
+
+__INLINE void rfuse_control_reg_dly_fetch_tx_time_setf(uint32_t reg_dly_fetch_tx_time)
+{
+    ASSERT_ERR((((uint32_t)reg_dly_fetch_tx_time << 28) & ~((uint32_t)0xF0000000)) == 0);
+    REG_PL_WR(RFUSE_CONTROL_ADDR, (REG_PL_RD(RFUSE_CONTROL_ADDR) & ~((uint32_t)0xF0000000)) | ((uint32_t)reg_dly_fetch_tx_time << 28));
+}
+
+__INLINE void rfuse_control_reg_bypass_snerr_setf(uint8_t reg_bypass_snerr)
+{
+    ASSERT_ERR((((uint32_t)reg_bypass_snerr << 26) & ~((uint32_t)0x0C000000)) == 0);
+    REG_PL_WR(RFUSE_CONTROL_ADDR, (REG_PL_RD(RFUSE_CONTROL_ADDR) & ~((uint32_t)0x0C000000)) | ((uint32_t)reg_bypass_snerr << 26));
+}
+
+__INLINE void rfuse_control_reg_delay_fetch_tx_en_setf(uint8_t reg_delay_fetch_tx_en)
+{
+    ASSERT_ERR((((uint32_t)reg_delay_fetch_tx_en << 25) & ~((uint32_t)0x02000000)) == 0);
+    REG_PL_WR(RFUSE_CONTROL_ADDR, (REG_PL_RD(RFUSE_CONTROL_ADDR) & ~((uint32_t)0x02000000)) | ((uint32_t)reg_delay_fetch_tx_en << 25));
+}
+
+__INLINE void rfuse_control_reg_5g_6g_en_setf(uint8_t reg_5g_6g_en)
+{
+    ASSERT_ERR((((uint32_t)reg_5g_6g_en << 24) & ~((uint32_t)0x01000000)) == 0);
+    REG_PL_WR(RFUSE_CONTROL_ADDR, (REG_PL_RD(RFUSE_CONTROL_ADDR) & ~((uint32_t)0x01000000)) | ((uint32_t)reg_5g_6g_en << 24));
+}
+
+__INLINE void rfuse_control_reg_5g_6g_en_dr_setf(uint8_t reg_5g_6g_en_dr)
+{
+    ASSERT_ERR((((uint32_t)reg_5g_6g_en_dr << 23) & ~((uint32_t)0x00800000)) == 0);
+    REG_PL_WR(RFUSE_CONTROL_ADDR, (REG_PL_RD(RFUSE_CONTROL_ADDR) & ~((uint32_t)0x00800000)) | ((uint32_t)reg_5g_6g_en_dr << 23));
+}
+
+__INLINE void rfuse_control_reg_rxnexgtrig_setf(uint32_t reg_rxnexgtrig)
+{
+    ASSERT_ERR((((uint32_t)reg_rxnexgtrig << 20) & ~((uint32_t)0x00700000)) == 0);
+    REG_PL_WR(RFUSE_CONTROL_ADDR, (REG_PL_RD(RFUSE_CONTROL_ADDR) & ~((uint32_t)0x00700000)) | ((uint32_t)reg_rxnexgtrig << 20));
+}
+
+__INLINE void rfuse_control_reg_txnegtrig_num_setf(uint32_t reg_txnegtrig_num)
+{
+    ASSERT_ERR((((uint32_t)reg_txnegtrig_num << 17) & ~((uint32_t)0x000E0000)) == 0);
+    REG_PL_WR(RFUSE_CONTROL_ADDR, (REG_PL_RD(RFUSE_CONTROL_ADDR) & ~((uint32_t)0x000E0000)) | ((uint32_t)reg_txnegtrig_num << 17));
+}
+
+__INLINE void rfuse_control_reg_rxpostrig_num_h_setf(uint8_t reg_rxpostrig_num_h)
+{
+    ASSERT_ERR((((uint32_t)reg_rxpostrig_num_h << 16) & ~((uint32_t)0x00010000)) == 0);
+    REG_PL_WR(RFUSE_CONTROL_ADDR, (REG_PL_RD(RFUSE_CONTROL_ADDR) & ~((uint32_t)0x00010000)) | ((uint32_t)reg_rxpostrig_num_h << 16));
+}
+
+__INLINE void rfuse_control_reg_txpostrig_num_h_setf(uint8_t reg_txpostrig_num_h)
+{
+    ASSERT_ERR((((uint32_t)reg_txpostrig_num_h << 15) & ~((uint32_t)0x00008000)) == 0);
+    REG_PL_WR(RFUSE_CONTROL_ADDR, (REG_PL_RD(RFUSE_CONTROL_ADDR) & ~((uint32_t)0x00008000)) | ((uint32_t)reg_txpostrig_num_h << 15));
+}
+
+__INLINE void rfuse_control_em_ready_mode_setf(uint8_t em_ready_mode)
+{
+    ASSERT_ERR((((uint32_t)em_ready_mode << 14) & ~((uint32_t)0x00004000)) == 0);
+    REG_PL_WR(RFUSE_CONTROL_ADDR, (REG_PL_RD(RFUSE_CONTROL_ADDR) & ~((uint32_t)0x00004000)) | ((uint32_t)em_ready_mode << 14));
+}
+
+__INLINE void rfuse_control_adv_monitor_en_setf(uint8_t adv_monitor_en)
+{
+    ASSERT_ERR((((uint32_t)adv_monitor_en << 13) & ~((uint32_t)0x00002000)) == 0);
+    REG_PL_WR(RFUSE_CONTROL_ADDR, (REG_PL_RD(RFUSE_CONTROL_ADDR) & ~((uint32_t)0x00002000)) | ((uint32_t)adv_monitor_en << 13));
+}
+
+__INLINE void rfuse_control_reg_chsd_rstn_en_setf(uint8_t reg_chsd_rstn_en)
+{
+    ASSERT_ERR((((uint32_t)reg_chsd_rstn_en << 12) & ~((uint32_t)0x00001000)) == 0);
+    REG_PL_WR(RFUSE_CONTROL_ADDR, (REG_PL_RD(RFUSE_CONTROL_ADDR) & ~((uint32_t)0x00001000)) | ((uint32_t)reg_chsd_rstn_en << 12));
+}
+
+__INLINE void rfuse_control_reg_chsd_enable_cnt_setf(uint16_t reg_chsd_enable_cnt)
+{
+    ASSERT_ERR((((uint32_t)reg_chsd_enable_cnt << 4) & ~((uint32_t)0x00000FF0)) == 0);
+    REG_PL_WR(RFUSE_CONTROL_ADDR, (REG_PL_RD(RFUSE_CONTROL_ADDR) & ~((uint32_t)0x00000FF0)) | ((uint32_t)reg_chsd_enable_cnt << 4));
+}
+
+__INLINE void rfuse_control_reg_tesco_no_started_fix_setf(uint8_t reg_tesco_no_started_fix)
+{
+    ASSERT_ERR((((uint32_t)reg_tesco_no_started_fix << 3) & ~((uint32_t)0x00000008)) == 0);
+    REG_PL_WR(RFUSE_CONTROL_ADDR, (REG_PL_RD(RFUSE_CONTROL_ADDR) & ~((uint32_t)0x00000008)) | ((uint32_t)reg_tesco_no_started_fix << 3));
+}
+
+__INLINE void rfuse_control_reg_pkntcnt_usecswinsz_org_setf(uint8_t reg_pkntcnt_usecswinsz_org)
+{
+    ASSERT_ERR((((uint32_t)reg_pkntcnt_usecswinsz_org << 2) & ~((uint32_t)0x00000004)) == 0);
+    REG_PL_WR(RFUSE_CONTROL_ADDR, (REG_PL_RD(RFUSE_CONTROL_ADDR) & ~((uint32_t)0x00000004)) | ((uint32_t)reg_pkntcnt_usecswinsz_org << 2));
+}
+
+__INLINE void rfuse_control_reg_hdt_bs_rxpadding_mode_setf(uint16_t reg_hdt_bs_rxpadding_mode)
+{
+    ASSERT_ERR((((uint32_t)reg_hdt_bs_rxpadding_mode << 0) & ~((uint32_t)0x00000003)) == 0);
+    REG_PL_WR(RFUSE_CONTROL_ADDR, (REG_PL_RD(RFUSE_CONTROL_ADDR) & ~((uint32_t)0x00000003)) | ((uint32_t)reg_hdt_bs_rxpadding_mode << 0));
 }
 #endif//__BT_1505_REG_MAP_H__

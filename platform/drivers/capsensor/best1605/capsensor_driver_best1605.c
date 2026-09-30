@@ -47,7 +47,9 @@ static void analog_driver_init(void)
 void capsensor_driver_init(void)
 {
     analog_driver_init();
-    analog_driver->capsensor_open();
+    if (analog_driver != NULL) {
+        analog_driver->capsensor_open();
+    }
 }
 
 /***************************************************************************
@@ -121,7 +123,9 @@ void capsensor_suspend(void)
 
     lock = int_lock();
     capsensor_fp_mode_set_mask();
-    analog_driver->capsensor_clk_gate_on();
+    if (analog_driver != NULL) {
+        analog_driver->capsensor_clk_gate_on();
+    }
     int_unlock(lock);
 }
 
@@ -134,7 +138,9 @@ void capsensor_resume(void)
     uint32_t lock;
 
     lock = int_lock();
-    analog_driver->capsensor_clk_gate_off();
+    if (analog_driver != NULL) {
+        analog_driver->capsensor_clk_gate_off();
+    }
     capsensor_fp_mode_clear_irq();
     capsensor_fp_mode_clr_mask();
     int_unlock(lock);
@@ -142,13 +148,17 @@ void capsensor_resume(void)
 
 void capsensor_close(void)
 {
-    analog_driver->capsensor_reset_set();
+    if (analog_driver != NULL) {
+        analog_driver->capsensor_reset_set();
+    }
 }
 
 void capsensor_open(void)
 {
-    analog_driver->capsensor_reset_clear();
-    analog_driver->capsensor_open();
+    if (analog_driver != NULL) {
+        analog_driver->capsensor_reset_clear();
+        analog_driver->capsensor_open();
+    }
     capsensor_drv_start();
 }
 

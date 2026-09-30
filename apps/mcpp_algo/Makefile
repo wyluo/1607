@@ -19,6 +19,10 @@ ifeq ($(VOICE_ASSIST_FIR_LMS_ENABLED),1)
 obj_c += app_mcpp_algo_voice_assist.c
 endif
 
+ifeq ($(VOICE_ASSIST_ASC_ENABLED),1)
+obj_c += app_mcpp_algo_voice_assist_asc.c
+endif
+
 ifeq ($(USB_AUDIO_SPEECH),1)
 obj_c += app_mcpp_algo_usb_audio.c
 endif

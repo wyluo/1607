@@ -191,6 +191,26 @@ bool tflite_if_process(TfliteState *st);
  */
 void tflite_if_destory(TfliteState *st);
 
+/**
+ * @brief Diagnose unregistered operators in the model.
+ *
+ * Iterate over all operator codes in the model, check whether each is
+ * registered in the resolver, and print the names of unregistered ones.
+ * Useful for locating missing operators when tflite_if_create fails.
+ *
+ * @param[in] model_data    Pointer to the model data
+ * @param[in] model_size    Size of the model data
+ * @param[in] register_ops  Operator registration callback
+ * @param[in] allocator     Memory allocator
+ * @return Number of unregistered operators (0 means all registered),
+ *         negative value on invalid argument
+ */
+int tflite_if_diagnose_ops(
+    const void *model_data,
+    size_t model_size,
+    tflite_if_register_ops_cb register_ops,
+    custom_allocator *allocator);
+
 #ifdef __cplusplus
 }
 #endif

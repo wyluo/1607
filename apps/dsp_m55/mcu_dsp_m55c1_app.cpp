@@ -27,6 +27,10 @@
 #include "dsp_m55_core.h"
 #include "app_dsp_m55.h"
 #include "mcu_dsp_m55c1_app.h"
+#ifdef DMA_AUDIO_APP
+#include "dma_audio_host.h"
+#include "stream_dma_rpc.h"
+#endif
 
 static uint32_t app_dsp_m55c1_init_bitmap = 0;
 static const uint32_t APP_DSP_M55C1_BITMAP_BITS = sizeof(app_dsp_m55c1_init_bitmap) * 8;
@@ -98,6 +102,10 @@ static void app_dsp_m55c1_init_handler(void)
 {
     app_dsp_m55c1_register_rx_irq_handler(CORE_IRQ_HDLR_PRIO_LOW, app_dsp_m55_bridge_data_received_c1);
     app_dsp_m55c1_register_tx_irq_handler(CORE_IRQ_HDLR_PRIO_LOW, app_dsp_m55_bridge_data_tx_done_c1);
+#ifdef DMA_AUDIO_APP
+    app_dsp_m55c1_register_rx_irq_handler(CORE_IRQ_HDLR_PRIO_HIGH, dma_audio_rx_data_handler);
+    app_dsp_m55c1_register_tx_irq_handler(CORE_IRQ_HDLR_PRIO_HIGH, dma_audio_tx_data_handler);
+#endif
 }
 
 static void app_dsp_m55c1_init_module(void)
@@ -109,6 +117,12 @@ static unsigned int dsp_m55c1_rx_handler(const void *data, unsigned int len)
     uint32_t i = CORE_IRQ_HDLR_PRIO_LOW;
     uint32_t ret = len;
 
+#ifdef CORE_BRIDGE_MULTI_HDLR
+    if (dma_rpc_msg_check(data, len)) {
+        i = CORE_IRQ_HDLR_PRIO_HIGH;
+    }
+#endif
+
     if (core_rx_handler[i]) {
         ret = core_rx_handler[i](data, len);
     }
@@ -118,6 +132,12 @@ static unsigned int dsp_m55c1_rx_handler(const void *data, unsigned int len)
 static void dsp_m55c1_tx_handler(const void *data, unsigned int len)
 {
     uint32_t i = CORE_IRQ_HDLR_PRIO_LOW;
+
+#ifdef CORE_BRIDGE_MULTI_HDLR
+    if (dma_rpc_msg_check(data, len)) {
+        i = CORE_IRQ_HDLR_PRIO_HIGH;
+    }
+#endif
 
     if (core_tx_handler[i]) {
         core_tx_handler[i](data, len);

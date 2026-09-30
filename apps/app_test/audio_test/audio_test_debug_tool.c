@@ -27,6 +27,10 @@
 #include "stdio.h"
 
 #include "app_anc_table.h"
+#ifdef APP_DEBUG_TOOL_TOTA
+#include "app_tota_cmd_handler.h"
+#include "app_tota.h"
+#endif
 #define TO_STR_A(s)                     #s
 #define TO_STR(s)                       TO_STR_A(s)
 
@@ -46,11 +50,22 @@ static void audio_test_get_audio_info(const char *cmd)
 
 }
 
+#ifdef APP_DEBUG_TOOL_TOTA
+// TOTA single-packet data upper limit: OP_TOTA_SET_CUSTOMER_CMD payload param
+// = APP_TOTA_CMD_MAXIMUM_PAYLOAD_SIZE - 2*sizeof(uint16_t) (command header = 4).
+// Derived from the TOTA payload macro so it stays in sync if the limit changes.
+// Reporting this (instead of the old 256) lets the client fill each TOTA packet
+// to its maximum, increasing the transfer rate.
+#define AUDIO_TEST_TOTA_FRAME_SIZE      (APP_TOTA_CMD_MAXIMUM_PAYLOAD_SIZE - 2 * sizeof(uint16_t))
+#else
+#define AUDIO_TEST_TOTA_FRAME_SIZE      (256)
+#endif
+
 static void audio_test_get_frame_size(const char *cmd)
 {
     TRACE(0, "[%s] cmd len: %d", __func__, strlen(cmd));
 
-    app_debug_tool_printf("[CMD] frame_size: 256");
+    app_debug_tool_printf("[CMD] frame_size: %u", AUDIO_TEST_TOTA_FRAME_SIZE);
 }
 
 #if defined(ANC_APP) && defined(ANC_CALIB_WITH_CFG)
@@ -393,6 +408,70 @@ static void audio_test_sw_iir_eq(const char *cmd)
     app_debug_tool_printf("[CMD] res: 1; info: Need to enable SW_IIR_EQ_PROCESS;");
 #endif
 }
+
+#ifdef APP_DEBUG_TOOL_TOTA
+// Unified response head for all data responses sent via app_tota_send_data
+// with cmdCode OP_TOTA_SET_CUSTOMER_CMD (0x6308). Payload layout:
+//   [cmdCode 2B LE][paramLen 2B LE] + head(8B) + IIR_CFG_T(cfgSize bytes)
+// The head keeps the response self-describing: the receiver can check the
+// status and parse IIR_CFG_T by cfgSize without hard-coding the struct size
+// (differs across chips, e.g. 20 bands on best1702, 58 on best1607).
+typedef struct __attribute__((packed)) {
+    uint8_t  status;    // 0 = OK, 1 = not available
+    uint8_t  version;   // protocol version, current = 1
+    uint16_t cfgSize;   // sizeof(IIR_CFG_T) actually attached
+    uint32_t reserved;  // 0, kept for future use (e.g. request sequence number)
+} audio_eq_rsp_head_t;
+
+#define AUDIO_EQ_RSP_STATUS_OK          0
+#define AUDIO_EQ_RSP_STATUS_NOT_AVAIL   1
+#define AUDIO_EQ_RSP_VERSION            1
+
+static void audio_eq_send_eq_rsp(IIR_CFG_T *cfg)
+{
+    audio_eq_rsp_head_t head = {
+        .status = (cfg != NULL) ? AUDIO_EQ_RSP_STATUS_OK : AUDIO_EQ_RSP_STATUS_NOT_AVAIL,
+        .version = AUDIO_EQ_RSP_VERSION,
+        .cfgSize = (cfg != NULL) ? sizeof(IIR_CFG_T) : 0,
+        .reserved = 0,
+    };
+    uint8_t buf[sizeof(head) + sizeof(IIR_CFG_T)];
+    memcpy(buf, &head, sizeof(head));
+    if (cfg != NULL) {
+        memcpy(buf + sizeof(head), cfg, sizeof(IIR_CFG_T));
+    }
+    // debug print at DEBUG level: silent by default, enable via trace level
+    // config when EQ read-back verification is needed
+    TR_DEBUG(TR_MOD(TEST), "[EQ_GET] status=%d version=%d cfgSize=%d",
+             head.status, head.version, head.cfgSize);
+    if (cfg != NULL) {
+        int band_num = cfg->num;
+        int band_max = sizeof(cfg->param) / sizeof(cfg->param[0]);
+        if (band_num > band_max) {
+            band_num = band_max;
+        }
+        TR_DEBUG(TR_MOD(TEST), "[EQ_GET] gain0=%d(0.01dB) gain1=%d(0.01dB) num=%d",
+                 (int)(cfg->gain0 * 100), (int)(cfg->gain1 * 100), cfg->num);
+        for (int i = 0; i < band_num; i++) {
+            TR_DEBUG(TR_MOD(TEST), "[EQ_GET] band[%d] type=%d gain=%d(0.01dB) fc=%dHz Q=%d(0.001)",
+                     i, cfg->param[i].type, (int)(cfg->param[i].gain * 100),
+                     (int)cfg->param[i].fc, (int)(cfg->param[i].Q * 1000));
+        }
+    }
+    app_debug_tool_set_rsp_flag(true);
+    app_tota_send_data(OP_TOTA_SET_CUSTOMER_CMD, buf, sizeof(head) + head.cfgSize);
+}
+
+static void audio_test_get_sw_iir_eq(const char *cmd)
+{
+    audio_eq_send_eq_rsp(audio_eq_get_sw_iir_cfg());
+}
+
+static void audio_test_get_dac_iir_eq(const char *cmd)
+{
+    audio_eq_send_eq_rsp(audio_eq_get_hw_dac_iir_cfg());
+}
+#endif
 
 #include "hw_dac_iir_limiter.h"
 static void audio_test_dac_limiter(const char *cmd)
@@ -1233,6 +1312,10 @@ const audio_test_func_t audio_test_tool_func[]= {
     {"sw_iir_eq",           audio_test_sw_iir_eq},
     {"iir_channel",         audio_test_eq_iir_channel_select},
     {"dac_iir_eq",          audio_test_dac_iir_eq},
+#ifdef APP_DEBUG_TOOL_TOTA
+    {"get_sw_iir_eq",       audio_test_get_sw_iir_eq},
+    {"get_dac_iir_eq",      audio_test_get_dac_iir_eq},
+#endif
     {"dyeq",                audio_test_dynamic_eq},
     {"drc",                 audio_test_sw_drc_cfg},
     {"hw_psap_cfg",         audio_test_hw_dac_drc},

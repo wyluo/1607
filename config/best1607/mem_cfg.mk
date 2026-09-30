@@ -120,6 +120,24 @@ KBUILD_CPPFLAGS += \
                         -DSYS_M55C0_AXI_RAM_SIZE=0x0 \
                         -DSYS_M55C1_AXI_RAM_SIZE=0x0 \
                         -DSYS_M55C2_AXI_RAM_SIZE=0x0
+else ifeq ($(MEMMAP_CMD_02),1)
+KBUILD_CPPFLAGS += \
+                        -DSYS_M55C0_ITCM_BASE=0x01100000 \
+                        -DSYS_M55C0_ITCM_SIZE=0x00040000 \
+                        -DSYS_M55C0_DTCM_BASE=0x21140000 \
+                        -DSYS_M55C0_DTCM_SIZE=0x00100000 \
+                        -DSYS_M55C1_ITCM_BASE=0x01A40000 \
+                        -DSYS_M55C1_ITCM_SIZE=0x00000000 \
+                        -DSYS_M55C1_DTCM_BASE=0x21940000 \
+                        -DSYS_M55C1_DTCM_SIZE=0x00000000 \
+                        -DSYS_M55C2_ITCM_BASE=0x01E40000 \
+                        -DSYS_M55C2_ITCM_SIZE=0x00040000 \
+                        -DSYS_M55C2_DTCM_BASE=0x21CC0000 \
+                        -DSYS_M55C2_DTCM_SIZE=0x00040000 \
+                        -DSYS_M55C0_AXI_RAM_SIZE=0x00000000 \
+                        -DSYS_M55C1_AXI_RAM_SIZE=0x00000000 \
+                        -DSYS_M55C2_AXI_RAM_BASE=0x021C0000 \
+                        -DSYS_M55C2_AXI_RAM_SIZE=0x000C0000
 else
 KBUILD_CPPFLAGS += \
                         -DSYS_M55C0_ITCM_BASE=0x01100000 \

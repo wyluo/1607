@@ -39,6 +39,12 @@ export SPEECH_LIB ?= 1
 export DMA_AUDIO_APP ?= 1
 endif
 
+ifeq ($(VOICE_ASSIST_LL),1)
+export SPEECH_LIB ?= 1
+export DMA_AUDIO_APP ?= 1
+export DMA_AUDIO_APP_DYN_ON ?= 1
+endif
+
 export DMA_AUDIO_APP ?= 0
 ifeq ($(DMA_AUDIO_APP),1)
 export DMA_RPC_SVR ?=1
@@ -169,6 +175,21 @@ KBUILD_CPPFLAGS += -DVOICE_ASSIST_FF_FIR_LMS_M55
 KBUILD_CPPFLAGS += -DFIR_ADAPT_ANC_DSP
 endif
 
+ifneq ($(VOICE_ASSIST_ASC_DSP),)
+export VOICE_ASSIST_ASC_ENABLED := 1
+export APP_MCPP_CLI := CP_SUBSYS1
+export APP_MCPP_SRV ?= bes
+export APP_MCPP_M55_CP_SUBSYS1 := 1
+export SPEECH_LIB := 1
+KBUILD_CPPFLAGS += -DVOICE_ASSIST_ASC_DSP
+endif
+
+ifeq ($(VOICE_ASSIST_ASC_ENABLED),1)
+export NN_ASC := 1
+
+KBUILD_CPPFLAGS += -DVOICE_ASSIST_ASC_ENABLED
+endif # VOICE_ASSIST_ASC_ENABLED
+
 export VOICE_ASSIST_STEREO ?= 0
 ifeq ($(VOICE_ASSIST_STEREO),1)
 KBUILD_CPPFLAGS += -DVOICE_ASSIST_STEREO
@@ -281,6 +302,17 @@ endif
 
 ifeq ($(PSAP_SW_APP),1)
 core-y += apps/psap_sw/dsp/
+endif
+
+ifeq ($(VOICE_ASSIST_LL_HOWLING),1)
+export VOICE_ASSIST_LL := 1
+export USE_CMSIS_FFT_LEN_32 := 1
+KBUILD_CPPFLAGS += -DVOICE_ASSIST_LL_HOWLING
+endif
+
+ifeq ($(VOICE_ASSIST_LL),1)
+core-y += apps/voice_assist_ll/
+KBUILD_CPPFLAGS += -DVOICE_ASSIST_LL
 endif
 
 KBUILD_CPPFLAGS += -Iplatform/cmsis/inc -Iplatform/hal

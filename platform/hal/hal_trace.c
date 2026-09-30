@@ -84,7 +84,7 @@ static void hal_trace_fault_handler(void);
 #define TRACE_TIME_STAMP
 #endif
 #if (defined(DUMP_LOG_ENABLE) || defined(DUMP_CRASH_LOG) || defined(RESUME_MUSIC_AFTER_CRASH_REBOOT) || \
-    defined(RAM_DUMP_TO_FLASH)) || defined(DUMP_FW_LOG_TO_DRIVER)
+    defined(RAM_DUMP_TO_FLASH)) || defined(DUMP_FW_LOG_TO_DRIVER) || defined(SPP_TRACE)
 #define TRACE_TO_APP
 #endif
 #endif
@@ -359,7 +359,7 @@ static HAL_TRACE_APP_OUTPUT_T app_crash_custom_cb = NULL;
 static HAL_TRACE_APP_FLUSH_T app_flush_cb = NULL;
 static bool app_output_cb_valid = false;
 static bool app_output_enabled =
-#if defined(DUMP_LOG_ENABLE) || defined(DUMP_FW_LOG_TO_DRIVER)
+#if defined(DUMP_LOG_ENABLE) || defined(DUMP_FW_LOG_TO_DRIVER) || defined(SPP_TRACE)
     true;
 #else
     false;

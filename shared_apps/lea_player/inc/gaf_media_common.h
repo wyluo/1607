@@ -42,7 +42,11 @@
 
 #define GAF_AUDIO_MEDIA_DATA_PACKET_NUM_LIMITER             (15)
 #define GAF_AUDIO_MAX_CHANNELS                              (2)
+#ifdef _AOB_LOW_LATENCY_2_5_MODE_
+#define GAF_AUDIO_CONTROLLER_2_HOST_LATENCY_US              (1000)
+#else
 #define GAF_AUDIO_CONTROLLER_2_HOST_LATENCY_US              (2000)
+#endif
 #define GAF_AUDIO_LOACL_DECODER_LATENCY_US                  (1500)
 #define GAF_AUDIO_DECODER_TIME                              (800)
 #define GAF_AUDIO_TWS_WAIT_DELAY_TIME                       (800)

@@ -53,6 +53,8 @@ typedef struct
     // AVRCP
     uint8_t avrcp_tg_enable:1;
     uint8_t avrcp_ct_enable:1;
+    uint8_t avrcp_track_change_enable:1;
+    uint8_t avrcp_get_element_attributes_enable:1;
     // HFP
     uint8_t hfp_ag_enable:1;
     uint8_t hfp_cli_enable:1;

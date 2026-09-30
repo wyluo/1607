@@ -67,8 +67,7 @@ void capsensor_set_pos_gap_thre(float m_pos_gap_thre);
 void capsensor_set_ms_per_cnt(uint16_t m_ms_per_cnt);
 void capsensor_touch_config_init(void);
 void capsensor_get_touch_d1d2(int16_t* m_touch_d1, int16_t* m_touch_d2);
-void capsensor_get_touch_pos(int16_t* m_finger_pos, int16_t* m_finger_press_pos, int16_t* m_pos_count_value, int16_t* m_pos_former_max_val, int16_t* m_pos_former_min_val);
-void capsensor_set_touch_diffkr(float m_touch_diffKr0, float m_touch_diffKr1, float m_touch_diffKr2);
+void capsensor_get_touch_pos(int16_t* m_finger_pos, int16_t* m_finger_press_pos, int16_t* m_pos_count_value, int16_t* m_pos_former_max_val, int16_t* m_pos_former_min_val);void capsensor_set_touch_diffkr(float m_touch_diffKr0, float m_touch_diffKr1, float m_touch_diffKr2);
 
 /* capsensor process function */
 CAP_KEY_STATUS capsensor_wear_process(struct capsensor_sample_data * data, int ch_num,  uint32_t * chan_data_sum, int len);

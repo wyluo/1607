@@ -246,6 +246,11 @@ ifeq ($(SPEECH_TUNING),1)
 CFLAGS_apps.o += -DSPEECH_TUNING
 endif
 
+ifeq ($(SPP_TRACE),1)
+CFLAGS_apps.o += -DSPP_TRACE
+ccflags-y += -Iapps/spp_trace
+endif
+
 ifneq ($(filter 1,$(APP_RPC_ENABLE) $(APP_RPC_MCU_SENSOR_EN)),)
 ccflags-y += -Iapps/app_rpc
 endif

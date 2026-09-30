@@ -153,6 +153,7 @@ else
 # DMA AUDIO RPC CLIENT CONFIG
 #-----------------------------------------
 
+export CORE_BRIDGE_MULTI_HDLR        ?= 1
 ifeq ($(DMA_RPC_SVR_CORE),M55)
 ifeq ($(NOAPP),1)
 export HWTEST                   ?= 1

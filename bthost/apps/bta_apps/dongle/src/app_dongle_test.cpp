@@ -21,6 +21,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stddef.h>
 #include "hal_trace.h"
 #include "app_trace_rx.h"
 #include "app_dongle.h"
@@ -47,6 +48,13 @@ typedef enum {
     CODEC_TYPE_ULL,
     CODEC_TYPE_MAX
 } codec_type_t;
+
+typedef struct
+{
+    const char *name;
+    uint16_t offset;
+    uint8_t size;
+} app_dongle_cfg_field_t;
 
 /*****************************  variable defination *****************************/
 static const uint8_t codec_id_table[CODEC_TYPE_MAX][5] = {
@@ -77,29 +85,107 @@ void app_dongle_set_codec_handler(char* BufPtr, uint32_t BufLen)
     uint8_t* dongle_codec = app_dongle_get_codec();
     memcpy(dongle_codec, codec_id_table[type], 5);
 }
-// APP_DONGLE:set_dongle_cfg|2|16|40|20|1|3|1|5000
+// APP_DONGLE:set_dongle_cfg|phy=16|hdt_rates=16|pdu_max_tx=40|pdu_max_rx=20|bn=1|nse=3|ft=1|iso_interval_us=5000
+// the fields can be given in any order, and only the given fields are updated
 // uint8_t phy;
 // uint8_t hdt_rates;
+// uint8_t sdu_max_tx;
+// uint8_t sdu_max_rx;
 // uint8_t pdu_max_tx;
 // uint8_t pdu_max_rx;
 // uint8_t bn;
 // uint8_t nse;
 // uint8_t ft;
 // uint16_t iso_interval_us;
+
+#define APP_DONGLE_CFG_FIELD(field) \
+    {#field, (uint16_t)offsetof(app_dongle_cfg_t, field), (uint8_t)sizeof(((app_dongle_cfg_t*)0)->field)}
+
+static const app_dongle_cfg_field_t app_dongle_cfg_field_table[] =
+{
+    APP_DONGLE_CFG_FIELD(phy),
+    APP_DONGLE_CFG_FIELD(hdt_rates),
+    APP_DONGLE_CFG_FIELD(sdu_max_tx),
+    APP_DONGLE_CFG_FIELD(sdu_max_rx),
+    APP_DONGLE_CFG_FIELD(pdu_max_tx),
+    APP_DONGLE_CFG_FIELD(pdu_max_rx),
+    APP_DONGLE_CFG_FIELD(bn),
+    APP_DONGLE_CFG_FIELD(nse),
+    APP_DONGLE_CFG_FIELD(ft),
+    APP_DONGLE_CFG_FIELD(iso_interval_us),
+};
+
+static bool app_dongle_cfg_set_field(app_dongle_cfg_t* dongle_cfg, const char* name, uint32_t value)
+{
+    for (uint32_t i = 0; i < ARRAY_SIZE(app_dongle_cfg_field_table); i++)
+    {
+        if (strcmp(name, app_dongle_cfg_field_table[i].name) != 0)
+        {
+            continue;
+        }
+
+        uint8_t* addr = (uint8_t*)dongle_cfg + app_dongle_cfg_field_table[i].offset;
+        switch (app_dongle_cfg_field_table[i].size)
+        {
+            case 1:
+                *(uint8_t*)addr = (uint8_t)value;
+                break;
+            case 2:
+                *(uint16_t*)addr = (uint16_t)value;
+                break;
+            case 4:
+                *(uint32_t*)addr = (uint32_t)value;
+                break;
+            default:
+                return false;
+        }
+        TRACE(0, "[%s][%d]%s=%d", __func__, __LINE__, name, value);
+        return true;
+    }
+
+    return false;
+}
 void app_dongle_set_dongle_param_handler(char* BufPtr, uint32_t BufLen)
 {
     app_dongle_cfg_t* dongle_cfg = (app_dongle_cfg_t*)app_dongle_get_param_cfg();
+    char name[32] = {0};
+    int value = 0;
+    int consumed = 0;
+    uint32_t offset = 0;
 
-    if((BufPtr) && (BufLen))
-    {
-        TRACE(0, "[%s][%d]para: %s", __func__, __LINE__, BufPtr);
-        sscanf(BufPtr, "%d|%d|%d|%d|%d|%d|%d|%d", (int*)&(dongle_cfg->phy), (int*)&(dongle_cfg->hdt_rates), \
-            (int*)&(dongle_cfg->pdu_max_tx), (int*)&(dongle_cfg->pdu_max_rx), (int*)&(dongle_cfg->bn), \
-            (int*)&(dongle_cfg->nse), (int*)&(dongle_cfg->ft), (int*)&(dongle_cfg->iso_interval_us));
-    }
-    else
+    if ((BufPtr == NULL) || (BufLen == 0))
     {
         TRACE(0, "[%s][%d]parameter error: %p, %d", __func__, __LINE__, BufPtr, BufLen);
+        return;
+    }
+
+    TRACE(0, "[%s][%d]para: %s", __func__, __LINE__, BufPtr);
+
+    while (offset < BufLen)
+    {
+        while ((offset < BufLen) && ((BufPtr[offset] == '|') || (BufPtr[offset] == ' ') ||
+               (BufPtr[offset] == '\r') || (BufPtr[offset] == '\n')))
+        {
+            offset++;
+        }
+
+        if ((offset >= BufLen) || (BufPtr[offset] == '\0'))
+        {
+            break;
+        }
+
+        if (sscanf(BufPtr + offset, "%31[^=|]=%d%n", name, &value, &consumed) != 2)
+        {
+            TRACE(0, "[%s][%d]invalid item: %s", __func__, __LINE__, BufPtr + offset);
+            break;
+        }
+
+        if (!app_dongle_cfg_set_field(dongle_cfg, name, (uint32_t)value))
+        {
+            TRACE(0, "[%s][%d]unknown field: %s", __func__, __LINE__, name);
+        }
+
+        offset += consumed;
     }
 }
 

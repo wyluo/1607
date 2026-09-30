@@ -23,14 +23,34 @@
 #include "bta_dongle.h"
 #include "nvrecord_extension.h"
 #include "factory_section.h"
+#include "bt_drv_interface.h"
+#include "bt_drv_reg_op.h"
 
 /***************************** external declaration *****************************/
 extern void app_dongle_test_init(void);
 extern void app_dongle_test_deinit(void);
 
 /***************************** macro defination *******************************/
+// Stream existence in computed mode (DONGLE_INTERVAL_US defined): a stream exists
+// only if its bitrate was passed via build script; otherwise stock both-on defaults.
+#if defined(DONGLE_INTERVAL_US) && !defined(DONGLE_TX_BITRATE_KBPS) && !defined(DONGLE_RX_BITRATE_KBPS)
+#error "DONGLE_INTERVAL_US defined but no DONGLE_TX/RX_BITRATE_KBPS: pass at least one bitrate (dongle_tx_bitrate/dongle_rx_bitrate) or drop dongle_interval"
+#endif
+#ifdef DONGLE_INTERVAL_US
+#ifdef DONGLE_TX_BITRATE_KBPS
 #define APP_BT_DONGLE_SOURCE            1   // dongle as source send audio to sink
-#define APP_BT_DONGLE_SINK              1   // dongle as sink receive audio from source
+#else
+#define APP_BT_DONGLE_SOURCE            0   // no downlink (dongle_tx_bitrate not passed)
+#endif
+#ifdef DONGLE_RX_BITRATE_KBPS
+#define APP_BT_DONGLE_SINK              1   // dongle as sink receiving mic audio
+#else
+#define APP_BT_DONGLE_SINK              0   // no uplink (dongle_rx_bitrate not passed)
+#endif
+#else
+#define APP_BT_DONGLE_SOURCE            1
+#define APP_BT_DONGLE_SINK              1
+#endif
 
 #define APP_BT_DONGLE_INPUT_TYPE        BTA_DONGLE_DATA_PATH_USB
 #define APP_BT_DONGLE_OUTPUT_TYPE       BTA_DONGLE_DATA_PATH_LEA_UC
@@ -68,29 +88,44 @@ extern void app_dongle_test_deinit(void);
 #define APP_BT_DONGLE_UC_CODE_TYPE       "\x06\x00\x00\x00\x00"
 #endif
 
-#ifdef AOB_LOW_LATENCY_MODE
-#ifdef _AOB_LOW_LATENCY_2_5_MODE_
-#define APP_BT_DONGLE_UC_SDU_INTERVAL_US 2500
-#define APP_BT_DONGLE_UC_SDU_TX_FRAME_OCTET 30
-#define APP_BT_DONGLE_UC_SDU_RX_FRAME_OCTET 20
+// Build-script override: pass per-channel bitrate (kbps) + interval (us),
+// app auto-computes octets/channel = per_channel_kbps * interval_us / 8000.
+// For 2ch stereo input the per-channel rate (e.g. 96k stereo total -> 48 per ch);
+// the 1-CIS stereo path doubles sdu_max at runtime (cis_count==1 branch).
+// A stream whose bitrate is not passed is disabled (SOURCE/SINK = 0 above).
+// Usage: build_1607_cmd_base.sh ... dongle_tx_bitrate=48 interval=5000
+#if defined(DONGLE_TX_BITRATE_KBPS) || defined(DONGLE_RX_BITRATE_KBPS)
+#ifndef DONGLE_INTERVAL_US
+#error "DONGLE_INTERVAL_US must be defined when DONGLE_TX/RX_BITRATE_KBPS is defined"
+#endif
+#endif
+#ifdef DONGLE_INTERVAL_US
+#define APP_BT_DONGLE_UC_SDU_INTERVAL_US      DONGLE_INTERVAL_US
+#ifdef DONGLE_TX_BITRATE_KBPS
+#define APP_BT_DONGLE_UC_SDU_TX_FRAME_OCTET   (DONGLE_TX_BITRATE_KBPS * DONGLE_INTERVAL_US / 8000)
 #else
-#define APP_BT_DONGLE_UC_SDU_INTERVAL_US 5000
-#define APP_BT_DONGLE_UC_SDU_TX_FRAME_OCTET 60
-#define APP_BT_DONGLE_UC_SDU_RX_FRAME_OCTET 60
-#endif // _AOB_LOW_LATENCY_2_5_MODE_
-#elif BLE_AUDIO_FRAME_DUR_7_5MS
-#define APP_BT_DONGLE_UC_SDU_INTERVAL_US 7500
-#define APP_BT_DONGLE_UC_SDU_TX_FRAME_OCTET 90
-#define APP_BT_DONGLE_UC_SDU_RX_FRAME_OCTET 90
+#define APP_BT_DONGLE_UC_SDU_TX_FRAME_OCTET   0   // stream disabled (SOURCE=0)
+#endif
+#ifdef DONGLE_RX_BITRATE_KBPS
+#define APP_BT_DONGLE_UC_SDU_RX_FRAME_OCTET   (DONGLE_RX_BITRATE_KBPS * DONGLE_INTERVAL_US / 8000)
 #else
+#define APP_BT_DONGLE_UC_SDU_RX_FRAME_OCTET   0   // stream disabled (SINK=0)
+#endif
+#else
+// Stock defaults (10 ms). Use build-script parameters for other frame durations.
 #define APP_BT_DONGLE_UC_SDU_INTERVAL_US 10000
-#define APP_BT_DONGLE_UC_SDU_TX_FRAME_OCTET 120
+#ifndef APP_BT_DONGLE_UC_SDU_TX_FRAME_OCTET
+#define APP_BT_DONGLE_UC_SDU_TX_FRAME_OCTET 160
+#endif
+#ifndef APP_BT_DONGLE_UC_SDU_RX_FRAME_OCTET
 #define APP_BT_DONGLE_UC_SDU_RX_FRAME_OCTET 120
-#endif // AOB_LOW_LATENCY_MODE
+#endif
+#endif // DONGLE_TX_BITRATE_KBPS
 
 #define APP_BT_DONGLE_UC_NSE             3
 
 #if (HDTP_LE_SUPPORT)
+// Wait for BTC to complete the HDT 4M PHY update during initialization.
 #define APP_BT_DONGLE_UC_PHY             0x80
 #elif (HDT_LE_SUPPORT)
 #define APP_BT_DONGLE_UC_PHY             0x10
@@ -101,13 +136,20 @@ extern void app_dongle_test_deinit(void);
 #define APP_BT_DONGLE_UC_FT              1
 
 #if (HDT_LE_SUPPORT)
-#define APP_BT_DONGLE_UC_HDT_RATES_BF           0x10
+#define APP_BT_DONGLE_UC_HDT_RATES_BF           0x04
 #define APP_BT_DONGLE_UC_HDT_MIC_LEN            0x01
+// 0x00: prefer btc, 0x01: prefer fmt 0 , 0x02: prefer fmt 1
 #define APP_BT_DONGLE_UC_HDT_PKT_FMT            0x00
 #define APP_BT_DONGLE_UC_HDT_PLD_WIN_SIZE       0x01
+// HDT 5G used bands if not leave it to all zero
+#if (HDTP_LE_SUPPORT)
+// 5G: \x02\x00\x00\x00\x00\x00\x00\x00
+// Since the current 1505 does not support hdt cmd v3, it is necessary to set it to 0 first and wait for 1505 eco
+#define APP_BT_DONGLE_UC_HDT_BANDS_REQ          "\x00\x00\x00\x00\x00\x00\x00\x00"
+#else
 #define APP_BT_DONGLE_UC_HDT_BANDS_REQ          "\x00\x00\x00\x00\x00\x00\x00\x00"
 #endif
-
+#endif
 /*****************************  config codec parameter ********************************/
 #define APP_BT_DONGLE_TX_CHANNEL_NUM       2
 #define APP_BT_DONGLE_RX_CHANNEL_NUM       1
@@ -230,7 +272,8 @@ static void app_dongle_prepare_path_param(uint8_t type, bta_dongle_path_param_u*
                 param->lea_uc.cig_param[0].cis_param[0].hdt_rates_bf    = app_dongle_env.dongle_param_cfg.hdt_rates;
 #endif
             }
-
+            //1.25ms = 4 slot
+            bt_drv_reg_op_multi_cis_sch_plan_setting(1, (param->lea_uc.cig_param[0].iso_interval_us/1250) * 4);
             if (param->lea_uc.cig_param[0].cis_count == 1)
             {
                 param->lea_uc.cig_param[0].cis_param[0].sdu_max_tx *= 2;
