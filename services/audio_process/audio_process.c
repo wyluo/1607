@@ -82,6 +82,9 @@ Audio Flow:
 #include "stereo_process.h"
 #include "app_bt_stream.h"
 // #include "bts_tws_api.h"
+#if defined(__VIRTUAL_SURROUND__) || defined(__VIRTUAL_SURROUND_CP__) || defined(__VIRTUAL_SURROUND_HWFIR__) || defined(__VIRTUAL_SURROUND_STEREO__)
+#include "bts_tws_api.h"
+#endif
 #include "dynamic_eq.h"
 
 #ifdef AUDIO_PROCESS_STEREO_INPUT
@@ -222,7 +225,7 @@ extern const DynamicEqConfig audio_dynamic_eq_cfg;
 #endif
 
 #ifdef __AUDIO_DYNAMIC_EQ__
-#define AUDIO_DYNAMIC_EQ_NEEDED_SIZE (1024*7)
+#define AUDIO_DYNAMIC_EQ_NEEDED_SIZE (1024*12)
 #else
 #define AUDIO_DYNAMIC_EQ_NEEDED_SIZE (0)
 #endif
@@ -602,12 +605,31 @@ uint32_t audio_process_need_audio_buf_size(void)
 }
 
 #ifdef __AUDIO_BASS_ENHANCER__
+extern int stereo_surround_freq_controller(uint32_t freq);
 static int32_t curr_virtual_bass_status = 0xff;
 static int32_t next_virtual_bass_status = 0xff;
 void audio_virtual_bass_switch(bool onoff)
 {
     TRACE(1,"[%s] audio_virtual_bass_switch %d", __func__, onoff);
     next_virtual_bass_status = onoff;
+}
+
+void audio_virtual_bass_set_freq(bool onoff)
+{
+    TRACE(0,"%s onoff = %d",__func__,onoff);
+     if(onoff == 1){
+#if defined(__VIRTUAL_SURROUND__)
+        if (audio_process.sample_rate > AUD_SAMPRATE_48000) {
+            stereo_surround_freq_controller(APP_SYSFREQ_208M);
+        } else {
+            stereo_surround_freq_controller(APP_SYSFREQ_104M);
+        }
+#else
+        stereo_surround_freq_controller(APP_SYSFREQ_104M);
+#endif
+    } else { // back to origin freq
+        stereo_surround_freq_controller(APP_SYSFREQ_52M);
+    }
 }
 #endif
 

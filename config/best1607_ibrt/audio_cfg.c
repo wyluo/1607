@@ -153,8 +153,8 @@ const DrcConfig audio_drc_cfg = {
 const LimiterConfig audio_limiter_cfg = {
     .knee = 2,
     .look_ahead_time = 10,
-    .threshold = -20,
-    .makeup_gain = 19,
+    .threshold = -1,
+    .makeup_gain = 0,
     .ratio = 1000,
     .attack_time = 3,
     .release_time = 3000,
@@ -179,6 +179,87 @@ const BassEnhancerConfig audio_bass_cfg =
     .gain1 = -40,
 };
 
+const BassEnhancerConfig audio_bass_enhancer_cfg =
+{
+    .switch_on = true,
+    .low_cut_freq = 100,  // low_cut_freq
+    .high_cut_freq = 700, // high_cut_freq
+    .gain0 = 0, // invalid
+    .gain1 = 7.95,  // gain(db)
+};
+
+const VirtualSurroundConfig audio_virtual_surround_cfg =
+{
+    .switch_on = false,
+    .pre_delay_1 = 115,
+    .pre_delay_2 = 215,
+    .pre_delay_3 = 215,
+    .allpass_len1 = 400,
+    .allpass_len2 = 353,
+    .allpass_len3 = 215,
+    .allpass_len4 = 400,
+    .allpass_len5 = 130,
+    .allpass_len6 = 400,
+
+    // percent
+    .reverb_input_ratio_1 = 100,
+    .reverb_input_ratio_2 = 100,
+
+    .k1 = 50,
+    .k2 = 40,
+    .k3 = 50,
+    .k4 = 40,
+    .k5 = 20,
+    .k6 = 100,
+
+    .center_channel_ratio = 30,
+    .surround_channel_ratio = 100,
+    .output_ratio = 100,
+
+    .hrtf_input_ratio = 100,
+    .hrtf_output_ratio = 100,
+    .hrtf_select_index = 0,
+};
+
+const DynamicEqConfig audio_dynamic_eq_cfg = {
+    .switch_on = 1,
+    .debug = 0,
+  .offset = 3.9,
+    .gain   = 0.f,
+    .eq_num = 6,
+    .dyeq_param_cfg = {
+        /*
+            {
+                .dyeq_eq_cfg = {type,   gain,   fc,   q}
+                .dyeq_drc_cfg = {threshold,  attack,   release}
+            }
+        */
+        {
+            .dyeq_eq_cfg = {IIR_BIQUARD_PEAKINGEQ, 6.0,   100.0,   1.0},
+            .dyeq_drc_cfg = {-50.0,   20.0,   200.0},
+        },
+        {
+            .dyeq_eq_cfg = {IIR_BIQUARD_PEAKINGEQ, 0.0,   500.0,   1.0},
+            .dyeq_drc_cfg = {-50.0,   20.0,   200.0},
+        },
+        {
+            .dyeq_eq_cfg = {IIR_BIQUARD_PEAKINGEQ, 0.0,   2000.0,   1.0},
+            .dyeq_drc_cfg = {-50.0,   20.0,   200.0},
+        },
+        {
+            .dyeq_eq_cfg = {IIR_BIQUARD_PEAKINGEQ, 0.0,   4000.0,   1.0},
+            .dyeq_drc_cfg = {-50.0,   20.0,   200.0},
+        },
+        {
+            .dyeq_eq_cfg = {IIR_BIQUARD_PEAKINGEQ, 0.0,   6000.0,   1.0},
+            .dyeq_drc_cfg = {-50.0,   20.0,   200.0},
+        },   {
+            .dyeq_eq_cfg = {IIR_BIQUARD_PEAKINGEQ, 0.0,   8000.0,   1.0},
+            .dyeq_drc_cfg = {-50.0,   20.0,   200.0},
+        },
+    }
+};
+     
 static const struct_psap_cfg POSSIBLY_UNUSED hw_dac_drc_para_bypass_mode0 = {
     .psap_cfg_l = {
         .psap_total_gain = 512,

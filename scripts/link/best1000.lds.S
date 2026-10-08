@@ -1869,6 +1869,30 @@ SECTIONS
 		*:fastmath_approx.o(.text.log10f_approx*)
 #endif
 
+/* common */
+		*:coherence.o(.text*)
+		*:fastmath_approx.o(.text*)
+		/* cmsis_dsp */
+		*:cmsis_dsp.o(.text.arm_absmax_f32)
+		*:cmsis_dsp.o(.text.arm_add_f32)
+		*:cmsis_dsp.o(.text.arm_add_q15)
+		*:cmsis_dsp.o(.text.arm_biquad_cascade_df1_f32)
+		*:cmsis_dsp.o(.text.arm_biquad_cascade_df1_ex_f32)
+		*:cmsis_dsp.o(.text.arm_cmplx_mag_f32)
+		*:cmsis_dsp.o(.text.arm_copy_f32)
+		*:cmsis_dsp.o(.text.arm_dot_prod_f32)
+		*:cmsis_dsp.o(.text.arm_fill_f32)
+		*:cmsis_dsp.o(.text.arm_fill_q31)
+		*:cmsis_dsp.o(.text.arm_mat_inverse_f64)
+		*:cmsis_dsp.o(.text.arm_mat_trans_q15)
+		*:cmsis_dsp.o(.text.arm_mean_f32)
+		*:cmsis_dsp.o(.text.arm_mult_q15)
+		*:cmsis_dsp.o(.text.arm_negate_q15)
+		*:cmsis_dsp.o(.text.arm_offset_q15)
+		*:cmsis_dsp.o(.text.arm_power_f32)
+		*:cmsis_dsp.o(.text.arm_scale_f32)
+		*:cmsis_dsp.o(.text.arm_scale_q15)
+
 		*(.fast_text_sram*)
 #if (RAMCP_SIZE == 0)
 		*(.cp_text_sram*)

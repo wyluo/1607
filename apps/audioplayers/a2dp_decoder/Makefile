@@ -199,6 +199,10 @@ ifeq ($(PLAYBACK_FORCE_48K),1)
 CFLAGS_a2dp_decoder.o += -DPLAYBACK_FORCE_48K
 endif
 
+ifeq ($(AUDIO_BASS_ENHANCER),1)
+ccflags-y += -D__AUDIO_BASS_ENHANCER__
+endif
+
 ifeq ($(A2DP_SBC_PLC_ENABLED),1)
 CFLAGS_a2dp_decoder_sbc.o += -DA2DP_SBC_PLC_ENABLED
 endif

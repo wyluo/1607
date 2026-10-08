@@ -5,13 +5,14 @@ PLATFORM_NAME := m55
 else ifneq (,$(findstring best, $(T)))
 PLATFORM_NAME := m33
 endif
+SUPPORTED_CHIPS := 1702 1607 1700
+MATCH_CHIP := $(strip $(foreach chip,$(SUPPORTED_CHIPS),$(findstring $(chip),$(CHIP))))
 
-ifneq (,$(findstring 1702, $(CHIP)))
 ifneq (,$(findstring cp_subsys, $(T)))
-PLATFORM_NAME := m55
+  ifneq (,$(MATCH_CHIP))
+    PLATFORM_NAME := m55
+  endif
 endif
-endif
-
 APP_LDAC_LIB_NAME := ldac_lib_$(PLATFORM_NAME)
 $(APP_LDAC_LIB_NAME)-y := $(ldac_obj)
 LIB_BIN_DIR := thirdparty/lib/audio_codec/ldac
@@ -25,6 +26,7 @@ subdir-ccflags-y += \
 		-Iplatform/hal
 
 subdir-ccflags-y += -Wall -Wno-long-long
+
 
 
 		

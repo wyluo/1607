@@ -7,17 +7,16 @@ else
 PLATFORM_NAME := m33
 endif
 
-ifneq (,$(findstring 1700, $(CHIP)))
+SUPPORTED_CHIPS := 1700 1702 1607
+MATCH_CHIP := $(strip $(foreach chip,$(SUPPORTED_CHIPS),$(findstring $(chip),$(CHIP))))
+
 ifneq (,$(findstring cp_subsys, $(T)))
-PLATFORM_NAME := m55
-endif
+  ifneq (,$(MATCH_CHIP))
+    PLATFORM_NAME := m55
+	APP_LHDC_LIB_NAME := DSP_M55_libLHDC_V2_V3_V4_4_0_10_3_EDIFIER_KEYPRO_UUID
+  endif
 endif
 
-ifneq (,$(findstring 1702, $(CHIP)))
-ifneq (,$(findstring cp_subsys, $(T)))
-PLATFORM_NAME := m55
-endif
-endif
 
 APP_LHDC_LIB_NAME := liblhdc-dec_$(PLATFORM_NAME)
 $(APP_LHDC_LIB_NAME)-y := $(lhdc_obj)

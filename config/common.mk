@@ -3583,6 +3583,7 @@ export AUDIO_LIMITER
 export AUDIO_OUTPUT_SW_GAIN ?= 1
 # alsa need set to 0 in target for multi-instances
 export AUDIO_OUTPUT_SW_GAIN_BEFORE_DRC ?= 1
+KBUILD_CPPFLAGS += -DAUDIO_LIMITER
 endif
 
 ifeq ($(AUDIO_REVERB),1)
