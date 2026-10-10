@@ -1152,9 +1152,9 @@ static anc_status_t app_anc_switch_mode_impl(anc_status_t status, app_anc_mode_t
                 app_voice_assist_asc_open();
         }
 #endif
-            g_app_anc_mode = mode;
         }
 #endif
+        g_app_anc_mode = mode;
     }
 
     return status;
