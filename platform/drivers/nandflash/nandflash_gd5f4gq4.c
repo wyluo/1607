@@ -61,6 +61,12 @@ const struct NANDFLASH_CFG_T gd5f4gq4_cfg = {
         .st_type = NANDFLASH_ECC_ST_TYPE_A,
         .st_bad = NANDFLASH_ECC_ST_A_10XX_BAD,
     },
+    .dummy_cycle_cfg = {
+        .s = {
+            .quad_io_en = true,
+            .quad_io_val = 4,
+        },
+    },
     .block_protect_mask = 0x3E,
     .sec_reg_cfg = {
         .s = {
@@ -125,6 +131,12 @@ const struct NANDFLASH_CFG_T gd5f4gm7_cfg = {
         .st_bfd = NANDFLASH_ECC_ST_BFD_RESERVED,
         .st_type = NANDFLASH_ECC_ST_TYPE_A,
         .st_bad = NANDFLASH_ECC_ST_A_10XX_BAD,
+    },
+    .dummy_cycle_cfg = {
+        .s = {
+            .quad_io_en = true,
+            .quad_io_val = 4,
+        },
     },
     .block_protect_mask = 0x3C,
     .sec_reg_cfg = {
@@ -267,6 +279,12 @@ const struct NANDFLASH_CFG_T xt26g02a_cfg = {
         .st_type = NANDFLASH_ECC_ST_TYPE_B,
         .st_bad = NANDFLASH_ECC_ST_B_11XX_BAD,
     },
+    .dummy_cycle_cfg = {
+        .s = {
+            .quad_io_en = true,
+            .quad_io_val = 4,
+        },
+    },
     .block_protect_mask = 0x3E,
     .sec_reg_cfg = {
         .s = {
@@ -300,6 +318,12 @@ const struct NANDFLASH_CFG_T xt26q01d_cfg = {
         .st_type = NANDFLASH_ECC_ST_TYPE_C,
         .st_bad = NANDFLASH_ECC_ST_C_XX10_BAD,
     },
+    .dummy_cycle_cfg = {
+        .s = {
+            .quad_io_en = true,
+            .quad_io_val = 4,
+        },
+    },
     .block_protect_mask = 0x3E,
     .sec_reg_cfg = {
         .s = {
@@ -331,6 +355,12 @@ const struct NANDFLASH_CFG_T xt26q02d_cfg = {
         .st_bfd = NANDFLASH_ECC_ST_BFD_RESERVED,
         .st_type = NANDFLASH_ECC_ST_TYPE_C,
         .st_bad = NANDFLASH_ECC_ST_C_XX10_BAD,
+    },
+    .dummy_cycle_cfg = {
+        .s = {
+            .quad_io_en = true,
+            .quad_io_val = 4,
+        },
     },
     .block_protect_mask = 0x3E,
     .sec_reg_cfg = {
@@ -364,6 +394,12 @@ const struct NANDFLASH_CFG_T xt26q04d_cfg = {
         .st_bfd = NANDFLASH_ECC_ST_BFD_RESERVED,
         .st_type = NANDFLASH_ECC_ST_TYPE_C,
         .st_bad = NANDFLASH_ECC_ST_C_XX10_BAD,
+    },
+    .dummy_cycle_cfg = {
+        .s = {
+            .quad_io_en = true,
+            .quad_io_val = 4,
+        },
     },
     .block_protect_mask = 0x3E,
     .sec_reg_cfg = {
