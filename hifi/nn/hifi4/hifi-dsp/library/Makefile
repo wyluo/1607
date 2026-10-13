@@ -8,7 +8,6 @@ obj-y := $(obj-y:.c=.o)
 obj-y := $(obj-y:.S=.o)
 
 obj-y += audio/
-obj-y += bes/
 obj-y += complexf/
 obj-y += diag/
 obj-y += fft/
@@ -37,3 +36,5 @@ endif
 HIFI_DSP_LIB_NAME := lib_hifi_dsp_$(CPU)
 $(HIFI_DSP_LIB_NAME)-y := $(obj-y)
 obj-y := $(HIFI_DSP_LIB_NAME).a
+
+obj-y += bes/

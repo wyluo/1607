@@ -283,7 +283,6 @@ static bool app_dma_audio_cmd_filter(const void *data, unsigned int len)
     if (len < sizeof(struct DMA_MSG_HDR_T)) {
         return false;
     }
-    // Use memcpy to avoid unaligned 16-bit load exception on Xtensa
     memcpy(&msg, data, sizeof(struct DMA_MSG_HDR_T));
     if (msg.id == DMA_MSG_ID_RPC) {
         return true;
@@ -296,6 +295,11 @@ static unsigned int m55_dsp_rx_irq_handler(const void *data, unsigned int len)
 {
     uint32_t i = CORE_IRQ_HDLR_PRIO_LOW;
     uint32_t ret = len;
+
+    if ((len == sizeof("Ready")) && (strncmp((char *)data, "Ready", strlen("Ready")) == 0)) {
+        TRACE_IMM(0, "[%s] done", __func__);
+        return ret;
+    }
 
 #ifdef DMA_AUDIO_APP
     if (app_dma_audio_cmd_filter(data, len)) {

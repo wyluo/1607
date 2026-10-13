@@ -1363,11 +1363,12 @@ static void daud_dma_rpc_event_handler(enum DMA_RPC_EVT_T evt, void *param)
 
 static unsigned int daud_rpcif_rx_handler(const void *data, unsigned int len)
 {
-    struct DMA_MSG_HDR_T *hdr = (struct DMA_MSG_HDR_T *)data;
+    struct DMA_MSG_HDR_T hdr;
     uint32_t req_len = sizeof(struct DMA_RPC_REQ_MSG_T);
     uint32_t rsp_len = sizeof(struct DMA_RPC_REPLY_MSG_T);
 
-    if (((len != req_len) && (len != rsp_len)) || (hdr->id != DMA_MSG_ID_RPC)) {
+    memcpy(&hdr, data, sizeof(struct DMA_MSG_HDR_T));
+    if (((len != req_len) && (len != rsp_len)) || (hdr.id != DMA_MSG_ID_RPC)) {
 #if defined(DAUD_DEBUG) && (DAUD_DEBUG > 1)
         TRACE(1, "[%s]: recv unknown msg,%x/%d", __func__,(int)data,len);
 #endif
@@ -1379,11 +1380,12 @@ static unsigned int daud_rpcif_rx_handler(const void *data, unsigned int len)
 
 static void daud_rpcif_tx_handler(const void *data, unsigned int len)
 {
-    struct DMA_MSG_HDR_T *hdr = (struct DMA_MSG_HDR_T *)data;
+    struct DMA_MSG_HDR_T hdr;
     uint32_t req_len = sizeof(struct DMA_RPC_REQ_MSG_T);
     uint32_t rsp_len = sizeof(struct DMA_RPC_REPLY_MSG_T);
 
-    if (((len != req_len) && (len != rsp_len)) || (hdr->id != DMA_MSG_ID_RPC)) {
+    memcpy(&hdr, data, sizeof(struct DMA_MSG_HDR_T));
+    if (((len != req_len) && (len != rsp_len)) || (hdr.id != DMA_MSG_ID_RPC)) {
 #if defined(DAUD_DEBUG) && (DAUD_DEBUG > 1)
         TRACE(1, "[%s]: send unknown msg done,%x/%d", __func__,(int)data,len);
 #endif

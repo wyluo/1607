@@ -893,8 +893,8 @@ int ifft_realf_ie        (float32_t* y,   complex_float* x, const   complex_floa
   block_exponent power spectrum normalization control
   N              FFT size
   mode           power spectrum mode:
-                 0 – complex signal
-                 1 – real signal
+                 0 ï¿½ complex signal
+                 1 ï¿½ real signal
 
   twdstep               twiddle step
   scalingOpt            scaling option (see table above), not applicable 
@@ -972,6 +972,7 @@ extern const dct_handle_t dct4_32_64 ;   /* N=64 , dct4_32x32 */
 extern const dct_handle_t dct4_32_128;   /* N=128, dct4_32x32 */
 extern const dct_handle_t dct4_32_256;   /* N=256, dct4_32x32 */
 extern const dct_handle_t dct4_32_512;   /* N=512, dct4_32x32 */
+extern const dct_handle_t dct4_32_1024;  /* N=1024, dct4_32x32 */
 // Type II
 int dct_16x16 ( int16_t   * y,int16_t   * x,dct_handle_t h,int scalingOpt);
 int dct_32x16 ( int32_t   * y,int32_t   * x,dct_handle_t h,int scalingOpt);
@@ -1040,6 +1041,7 @@ extern const dct_handle_t mdct_32_64 ;   /* N=64 , mdct_32x32  */
 extern const dct_handle_t mdct_32_128;   /* N=128, mdct_32x32  */
 extern const dct_handle_t mdct_32_256;   /* N=256, mdct_32x32  */
 extern const dct_handle_t mdct_32_512;   /* N=512, mdct_32x32  */
+extern const dct_handle_t mdct_32_1024;  /* N=1024, mdct_32x32  */
 
 int  mdct_32x16(int32_t* y, int32_t* x, dct_handle_t h, int scalingOpt);
 int  mdct_32x32(int32_t* y, int32_t* x, dct_handle_t h, int scalingOpt);
