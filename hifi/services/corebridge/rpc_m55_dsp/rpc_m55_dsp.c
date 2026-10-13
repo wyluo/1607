@@ -278,12 +278,14 @@ void app_dma_audio_check_conflict_cmd(void)
 
 static bool app_dma_audio_cmd_filter(const void *data, unsigned int len)
 {
-    struct DMA_MSG_HDR_T *msg = (struct DMA_MSG_HDR_T *)data;
+    struct DMA_MSG_HDR_T msg;
 
     if (len < sizeof(struct DMA_MSG_HDR_T)) {
         return false;
     }
-    if (msg->id == DMA_MSG_ID_RPC) {
+    // Use memcpy to avoid unaligned 16-bit load exception on Xtensa
+    memcpy(&msg, data, sizeof(struct DMA_MSG_HDR_T));
+    if (msg.id == DMA_MSG_ID_RPC) {
         return true;
     }
     return false;

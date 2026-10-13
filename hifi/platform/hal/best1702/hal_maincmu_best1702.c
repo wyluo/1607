@@ -344,8 +344,8 @@ void hal_cmu_sys_periph_dma_cfg3_req_init(void)
     cmu->DMA4_CH0_4_REQ =
         // codec
         CMU_DMA4_CH0_REQ_IDX(CMU_DMA_REQ_UART1_RX) | CMU_DMA4_CH1_REQ_IDX(CMU_DMA_REQ_UART1_TX) |
-                // sdmmc0/1
-        CMU_DMA4_CH2_REQ_IDX(CMU_DMA_REQ_NULL) | CMU_DMA4_CH3_REQ_IDX(CMU_DMA_REQ_NULL) |
+                // codec rx2 (for dma_audio/PSAP capture)
+        CMU_DMA4_CH2_REQ_IDX(CMU_DMA_REQ_CODEC_RX2) | CMU_DMA4_CH3_REQ_IDX(CMU_DMA_REQ_NULL) |
         // null
         CMU_DMA4_CH4_REQ_IDX(CMU_DMA_REQ_CODEC_RX3);
     cmu->DMA4_CH5_9_REQ =

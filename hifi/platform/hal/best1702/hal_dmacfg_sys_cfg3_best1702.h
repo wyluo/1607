@@ -26,7 +26,7 @@
 static const uint32_t dma0_fifo_addr[DMA0_PERIPH_NUM] = {
     UART1_BASE + 0x000,     // UART1 RX
     UART1_BASE + 0x000,     // UART1 TX
-    0,                      // reserve
+    CODEC_BASE + 0x71C,     // CODEC RX2
     0,                      // reserve
     CODEC_BASE + 0x740,     // CODEC RX3
     CODEC_BASE + 0x740,     // CODEC TX3
@@ -44,7 +44,7 @@ static const uint32_t dma0_fifo_addr[DMA0_PERIPH_NUM] = {
 static const enum HAL_DMA_PERIPH_T dma0_fifo_periph[DMA0_PERIPH_NUM] = {
     HAL_GPDMA_UART1_RX,
     HAL_GPDMA_UART1_TX,
-    HAL_DMA_PERIPH_NULL,
+    HAL_AUDMA_CODEC_RX2,
     HAL_DMA_PERIPH_NULL,
     HAL_AUDMA_CODEC_RX3,
     HAL_AUDMA_CODEC_TX3,
