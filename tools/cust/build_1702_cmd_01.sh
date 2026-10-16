@@ -181,6 +181,11 @@ do
     if [ $arg == "sdk=1" ];then
         CFG_TAR="YES"
     fi
+    if [ $arg == "hifi=1" ];then
+        BTH_HIFI="MCX_ENABLE=1 MCX_TARGET_NODE=M55 DSP_HIFI4=1 DSP_COMBINE_BIN=1 DSP_HIFI4_TRC_TO_MCU=1 APP_MCPP_CLI=M55 APP_MCPP_M55_HIFI=1 MCPP_HIFI_TEST=1"
+        CFG_HIFI=1
+        CP_HIFI="MCX_ENABLE=1 MCX_TARGET_NODE=HIFI RMT_TRACE=1 APP_MCPP_SRV=1 APP_MCPP_CLI=HIFI APP_MCPP_M55_HIFI=1 MCPP_HIFI_TEST=1 APP_MCPP_SRV=thirdparty"
+    fi
 done
 
 if ((CFG_C0_AS_MAIN == 1)); then
@@ -193,6 +198,7 @@ else
     CP1_DEFAULT_CFG="M55C1_AS_MAIN_MCU=1 CHIP_DMA_CFG_IDX=1"
     CP2_DEFAULT_CFG="M55C1_AS_MAIN_MCU=1 CHIP_DMA_CFG_IDX=1"
     BTH_DEFAULT_CFG="M55C1_AS_MAIN_MCU=1  CHIP_DMA_CFG_IDX=1 CHIP_SUBSYS_M55C1=1"
+    HIFI__DEFAULT_CFG="M55C1_AS_MAIN_MCU=1"
 fi
 
 MCX_CP_CFG="MCX_ENABLE=1"
@@ -233,6 +239,7 @@ BTH_CUSTOMER_CFG="IGNORE_POWER_ON_KEY_DURING_BOOT_UP=1 \
 IS_AUTOPOWEROFF_ENABLED=0 POWER_ON_ENTER_TWS_PAIRING_ENABLED=1 \
 NO_WDT=1 CROSS_CORE_HEAP_SIZE=0x12000 APP_TRACE_RX_ENABLE=1 AUDIO_DEBUG_CMD=1 \
 SMF_OPUS_ENABLE=1 \
+${BTH_HIFI} \
 ${BTH_PSAP_SW_CFG} ${BTH_OTA_CFG}"
 
 BTH_CP_SUBSYS_CFG="CP_SUBSYS_TRC_TO_MCU=1 CP_AS_SUBSYS=1 CROSS_CORE_CP_SUBSYS=1"
@@ -391,6 +398,18 @@ then
 BTH_CUSTOMER_CFG="${BTH_CUSTOMER_CFG} GPIO_WAKEUP_ENABLE=1 BT_DEBUG_TPORTS=0xb1b1"
 fi
 
+if ((CFG_HIFI == 1)); then
+    HIFI_DIR=$(cd "$(dirname "$0")/../.."; pwd)/hifi
+    echo "enter hifi dir: ${HIFI_DIR}"
+    pushd "${HIFI_DIR}" > /dev/null
+    hifi_build_cmd="T=best1702_dsp ${CP_HIFI} ${HIFI__DEFAULT_CFG} -j"
+    make $hifi_build_cmd
+    mkdir -p ../out/hifi5s
+    cp out/best1702_dsp/best1702_dsp.bin ../out/hifi5s/hifi5s.bin
+    echo "copy best1702_dsp.bin to ../out/hifi5s/hifi5s.bin done"
+    popd > /dev/null
+fi
+
 function release()
 {
 make $cp_subsys_build GEN_LIB=1 -j${BUILD_JOBS}
@@ -451,6 +470,10 @@ echo ""
 
 echo "cp_subsys2_build: "
 echo "make $cp_subsys2_build"
+echo ""
+
+echo "hifi_build_cmd: "
+echo "make $hifi_build_cmd"
 echo ""
 
 echo "bth_build_cmd: "
