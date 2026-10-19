@@ -1,0 +1,128 @@
+KBUILD_CPPFLAGS += -DCHIP_BEST1605
+ifeq ($(M55C0_MAIN_RAM_USE_SYS_RAM),1)
+KBUILD_CPPFLAGS += -DM55C0_MAIN_RAM_USE_SYS_RAM
+endif
+ifeq ($(BTH_AS_MAIN_MCU),1)
+KBUILD_CPPFLAGS += -DBTH_AS_MAIN_MCU
+ifeq ($(BTH_USE_SYS_FLASH),1)
+KBUILD_CPPFLAGS += -DBTH_USE_SYS_FLASH
+ifneq ($(FORCE_FLASH1_SLEEP),1)
+BTH_USE_SYS_PERIPH := 1
+endif
+endif
+else # !BTH_AS_MAIN_MCU
+ifneq ($(OTA_BOOT_SIZE),)
+SYS_USE_BTH_FLASH := 1
+endif
+ifeq ($(SYS_USE_BTH_FLASH),1)
+KBUILD_CPPFLAGS += -DSYS_USE_BTH_FLASH
+endif
+ifeq ($(SYS_USE_BTH_SPI),1)
+KBUILD_CPPFLAGS += -DSYS_USE_BTH_SPI
+endif
+ifeq ($(SYS_USE_BTH_SPILCD),1)
+KBUILD_CPPFLAGS += -DSYS_USE_BTH_SPILCD
+endif
+endif # !BTH_AS_MAIN_MCU
+ifeq ($(BTH_USE_SYS_PERIPH),1)
+KBUILD_CPPFLAGS += -DBTH_USE_SYS_PERIPH
+endif
+ifeq ($(CHIP_SUBSYS),bth)
+SUBSYS_VALID := 1
+KBUILD_CPPFLAGS += -DCHIP_SUBSYS_BTH
+CPU := m33
+LIBC_ROM := 0
+CRC32_ROM := 0
+SHA256_ROM := 0
+export CHIP_HAS_CP := 1
+ifeq ($(BTH_AS_MAIN_MCU),1)
+# To switch sp and/or cpu
+export BOOT_LOADER_ENTRY_HOOK := 1
+endif
+ifneq ($(filter 1 2,$(CHIP_DMA_CFG_IDX)),)
+ifneq ($(BTH_USE_SYS_PERIPH),1)
+$(error BTH_USE_SYS_PERIPH must be 1 when CHIP_DMA_CFG_IDX=1 or 2)
+endif
+else
+endif
+ifeq ($(BTH_AS_MAIN_MCU)-$(BTH_USE_SYS_PERIPH),1-1)
+export CHIP_HAS_USB := 1
+export CHIP_HAS_USBPHY := 1
+export CHIP_HAS_I2S_TDM_TRIGGER := 1
+endif
+else # CHIP_SUBSYS != bth
+CPU := m55
+ifneq ($(BTH_AS_MAIN_MCU),1)
+# To switch sp
+export BOOT_LOADER_ENTRY_HOOK := 1
+endif
+export CHIP_HAS_USB := 1
+export CHIP_HAS_USBPHY := 1
+export CHIP_HAS_PSRAM := 1
+export CHIP_HAS_APSRAM := 1
+ifneq ($(filter 1 2,$(CHIP_DMA_CFG_IDX)),)
+ifneq ($(BTH_USE_SYS_PERIPH),1)
+$(error BTH_USE_SYS_PERIPH must be 1 when CHIP_DMA_CFG_IDX=1 or 2)
+endif
+endif
+export CHIP_HAS_I2S_TDM_TRIGGER := 1
+ifeq ($(ROM_BUILD),1)
+export BOOT_NANDFLASH_SUPPORT ?= 1
+endif
+endif # CHIP_SUBSYS != bth
+export LIBC_OVERRIDE ?= 1
+CHIP_HAS_DAC_FIFO := 3
+CHIP_HAS_ADC_FIFO := 2
+export CHIP_HAS_FPU := 1
+export CHIP_HAS_PSC := 1
+export CHIP_HAS_EXT_PMU := 1
+export CHIP_HAS_HIFI4 ?= 1
+ifeq ($(GRAPH_MODULE),1)
+export CHIP_HAS_DMA2D := 1
+export CHIP_HAS_GPU := 1
+export CHIP_HAS_LCDC := 1
+export CHIP_HAS_DSI := 1
+export CHIP_HAS_JPEG := 1
+endif
+export CHIP_CACHE_VER := 5
+export CHIP_FLASH_CTRL_VER := 8
+export NANDFLASH_SUPPORT ?= 1
+export FLASH_LOCK_MEM_READ := 1
+export CHIP_PSRAM_CTRL_VER := 10
+export CHIP_PSRAM_PHY_VER := 10
+export CHIP_APSRAM_CTRL_VER := 1
+export CHIP_HAS_SPICAM := 1
+export CHIP_SPICAM_VER := 2
+export CHIP_SPI_VER := 7
+export CHIP_INTERSYS_VER := 2
+export CHIP_GPIO_VER := 2
+export PSC_GPIO_IRQ_CTRL := 1
+export CHIP_RAM_BOOT := 1
+export CHIP_HAS_EC_CODEC_REF := 1
+export CHIP_HAS_SCO_DMA_SNAPSHOT := 1
+export CHIP_ROM_UTILS_VER := 2
+export CHIP_HAS_SECURE_BOOT := 1
+export CHIP_HAS_ANC_HW_GAIN_SMOOTHING := 1
+export CHIP_BT_CLK_UNIT_IN_HSLOT := 1
+export CHIP_HAS_MULTI_DMA_TC := 1
+export CHIP_HAS_SUPPORT_ME_MEDIATOR := 1
+export PMU_LOW_POWER_CLOCK ?= 1
+export PMU_FORCE_LP_MODE ?= 1
+export SPLIT_CORE_M_CORE_L ?= 1
+export PMU_ITN_DIG_L_ON ?= 1
+
+COMPAT_ALL_EXT_PMU ?= 1
+# 2720YP
+ifneq ($(filter 1,$(COMPAT_ALL_EXT_PMU) $(COMPAT_1810P)),)
+export PMU_BEST1810P_ENABLE := 1
+endif
+
+# 2720ZP
+ifneq ($(filter 1,$(COMPAT_ALL_EXT_PMU) $(COMPAT_1813)),)
+export PMU_BEST1813_ENABLE := 1
+endif
+
+# 2720BP
+ifneq ($(filter 1,$(COMPAT_ALL_EXT_PMU) $(COMPAT_1806P)),)
+export PMU_BEST1806P_ENABLE := 1
+endif

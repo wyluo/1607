@@ -1,0 +1,704 @@
+CHIP        ?= best1605
+
+DEBUG       ?= 1
+
+FPGA        ?= 0
+
+RTOS        ?= 1
+
+GRAPH_MODULE := 0
+
+
+# for slim earphone config
+# for security core do not define it
+CHIP_SUBSYS ?= bth
+
+export BTH_AS_MAIN_MCU ?= 1
+# for slim earphone config
+
+ifeq ($(BTH_AS_MAIN_MCU),0)
+ifeq ($(CHIP_SUBSYS),)
+KBUILD_CPPFLAGS += -D__SYS_AS_MAIN__
+endif
+endif
+
+export LIBC_OVERRIDE := 1
+#KERNEL      ?= RTX5
+#KERNEL      ?= LITEOS_M
+VERSION_INFO ?= best1605_ibrt
+
+export USER_SECURE_BOOT	?= 0
+# enable:1
+# disable:0
+
+WATCHER_DOG ?= 1
+
+DEBUG_PORT  ?= 1
+# 0: usb
+# 1: uart0
+# 2: uart1
+
+FLASH_CHIP	?= ALL
+# GD25Q80C
+# GD25Q32C
+# ALL
+
+export PMU_NTC_MONITOR ?= 1
+
+export CPU_PC_DUMP ?= 1
+# enable:1
+# disable:0
+
+export ANC_APP ?= 0
+
+export ANC_ASSIST_ENABLED ?= 0
+ifeq ($(ANC_ASSIST_ENABLED),1)
+ifeq ($(ANC_TARGET_CMD_01),1)
+include config/$(CHIP)/anc_assist_cfg_01.mk
+else
+include config/$(CHIP)/anc_assist_cfg.mk
+endif
+endif
+
+ifeq ($(CAPSENSOR_ENABLE),1)
+include config/$(CHIP)/capsensor_cfg.mk
+endif
+
+export INTERSYS_DEBUG ?= 1
+
+export FORCE_SIGNALINGMODE ?= 0
+
+export FORCE_NOSIGNALINGMODE ?= 0
+
+export BT_TEST_CURRENT_KEY ?= 0
+
+export BTDUMP_ENABLE ?= 0
+
+export TPORTS_KEY_COEXIST ?= 0
+
+export PROFILE_DEBUG ?= 0
+
+export HOST_GEN_ECDH_KEY ?= 0
+
+export BT_PLD_SIMU ?= 0
+
+export BT_PLD_SOURCE_SIMU ?=0
+
+export HFP_AG_SIMU ?=0
+
+ifeq ($(BT_PLD_SOURCE_SIMU),1)
+
+export BT_SOURCE ?= 1
+export SOURCE_TRACE_RX ?= 1
+export BT_SOURCE_SIMU ?=1
+
+ifeq ($(HFP_AG_SIMU),1)
+export HFP_AG_TEST ?= 1
+export HFP_AG_SCO_AUTO_CONN ?= 1
+export BT_HFP_AG_ROLE ?=1
+else
+export A2DP_SOURCE_TEST ?= 1
+export A2DP_SOURCE_AUTO_START ?= 1
+export APP_LINEIN_A2DP_SOURCE ?= 1
+endif
+
+endif
+
+export DISPLAY_PREFIX_HCI_CMD_EVT_ ?= 0
+
+export FAST_RAM_RUN_LC3_CODEC ?= 0
+
+AUDIO_OUTPUT_MONO ?= 0
+
+AUDIO_OUTPUT_DIFF ?= 0
+
+HW_FIR_EQ_PROCESS ?= 0
+
+SW_IIR_EQ_PROCESS ?= 0
+
+SW_IIR_PROMPT_EQ_PROCESS ?= 0
+
+HW_DAC_IIR_EQ_PROCESS ?= 0
+
+HW_IIR_EQ_PROCESS ?= 0
+
+# When change music volume level, will select differnet EQ parameters
+# Phone needs to support Bluetooth Absolute Volume Control
+export AUDIO_VOL_CTRL_EQ ?= 0
+
+HW_DC_FILTER_WITH_IIR ?= 0
+
+AUDIO_DRC ?= 0
+
+AUDIO_LIMITER ?= 0
+
+AUDIO_HEARING_COMPSATN ?= 0
+ifeq ($(AUDIO_HEARING_COMPSATN),1)
+APP_TRACE_RX_ENABLE := 1
+HEARING_MOD ?= HWIIR
+endif
+# HWFIR
+# SWIIR
+# HWIIR
+
+TOTA_EQ_TUNING ?= 0
+
+SPP_EQ_TUNING ?= 0
+
+AUDIO_SECTION_ENABLE ?= 0
+
+AUDIO_RESAMPLE ?= 1
+
+RESAMPLE_ANY_SAMPLE_RATE ?= 1
+
+OSC_26M_X4_AUD2BB ?= 1
+
+AUDIO_OUTPUT_VOLUME_DEFAULT ?= 16
+# range:1~16
+
+CODEC_DAC_MULTI_VOLUME_TABLE ?= 0
+
+AUDIO_INPUT_CAPLESSMODE ?= 0
+
+AUDIO_INPUT_LARGEGAIN ?= 0
+
+AUDIO_CODEC_ASYNC_CLOSE ?= 0
+
+AUDIO_SCO_BTPCM_CHANNEL ?= 1
+
+export SCO_TRACE_CP_ACCEL ?= 0
+
+export CVSD_BYPASS ?= 1
+
+export LOW_DELAY_SCO ?= 0
+
+# vpu name support LSM6DSV16BX and LSM6DSV16BX_V2022
+# VPU_NAME ?= LSM6DSV16BX
+
+VPU_STREAM_SYNC_TUNING ?= 0
+
+
+SPEECH_RX_POST_GAIN ?= 0
+
+LARGE_RAM ?= 1
+
+HSP_ENABLE ?= 0
+
+SBC_FUNC_IN_ROM ?= 0
+
+ROM_UTILS_ON ?= 0
+
+APP_LINEIN_A2DP_SOURCE ?= 0
+
+APP_I2S_A2DP_SOURCE ?= 0
+
+VOICE_PROMPT ?= 1
+
+TWS_PROMPT_SYNC ?= 1
+
+REPORT_CONNECTIVITY_LOG ?= 0
+
+# TOTA1: old tota, TOTA2: new tota(debuging)
+export TOTA ?= 0
+export TOTA_v2 ?= 1
+
+ifeq ($(TOTA_v2),1)
+export TOTA := 0
+endif
+
+export APP_RSSI ?=0
+ifeq ($(APP_RSSI),1)
+export TOTA_v2 := 1
+KBUILD_CPPFLAGS += -DGET_PEER_RSSI_ENABLE
+endif
+
+GATT_OVER_BR_EDR ?= 0
+
+BES_OTA ?= 0
+
+export FREEMAN_ENABLED_STERO ?= 0
+TILE_DATAPATH_ENABLED ?= 0
+
+CUSTOM_INFORMATION_TILE_ENABLE ?= 0
+
+INTERCONNECTION ?= 0
+
+INTERACTION ?= 0
+
+INTERACTION_FASTPAIR ?= 0
+
+BT_ONE_BRING_TWO ?= 0
+DSD_SUPPORT ?= 0
+
+A2DP_EQ_24BIT ?= 1
+
+A2DP_AAC_ON ?= 1
+
+A2DP_SCALABLE_ON ?= 0
+
+A2DP_LHDC_ON ?= 0
+
+ifeq ($(A2DP_LHDC_ON),1)
+A2DP_LHDC_V3 ?= 1
+export FLASH_UNIQUE_ID ?= 1
+endif
+
+A2DP_LDAC_ON ?= 0
+
+export A2DP_LC3_ON ?= 0
+
+export A2DP_AUDIO_STEREO_MIX_CTRL ?= 0
+
+FACTORY_MODE ?= 1
+
+ENGINEER_MODE ?= 1
+
+ULTRA_LOW_POWER	?= 1
+
+DAC_CLASSG_ENABLE ?= 0
+
+NO_SLEEP ?= 0
+
+CORE_DUMP ?= 0
+
+CORE_DUMP_TO_FLASH ?= 0
+
+export SYNC_BT_CTLR_PROFILE ?= 0
+
+export A2DP_AVDTP_CP ?= 0
+
+export A2DP_DECODER_VER := 2
+
+export AUDIO_TRIGGER_VER := 1
+
+export IBRT ?= 1
+
+export CALIB_SLOW_TIMER ?= 0
+
+export IBRT_UI ?= 1
+ifeq ($(IBRT_UI),1)
+KBUILD_CPPFLAGS += -DIBRT_UI
+endif
+
+export BES_AUD ?= 1
+
+export POWER_MODE   ?= DIG_DCDC
+
+export SPEECH_CODEC ?= 1
+
+export MIX_AUDIO_PROMPT_WITH_A2DP_MEDIA_ENABLED ?= 0
+export IOS_IAP2_BLUETOOTH ?= 0
+
+# change the flash size to 0x1000000 if 1600 uses 16MB single flash die
+export FLASH_SIZE ?= 0x800000
+
+export FLASH_SUSPEND ?= 1
+
+export FLASH_CLK_DIV_1 ?= 1
+
+export FLASH_PROTECTION_BOOT_SECTION_FIRST ?= 0
+
+export USE_MULTI_FLASH ?= 0
+ifeq ($(USE_MULTI_FLASH),1)
+export BTH_USE_SYS_FLASH ?= 1
+export BTH_USE_SYS_PERIPH ?= 1
+export FLASH1_SIZE ?= 0x800000
+KBUILD_CPPFLAGS += \
+        -DUSE_MULTI_FLASH \
+        -DFLASH1_SIZE=$(FLASH1_SIZE)
+LDS_CPPFLAGS += \
+        -DUSE_MULTI_FLASH \
+        -DFLASH1_SIZE=$(FLASH1_SIZE)
+endif
+USE_THIRDPARTY ?= 0
+export USE_KNOWLES ?= 0
+
+export BTADDR_FOR_DEBUG ?= 0
+
+export POWERKEY_I2C_SWITCH ?=0
+
+AUTO_TEST ?= 0
+
+BES_AUTOMATE_TEST ?= 0
+
+export DUMP_LOG_ENABLE ?= 0
+
+SUPPORT_BATTERY_REPORT ?= 1
+
+SUPPORT_HF_INDICATORS ?= 0
+
+SUPPORT_SIRI ?= 1
+
+
+HAS_BT_SYNC ?= 1
+
+DSP_HIFI4                  ?= 0
+
+BTH_USE_SYS_FLASH         ?= 0
+
+#BTH_USE_SYS_PERIPH := 1
+
+ifeq ($(DSP_HIFI4),1)
+BTH_USE_SYS_SENS_PERIPH   ?= 1
+KBUILD_CPPFLAGS += -DDSP_HIFI4
+export HIFI_DISABLE_CACHE ?= 0
+export DSP_COMBINE_BIN ?= 1
+export DSP_HIFI4_TRC_TO_MCU ?= 1
+
+ifeq ($(DSP_COMBINE_BIN),1)
+KBUILD_CPPFLAGS += -DDSP_COMBINE_BIN=1
+endif
+export RMT_TRACE ?= 1
+ifeq ($(RMT_TRACE),1)
+export DSP_HIFI4_TRC_TO_MCU ?= 1
+export RMT_TRC_IN_MSG_CHAN ?= 1
+export RMT_TRC_INTVL_MS ?= 0
+export TRACE_GLOBAL_TAG ?= 0
+endif
+endif
+
+export AUDIO_ALGO_DSP_DEBUG ?= 0
+ifeq ($(AUDIO_ALGO_DSP_DEBUG),1)
+KBUILD_CPPFLAGS += -DAUDIO_ALGO_DSP_DEBUG
+export M55_AUDIO_DUMP := 1
+endif
+
+export M55_AUDIO_DUMP ?= 0
+ifeq ($(M55_AUDIO_DUMP),1)
+KBUILD_CPPFLAGS += -DM55_AUDIO_DUMP
+export DSP_M55_TRC_TO_MCU := 0
+export DEBUG_PORT := 2
+endif
+
+ifeq ($(DSP_M55),1)
+export DSP_M55_TRC_TO_MCU ?= 1
+export RMT_TRC_IN_MSG_CHAN ?= 1
+endif
+
+#For free tws pairing feature
+FREE_TWS_PAIRING_ENABLED ?= 0
+
+APP_UART_MODULE ?= 0
+
+ifeq ($(A2DP_LHDC_ON),1)
+AUDIO_BUFFER_SIZE ?= 140*1024
+else
+AUDIO_BUFFER_SIZE ?= 150*1024
+endif
+
+export UNIFY_HEAP_ENABLED ?= 0
+
+export USE_OVERLAY_TXT_GAP ?= 0
+
+export AUDIO_OUTPUT_DC_AUTO_CALIB ?= 1
+ifeq ($(AUDIO_OUTPUT_DC_AUTO_CALIB), 1)
+export AUDIO_OUTPUT_DC_CALIB := 1
+export AUDIO_OUTPUT_DC_CALIB_ANA := 0
+export AUDIO_OUTPUT_DC_CALIB_DUAL_CHAN ?= 1
+ifeq ($(AUDIO_OUTPUT_DC_CALIB_DUAL_CHAN),1)
+export AUDIO_OUTPUT_DC_CALIB_DUAL_CHAN_RESPECTIVE ?= 1
+endif
+export AUDIO_OUTPUT_SET_LARGE_ANA_DC ?= 0
+export AUDIO_OUTPUT_DIG_DC_DEEP_CALIB ?= 1
+export AUDIO_OUTPUT_USE_FIXED_DC ?= 0
+export DAC_DRE_ENABLE ?= 1
+export CODEC_DAC_DC_NV_DATA ?= 1
+export CODEC_DAC_DC_DYN_BUF ?= 1
+export CODEC_DAC_DC_CHECK ?= 0
+endif
+
+export TRACE_BUF_SIZE ?= 32*1024
+export TRACE_BAUD_RATE ?= 10*115200
+export BT_DEVICE_NUM ?= 3
+
+ifeq ($(PSAP_SW_APP),1)
+export DMA_AUDIO_APP ?= 1
+export DMA_AUDIO_APP_DYN_ON ?= 1
+endif
+
+export DMA_AUDIO_APP ?= 0
+ifeq ($(DMA_AUDIO_APP),1)
+export DMA_RPC_CLI ?= 1
+DMA_AUD_CFG_PATH := $(CHIP)
+include $(srctree)/config/$(DMA_AUD_CFG_PATH)/dma_aud_cfg.mk
+endif
+
+init-y :=
+core-y := platform/ utils/cqueue/ utils/list/ multimedia/ multimedia/algorithms/ utils/sha256/ utils/stream_mcps/ utils/cfifo/
+
+ifneq ($(EXT_SRC_DIR),)
+core-y += $(EXT_SRC_DIR)
+else
+core-y += apps/ services/
+endif
+
+KBUILD_CPPFLAGS += \
+    -Iplatform/cmsis/inc \
+    -Iservices/audioflinger \
+    -Iplatform/hal \
+    -Iapps/earbuds/app_ibrt/inc
+
+KBUILD_CPPFLAGS += \
+    -DAPP_AUDIO_BUFFER_SIZE=$(AUDIO_BUFFER_SIZE) \
+    -DCHARGER_PLUGINOUT_RESET=0
+
+KBUILD_CPPFLAGS += \
+    -DBT_DEVICE_NUM=$(BT_DEVICE_NUM)
+
+ifeq ($(BES_AUDIO_DEV_Main_Board_9v0),1)
+KBUILD_CPPFLAGS += -DBES_AUDIO_DEV_Main_Board_9v0
+endif
+
+ifeq ($(TPORTS_KEY_COEXIST),1)
+KBUILD_CPPFLAGS += -DTPORTS_KEY_COEXIST
+endif
+
+ifeq ($(AUDIO_HEARING_COMPSATN),1)
+HEARING_USE_STATIC_RAM := 1
+ifeq ($(HEARING_MOD),HWFIR)
+HW_FIR_EQ_PROCESS := 1
+HEARING_MOD_VAL := 0
+USE_CMSIS_FFT_LEN_1024 := 1
+else
+ifeq ($(HEARING_MOD),SWIIR)
+SW_IIR_EQ_PROCESS := 1
+HEARING_MOD_VAL := 1
+else
+HW_DAC_IIR_EQ_PROCESS := 1
+HEARING_MOD_VAL := 2
+endif
+endif
+endif
+
+ifeq ($(WT_MOCK_AUDIO),1)
+KBUILD_CPPFLAGS += -DWT_MOCK_AUDIO
+endif
+
+#-DIBRT_LINK_LOWLAYER_MONITOR
+
+#-D_AUTO_SWITCH_POWER_MODE__
+#-D__APP_KEY_FN_STYLE_A__
+#-D__APP_KEY_FN_STYLE_B__
+#-D__EARPHONE_STAY_BOTH_SCAN__
+#-D__POWERKEY_CTRL_ONOFF_ONLY__
+#-DAUDIO_LINEIN
+
+ifeq ($(CURRENT_TEST),1)
+export SMALL_RET_RAM ?= 1
+export CORE_SLEEP_POWER_DOWN ?= 1
+#INTSRAM_RUN ?= 1
+endif
+ifeq ($(INTSRAM_RUN),1)
+LDS_FILE ?= best1000_intsram.lds
+else
+LDS_FILE ?= best1000.lds
+endif
+
+export OTA_SUPPORT_SLAVE_BIN ?= 0
+ifeq ($(OTA_SUPPORT_SLAVE_BIN),1)
+export SLAVE_BIN_FLASH_OFFSET ?= 0x100000
+export SLAVE_BIN_TARGET_NAME ?= anc_usb
+endif
+
+ifeq ($(GATT_OVER_BR_EDR),1)
+export GATT_OVER_BR_EDR ?= 1
+KBUILD_CPPFLAGS += -D__GATT_OVER_BR_EDR__
+endif
+
+ifeq ($(BES_OTA),1)
+# enabled when 1501 flash remap is ready
+FLASH_REMAP ?= 1
+IS_BLE_RX_HANDLER_THREAD_ENABLED ?= 1
+endif
+
+ifneq ($(A2DP_DECODER_VER), )
+KBUILD_CPPFLAGS += -DA2DP_DECODER_VER=$(A2DP_DECODER_VER)
+endif
+
+ifneq ($(AUDIO_TRIGGER_VER), )
+KBUILD_CPPFLAGS += -DAUDIO_TRIGGER_VER=$(AUDIO_TRIGGER_VER)
+endif
+
+ifeq ($(HOST_GEN_ECDH_KEY),1)
+export HOST_GEN_FULL_ECDH_KEY ?= 1
+ifeq ($(HOST_GEN_FULL_ECDH_KEY),1)
+KBUILD_CPPFLAGS += -D__HOST_GEN_FULL_ECDH_KEY__
+endif
+KBUILD_CPPFLAGS += -D__HOST_GEN_ECDH_KEY__
+endif
+
+
+KBUILD_CPPFLAGS += -DHAL_TRACE_RX_ENABLE
+
+ifeq ($(AUDIO_OUTPUT_DC_AUTO_CALIB),1)
+KBUILD_CPPFLAGS += -DAUDIO_OUTPUT_DC_AUTO_CALIB
+endif
+
+ifeq ($(CODEC_DAC_DC_NV_DATA), 1)
+KBUILD_CPPFLAGS += -DCODEC_DAC_DC_NV_DATA
+endif
+
+export AUDIO_ADC_DC_AUTO_CALIB ?= 0
+ifeq ($(AUDIO_ADC_DC_AUTO_CALIB), 1)
+export ADC_DC_CALIB_USE_FIXED_DC ?= 0
+export CODEC_ADC_DC_DYN_BUF ?= 1
+export CODEC_ADC_DC_NV_DATA ?= 1
+KBUILD_CPPFLAGS += -DAUDIO_ADC_DC_AUTO_CALIB
+endif
+
+ifeq ($(CODEC_ADC_DC_NV_DATA), 1)
+KBUILD_CPPFLAGS += -DCODEC_ADC_DC_NV_DATA
+endif
+
+ifeq ($(ADC_DC_CALIB_USE_FIXED_DC), 1)
+KBUILD_CPPFLAGS += -DADC_DC_CALIB_USE_FIXED_DC
+endif
+
+ifeq ($(REPORT_CONNECTIVITY_LOG),1)
+KBUILD_CPPFLAGS += -D__CONNECTIVITY_LOG_REPORT__
+KBUILD_CPPFLAGS += -D__AUDIO_RETRIGGER_REPORT__
+endif
+
+KBUILD_CFLAGS +=
+
+LIB_LDFLAGS += -lstdc++ -lsupc++
+
+DUAL_MIC_RECORDING ?= 0
+RECORDING_USE_SCALABLE ?= 0
+RECORDING_USE_OPUS ?= 0
+RECORDING_USE_OPUS_LOWER_BANDWIDTH ?= 0
+
+# BINAURAL_RECORD
+BINAURAL_RECORD_PROCESS ?= 0
+# export BINAURAL_RECORD_ADC_HIGH_SAMPLE_RATE ?= 192000
+# export BINAURAL_RECORD_SAMPLE_RATE ?= 48000
+
+ifneq ($(filter 192000,$(BINAURAL_RECORD_ADC_HIGH_SAMPLE_RATE)),)
+KBUILD_CPPFLAGS += -DBINAURAL_RECORD_ADC_HIGH_SAMPLE_RATE=$(BINAURAL_RECORD_ADC_HIGH_SAMPLE_RATE)
+endif
+
+ifneq ($(filter 48000,$(BINAURAL_RECORD_SAMPLE_RATE)),)
+KBUILD_CPPFLAGS += -DBINAURAL_RECORD_SAMPLE_RATE=$(BINAURAL_RECORD_SAMPLE_RATE)
+endif
+# BINAURAL_RECORD End
+
+# mutex for power on tws pairing and freeman pairing
+POWER_ON_ENTER_TWS_PAIRING_ENABLED ?= 0
+POWER_ON_ENTER_FREEMAN_PAIRING_ENABLED ?= 0
+POWER_ON_ENTER_BOTH_SCAN_MODE ?= 0
+
+OS_THREAD_TIMING_STATISTICS_ENABLE ?= 0
+
+# if VAD enabled, sensor hub always use large ram memory
+ifeq ($(VOICE_DETECTOR_SENS_EN),1)
+LARGE_SENS_RAM ?= 1
+export SENSOR_HUB ?= 1
+CODEC_VAD_CFG_BUF_SIZE ?= 0x18000
+else
+export VOICE_DETECTOR_SENS_EN ?= 0
+export SENSOR_HUB ?= 0
+endif
+
+ifeq ($(SENSOR_HUB),1)
+ifeq ($(SENS_RAM_SIZE),)
+KBUILD_CPPFLAGS += -DSENS_RAM_SIZE=0x60000
+endif
+endif
+
+ifeq ($(SNDP_VAD_ENABLE),1)
+KBUILD_CPPFLAGS += -DSNDP_VAD_ENABLE
+endif
+
+# for usb mass storage class
+ifeq ($(MSD_MODE),1)
+KBUILD_CPPFLAGS += -DMSD_MODE
+endif
+
+BT_DONT_PLAY_MUTE_WHEN_A2DP_STUCK_PATCH ?= 1
+
+KBUILD_CPPFLAGS += -DAAC_MTU_LIMITER=32
+KBUILD_CPPFLAGS += -DAAC_MEMPOOL_SIZE=36*1024
+
+PROMPT_SELF_MANAGEMENT ?= 1
+
+AFH_ASSESS_GAIN ?= 2
+KBUILD_CPPFLAGS += -DAFH_ASSESS_GAIN=$(AFH_ASSESS_GAIN)
+
+#CFLAGS_IMAGE += -u _printf_float -u _scanf_float
+
+#LDFLAGS_IMAGE += --wrap main
+
+export SENS_TRC_TO_MCU ?= 0
+
+SINGLE_WIRE_UART_PMU ?= 0
+
+export A2DP_DECODER_CROSS_CORE ?= 0
+ifeq ($(A2DP_DECODER_CROSS_CORE),1)
+KBUILD_CPPFLAGS += -DA2DP_DECODER_CROSS_CORE
+
+export A2DP_DECODER_CROSS_CORE_USE_HIFI ?= 0
+export A2DP_DECODER_CROSS_CORE_USE_M55 ?= 0
+ifeq ($(A2DP_DECODER_CROSS_CORE_USE_M55),1)
+KBUILD_CPPFLAGS += -DA2DP_DECODER_CROSS_CORE_USE_M55
+else
+A2DP_DECODER_CROSS_CORE_USE_HIFI := 1
+KBUILD_CPPFLAGS += -DA2DP_DECODER_CROSS_CORE_USE_HIFI
+endif
+endif
+
+IS_ALWAYS_KEEP_A2DP_TARGET_BUFFER_COUNT ?= 1
+
+ifeq ($(A2DP_CP_ACCEL),1)
+export FAST_XRAM_SECTION_SIZE ?= 0xa000
+KBUILD_CPPFLAGS += -DA2DP_CP_ACCEL
+endif
+
+export CUSTOM_BITRATE ?= 0
+
+ifeq ($(BLE_WALKIE_TALKIE),1)
+KBUILD_CPPFLAGS += -DGLOBAL_SRAM_CMSIS_FFT
+endif
+
+ifeq ($(LARGE_SE_RAM),1)
+KBUILD_CPPFLAGS += -DLARGE_SE_RAM
+endif
+
+ifeq ($(ARM_CMNS),1)
+KBUILD_CPPFLAGS += -DFLASH_S_SIZE=$(OTA_CODE_OFFSET)
+endif
+
+export USB_AS_DONGLE ?= 0
+export USB_AS_DEVICE ?= 0
+ifeq ($(USB_AS_DONGLE),1)
+include $(srctree)/config/$(CHIP)/usb_dongle.mk
+else
+ifeq ($(USB_AS_DEVICE),1)
+include $(srctree)/config/$(CHIP)/usb_device.mk
+endif
+endif
+
+ifeq ($(AI_VOICE),1)
+include $(srctree)/config/$(CHIP)/ai_cfg.mk
+endif
+
+# ifeq ($(CAPSENSOR_ENABLE),1)
+# include $(srctree)/config/$(CHIP)/cap_sensor.mk
+# endif
+
+ifeq ($(ANC_APP),1)
+ifeq ($(ANC_TARGET_CMD_01),1)
+include $(srctree)/config/$(CHIP)/anc_cfg_01.mk
+else
+include $(srctree)/config/$(CHIP)/anc_cfg.mk
+endif
+endif
+
+ifeq ($(BLE_AUDIO_ENABLED),1)
+include $(srctree)/config/$(CHIP)/lea_config.mk
+endif
+
+# include common xxx_cfg.mk
+include $(srctree)/config/$(CHIP)/speech_cfg.mk
+
+include $(srctree)/config/$(CHIP)/mem_cfg.mk
+include $(srctree)/config/$(CHIP)/bt_config.mk
