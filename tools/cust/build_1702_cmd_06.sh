@@ -63,7 +63,7 @@ PROJECT_RELEASE_BUILD_PARAMETERS="chip=best1702 tgt=best1702_ibrt decoder=cp_dec
     printf_align "release=1"                     "build with the SDK release"
     printf_align "findmy=1"                      "build with the findmy"
     printf_align "auto_test=1"                   "build with the auto test"
-    printf_align "u55_enable=<core>"             "enable u55 on the specified core: bth/cp/cp1/cp2 and only ONE core"
+    printf_align "u55_enable=<core>"             "enable u55 on the specified core: bth/cp and only ONE core"
     printf_align "i2c_debug=1"                   "build with i2c debug"
     printf_align "relay=1"                       "build with IBRT relay"
     printf_align "tports=xxx"                    "build with tports=[ 1 | c9 ]"
@@ -71,7 +71,6 @@ PROJECT_RELEASE_BUILD_PARAMETERS="chip=best1702 tgt=best1702_ibrt decoder=cp_dec
     printf_align "hdt=1"                         "build with HDT support"
     printf_align "delay_test=1"                  "build with ISO time check"
     printf_align "iap2=1"                        "build with iOS iAP2"
-    printf_align "vpu_wsd_standalone=1"          "build with VPU WSD standalone"
     printf_align "fs=1"                          "build with file system"
     printf_align "rap=xxx"                       "build with rap=[ client | server | both ]"
     printf_align "BLE_PRF=1"                     "build with BLE profiles"
@@ -209,13 +208,6 @@ for arg in "$@"; do
         iap2=1)
         IAP2_CFG="IOS_IAP2_BLUETOOTH=1 IOS_IAP2_BES_OTA_SUPPORT=1"
         ;;
-        # VPU voice wake standalone mode
-        vpu_wsd_standalone=1)
-        BTH_VPU_WSD_STANDALONE="VOICE_ASSIST_VPU_WSD_STANDALONE_STREAM_ENABLED=1 VOICE_ASSIST_VPU_WSD_STANDALONE=CP_SUBSYS2 ANC_ASSIST_VPU=MIC VOICE_ASSIST_USE_ADCX=2"
-        CP2_VPU_WSD_STANDALONE="ANC_ASSIST_VPU=1 CMSIS_M55_LIB=1 CMSIS_NN_M55_LIB=1 DSP_LIB=0 NN_LIB=0 \
-        VOICE_ASSIST_VPU_WSD_STANDALONE=CP_SUBSYS2 NOAPP=0 \
-        VOICE_ASSIST_VPU_WSD_STANDALONE_DSP_ENABLED=1"
-        ;;
         rap=client)
         BLE_RAP_CLIENT_ENABLED=1
         BLE_RAP_SERVER_ENABLED=0
@@ -339,22 +331,14 @@ fi
 # Main MCU configuration
 if ((CFG_C0_AS_MAIN == 1)); then
     CP0_DEFAULT_CFG="CHIP_SUBSYS_M55C1=1"
-    CP1_DEFAULT_CFG=" "
-    CP2_DEFAULT_CFG=" "
     BTH_DEFAULT_CFG="CHIP_SUBSYS_M55C0=1 M55C0_AS_MAIN_MCU=1"
 else
     CP0_DEFAULT_CFG="M55C1_AS_MAIN_MCU=1 CHIP_DMA_CFG_IDX=1 CHIP_SUBSYS_M55C0=1"
-    CP1_DEFAULT_CFG="M55C1_AS_MAIN_MCU=1 CHIP_DMA_CFG_IDX=1"
-    CP2_DEFAULT_CFG="M55C1_AS_MAIN_MCU=1 CHIP_DMA_CFG_IDX=1"
     BTH_DEFAULT_CFG="M55C1_AS_MAIN_MCU=1  CHIP_DMA_CFG_IDX=1 CHIP_SUBSYS_M55C1=1"
 fi
 
 # MCPP configuration
 MCPP_CP_CFG="APP_MCPP_CLI=CP_SUBSYS APP_MCPP_SRV=thirdparty APP_MCPP_M55_CP_SUBSYS=1"
-
-# PSAP configuration
-CP_PSAP_SW_CFG="PSAP_SW_APP=1 PSAP_SW_ALGO=bes"
-CP2_PSAP_SW_CFG="PSAP_SW_APP=1 PSAP_SW_ALGO=bes"
 
 # BLE / LE Audio configuration (always enabled; low latency is a separate switch)
 # NOTE: AOB_LOW_LATENCY_MODE=1 halves CODEC_BUFF_FRAME_NUM (20 -> 10), keep off for headset
@@ -367,20 +351,14 @@ fi
 BTH_ANC_CFG="ANC_APP=1"
 BTH_ANC_ASSIST_CFG="ANC_ASSIST_ENABLED=1"
 
-# U55 configuration (the core is selected by u55_enable=<bth/cp/cp1/cp2>)
+# U55 configuration (the core is selected by u55_enable=<bth/cp>)
 U55_CFG="ETHOSU_ARCH=u55 ETHOSU_TEST=1 TFLITE_IF_TEST=1 NN_DATA_RAM_LOC=RAM_EXTRA0_DATA_LOC"
 
 # CP subsystem configuration
 BTH_CP_SUBSYS_CFG="CP_SUBSYS_TRC_TO_MCU=1 CP_AS_SUBSYS=1 CROSS_CORE_CP_SUBSYS=1"
-BTH_CP_SUBSYS1_CFG="CP_SUBSYS1_TRC_TO_MCU=1 CP1_AS_SUBSYS=1 CROSS_CORE_CP_SUBSYS1=1"
-BTH_CP_SUBSYS2_CFG="CP2_AS_SUBSYS=1 CP_SUBSYS2_TRC_TO_MCU=1 M55C3_MAIN_RAM_USE_SYS_RAM=1 CROSS_CORE_CP_SUBSYS2=1"
 
 # A2DP codec protocol configuration
 CODEC_TYPE_CFG="A2DP_AAC_ON=1 A2DP_SCALABLE_ON=0 A2DP_LDAC_ON=0 A2DP_LHDC_ON=0 A2DP_LHDCV5_ON=0 A2DP_LC3_ON=0"
-
-# USB audio configuration
-USB_CFG="USB_AUDIO_16K=1 USB_AUDIO_16BIT=0 USB_AUDIO_32BIT=0 USB_AUDIO_24BIT=1 AUDIO_PLAYBACK_24BIT=1 USB_AUDIO_DYN_CFG=0 USB_AUDIO_48K=1 USB_AUDIO_96K=0 BT_USB_AUDIO_DUAL_MODE=1 USB_AUDIO_PLAY_CHAN=2 \
-BTUSB_DUAL_MODE_SUPPORT=1 USB_HID_COMMAND_ENABLE=1 USB_HID_ZOOM_TEST=0"
 
 # BTH extra configuration
 A_BTH_EXTRA_CFG="GATT_OVER_BR_EDR=1 BT_BROWSING_SUPPORT=1"
@@ -390,15 +368,6 @@ bootloader_build="T=prod_test/ota_copy  DEBUG=1 -j8 CHIP=$CHIPID ${OTA_COPY_OFFS
 
 # Google ecosystem configuration
 GEMINI_CFG="BISTO_ENABLE=1 GSOUND_HOTWORD_ENABLE=1 GSOUND_HOTWORD_EXTERNAL=1 GSOUND_HOTWORD_ON_CORE=DSP"
-GFPS_CFG="GFPS_ENABLE=1 SASS_ENABLE=0 SPOT_ENABLE=0"
-
-# CS_RAP configuration
-CS_RAP_CFG="BLE_CS_ENABLED=1 \
-BLE_RAP_CLIENT_ENABLED=$BLE_RAP_CLIENT_ENABLED BLE_RAP_SERVER_ENABLED=$BLE_RAP_SERVER_ENABLED \
-CS_ALGO_ENABLED=1 CS_HEAP_DEBUG=0 "
-
-# ISO INTERSYS configuration
-ISO_INTERSYS_CFG="ULL_AUDIO_GPIO_TEST=0 ISO_USE_INTERSYS2=0 NEW_LEA_PLAYER=1"
 
 # LE Audio frame interval
 if [ ! -z "${CFG_DONGLE_INTERVAL}" ]; then
@@ -418,7 +387,7 @@ if [[ $REL_MAKE == 1 ]]; then
 fi
 
 # Decode function: cp_decode_customer mode
-# Builds 6 targets: bootloader + speech_lib + cp_subsys + cp_subsys1 + cp_subsys2 + bth
+# Builds 4 targets: bootloader + speech_lib + cp_subsys + bth
 function cp_decode_customer()
 {
 # Speech library standalone build
@@ -433,7 +402,7 @@ A2DP_DECODER_CROSS_CORE_USE_M55=1 APP_RPC_ENABLE=1 APP_RPC_BTH_M55_EN=1 LC3_OPT=
 BTH_DECODE_CP_DECODER_CFG="A2DP_DECODER_CROSS_CORE_USE_M55=1 A2DP_DECODER_CROSS_CORE=1 GAF_CODEC_CROSS_CORE=1 \
 GAF_DECODER_CROSS_CORE_USE_M55=1 GAF_ENCODER_CROSS_CORE_USE_M55=1 APP_DSP_M55=1 APP_RPC_ENABLE=1 APP_RPC_BTH_M55_EN=1"
 
-CP_CUSTOMER_CFG="${MCPP_CP_CFG} ${CP_PSAP_SW_CFG}"
+CP_CUSTOMER_CFG="${MCPP_CP_CFG}"
 
 # CP subsystem build command
 cp_subsys_build="T=cp_subsys CHIP=$CHIPID NOAPP=0 NOSTD=0 -j8 \
@@ -441,41 +410,26 @@ ${CP_DECODE_DECODER_CFG} \
 ${CP_CUSTOMER_CFG} \
 ${GEMINI_CFG} \
 ${CP0_DEFAULT_CFG} \
-${ISO_INTERSYS_CFG} \
 ${CODEC_TYPE_CFG} \
 SPEECH_LIB=1 ${CFG_LST} ${CFG_CLEAN} ${CFG_ALLCLEAN} \
 ${LIB_DIR_CFG} ${GEN_LIB}"
 
-# CP subsystem 1 build command
-cp_subsys1_build="T=cp_subsys1 CHIP=$CHIPID  CROSS_CORE_CP_SUBSYS1=1 CHIP_SUBSYS_M55C2=1 CP_SUBSYS1_TRC_TO_MCU=1 ${CP1_DEFAULT_CFG} NOSTD=0 NOAPP=0 USE_MEM_CFG=1 ${CFG_LST} ${CFG_CLEAN} ${CFG_ALLCLEAN} ${LIB_DIR_CFG} ${GEN_LIB} -j8"
-
-# CP subsystem 2 build command
-CP2_CUSTOMER_CFG="${CP2_PSAP_SW_CFG} ${CP2_VPU_WSD_STANDALONE}"
-CP2_COREBRIDGE_CFG="NOAPP=0 CROSS_CORE_CP_SUBSYS2=1 ${MCPP_CP2_CFG}"
-cp_subsys2_build="T=cp_subsys2 CHIP=$CHIPID NOSTD=0 NO_OVERLAY=1 -j8 \
-${CP2_CUSTOMER_CFG} \
-${LIB_DIR_CFG} ${GEN_LIB} \
-SPEECH_ARMCC_LIB=1 \
-${CP1_DEFAULT_CFG} M55C3_MAIN_RAM_USE_SYS_RAM=1 CHIP_SUBSYS_M55C3=1 CP_SUBSYS2_TRC_TO_MCU=1 ${CFG_LST} ${CFG_CLEAN} ${CFG_ALLCLEAN}"
-
 # BTH main build command (headset role)
 bth_build_cmd="T=$TARGET_LIST CHIP=$CHIPID  \
 ${BTH_CP_SUBSYS_CFG} \
-${BTH_CP_SUBSYS1_CFG} \
 ${BTH_LEA_ENABLE_CFG} \
 ${BTH_ANC_ASSIST_CFG} \
-${ISO_INTERSYS_CFG} \
 ${BTH_DEFAULT_CFG} \
 ${CFG_ISO_INTERVAL} \
 ${CFG_HDT} \
 IGNORE_POWER_ON_KEY_DURING_BOOT_UP=1 IS_AUTOPOWEROFF_ENABLED=0 POWER_ON_ENTER_TWS_PAIRING_ENABLED=0 POWER_ON_ENTER_FREEMAN_PAIRING_ENABLED=1 BLE_AUDIO_STEREO_CHAN_OVER_CIS_CNT=1 NO_WDT=1 CROSS_CORE_HEAP_SIZE=0x12000 APP_TRACE_RX_ENABLE=1 HOST_GEN_ECDH_KEY=1 \
 OS_TASKCNT=30 BLE_AUDIO_ENABLED=1 LEA_LHDC=0 BLE_AUDIO_IS_USE_24_BIT_DEPTH=1 NO_OVERLAY=0 LIST_NUM=30 HW_AGC=0 NEW_SWAGC_MODE=0 TRACE_BUF_SIZE=40*1024 \
-BLE_USB_AUDIO_IS_HEADSET_ROLE=1 BT_SVC_FW_PRODUCT=${BT_SVC_FW_PRODUCT} FREEMAN_ENABLED_STERO=1 \
+BT_SVC_FW_PRODUCT=${BT_SVC_FW_PRODUCT} FREEMAN_ENABLED_STERO=1 \
 AUDIO_RESAMPLE=1 INTERSYS_RX_DMA_SPEEDUP=1 RTOS_IN_RAM=1 LC3_OPT=1 \
+SPEECH_CODEC_CAPTURE_CHANNEL_NUM=2 AUDIO_INPUT_MONO=1 \
 ${BTH_DECODE_CP_DECODER_CFG} \
 ${BTH_OTA_CFG} \
 ${CODEC_TYPE_CFG} \
-${USB_CFG} \
 ${A_BTH_EXTRA_CFG} \
 SPEECH_TX_THIRDPARTY=1 \
 ${REPO_CFG} \
@@ -496,7 +450,6 @@ ${LIB_DIR_CFG} ${GEN_LIB} -j8"
 # Stereo configuration
 if [[ $STEREO_OPEN == "stereo_open" ]]; then
 cp_subsys_build="${cp_subsys_build} VOICE_ASSIST_STEREO=1 FREEMAN_ENABLED_STERO=1 BT_SVC_FW_PRODUCT=${BT_SVC_FW_PRODUCT}"
-cp_subsys2_build="${cp_subsys2_build} FREEMAN_ENABLED_STERO=1"
 bth_build_cmd="${bth_build_cmd} FREEMAN_ENABLED_STERO=1"
 speech_lib_build="${speech_lib_build} ANC_ASSIST_SUPPORT_FOUR_REF=1 FREEMAN_ENABLED_STERO=1"
 fi
@@ -515,15 +468,13 @@ if [[ $INCLUDE_FINDMY == "findmy" ]]; then
 bth_build_cmd="${bth_build_cmd} FINDMY_ENABLE=1"
 fi
 
-# U55 configuration (u55 runs on ONE core only: u55_enable=bth/cp/cp1/cp2)
+# U55 configuration (u55 runs on ONE core only: u55_enable=bth/cp)
 # Should change FLASH_SIZE=0x400000 depends on your project
 if [ -n "$U55_CORE" ];then
     case "$U55_CORE" in
         bth)  bth_build_cmd="${bth_build_cmd} ${U55_CFG}";;
         cp)   cp_subsys_build="${cp_subsys_build} ${U55_CFG} FLASH_SIZE=0x400000";;
-        cp1)  cp_subsys1_build="${cp_subsys1_build} ${U55_CFG} FLASH_SIZE=0x400000 CONFIG_HAVE_CXX=1";;
-        cp2)  cp_subsys2_build="${cp_subsys2_build} ${U55_CFG} FLASH_SIZE=0x400000 CONFIG_HAVE_CXX=1 NN_DATA_RAM_LOC=";;
-        *)    echo "ERROR: u55_enable=$U55_CORE is not supported (bth/cp/cp1/cp2)"; exit 1;;
+        *)    echo "ERROR: u55_enable=$U55_CORE is not supported (bth/cp)"; exit 1;;
     esac
     echo "u55 enabled on core: $U55_CORE"
 fi
@@ -539,30 +490,18 @@ bth_build_cmd="${bth_build_cmd} GPIO_WAKEUP_ENABLE=1 BT_DEBUG_TPORTS=0xb1b1"
 fi
 
 # Remove old output bins
-rm -f out/hifi5s/hifi5s.bin
 rm -f out/cp_subsys/cp_subsys.bin
-rm -f out/cp_subsys1/cp_subsys1.bin
-rm -f out/cp_subsys2/cp_subsys2.bin
 rm -f out/best1702_ibrt/best1702_ibrt.bin
 
 # Build execution
 make $bootloader_build
 
+# Speech library is built only when the noapp_test target exists in the repo
 if [ -f config/noapp_test/target.mk ]; then
     make $speech_lib_build
 fi
-make $speech_lib_build
 make $cp_subsys_build
-make $cp_subsys1_build
-make $cp_subsys2_build
 make $bth_build_cmd
-
-# Fix: cp_subsys2 overwrites bare-name libmultimedia.a (contains speech) in 1702_06/,
-# restore the clean version (speech=0) from cp_subsys build output
-if [ -f out/cp_subsys/multimedia/algorithms/best1702_libmultimedia.a ]; then
-    cp -f out/cp_subsys/multimedia/algorithms/best1702_libmultimedia.a lib/bes/best1702/1702_06/
-    echo "Fixed: restored clean best1702_libmultimedia.a from cp_subsys"
-fi
 
 # Build info output
 echo ""
@@ -577,12 +516,6 @@ echo "make $speech_lib_build"
 echo ""
 echo "cp_subsys_build:"
 echo "make $cp_subsys_build"
-echo ""
-echo "cp_subsys1_build: "
-echo "make $cp_subsys1_build"
-echo ""
-echo "cp_subsys2_build: "
-echo "make $cp_subsys2_build"
 echo ""
 echo "bth_build_cmd: "
 echo "make $bth_build_cmd"
