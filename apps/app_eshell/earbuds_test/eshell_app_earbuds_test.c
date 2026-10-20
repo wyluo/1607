@@ -27,6 +27,9 @@
 // #include "app_custom_api.h"
 #include "app_tws_ibrt.h"
 #include "bta_tws_ux_api.h"
+#ifdef BLE
+#include "bta_ble_api.h"
+#endif
 
 struct earbuds_cmd {
     const char *cmd;
@@ -47,6 +50,30 @@ static int app_earbuds_close_box(int argc, char *argv[])
     return 0;
 }
 
+static int app_earbuds_open_box_event_test(int argc, char *argv[])
+{
+    bta_tws_box_event_entry(BTA_TWS_OPEN);
+    return 0;
+}
+
+static int app_earbuds_close_box_event_test(int argc, char *argv[])
+{
+    bta_tws_box_event_entry(BTA_TWS_CLOSE);
+    return 0;
+}
+
+static int app_earbuds_fetch_out_box_event_test(int argc, char *argv[])
+{
+    bta_tws_box_event_entry(BTA_TWS_UNDOCK);
+    return 0;
+}
+
+static int app_earbuds_put_in_box_event_test(int argc, char *argv[])
+{
+    bta_tws_box_event_entry(BTA_TWS_DOCK);
+    return 0;
+}
+
 static int app_earbuds_bt_en(int argc, char *argv[])
 {
     uint8_t enable = atoi(argv[1]);
@@ -60,10 +87,33 @@ static int app_earbuds_bt_en(int argc, char *argv[])
     return 0;
 }
 
+#ifdef BLE
+static int app_earbuds_ble_adv_en(int argc, char *argv[])
+{
+    uint8_t enable = atoi(argv[1]);
+    if (enable) {
+        eshell_putstring("app_earbuds_ble_adv_en enable");
+        bta_ble_force_switch_adv(BT_BLE_ADV_SWITCH_USER_BOX, true);
+    } else {
+        eshell_putstring("app_earbuds_ble_adv_en disable all");
+        bta_ble_disconnect_all();
+        bta_ble_force_switch_adv(BT_BLE_ADV_SWITCH_USER_BOX, false);
+    }
+    return 0;
+}
+#endif
+
 static const struct earbuds_cmd earbuds_test_commands[] = {
-    {"open_box", app_earbuds_open_box},
-    {"close_box", app_earbuds_close_box},
-    {"bt_en", app_earbuds_bt_en},
+    {"open_box",                app_earbuds_open_box},
+    {"close_box",               app_earbuds_close_box},
+    {"open_box_event_test",     app_earbuds_open_box_event_test},
+    {"close_box_event_tes",     app_earbuds_close_box_event_test},
+    {"fetch_out_box_event_test",app_earbuds_fetch_out_box_event_test},
+    {"put_in_box_event_test",   app_earbuds_put_in_box_event_test},
+    {"bt_en",                   app_earbuds_bt_en},
+#ifdef BLE
+    {"blealladv",               app_earbuds_ble_adv_en},
+#endif
 };
 
 static void earbuds_tws_test(int argc, char *argv[])
@@ -71,6 +121,8 @@ static void earbuds_tws_test(int argc, char *argv[])
     eshell_putstring("enter %s cmd \r\n", __func__);
     if(argc < 2) {
         eshell_putstring("too few argument!!!\r\n");
+        eshell_putstring("earbuds open_box/close_box\r\n");
+        eshell_putstring("earbuds bt_en 1/0\r\n");
         return;
     }
 

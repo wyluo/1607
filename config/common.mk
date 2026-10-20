@@ -1943,6 +1943,16 @@ endif
 endif # GFPS
 
 # vvvvvvvvvvvvvvvvvvvvvvvvvvvvv
+# GFPS battery report feature
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+# set GFPS_BATTERY_REPORT_ENABLE=0 to disable GFPS battery reporting
+# (battery in adv / battery notification / spot beacon)
+export GFPS_BATTERY_REPORT_ENABLE ?= 1
+ifeq ($(GFPS_BATTERY_REPORT_ENABLE),1)
+KBUILD_CPPFLAGS += -DGFPS_BATTERY_REPORT_ENABLE
+endif
+
+# vvvvvvvvvvvvvvvvvvvvvvvvvvvvv
 # AMA feature
 # ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 ifeq ($(AMA_VOICE),1)
@@ -3185,6 +3195,13 @@ endif
 
 ifeq ($(MCPP_COPROCESSOR_FLAG),1)
 KBUILD_CPPFLAGS += -DMCPP_COPROCESSOR_FLAG
+endif
+
+ifeq ($(PCM_PROCESS_HEAP_USE_EXTERNAL_BUFF),1)
+KBUILD_CPPFLAGS += -DPCM_PROCESS_HEAP_USE_EXTERNAL_BUFF
+ifneq ($(PCM_PROCESS_EXTERNAL_HEAP_BUF_SIZE),)
+KBUILD_CPPFLAGS += -DPCM_PROCESS_EXTERNAL_HEAP_BUF_SIZE=$(PCM_PROCESS_EXTERNAL_HEAP_BUF_SIZE)
+endif
 endif
 
 endif # APP_MCPP_CLI
@@ -4772,6 +4789,11 @@ export MALINKER_SUPPORT ?= 0
 ifeq ($(MALINKER_SUPPORT),1)
 KBUILD_CPPFLAGS += -DMALINKER_SUPPORT
 KBUILD_CPPFLAGS += -Inet/malinker/api
+endif
+
+export DUMP_LOG_TO_SPI_FLASH ?= 0
+ifeq ($(DUMP_LOG_TO_SPI_FLASH),1)
+KBUILD_CPPFLAGS += -DDUMP_LOG_TO_SPI_FLASH
 endif
 
 include config/lib.mk

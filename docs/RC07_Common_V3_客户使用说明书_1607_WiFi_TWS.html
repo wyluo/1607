@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BES RC07 Common V3 SDK 客户使用说明书 — BEST1607 Wi-Fi TWS 方案</title>
+<style>
+:root{
+  --brand:#0b4f9c; --brand-d:#07356b; --brand-l:#e8f1fb;
+  --ok:#1a7f4b; --warn:#b8860b; --err:#c0392b; --muted:#6b7280; --plan:#9333ea;
+  --line:#dfe3e8; --bg:#f5f7fa; --card:#fff; --code-bg:#f4f6f8;
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,"Courier New",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB","Source Han Sans SC",
+  "Noto Sans CJK SC","WenQuanYi Micro Hei",system-ui,sans-serif;
+  color:#1f2937;background:var(--bg);line-height:1.75;font-size:15px;}
+.cover{background:linear-gradient(135deg,var(--brand-d) 0%,var(--brand) 55%,#1c6fd0 100%);color:#fff;padding:56px 40px 40px;}
+.cover-inner{max-width:1180px;margin:0 auto;}
+.cover .tagline{font-size:13px;letter-spacing:3px;text-transform:uppercase;opacity:.8;margin-bottom:14px}
+.cover h1{margin:0 0 10px;font-size:34px;line-height:1.3;font-weight:700}
+.cover h2{margin:0 0 26px;font-size:19px;font-weight:400;opacity:.92}
+.cover-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px 24px;max-width:900px}
+.cover-meta div{font-size:13px}
+.cover-meta b{display:block;font-size:11px;letter-spacing:1px;text-transform:uppercase;opacity:.7;font-weight:600;margin-bottom:2px}
+.layout{display:flex;max-width:1400px;margin:0 auto;align-items:flex-start}
+nav.toc{position:sticky;top:0;width:280px;flex:0 0 280px;max-height:100vh;overflow-y:auto;
+  background:var(--card);border-right:1px solid var(--line);padding:24px 0 40px;font-size:13px}
+nav.toc h4{margin:0 20px 10px;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)}
+nav.toc a{display:block;padding:5px 20px 5px 22px;color:#374151;text-decoration:none;border-left:3px solid transparent;line-height:1.5}
+nav.toc a:hover{background:var(--brand-l);color:var(--brand);border-left-color:var(--brand)}
+nav.toc a.lv1{font-weight:700;margin-top:10px;color:#111827}
+nav.toc a.lv2{padding-left:36px;color:#4b5563}
+main{flex:1;min-width:0;padding:32px 40px 100px;background:var(--bg)}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:28px 32px;margin-bottom:24px}
+section>h2{margin:0 0 6px;font-size:24px;color:var(--brand-d);border-bottom:2px solid var(--brand-l);padding-bottom:12px}
+section>h3{margin:30px 0 10px;font-size:18px;color:#111827;border-left:4px solid var(--brand);padding-left:10px}
+section>h4{margin:22px 0 8px;font-size:15px;color:#1f2937}
+p{margin:10px 0}
+a{color:var(--brand)}
+code{font-family:var(--mono);font-size:13px;background:var(--code-bg);padding:1px 5px;border-radius:4px;
+  border:1px solid #e4e8ec;color:#b91c1c;word-break:break-all}
+pre{background:#0f172a;color:#e2e8f0;padding:16px 18px;border-radius:8px;overflow-x:auto;font-size:13px;
+  line-height:1.6;margin:12px 0;border:1px solid #1e293b}
+pre code{background:none;border:none;color:#e2e8f0;padding:0;font-size:13px;word-break:normal}
+pre .cm{color:#7d8ca3} pre .kw{color:#7dd3fc} pre .vr{color:#fbbf24} pre .st{color:#86efac}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:8px 11px;text-align:left;vertical-align:top}
+th{background:#eef2f7;font-weight:600;color:#1f2937}
+tbody tr:nth-child(even){background:#fafbfc}
+table.compact th,table.compact td{padding:5px 9px;font-size:12.5px}
+.tag{display:inline-block;padding:1px 8px;border-radius:11px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.tag-ok{background:#dcfce7;color:#166534}
+.tag-no{background:#fee2e2;color:#991b1b}
+.tag-plan{background:#f3e8ff;color:#6b21a8}
+.tag-info{background:#e0e7ff;color:#3730a3}
+.note{border-left:4px solid var(--brand);background:var(--brand-l);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0}
+.note.warn{border-left-color:var(--warn);background:#fefce8}
+.note.err{border-left-color:var(--err);background:#fef2f2}
+.note.ok{border-left-color:var(--ok);background:#f0fdf4}
+.note.plan{border-left-color:var(--plan);background:#faf5ff}
+.note b{display:block;margin-bottom:4px}
+ul,ol{padding-left:22px;margin:10px 0} li{margin:4px 0}
+hr{border:none;border-top:1px dashed var(--line);margin:28px 0}
+.kbd{font-family:var(--mono);background:#fff;border:1px solid #cbd5e1;border-bottom-width:2px;border-radius:5px;
+  padding:1px 7px;font-size:12.5px;color:#1f2937;white-space:nowrap}
+.steps{counter-reset:s;list-style:none;padding:0;margin:16px 0}
+.steps>li{counter-increment:s;position:relative;padding:0 0 16px 44px;margin:0}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:2px;width:28px;height:28px;border-radius:50%;
+  background:var(--brand);color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+.steps>li::after{content:"";position:absolute;left:13.5px;top:34px;bottom:2px;width:1.5px;background:var(--line)}
+.steps>li:last-child::after{display:none}
+.steps>li b{display:block;margin-bottom:2px}
+.arch{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;align-items:stretch;margin:20px 0}
+.core{border:2px solid var(--brand);border-radius:10px;background:#fbfdff;overflow:hidden}
+.core h5{margin:0;padding:9px 14px;background:var(--brand);color:#fff;font-size:14px;font-weight:600;
+  display:flex;align-items:center;gap:8px}
+.core .sub{margin:0;padding:8px 14px 12px;font-size:12.5px;color:#374151}
+.core .sub ul{padding-left:18px;margin:4px 0}
+.core .sub code{word-break:normal;overflow-wrap:anywhere}
+.core.m55c1{border-color:#7c3aed}.core.m55c1 h5{background:#7c3aed}
+.core.boot{border-color:#b45309}.core.boot h5{background:#b45309}
+.core.mcu{border-color:#0f766e}.core.mcu h5{background:#0f766e}
+.core.planned{border:2px dashed var(--plan);background:#faf5ff}
+.core.planned h5{background:#f3e8ff;color:#6b21a8}
+.badge-plan{background:#9333ea;color:#fff;font-size:10.5px;padding:1px 7px;border-radius:9px;font-weight:700}
+.arch-row2{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.bridge{grid-column:1/-1;justify-self:center;width:100%;max-width:660px;display:flex;align-items:center;
+  justify-content:center;gap:16px;text-align:center;background:#f8fafc;border:1px dashed var(--brand);
+  border-radius:10px;padding:12px 18px;font-size:12.5px;color:#334155;line-height:1.6}
+.bridge .big{font-size:26px;line-height:1.2;color:var(--brand);font-weight:700;flex:0 0 auto}
+.bridge code{word-break:normal;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:18px;font-size:12.5px;color:var(--muted);margin-top:10px}
+.legend span::before{content:"■ ";color:var(--brand)}
+.legend span.v::before{color:#7c3aed} .legend span.b::before{color:#b45309}
+.legend span.g::before{color:#0f766e} .legend span.p::before{color:#9333ea}
+@media(max-width:1000px){
+  .layout{flex-direction:column}
+  nav.toc{position:static;width:100%;flex:none;max-height:none;border-right:none;border-bottom:1px solid var(--line)}
+  main{padding:20px 14px 60px} section{padding:20px 16px}
+  .cover{padding:36px 18px 30px}.cover h1{font-size:25px}
+  .arch{grid-template-columns:1fr} .arch-row2{grid-template-columns:1fr}
+  .bridge{flex-direction:column;gap:8px} .bridge code{white-space:normal}
+}
+@media print{
+  body{background:#fff}nav.toc{display:none} main{padding:0}.layout{display:block}
+  section{border:none;padding:0;page-break-inside:avoid}
+  pre{background:#f4f6f8;border:1px solid #ccc;color:#111} pre code{color:#111}
+  pre .cm,pre .kw,pre .vr,pre .st{color:#555}
+}
+</style>
+</head>
+<body>
+
+<header class="cover">
+  <div class="cover-inner">
+    <div class="tagline">BES RC07 Common V3 &nbsp;|&nbsp; Customer User Guide &nbsp;|&nbsp; V0.0.1</div>
+    <h1>BES RC07 Common V3 SDK<br>客户使用说明书</h1>
+    <h2>BEST1607 Wi-Fi TWS 耳机方案 — 源码获取 · 编译 · 烧录 · 调试验证 SOP</h2>
+    <div class="cover-meta">
+      <div><b>文档版本</b>0.0.1</div>
+      <div><b>适用芯片</b>BEST1607 (Wi-Fi TWS)</div>
+      <div><b>SDK 分支</b>rc07-03/release</div>
+      <div><b>目标配置</b>best1607_tws</div>
+      <div><b>构建脚本</b>tools/cust/build_1607_cmd_08.sh</div>
+      <div><b>客户库别名</b>1607_08</div>
+      <div><b>编写日期</b>2026-10-21</div>
+      <div><b>版本说明</b>0.0.1 · 首次发布：源码获取 / 编译 / 烧录 / 调试验证 SOP</div>
+      <div><b>密级</b>A — 保密文件</div>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<nav class="toc">
+  <h4>目录</h4>
+  <a class="lv1" href="#s1">1. 概述</a>
+  <a class="lv2" href="#s1-1">1.1 文档目的与范围</a>
+  <a class="lv2" href="#s1-2">1.2 需求覆盖与编译选项对照</a>
+  <a class="lv2" href="#s1-3">1.3 系统架构</a>
+  <a class="lv1" href="#s2">2. 源码获取与编译</a>
+  <a class="lv2" href="#s2-1">2.1 客户源码获取方式</a>
+  <a class="lv2" href="#s2-2">2.2 客户编译指令</a>
+  <a class="lv2" href="#s2-3">2.3 编译参数速查表</a>
+  <a class="lv2" href="#s2-4">2.4 编译选项 → 宏展开</a>
+  <a class="lv2" href="#s2-5">2.5 编译产物清单</a>
+  <a class="lv2" href="#s2-6">2.6 编译常见问题</a>
+  <a class="lv1" href="#s3">3. 烧录 SOP</a>
+  <a class="lv2" href="#s3-1">3.1 烧录工具包</a>
+  <a class="lv2" href="#s3-2">3.2 GUI 烧录流程</a>
+  <a class="lv2" href="#s3-3">3.3 命令行烧录</a>
+  <a class="lv2" href="#s3-4">3.4 蓝牙地址烧写</a>
+  <a class="lv2" href="#s3-5">3.5 单线下载模式</a>
+  <a class="lv2" href="#s3-6">3.6 首次上电检查</a>
+  <a class="lv1" href="#s4">4. 调试与功能验证 SOP</a>
+  <a class="lv2" href="#s4-1">4.1 串口接入</a>
+  <a class="lv2" href="#s4-2">4.2 eshell 命令速查</a>
+  <a class="lv2" href="#s4-3">4.3 Wi-Fi 连接</a>
+  <a class="lv2" href="#s4-4">4.4 ws 验证</a>
+  <a class="lv2" href="#s4-5">4.5 wss 验证</a>
+  <a class="lv2" href="#s4-6">4.6 判定标准</a>
+  <a class="lv1" href="#s5">5. OTA 升级</a>
+  <a class="lv2" href="#s5-1">5.1 BES OTA 通道</a>
+  <a class="lv2" href="#s5-2">5.2 Flash 布局</a>
+  <a class="lv1" href="#s6">6. 附录</a>
+  <a class="lv2" href="#s6-a">A. 关键源码索引</a>
+  <a class="lv2" href="#s6-b">B. 补充说明</a>
+  <a class="lv2" href="#s6-c">C. 功能状态汇总</a>
+</nav>
+
+<main>
+
+<!-- ================= 1 概述 ================= -->
+<section id="s1">
+<h2>1. 概述</h2>
+
+<h3 id="s1-1">1.1 文档目的与范围</h3>
+<p>本说明书面向使用 BES RC07 Common V3 SDK 进行 <b>Wi-Fi TWS 耳机</b> 整机软件开发、调试与量产导入的研发工程师，
+提供从「获取源码」到「编译」再到「烧录上电」与「功能验证」的可执行 SOP（标准作业流程）。</p>
+<p>文档内容以仓库源码 <code>rc07_common_v3/bes-rc-sdk</code> 的实际实现为准，
+<b>仅说明与编译选项直接相关的配置项</b>；每条命令、每个参数取值、每处路径均可在源码中溯源。</p>
+<table class="compact">
+  <thead><tr><th style="width:22%">项</th><th>内容</th></tr></thead>
+  <tbody>
+  <tr><td>芯片 / 目标</td><td>BEST1607 &nbsp;·&nbsp; <code>best1607_tws</code>（Wi-Fi TWS 形态）</td></tr>
+  <tr><td>SDK 分支</td><td><code>rc07-03/release</code>（外仓库 <code>p-rc-sdk/bes-rc-sdk</code>）</td></tr>
+  <tr><td>构建脚本</td><td><code>tools/cust/build_1607_cmd_08.sh</code></td></tr>
+  <tr><td>客户库别名</td><td><code>1607_08</code> → <code>lib/bes/best1607/1607_08/</code></td></tr>
+  <tr><td>核心架构</td><td>M55C0 主核（BT + Wi-Fi）+ M55C1 子系统核（A2DP 解码）</td></tr>
+  </tbody>
+</table>
+
+<h3 id="s1-2">1.2 需求覆盖与编译选项对照</h3>
+<p>下表将立项阶段的功能诉求映射到<b>对应的编译选项</b>，便于客户在评审时确认可行性、并直接用编译选项开关功能。</p>
+<table>
+  <thead><tr><th style="width:30%">功能诉求</th><th style="width:13%">当前状态</th><th style="width:22%">对应编译选项</th><th>说明</th></tr></thead>
+  <tbody>
+  <tr><td>Wi-Fi 采用 WebSocket 协议（ws / wss）</td><td><span class="tag tag-ok">已支持</span></td>
+      <td><code>rws=1</code></td>
+      <td>librws 原生 WebSocket 客户端，wss 依赖联动开启的 mbedTLS 客户端能力。</td></tr>
+  <tr><td>Wi-Fi 省电（睡眠）</td><td><span class="tag tag-ok">已支持</span></td>
+      <td><code>sleep=1</code></td>
+      <td>本方案编译指令已开启。</td></tr>
+  <tr><td>BT 双设备连接</td><td><span class="tag tag-ok">已支持</span></td>
+      <td>默认 <code>BT_DEVICE_NUM=2</code></td>
+      <td>脚本默认即为 2 链路，无需额外参数；<code>multilink=3</code> 可扩到 3。</td></tr>
+  <tr><td>BLE / SPP 连接 APP</td><td><span class="tag tag-ok">已支持</span></td>
+      <td>默认 <code>BLE=1</code></td>
+      <td>OTA 通道即基于 SPP / BLE 复用。</td></tr>
+  <tr><td>OTA / DFU</td><td><span class="tag tag-ok">已支持</span></td>
+      <td><code>ota=1</code></td>
+      <td>详见 <a href="#s5">第 5 章</a>。</td></tr>
+  <tr><td>A2DP 跨核解码（主核负载优化）</td><td><span class="tag tag-ok">已支持</span></td>
+      <td><code>m55c1_decode=1</code></td>
+      <td>解码下沉 M55C1，详见 <a href="#s1-3">1.3</a>。</td></tr>
+  <tr><td><b>Hybrid ANC</b></td><td><span class="tag tag-plan">暂未支持</span></td>
+      <td>—</td>
+      <td><b>后续版本提供</b>。规划由 M55C2 承载 ANC 算法，编译开关尚未在本 SDK 落地。</td></tr>
+  <tr><td><b>UAC（USB 音频，≥96 kHz@24bit）</b></td><td><span class="tag tag-plan">暂未支持</span></td>
+      <td>—</td>
+      <td><b>后续版本提供</b>。SDK 已预留 <code>uac=1</code> 参数位，但本方案不启用。</td></tr>
+  <tr><td><b>ENC（通话降噪）</b></td><td><span class="tag tag-plan">暂未支持</span></td>
+      <td>—</td>
+      <td><b>后续版本提供</b>。规划由 U55 NPU 承载，算法归属（第三方 / 自研）待客户确认。</td></tr>
+  <tr><td><b>耳返（本地 Mic→Spk loopback）</b></td><td><span class="tag tag-plan">暂未支持</span></td>
+      <td>—</td>
+      <td><b>后续版本提供</b>，与 ENC 通路一并交付。</td></tr>
+  </tbody>
+</table>
+<div class="note plan">
+<b>规划中的算力分配（尚未实现）</b>
+<code>M55C2</code> 规划用于承载 <b>ANC 算法</b>；<code>U55</code>（Ethos-U NPU）规划用于承载 <b>ENC 算法</b>，
+是否采用第三方算法待客户确认。两者的编译开关在当前 SDK 中<b>不生效</b>，本章后续内容不包含其用法。
+</div>
+
+<h3 id="s1-3">1.3 系统架构</h3>
+<p>本配置为 <b>BEST1607 双核</b>形态：主核负责协议栈与系统，CP 子系统核负责音频解码，核间通过 RPC + MCPP 通道协同。
+实线框为<b>当前已实现</b>并随本次编译指令产出，虚线框为<b>规划中（未实现）</b>。</p>
+<div class="arch">
+  <div class="core boot">
+    <h5>① ota_copy（Bootloader）</h5>
+    <p class="sub">目标 <code>T=prod_test/ota_copy</code><br>
+    承载 OTA 分区切换 / 单线下载引导<br>产物：<code>out/prod_test/ota_copy/ota_copy.bin</code></p>
+  </div>
+  <div class="core m55c1">
+    <h5>② CP_SUBSYS / M55C1</h5>
+    <p class="sub">目标 <code>T=cp_subsys</code><br>
+    A2DP 跨核解码（AAC / LC3）<br>
+    <code>APP_MCPP_SRV=1</code>、<code>CHIP_SUBSYS_M55C1=1</code><br>
+    产物：<code>out/cp_subsys/cp_subsys.bin</code></p>
+  </div>
+  <div class="core mcu">
+    <h5>③ 主核 M55C0 / BT + Wi-Fi</h5>
+    <p class="sub">目标 <code>T=best1607_tws</code><br>
+    BT 协议栈（IBRT/TWS）+ Wi-Fi 协议栈 + 系统<br>
+    librws / eshell / OTA 服务 / 音频通路<br>
+    产物：<code>out/best1607_tws/best1607_tws.bin</code></p>
+  </div>
+  <div class="arch-row2">
+    <div class="core planned">
+      <h5>④ CP_SUBSYS1 / M55C2 <span class="badge-plan">规划中 · 未实现</span></h5>
+      <p class="sub">规划承载 <b>ANC 算法</b>（Hybrid ANC）<br>
+      目标 <code>T=cp_subsys1</code>，编译开关尚未在本 SDK 落地<br>
+      届时以独立镜像方式烧录，架构与 ② M55C1 同构</p>
+    </div>
+    <div class="core planned">
+      <h5>⑤ U55 NPU <span class="badge-plan">规划中 · 未实现</span></h5>
+      <p class="sub">规划承载 <b>ENC 算法</b>（耳返 / 通话降噪）<br>
+      Arm Ethos-U NPU，算法归属（第三方 / 自研）待客户确认<br>
+      需 <code>ETHOSU_ARCH=u55</code> 与模型 RAM 位置规划</p>
+    </div>
+  </div>
+  <div class="bridge">
+    <div class="big">⇄</div>
+    <div>各核之间统一通过 <b>APP_RPC</b> + <b>MCPP</b> 跨核通道通信：<br>
+      <code>APP_RPC_ENABLE=1</code> <code>APP_RPC_BTH_M55_EN=1</code> <code>APP_MCPP_M55_CP_SUBSYS=1</code><br>
+      跨核共享堆 <code>CROSS_CORE_HEAP_SIZE=0x1F000</code>，CP 核 trace 经 <code>CP_SUBSYS_TRC_TO_MCU=1</code> 转发到主核串口</div>
+  </div>
+</div>
+<div class="legend"><span>Bootloader 阶段</span><span class="v">CP 子系统核（M55C1，已实现）</span><span class="g">主核（M55C0，已实现）</span><span class="p">规划中，未实现</span></div>
+
+<div class="note">
+<b>为什么需要 <code>m55c1_decode=1</code></b>
+A2DP 音频解码是实时性敏感任务，放在主核会与 BT / Wi-Fi 协议栈抢占 CPU，导致音频卡顿。
+开启该选项后，AAC / LC3 解码下沉到 M55C1，主核只负责收包与转发，
+由 <code>A2DP_DECODER_CROSS_CORE=1</code> + <code>A2DP_DECODER_CROSS_CORE_USE_M55=1</code> 完成跨核调用。
+</div>
+</section>
+
+<!-- ================= 2 源码获取与编译 ================= -->
+<section id="s2">
+<h2>2. 源码获取与编译</h2>
+
+<h3 id="s2-1">2.1 客户源码获取方式</h3>
+<p>RC07 Common V3 SDK 以<b>单仓库</b>形式交付到 BES 外仓库（<code>partner-gerrit.bestecnic.com</code>），
+客户通过 <code>git clone</code> 拉取 <code>bes-rc-sdk</code>，并检出交付分支 <code>rc07-03/release</code>。</p>
+
+<h4>2.1.1 外仓库访问权限申请</h4>
+<p>外仓库账号需由 BES 开通后方可访问，开通流程参考 <b>《外仓访问指南-20250605.pdf》</b>（由 BES 随交付提供）。</p>
+<div class="note warn">
+<b>环境要求</b>
+<ul>
+<li>已开通 <code>partner-gerrit</code> 外仓库账号，并配置好 SSH 密钥（<code>ssh -T git@partner-gerrit.bestecnic.com</code> 可验证连通）。</li>
+<li>下文命令中的 <code>YOUR_ACCOUNT</code> 为对应的 <code>partner-gerrit</code> 账号，<b>需按自己实际申请的账号填写。</b></li>
+<li>首次拉取数据量大，建议预留 <b>30 GB 以上磁盘空间。</b></li>
+</ul>
+</div>
+
+<h4>2.1.2 外仓库客户代码下载</h4>
+<pre><code><span class="cm"># 1) 克隆 SDK 仓库，并安装 Gerrit commit-msg 钩子（提交信息校验）</span>
+git clone "ssh://YOUR_ACCOUNT@partner-gerrit.bestecnic.com:29418/p-rc-sdk/bes-rc-sdk" \
+  && (cd "bes-rc-sdk" \
+      && mkdir -p `git rev-parse --git-dir`/hooks/ \
+      && curl -Lo `git rev-parse --git-dir`/hooks/commit-msg \
+             https://partner-gerrit.bestecnic.com/tools/hooks/commit-msg \
+      && chmod +x `git rev-parse --git-dir`/hooks/commit-msg)
+
+<span class="cm"># 2) 更新代码并检出交付分支</span>
+git pull
+git checkout rc07-03/release</code></pre>
+<div class="note">
+<b>说明</b>
+<ul>
+<li>若本地已克隆过仓库，只需执行 <code>git pull</code> 与 <code>git checkout rc07-03/release</code> 即可。</li>
+<li><code>commit-msg</code> 钩子用于提交时校验 Change-Id，缺失会导致 Gerrit 评审无法创建。</li>
+</ul>
+</div>
+
+<h4>2.1.3 编译工具链</h4>
+<table class="compact">
+  <thead><tr><th style="width:24%">项</th><th>说明</th></tr></thead>
+  <tbody>
+  <tr><td>交叉编译器</td><td>GNU Arm Embedded Toolchain，<code>arm-none-eabi-gcc</code>，建议 <b>10.3-2021.10</b>（Linux 包 <code>gcc-arm-none-eabi-10.3-2021.10-x86_64-linux.tar.bz2</code>）；10.2.1 亦可正常工作</td></tr>
+  <tr><td>备选工具链</td><td>Arm Compiler 6，编译命令追加 <code>TOOLCHAIN=armclang</code></td></tr>
+  <tr><td>其它依赖</td><td>GNU Make 3.81+、Python 3（CRC32 与段基址后处理脚本）、Perl（<code>fill_sec_base.pl</code>）</td></tr>
+  </tbody>
+</table>
+
+<h4>2.1.4 客户编译与代码回传</h4>
+<table>
+  <thead><tr><th style="width:20%">环节</th><th style="width:44%">客户操作</th><th>说明</th></tr></thead>
+  <tbody>
+  <tr><td>编译</td><td>编译命令<b>必须带 <code>sdk=1</code></b></td><td><code>sdk=1</code> 是<b>客户编译必需参数</b>，研发内部编译不需要。详见 <a href="#s2-2">2.2</a>。</td></tr>
+  <tr><td>代码提交</td><td><code>git push origin HEAD:refs/for/rc07-03/release</code></td><td>推送到 Gerrit 评审入口，<b>该操作只有 BES 有权限</b>；客户侧改动回传请走 BES 指定的评审流程。</td></tr>
+  </tbody>
+</table>
+<div class="note">
+<b>客户流程与研发流程的区别</b>
+研发在开发分支上修改并以 <code>release=1</code> 出包（不带 <code>sdk=1</code>）；客户在交付分支 <code>rc07-03/release</code> 上修改，
+本地编译时带 <code>sdk=1</code>。
+</div>
+
+<h3 id="s2-2">2.2 客户编译指令</h3>
+<p>在 SDK 根目录执行<b>单条命令</b>即可完成全量编译：</p>
+<pre><code>./tools/cust/build_1607_cmd_08.sh evb=w sdk=1 ota=1 sleep=1 m55c1_decode=1 rws=1</code></pre>
+<p>脚本会自动串行完成 <b>bootloader → CP 子系统核 → 主核</b> 三个阶段，无需手工分步。</p>
+
+<h4>2.2.1 本方案各选项的作用</h4>
+<table>
+  <thead><tr><th style="width:16%">选项</th><th style="width:8%">默认</th><th style="width:34%">展开的关键 make 变量</th><th>作用与影响</th></tr></thead>
+  <tbody>
+  <tr><td><code>evb=w</code></td><td><code>yp</code></td>
+      <td><code>FLASH_SIZE=0x1000000</code><br>
+          <code>WIFI_RF_SW_IO_SELECT=2 WIFI_RF_CAP_SET=1 VANA_VOLT=1.1V BT_VPA_CFG_TYPE=4</code><br>
+          <code>COMPAT_ALL_EXT_PMU=0 COMPAT_1806P=1</code></td>
+      <td>选择 1607W 板型：<b>16 MB Flash</b>、RF 开关选择 2、RF 匹配电容 1 组、模拟供电 1.1 V、BT VPA 类型 4、PMU 兼容 1806P。<b>板型不匹配会导致射频指标异常或无法启动。</b></td></tr>
+  <tr><td><code>sdk=1</code></td><td><code>0</code></td>
+      <td><code>SDK=1</code> →（KERNEL=LITEOS_M 时）<code>-DOHOS_SDK</code></td>
+      <td><b>客户编译必需参数，研发内部编译不需要</b>。脚本注释为「customer only」：<code>SDK=1</code> 随 <code>$INPUT_CMD</code> 透传至各子 Makefile，在 KERNEL=LITEOS_M 时追加 <code>-DOHOS_SDK</code>，用于标识本次产物为客户侧编译；研发出包（<code>release=1</code>）时不带该参数。</td></tr>
+  <tr><td><code>ota=1</code></td><td>关</td>
+      <td><code>BES_OTA=1</code><br>
+          <code>OTA_BOOT_INFO_OFFSET=0x18000 OTA_CODE_OFFSET=0x20000</code><br>
+          <code>SINGLE_WIRE_UART_PMU=1 UTILS_ESHELL_OTA_TEST=1 SINGLE_WIRE_UART_PORT=3 SINGLE_WIRE_UART_TEST=1</code></td>
+      <td>开启 BES OTA 升级能力。<b>关键副作用：额外编译 ota_copy bootloader 阶段</b>，并开启 eshell 的 <code>singleline</code> 单线下载命令（UART3）。</td></tr>
+  <tr><td><code>sleep=1</code></td><td><code>0</code></td>
+      <td><code>WIFI_SLEEP_ENABLE=1</code> → <code>-D__WIFI_SLEEP_ENABLE__</code></td>
+      <td>开启 Wi-Fi 省电睡眠模式（空闲时进入 doze 态降低功耗）。</td></tr>
+  <tr><td><code>m55c1_decode=1</code></td><td>关</td>
+      <td>主核：<code>A2DP_DECODER_CROSS_CORE=1 A2DP_DECODER_CROSS_CORE_USE_M55=1 APP_DSP_M55=1 APP_RPC_ENABLE=1 APP_RPC_BTH_M55_EN=1 APP_CUST_IPC=1 CHIP_HAS_CP=1 CROSS_CORE_HEAP_SIZE=0x1F000</code><br>
+          CP：<code>CHIP_SUBSYS_M55C1=1 A2DP_AAC_ON=1 A2DP_LDAC_ON=0 APP_MCPP_SRV=1 APP_MCPP_CLI=CP_SUBSYS SPEECH_ALGO_DSP=bes</code></td>
+      <td>A2DP 解码下沉至 M55C1 子系统核，主核通过 APP_RPC 跨核调用。<b>副作用：额外编译 cp_subsys 阶段</b>，并强制开启 AAC 解码。</td></tr>
+  <tr><td><code>rws=1</code></td><td>关</td>
+      <td><code>NET_LIBRWS_SUPPORT=1 NET_MBEDTLS_SUPPORT=1 NET_MBEDTLS_CLIENT_SUPPORT=1</code></td>
+      <td>开启 librws WebSocket 客户端（ws + wss）。wss 需要 mbedTLS 客户端能力，故联动开启。</td></tr>
+  </tbody>
+</table>
+
+<h4>2.2.2 编译选项之外的默认开启项</h4>
+<p>以下能力在脚本中<b>默认即生效</b>，无需在命令行显式指定：</p>
+<table class="compact">
+  <thead><tr><th style="width:30%">默认项</th><th style="width:30%">展开变量</th><th>作用</th></tr></thead>
+  <tbody>
+  <tr><td>eshell 调试框架</td><td><code>UTILS_ESHELL_EN=1</code></td><td>串口命令行调试（<a href="#s4-2">4.2</a>）</td></tr>
+  <tr><td>BT 协议栈</td><td><code>BT_NATIVE_SUPPORT=1</code>、<code>IBRT=1</code>、<code>IBRT_UI=1</code>、<code>BLE=1</code>、<code>CTKD_ENABLE=1</code></td><td>双耳互联 + BLE + CTKD</td></tr>
+  <tr><td>Wi-Fi/BT 共存</td><td><code>WIFI_BT_COEX_SUPPORT=1</code></td><td>2.4G 频段共存调度</td></tr>
+  <tr><td>Wi-Fi 低功耗</td><td><code>WIFI_LOWER_POWER_MODE=1</code></td><td>Wi-Fi 发射低功耗模式</td></tr>
+  <tr><td>Wi-Fi 协议栈</td><td><code>NET=1</code></td><td>完整 TCP/IP 协议栈</td></tr>
+  <tr><td>系统参数</td><td><code>KERNEL=FREERTOS</code>、<code>OS_DYNAMIC_MEM_SIZE=0xE0000</code>、<code>OS_HEAP_SIZE=0xD0000</code>、<code>OS_TASKCNT=50</code></td><td>RTOS 与内存配置</td></tr>
+  <tr><td>BT 链路数</td><td><code>BT_DEVICE_NUM=2</code></td><td>双设备连接</td></tr>
+  <tr><td>调试串口</td><td><code>DEBUG_PORT=1</code>、<code>UART0_IOMUX_INDEX=4</code>、<code>TRACE_BAUD_RATE=2000000</code></td><td>trace 日志口与波特率</td></tr>
+  </tbody>
+</table>
+
+<h3 id="s2-3">2.3 编译参数速查表</h3>
+<p>下表仅列出<b>本方案编译指令实际使用</b>的选项，以及出包 / 调试常用的附加选项。
+其余功能开关未在本方案启用，如需开启请先与 BES 技术支持确认硬件与算法依赖。</p>
+<table>
+  <thead><tr><th style="width:20%">选项</th><th style="width:12%">取值</th><th>作用</th></tr></thead>
+  <tbody>
+  <tr><td><code>evb=w</code></td><td>—</td><td>1607W 板型：<b>16 MB Flash</b>、RF 开关选择 2、RF 匹配电容 1 组、模拟供电 1.1 V、BT VPA 类型 4、PMU 兼容 1806P。<b>必须与实际硬件一致</b>，不匹配会导致射频指标异常或无法启动。</td></tr>
+  <tr><td><code>sdk=1</code></td><td>—</td><td><b>客户编译必需参数</b>，研发内部编译不需要。</td></tr>
+  <tr><td><code>ota=1</code></td><td>—</td><td>开启 BES OTA 升级能力；额外产出 <code>ota_copy</code> bootloader 并开启 eshell <code>singleline</code> 单线下载命令（UART3）。</td></tr>
+  <tr><td><code>sleep=1</code></td><td>—</td><td>开启 Wi-Fi 省电睡眠（<code>__WIFI_SLEEP_ENABLE__</code>）。</td></tr>
+  <tr><td><code>m55c1_decode=1</code></td><td>—</td><td>A2DP 解码下沉至 M55C1 子系统核；额外产出 <code>cp_subsys</code> 固件并强制开启 AAC 解码。</td></tr>
+  <tr><td><code>rws=1</code></td><td>—</td><td>开启 librws WebSocket 客户端（ws / wss），联动开启 mbedTLS 客户端。</td></tr>
+  <tr><td><code>clean</code></td><td>—</td><td>清理 <code>out/</code> 与各目标产物后退出。</td></tr>
+  <tr><td><code>release=1</code></td><td>—</td><td>Release 模式：删除全部预编译库、<code>GEN_LIB=1</code> 重新生成并打包发布件（研发出包使用，不带 <code>sdk=1</code>）。</td></tr>
+  <tr><td><code>lst=1</code></td><td>—</td><td>额外生成所有文件的 .lst 汇编清单。</td></tr>
+  <tr><td><code>sign=1</code></td><td>—</td><td>启用 Secure Boot 安全启动（量产阶段按需开启）。</td></tr>
+  </tbody>
+</table>
+
+<h3 id="s2-4">2.4 编译选项 → 宏展开对照表</h3>
+<p>本章仅列出<b>由编译选项直接控制</b>的宏定义，便于客户核对配置是否按预期生效。
+其余内部宏不在本文档展开范围。</p>
+<table class="compact">
+  <thead><tr><th style="width:20%">编译选项</th><th style="width:34%">展开的宏 / 变量</th><th>作用</th></tr></thead>
+  <tbody>
+  <tr><td><code>evb=w</code></td><td><code>FLASH_SIZE=0x1000000</code><br><code>WIFI_RF_SW_IO_SELECT=2</code><br><code>WIFI_RF_CAP_SET=1</code><br><code>VANA_VOLT=1.1V</code><br><code>BT_VPA_CFG_TYPE=4</code><br><code>COMPAT_ALL_EXT_PMU=0</code><br><code>COMPAT_1806P=1</code></td><td>板型相关 RF / PMU / 存储配置</td></tr>
+  <tr><td><code>sdk=1</code></td><td><code>SDK=1</code> → <code>-DOHOS_SDK</code>（仅 LITEOS_M 内核生效）</td><td>客户编译标记（客户必需）</td></tr>
+  <tr><td><code>ota=1</code></td><td><code>BES_OTA=1</code><br><code>OTA_BOOT_INFO_OFFSET=0x18000</code><br><code>OTA_CODE_OFFSET=0x20000</code><br><code>UTILS_ESHELL_OTA_TEST=1</code><br><code>SINGLE_WIRE_UART_PMU=1</code><br><code>SINGLE_WIRE_UART_PORT=3</code><br><code>SINGLE_WIRE_UART_TEST=1</code></td><td>OTA 框架 + 分区偏移 + 单线下载</td></tr>
+  <tr><td><code>sleep=1</code></td><td><code>WIFI_SLEEP_ENABLE=1</code> → <code>-D__WIFI_SLEEP_ENABLE__</code></td><td>Wi-Fi 省电睡眠</td></tr>
+  <tr><td><code>m55c1_decode=1</code></td><td><code>CHIP_HAS_CP=1</code><br><code>CHIP_SUBSYS_M55C1=1</code><br><code>APP_DSP_M55=1</code><br><code>APP_RPC_ENABLE=1</code><br><code>APP_RPC_BTH_M55_EN=1</code><br><code>APP_CUST_IPC=1</code><br><code>CROSS_CORE_CP_SUBSYS=1</code><br><code>CROSS_CORE_HEAP_SIZE=0x1F000</code><br><code>CP_SUBSYS_TRC_TO_MCU=1</code><br><code>A2DP_DECODER_CROSS_CORE=1</code><br><code>A2DP_DECODER_CROSS_CORE_USE_M55=1</code><br><code>A2DP_AAC_ON=1</code><br><code>A2DP_LDAC_ON=0</code><br><code>APP_MCPP_CLI=CP_SUBSYS</code><br><code>APP_MCPP_SRV=1</code><br><code>APP_MCPP_M55_CP_SUBSYS=1</code><br><code>SPEECH_ALGO_DSP=bes</code><br><code>BECO=1</code></td><td>跨核解码链路（主核 + CP 核）</td></tr>
+  <tr><td><code>rws=1</code></td><td><code>NET_LIBRWS_SUPPORT=1</code><br><code>NET_MBEDTLS_SUPPORT=1</code><br><code>NET_MBEDTLS_CLIENT_SUPPORT=1</code></td><td>WebSocket 客户端与 TLS</td></tr>
+  <tr><td><code>sign=1</code></td><td><code>SECURE_BOOT=1</code></td><td>安全启动</td></tr>
+  <tr><td><code>lst=1</code></td><td>目标追加 <code>all lst</code></td><td>生成汇编清单</td></tr>
+  <tr><td><code>release=1</code></td><td><code>GEN_LIB=1</code></td><td>生成预编译库并打包发布</td></tr>
+  </tbody>
+</table>
+
+<h3 id="s2-5">2.5 编译产物清单</h3>
+<table class="compact">
+  <thead><tr><th style="width:42%">路径</th><th style="width:12%">类型</th><th>说明</th></tr></thead>
+  <tbody>
+  <tr><td><code>out/best1607_tws/best1607_tws.bin</code></td><td>固件</td><td><b>主核烧录镜像（对外分发 / 烧录用）</b></td></tr>
+  <tr><td><code>out/best1607_tws/best1607_tws.elf</code></td><td>调试</td><td>带完整符号，供 GDB / 崩溃解析</td></tr>
+  <tr><td><code>out/best1607_tws/best1607_tws.map</code></td><td>分析</td><td>符号 / 段布局，用于内存占用分析</td></tr>
+  <tr><td><code>out/cp_subsys/cp_subsys.bin</code></td><td>固件</td><td>M55C1 子系统核镜像（<code>m55c1_decode=1</code> 时产出）</td></tr>
+  <tr><td><code>out/prod_test/ota_copy/ota_copy.bin</code></td><td>固件</td><td>OTA bootloader（<code>ota=1</code> 时产出，<b>需一并烧录</b>）</td></tr>
+  <tr><td><code>lib/bes/best1607/1607_08/</code></td><td>库</td><td>预编译静态库（m55c0 / cp_subsys / ota_copy 三个子目录）</td></tr>
+  </tbody>
+</table>
+<div class="note warn">
+<b>烧录时勿遗漏 ota_copy.bin</b>
+编译命令带 <code>ota=1</code> 时，<code>out/prod_test/ota_copy/ota_copy.bin</code> <b>必须一并烧录</b>，
+否则设备无法进入 OTA 升级流程。
+</div>
+
+<h3 id="s2-6">2.6 编译常见问题</h3>
+<table>
+  <thead><tr><th style="width:30%">现象</th><th style="width:14%">阶段</th><th>处理</th></tr></thead>
+  <tbody>
+  <tr><td>提示 <code>Invalid target: T=...</code></td><td>make</td><td>目标名必须存在于 <code>config/</code>。本方案为 <code>best1607_tws</code>（脚本已内置，无需手工指定 T）。</td></tr>
+  <tr><td>预编译库缺失 / 链接报 undefined reference</td><td>link</td><td>脚本内建 <code>lib_check.sh</code> 预检，会在真正编译前列出缺失的 <code>*.a</code>；执行 <code>release=1</code> 可从源码重建全部库（耗时较长）。</td></tr>
+  <tr><td><code>arm-none-eabi-gcc: command not found</code></td><td>环境</td><td>交叉工具链未加入 <code>PATH</code>。</td></tr>
+  <tr><td>编译选项写错却无任何提示</td><td>参数</td><td>构建脚本对无法识别的选项<b>不做报错</b>，配置不会生效。请对照 <a href="#s2-3">2.3</a> 参数表逐字核对，编译后用脚本打印的 <code>echo CFG_xxx</code> 输出确认。</td></tr>
+  <tr><td>板型不匹配导致射频异常</td><td>硬件</td><td>确认 <code>evb=</code> 取值与实际硬件一致（Flash 容量、RF 开关、PMU 型号）。</td></tr>
+  <tr><td>OTA 升级后无法启动</td><td>OTA</td><td>确认 <code>ota_copy.bin</code> 已正确烧入，且 Flash 布局与 <a href="#s5-2">5.2</a> 一致。</td></tr>
+  <tr><td>A2DP 播放卡顿</td><td>运行时</td><td>开启 <code>m55c1_decode=1</code> 后，确认 <code>out/cp_subsys/cp_subsys.bin</code> 已同步烧录。</td></tr>
+  </tbody>
+</table>
+</section>
+
+<!-- ================= 3 烧录 ================= -->
+<section id="s3">
+<h2>3. 烧录 SOP</h2>
+
+<h3 id="s3-1">3.1 烧录工具包</h3>
+<p>烧录工具<b>不包含在 SDK 仓库内</b>，由 BES 以独立工具包形式提供（见《SDK 烧录使用手册》附件）：</p>
+<table>
+  <thead><tr><th style="width:26%">工具</th><th style="width:26%">文件 / 形式</th><th>用途</th></tr></thead>
+  <tbody>
+  <tr><td>GUI 烧录工具</td><td><code>BES_DldProductLine_VS1.71.8.rar</code><br>（约 38 MB）</td>
+      <td>图形化烧录，<b>推荐用于首次调试与量产</b>。解压后运行，界面见 <a href="#s3-2">3.2</a>。</td></tr>
+  <tr><td>Programmer 镜像</td><td><code>programmer1607.bin</code></td>
+      <td>写入芯片 Flash 的下载器程序，命令行烧录时作为第一镜像下发。</td></tr>
+  <tr><td>命令行烧录</td><td><code>dldtool.exe</code></td>
+      <td>配合 programmer 镜像通过 UART 下载固件，Windows 命令行下使用，见 <a href="#s3-3">3.3</a>。</td></tr>
+  <tr><td>WebSocket 测试服务端</td><td><code>websocat.exe</code></td>
+      <td>本地 ws 服务端，用于 <a href="#s4-4">4.4</a> 的 ws 联调。</td></tr>
+  <tr><td>串口工具</td><td>任意串口助手</td>
+      <td>收发 eshell 命令与 trace 日志，<b>需支持 2000000 bps</b>（trace 口）。</td></tr>
+  </tbody>
+</table>
+<div class="note">
+<b>GUI 工具登录凭据</b>
+GUI 界面 Login 页面输入 <code>User: 1</code> / <code>Pwd: 1</code> 即可登录。
+</div>
+
+<h3 id="s3-2">3.2 GUI 烧录流程</h3>
+<ol class="steps">
+  <li><b>配置 Bin 路径</b>
+    <p>打开 GUI 界面，依次进入 <code>config</code> → <code>Bin Path Config</code>，按 <a href="#s2-5">2.5</a> 选择需要烧录的镜像路径。</p>
+    <p class="note warn" style="margin:8px 0">带 <code>ota=1</code> 编译时，<b>需同时配置 <code>out/prod_test/ota_copy/ota_copy.bin</code></b>。</p></li>
+  <li><b>登录</b>
+    <p>Login 界面输入 <code>User: 1</code>、<code>Pwd: 1</code>，点击 OK。</p></li>
+  <li><b>烧写蓝牙地址</b>
+    <p>填写蓝牙地址后选 <code>save</code> 退出配置界面。TWS 对耳地址的成对烧写规则见 <a href="#s3-4">3.4</a>。</p></li>
+  <li><b>选择串口</b>
+    <p>在界面中选取对应设备的串口号（与实际接线一致，如 COM4）。</p></li>
+  <li><b>开始烧录</b>
+    <p>点击 <code>start</code>，工具进入等待下载状态。</p></li>
+  <li><b>设备进入烧录模式</b>
+    <p>设备上电或按 reset 键重启，即自动进入烧录模式。</p></li>
+  <li><b>烧录成功</b>
+    <p>界面提示烧录成功，设备复位运行，串口开始输出 trace 日志。</p></li>
+</ol>
+<div class="note ok">
+<b>量产复用建议（重要）</b>
+首台样机<b>两个设备都烧录成功</b>之后，可重新配置工具选项：
+<b>取消勾选 <code>Erase the whole flash</code> 与 <code>Update Factory Sector</code></b>，之后只烧录固件即可。
+这样可保留已写入的蓝牙地址与 Factory 区数据，显著缩短量产烧录时间。
+</div>
+
+<h3 id="s3-3">3.3 命令行烧录</h3>
+<ol class="steps">
+  <li><b>接线并进入下载模式</b>
+    <p>连接 UART 调试口（默认 <b>COM4</b>，按实际串口号替换），按住复位/下载按键上电使芯片进入 bootloader 模式。</p></li>
+  <li><b>执行烧录命令</b>
+    <p>在 Windows 命令行下切换到烧录工具目录执行（<code>4</code> 为串口号）：</p>
+<pre><code>dldtool.exe 4 programmer1607.bin best1607_tws.bin --pgm-rate 2000000 --reboot</code></pre></li>
+  <li><b>确认结果</b>
+    <p>日志出现写入 / 校验成功并自动复位后，串口应能持续打印 trace 日志（<code>2000000</code> bps）。</p></li>
+</ol>
+<div class="note warn">
+<b>参数说明</b>
+<code>4</code> = Windows COM 口编号；<code>--pgm-rate 2000000</code> = 烧录速率 2 Mbps；<code>--reboot</code> = 烧录完成后自动复位运行。
+</div>
+
+<h3 id="s3-4">3.4 蓝牙地址烧写</h3>
+<p>TWS 双耳的蓝牙地址需要<b>成对烧写</b>，且<b>烧写时顺序是反的</b>，具体规则见源码：</p>
+<pre><code>apps/earbuds/conn/app_tws_ibrt_ui_test.cpp   →   g_ibrt_pairing_info</code></pre>
+<div class="note err">
+<b>易错点</b>
+「成对」指左右耳地址互相绑定为一对；「反着写」指工具中填写的顺序与设备实际左右耳顺序相反。
+烧录前请与 BES 技术支持确认目标产品的左右耳地址配对关系，避免烧入错误地址导致双耳无法互联。
+</div>
+
+<h3 id="s3-5">3.5 单线下载（Single-line）模式</h3>
+<p>开启 <code>ota=1</code> 后，SDK 会在 eshell 中注册单线下载命令：</p>
+<pre><code>singleline</code></pre>
+<p>该命令通过 <code>hal_sw_bootmode_set(HAL_SW_BOOTMODE_SINGLE_LINE_DOWNLOAD)</code> 置位软 bootmode 并立即
+<code>pmu_reboot()</code>，使芯片复位进入单线下载模式；单线数据通道为 <b>UART3</b>
+（<code>SINGLE_WIRE_UART_PORT=3</code>），PMU 侧单线通信由 <code>SINGLE_WIRE_UART_PMU=1</code> 开启。</p>
+<div class="note">
+<b>典型用途</b>产线快速烧录与 OTA 升级过程中的 bootloader 引导。单线模式下无需按键配合，适合自动化产线工位。
+</div>
+
+<h3 id="s3-6">3.6 首次上电检查清单</h3>
+<table class="compact">
+  <thead><tr><th style="width:30%">检查项</th><th>预期</th></tr></thead>
+  <tbody>
+  <tr><td>Trace 日志</td><td>UART0 @ <b>2000000 bps</b> 持续输出启动日志，无 ASSERT / 崩溃信息</td></tr>
+  <tr><td>eshell 提示符</td><td>UART1 @ <b>1152000 bps</b> 出现命令提示符；<code>help</code> 可列出全部命令</td></tr>
+  <tr><td>版本信息</td><td>目标标识为 <code>best1607_tws</code>，REVISION_INFO 含 git 短哈希</td></tr>
+  <tr><td>Wi-Fi 扫描</td><td>执行 <code>wscan</code> 能列出周边 AP</td></tr>
+  <tr><td>BT 互联</td><td>双耳可配对互联（IBRT），可被手机发现</td></tr>
+  <tr><td>OTA 可用性</td><td>编译带 <code>ota=1</code> 时，<code>singleline</code> 命令存在且可进入单线模式</td></tr>
+  </tbody>
+</table>
+</section>
+
+<!-- ================= 4 调试与功能验证 ================= -->
+<section id="s4">
+<h2>4. 调试与功能验证 SOP</h2>
+
+<h3 id="s4-1">4.1 串口接入</h3>
+<p>本方案同时使用两条串口，请按用途分别接：</p>
+<table>
+  <thead><tr><th style="width:18%">通道</th><th style="width:18%">UART</th><th style="width:18%">波特率</th><th>内容</th></tr></thead>
+  <tbody>
+  <tr><td>Trace 日志</td><td>UART0（<code>DEBUG_PORT=1</code>）</td><td><b>2000000</b></td><td>系统启动 / 运行日志，<code>TRACE_BUF_SIZE=32768</code></td></tr>
+  <tr><td>eshell 交互</td><td>UART1</td><td><b>1152000</b></td><td>命令行调试指令（<code>ESHELL_BAUDRATE</code> 默认值）</td></tr>
+  <tr><td>单线下载</td><td>UART3</td><td>—</td><td>OTA 单线数据通道</td></tr>
+  </tbody>
+</table>
+<div class="note warn">
+<b>波特率务必核对</b>
+若客户板型上 trace 与 eshell 合流到同一物理串口，请以实际波形为准：<b>日志输出按 2000000 bps</b>；
+若看到乱码但 1152000 正常，说明该口是 eshell 通道。命令输入建议统一使用 eshell 通道。
+</div>
+
+<h3 id="s4-2">4.2 eshell 命令速查</h3>
+<table class="compact">
+  <thead><tr><th style="width:26%">命令</th><th>说明</th></tr></thead>
+  <tbody>
+  <tr><td><code>help</code> / <code>help -L</code> / <code>help -R</code></td><td>列出全部命令 / 分组列表 / 原始表</td></tr>
+  <tr><td><code>winit</code> / <code>wdeinit</code></td><td>Wi-Fi 初始化 / 反初始化</td></tr>
+  <tr><td><code>wscan</code></td><td>扫描周边 AP</td></tr>
+  <tr><td><code>wsconn &lt;ssid&gt; &lt;password&gt;</code></td><td><b>连接指定 Wi-Fi</b>（本项目主要验证入口）</td></tr>
+  <tr><td><code>wsgsta</code></td><td>查询 Wi-Fi 连接状态</td></tr>
+  <tr><td><code>wsdisconn</code></td><td>断开 AP</td></tr>
+  <tr><td><code>wssetrecon &lt;n&gt;</code></td><td>设置重连次数</td></tr>
+  <tr><td><code>wsanw</code> / <code>wsmnw</code> / <code>wsgnw</code> / <code>wsdnw</code></td><td>网络配置的增 / 改 / 查 / 删</td></tr>
+  <tr><td><code>wsaconn</code> / <code>wsniconn &lt;id&gt;</code></td><td>自动连接 / 连接指定网络 ID</td></tr>
+  <tr><td><code>get_mac</code></td><td>获取 Wi-Fi MAC 地址</td></tr>
+  <tr><td><code>rws ws &lt;host&gt; [port]</code></td><td><b>WebSocket（明文）连接测试</b>，默认端口 80</td></tr>
+  <tr><td><code>rws wss &lt;host&gt; [port]</code></td><td><b>WebSocket Secure（TLS）连接测试</b>，默认端口 443</td></tr>
+  <tr><td><code>rws off</code></td><td>断开当前 WebSocket 会话</td></tr>
+  <tr><td><code>singleline</code></td><td>进入单线下载模式（<code>ota=1</code> 时可用）</td></tr>
+  </tbody>
+</table>
+
+<h3 id="s4-3">4.3 Wi-Fi 连接</h3>
+<ol class="steps">
+  <li><b>连接串口</b>
+    <p>打开串口工具，选择 eshell 通道（UART1，1152000 bps），发送回车确认提示符响应。</p></li>
+  <li><b>执行连接命令</b>
+<pre><code>wsconn Tingle_5G 12345678</code></pre>
+    <p>格式为 <code>wsconn &lt;SSID&gt; &lt;密码&gt;</code>；若网络无密码，可只填 SSID。</p></li>
+  <li><b>确认连接结果</b>
+<pre><code>wsgsta</code></pre>
+    <p>返回已连接状态即表示 STA 已成功入网，后续 WebSocket 验证基于该连接进行。</p></li>
+</ol>
+
+<h3 id="s4-4">4.4 WebSocket（ws）验证</h3>
+<p><b>测试逻辑：</b>客户端循环发送文本 <code>123</code> 给服务器；服务器收到后显示数据。
+服务器在循环中途发数据时，客户端收到后立即跳出循环、结束会话；服务器无响应时，客户端达到循环次数上限后退出。</p>
+<ol class="steps">
+  <li><b>启动本地 ws 服务端</b>
+    <p>在 PC 上启动 <code>websocat</code>，监听 80 端口（<b>本项目测试脚本固定使用 80 端口</b>）：</p>
+<pre><code>.\websocat.exe -s 本地IP:80 -vv</code></pre>
+    <p>例如 PC 的局域网 IP 为 <code>192.168.1.100</code>，则命令为 <code>.\websocat.exe -s 192.168.1.100:80 -vv</code>。</p></li>
+  <li><b>设备端发起连接</b>
+<pre><code>rws ws 192.168.1.100</code></pre>
+    <p><code>ws</code> 方案默认端口 80；若服务端端口非默认，需显式带端口参数：<code>rws ws 192.168.1.100 8080</code>。</p></li>
+  <li><b>观察结果</b>
+    <p>设备端串口打印 <code>Socket connected</code> 后进入发送循环，每 100 ms 发送一次 <code>123</code>；
+    收到服务端数据时打印 <code>Socket text: &lt;数据&gt;</code> 并结束本次会话。</p></li>
+</ol>
+<div class="note">
+<b>握手细节</b>
+librws 在连接建立后会自动发送握手帧
+<code>{"version":"1.0","supportedConnectionTypes":["websocket"],"minimumVersion":"1.0","channel":"/meta/handshake"}</code>，
+随后固定以 <code>path = "/"</code> 发起请求。服务端若要求自定义 path，需在 <code>net/librws/eshell_rws.c</code> 中调整。
+</div>
+
+<h3 id="s4-5">4.5 WebSocket Secure（wss）验证</h3>
+<ol class="steps">
+  <li><b>确认外网可达</b>
+    <p>设备连接的 Wi-Fi 必须能访问公网，且能解析 <code>echo.websocket.org</code>。</p></li>
+  <li><b>连接公网 echo 服务器</b>
+<pre><code>rws wss echo.websocket.org</code></pre>
+    <p>wss 默认端口 443。逻辑为：客户端发送 <code>123</code> → 公网服务器回显 <code>123</code> → 客户端收到即退出会话。
+    也可显式指定：<code>rws wss echo.websocket.org 443</code>。</p></li>
+  <li><b>观察结果</b>
+    <p>串口应依次打印 <code>Socket connected</code> 与 <code>Socket text: 123</code>，随后命令返回。</p></li>
+</ol>
+<div class="note warn">
+<b>wss 失败排查顺序</b>
+① Wi-Fi 是否已入网（<code>wsgsta</code>）；② DNS 是否可解析（<code>wscan</code> 排除信号问题）；
+③ 服务器 443 端口是否可达；④ 证书链验证是否通过（本配置启用 mbedTLS 客户端，校验失败会报 TLS 握手错误）。
+</div>
+
+<h3 id="s4-6">4.6 验证判定标准</h3>
+<table>
+  <thead><tr><th style="width:24%">测试项</th><th style="width:30%">通过判据</th><th>失败定位方向</th></tr></thead>
+  <tbody>
+  <tr><td>Wi-Fi 入网</td><td><code>wsconn</code> 后 <code>wsgsta</code> 返回已连接</td><td>SSID/密码错误、AP 加密方式不兼容、射频板型配置（<code>evb=</code>）错误</td></tr>
+  <tr><td>ws 通信</td><td>服务端持续显示收到 <code>123</code>；中途服务端发数据时设备端打印 <code>Socket text:</code> 并结束</td><td>PC 防火墙未放行 80 端口、IP 不通、<code>rws</code> 未编译进固件</td></tr>
+  <tr><td>wss 通信</td><td>连接 <code>echo.websocket.org</code> 后收到回显 <code>123</code></td><td>无外网、DNS 失败、证书校验失败</td></tr>
+  <tr><td>BT 互联</td><td>双耳自动互联，手机可发现并连接</td><td>IBRT 配置、蓝牙地址配对、PMU 按键流程</td></tr>
+  <tr><td>音频播放</td><td>A2DP 播放流畅无卡顿</td><td>开启 m55c1_decode 后仍卡顿，检查 cp_subsys 固件是否已同步烧录</td></tr>
+  </tbody>
+</table>
+</section>
+
+<!-- ================= 5 OTA ================= -->
+<section id="s5">
+<h2>5. OTA 升级</h2>
+
+<h3 id="s5-1">5.1 BES OTA 通道（<code>ota=1</code>）</h3>
+<p>开启 <code>ota=1</code> 后，SDK 编译进 BES OTA 升级服务（<code>services/ota/bes_ota/</code>），
+支持 <b>SPP</b> 与 <b>BLE</b> 两种承载通道：</p>
+<table class="compact">
+  <thead><tr><th style="width:24%">项</th><th>说明</th></tr></thead>
+  <tbody>
+  <tr><td>实现文件</td><td><code>ota_bes.cpp</code>（主流程）、<code>ota_control.cpp</code>（状态机）、<code>ota_spp.cpp</code>（SPP 通道）、<code>ota_ble_adapter.c</code>（BLE 通道）、<code>ota_multi_image_upgrade.c</code>（多镜像升级）</td></tr>
+  <tr><td>BLE 服务 UUID</td><td>OTA 服务 <code>0x66…</code>（<code>BES_OTA_UUID_128</code>）；数据特征 <code>0x77…</code>（<code>ota_val_char_val_uuid_128_content</code>）</td></tr>
+  <tr><td>通道状态接口</td><td><code>app_ota_connected(connType)</code> / <code>app_ota_disconnected()</code>，<code>app_is_in_ota_mode()</code> 查询</td></tr>
+  <tr><td>分包</td><td>SPP 单包上限 <code>BT_SPP_MAX_TX_MTU</code>，缓冲 <code>MTU×6</code>，命令超时 5 s</td></tr>
+  <tr><td>客户端</td><td>App / PC 端 OTA 工具（由 BES 单独提供）</td></tr>
+  <tr><td>进入单线下载</td><td>eshell 命令 <code>singleline</code>（UART3），见 <a href="#s3-5">3.5</a></td></tr>
+  </tbody>
+</table>
+<div class="note">
+<b>编译期联动</b>
+<code>ota=1</code> 会同时：① 定义 <code>BES_OTA=1</code>；② 设置 <code>OTA_BOOT_INFO_OFFSET=0x18000</code>、
+<code>OTA_CODE_OFFSET=0x20000</code>；③ 额外产出 ota_copy bootloader（<b>需一并烧录</b>）；
+④ 开启 <code>UTILS_ESHELL_OTA_TEST=1</code>（提供 <code>singleline</code> 命令）。
+</div>
+
+<h3 id="s5-2">5.2 Flash 布局（<code>evb=w</code>，16 MB）</h3>
+<pre><code>0x00000000  ┌───────────────────────────────┐
+            │  Bootloader (ota_copy)        │  0x00000 ~ 0x17FFF
+0x00018000  ├───────────────────────────────┤  OTA_BOOT_INFO_OFFSET = 0x18000
+            │  Boot Info / 升级元数据        │
+0x00020000  ├───────────────────────────────┤  OTA_CODE_OFFSET = 0x20000
+            │  Operating Area (主固件)       │  best1607_tws.bin
+            │  ──────────────────────────── │
+            │  Backup Area   (A/B 方案)      │
+0x003E0000  ├───────────────────────────────┤
+            │  User Data / Reserved / Factory │
+0x01000000  └───────────────────────────────┘  FLASH_SIZE = 0x1000000 (16 MB)</code></pre>
+<div class="note warn">
+<b>布局一致性要求</b>
+<code>OTA_BOOT_INFO_OFFSET</code> 与 <code>OTA_CODE_OFFSET</code> 必须与实际烧录的分区表一致，否则升级后无法引导。
+<code>evb=w</code> 的 Flash 为 16 MB；<code>evb=yp</code> 为 8 MB，两者布局不同，<b>不可混用</b>。
+</div>
+</section>
+
+<!-- ================= 6 附录 ================= -->
+<section id="s6">
+<h2>6. 附录</h2>
+
+<h3 id="s6-a">A. 关键源码索引</h3>
+<table class="compact">
+  <thead><tr><th style="width:36%">内容</th><th>路径</th></tr></thead>
+  <tbody>
+  <tr><td>构建脚本（本方案）</td><td><code>tools/cust/build_1607_cmd_08.sh</code></td></tr>
+  <tr><td>通用构建脚本框架</td><td><code>tools/cust/build_1607_cmd_base.sh</code></td></tr>
+  <tr><td>预编译库预检</td><td><code>tools/cust/lib_check.sh</code></td></tr>
+  <tr><td>目标配置</td><td><code>config/best1607_tws/target.mk</code>、<code>config/best1607/</code></td></tr>
+  <tr><td>WebSocket 客户端 + eshell 命令</td><td><code>net/librws/</code>、<code>net/librws/eshell_rws.c</code></td></tr>
+  <tr><td>Wi-Fi eshell 命令</td><td><code>net/wifi/eshell_wifi.c</code></td></tr>
+  <tr><td>OTA 服务</td><td><code>services/ota/bes_ota/</code></td></tr>
+  <tr><td>单线下载 eshell 命令</td><td><code>apps/app_eshell/ota_test/ota_test.c</code></td></tr>
+  <tr><td>TWS 对耳地址配对信息</td><td><code>apps/earbuds/conn/app_tws_ibrt_ui_test.cpp</code>（<code>g_ibrt_pairing_info</code>）</td></tr>
+  <tr><td>eshell 框架</td><td><code>utils/eshell/eshell.c</code>、<code>utils/eshell/eshell_grp.list</code></td></tr>
+  <tr><td>Wi-Fi 配置宏</td><td><code>config/wifi6/wifi.mk</code>（<code>WIFI_SLEEP_ENABLE</code> / <code>WIFI_LOWER_POWER_MODE</code>）</td></tr>
+  <tr><td>芯片级配置</td><td><code>config/chips/best1607.mk</code></td></tr>
+  <tr><td>内存布局</td><td><code>config/best1607/mem_cfg.mk</code></td></tr>
+  <tr><td>跨核通信框架</td><td><code>services/mcpp/</code>、<code>services/app_rpc/</code></td></tr>
+  </tbody>
+</table>
+
+<h3 id="s6-b">B. 补充说明</h3>
+<table>
+  <thead><tr><th style="width:24%">项</th><th>说明</th></tr></thead>
+  <tbody>
+  <tr><td>构建脚本路径</td><td>本方案编译脚本为 <code>tools/cust/build_1607_cmd_08.sh</code>。</td></tr>
+  <tr><td>Wi-Fi 休眠参数写法</td><td>为 <code>sleep=1</code>（s-l-e-e-p）。构建脚本对无法识别的选项<b>不做报错</b>，拼写有误会静默失效，请对照 <a href="#s2-3">2.3</a> 逐字核对。</td></tr>
+  <tr><td>ws / wss 端口</td><td><code>rws ws</code> 默认端口 80，<code>rws wss</code> 默认端口 443；命令行支持第三参数显式指定端口（<code>rws ws &lt;host&gt; &lt;port&gt;</code>）。</td></tr>
+  <tr><td>烧录串口号</td><td>命令中的 <code>4</code> 为 Windows COM 口编号（COM4），需按实际接线口替换。</td></tr>
+  <tr><td><code>sdk=1</code></td><td>客户侧编译一律带该参数；研发内部出包（<code>release=1</code>）不带。</td></tr>
+  <tr><td>GUI 工具批量烧录</td><td>样机双机烧录成功后，可取消勾选 <code>Erase the whole flash</code> 与 <code>Update Factory Sector</code>，后续只烧固件。</td></tr>
+  </tbody>
+</table>
+
+<h3 id="s6-c">C. 功能状态汇总</h3>
+<table class="compact">
+  <thead><tr><th style="width:34%">功能</th><th style="width:16%">状态</th><th>说明</th></tr></thead>
+  <tbody>
+  <tr><td>WebSocket（ws / wss）</td><td><span class="tag tag-ok">已支持</span></td><td><code>rws=1</code></td></tr>
+  <tr><td>Wi-Fi 省电睡眠</td><td><span class="tag tag-ok">已支持</span></td><td><code>sleep=1</code></td></tr>
+  <tr><td>BT 双设备连接</td><td><span class="tag tag-ok">已支持</span></td><td>默认 <code>BT_DEVICE_NUM=2</code></td></tr>
+  <tr><td>BLE / SPP 连接 APP</td><td><span class="tag tag-ok">已支持</span></td><td>默认 <code>BLE=1</code></td></tr>
+  <tr><td>OTA / DFU</td><td><span class="tag tag-ok">已支持</span></td><td><code>ota=1</code></td></tr>
+  <tr><td>A2DP 跨核解码</td><td><span class="tag tag-ok">已支持</span></td><td><code>m55c1_decode=1</code></td></tr>
+  <tr><td>Hybrid ANC</td><td><span class="tag tag-plan">暂未支持</span></td><td>后续版本提供，规划由 M55C2 承载</td></tr>
+  <tr><td>UAC（USB 音频）</td><td><span class="tag tag-plan">暂未支持</span></td><td>后续版本提供</td></tr>
+  <tr><td>ENC 通话降噪</td><td><span class="tag tag-plan">暂未支持</span></td><td>后续版本提供，规划由 U55 承载，算法归属待客户确认</td></tr>
+  <tr><td>耳返（本地 Mic→Spk loopback）</td><td><span class="tag tag-plan">暂未支持</span></td><td>后续版本提供，与 ENC 通路一并交付</td></tr>
+  </tbody>
+</table>
+<hr>
+<p style="color:#6b7280;font-size:13px">
+文档版本 0.0.1 ｜ 适用 SDK 分支 <code>rc07-03/release</code> ｜ 适用目标 <code>best1607_tws</code> ｜ 密级 A（保密文件）<br>
+本说明书由 BES RC07 Common V3 源码仓库自动整理生成，所有命令、路径与宏定义均以仓库实际实现为准。
+</p>
+</section>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,80 @@
+
+#define THIRTY_TWO_BIT
+#define CONFIG_FIPS
+#define CONFIG_NO_RC4
+/* fix compile warning */
+#ifndef CONFIG_CRYPTO_INTERNAL
+#define CONFIG_CRYPTO_INTERNAL
+#endif
+#define OPENSSL_BES_SHRINK
+#define OPENSSL_NO_SHA256
+#define OPENSSL_NO_SHA512
+#define CONFIG_SHA256
+#define OPENSSL_NO_EC_NISTP_64_GCC_128
+#define OPENSSL_NO_EGD
+#define OPENSSL_NO_ENGINE
+#define DSO_NONE
+#define OPENSSL_NO_CRYPTO_MDEBUG_BACKTRACE
+#define OPENSSL_NO_CRYPTO_MDEBUG
+#define OPENSSL_NO_COMP
+#define NDEBUG 
+#define OPENSSL_NO_STDIO 
+#define OPENSSL_NO_SOCK 
+#define OPENSSL_NO_UI_CONSOLE 
+#define OPENSSL_NO_DSA
+#define OPENSSL_NO_RSA 
+#define OPENSSL_NO_RC2 
+#define OPENSSL_NO_RC4 
+#define OPENSSL_NO_RC5
+#define OPENSSL_NO_ERR
+#define OPENSSL_NO_TLS
+#define OPENSSL_NO_TLS1
+#define OPENSSL_NO_TLS1_2
+#define OPENSSL_NO_SSL3
+#define OPENSSL_NO_CHACHA
+#define OPENSSL_NO_POLY1305
+#define OPENSSL_NO_OCSP
+#define OPENSSL_NO_SCRYPT
+#define OPENSSL_NO_MD2
+#define OPENSSL_NO_MD5
+#define OPENSSL_NO_IDEA
+#define OPENSSL_NO_NEXTPROTONEG
+#define OPENSSL_NO_SM2
+#define OPENSSL_NO_EC2M
+
+#define OPENSSL_API_COMPAT 0x10100000L
+#if OPENSSL_VERSION_NUMBER < 0x10200000L
+# define DEPRECATEDIN_1_2_0(f)   f;
+#elif OPENSSL_API_COMPAT < 0x10200000L
+# define DEPRECATEDIN_1_2_0(f)   DECLARE_DEPRECATED(f)
+#else
+# define DEPRECATEDIN_1_2_0(f)
+#endif
+
+#if OPENSSL_API_COMPAT < 0x10100000L
+# define DEPRECATEDIN_1_1_0(f)   DECLARE_DEPRECATED(f)
+#else
+# define DEPRECATEDIN_1_1_0(f)
+#endif
+
+#if OPENSSL_API_COMPAT < 0x10000000L
+# define DEPRECATEDIN_1_0_0(f)   DECLARE_DEPRECATED(f)
+#else
+# define DEPRECATEDIN_1_0_0(f)
+#endif
+
+#if OPENSSL_API_COMPAT < 0x00908000L
+# define DEPRECATEDIN_0_9_8(f)   DECLARE_DEPRECATED(f)
+#else
+# define DEPRECATEDIN_0_9_8(f)
+#endif
+
+#  define OPENSSL_FILE ""
+#  define OPENSSL_LINE 0
+
+/*
+ * Sometimes OPENSSSL_NO_xxx ends up with an empty file and some compilers
+ * don't like that.  This will hopefully silence them.
+ */
+#define NON_EMPTY_TRANSLATION_UNIT static void *dummy = &dummy;
+

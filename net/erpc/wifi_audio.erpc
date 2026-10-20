@@ -1,0 +1,22 @@
+/*! Define the project name, which is also the prefix of all generated source code files */
+program WifiAudioRpc
+
+/*! Define Earbud as server */
+
+/*! function define example */
+/*! demo(binary txInput) -> binary */
+/*! binary defined as {char * data; uint32_t len;} */
+
+/*! Define Phone interface function */
+/*! message from Phone ->  Earbuds */
+@group("Phone")
+interface PhoneRpc {
+    AvrcpCmd(string cmd_type, int32 seq, binary input, out binary output) -> int32
+}
+
+/*! Define Earbud interface function */
+/*! message from Earbuds ->  Phone */
+@group("Earbud")
+interface EarbudRpc {
+    StreamCmd(string cmd_type, int32 seq, binary input, out binary output) -> int32
+}

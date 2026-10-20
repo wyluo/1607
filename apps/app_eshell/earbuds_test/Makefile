@@ -48,3 +48,7 @@ subdir-ccflags-y += \
     -Iservices/bt_sync \
     -Iutils/hsm \
     -Iapps/earbuds/conn/
+
+ifeq ($(BLE),1)
+ccflags-y += -DBLE
+endif
