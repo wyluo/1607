@@ -57,7 +57,25 @@ typedef struct _struct_anc_fir_cfg
 } struct_anc_fir_cfg;
 #endif
 
-// #define SERIES_FIR
+#ifdef ENABLE_DUAL_ADAPT_FIR
+#define ADAPT_FF_MIC_NUM (2)
+#endif
+
+#ifndef ADAPT_FF_MIC_NUM
+#define ADAPT_FF_MIC_NUM (1)
+#endif
+
+#ifdef ENABLE_ADAPTIVE_FF_IIR
+#define ADAPTIVE_FF_IIR  // disabled by default; open adapt_iir before adapt_fir
+#endif
+
+#ifdef ENABLE_SERIES_FIR
+#define SERIES_FIR       // open for series fir
+#endif
+
+#ifdef ENABLE_ADAPT_ANC_TEST_MODE
+#define ADAPT_ANC_TEST_MODE
+#endif
 
 #ifdef SERIES_FIR
 #define FIR_COEF_0 0.5
@@ -76,8 +94,34 @@ typedef struct _struct_anc_fir_cfg
 // #define ADAPTIVE_FF_IIR // disabled by default
 // #define NO_OPTIMAL_TF   // disabled by default
 
-#if (FIR_CHANNEL_NUM == 2)
+/*adapt ht*/
+#if !defined(CHIP_BEST307P) && !defined(CHIP_BEST307PH) && !defined(CHIP_BEST1505)
+#define  SUPPORT_FIR_LMS_ADAPT_HT
+// #define FIR_LMS_ADAPT_HT_ENABLED // disabled by default
+#endif
+
+#if defined(CHIP_BEST1702)
+#if (FIR_CHANNEL_NUM == 2) // STEREO
+#define LOCAL_FIR_LEN (960)     //  dual FIR
+#else                      // TWS
+#if (ADAPT_FF_MIC_NUM == 2)     // dual FIR
+#define LOCAL_FIR_LEN (960 * 2)
+#else                           // single FIR
+#define LOCAL_FIR_LEN (960 * 4)
+#endif
+#endif
+#elif defined(CHIP_BEST1607) || defined(CHIP_BEST1605)
+#if (ADAPT_FF_MIC_NUM == 2)     // TWS dual FIR
+#define LOCAL_FIR_LEN (960 * 2)
+#else                           // TWS single FIR
+#define LOCAL_FIR_LEN (960 * 4)
+#endif
+#elif defined(CHIP_BEST1502P)
+#if (FIR_CHANNEL_NUM == 2) // STEREO
 #define LOCAL_FIR_LEN (960)
+#else                      // TWS
+#define LOCAL_FIR_LEN (960 * 2)
+#endif
 #else
 #define LOCAL_FIR_LEN (960)
 #endif
@@ -101,6 +145,8 @@ typedef struct _struct_anc_fir_cfg
 #define FIR_CAPTURE_SAMPLE_RATE (32000)
 #define FIR_CAPTURE_BLOCK_SIZE (240)
 #endif
+
+#define MAX_ADAPT_FIR_LEN (LOCAL_FIR_LEN / 12)
 
 typedef enum
 {
@@ -149,11 +195,25 @@ typedef enum
     ANC_FF_FIR_LMS_FREQ_NONE,          // close
 } ANC_FF_FIR_LMS_FREQ;
 
+typedef enum
+{
+    FIR_ADAPT_INVALID = 0,
+    FIR_ADAPT_ANC,
+    FIR_ADAPT_HT,
+    FIR_ADAPT_CTRL,
+} fir_adapt_mode_t;
+
 typedef struct {
     float ff_gain;
     float fb_gain;
     float mc_gain;
 } FIR_LMS_CALIB_GAIN;
+
+typedef struct {
+    float base_denoise;
+    float iir_denoise;
+    float fir_denoise;
+} denoise_res_t;
 
 typedef struct {
     enum IIR_BIQUARD_TYPE type;
@@ -178,6 +238,14 @@ typedef struct {
     float g_gain;
     FIR_LMS_FILTER_CFG_T filt_cfg;
 } IIR_LMS_FILTER_CACHE_T;
+
+typedef struct {
+    bool cached;
+    float fir_coeffs[MAX_ADAPT_FIR_LEN];
+#if defined(ADAPTIVE_FF_IIR)
+    IIR_LMS_FILTER_CACHE_T iir_cache;
+#endif
+} FIR_LMS_FILTER_CACHE_T;
 
 typedef struct {
     anc_assist_pcm_t **ff_mic;
@@ -219,7 +287,11 @@ typedef struct
 
 typedef int32_t (*anc_ff_fir_lms_set_anc_fir_cfg_handler_t)(struct_anc_fir_cfg *cfg, enum ANC_TYPE_T cmd, enum AUD_CHANNEL_MAP_T map);
 
+#if defined(VOICE_ASSIST_FIR_LMS_ENABLED)
+typedef int32_t (*anc_ff_fir_lms_set_iir_handler_t)(enum ANC_TYPE_T anc_type, uint32_t index, int32_t *coeffs, int32_t len, enum AUD_CHANNEL_MAP_T map);
+#else
 typedef int32_t (*anc_ff_fir_lms_set_iir_handler_t)(enum ANC_TYPE_T anc_type, uint32_t index, int32_t *coeffs, int32_t len);
+#endif
 
 #if defined(VOICE_ASSIST_FF_IIR_LMS)
 typedef void (*anc_ff_fir_lms_set_fir_freq_handler_t)(ANC_FF_FIR_LMS_FREQ freq, int line);
@@ -228,6 +300,8 @@ typedef void (*anc_ff_fir_lms_set_fir_freq_handler_t)(int freq, int line);
 #endif
 
 typedef void (*anc_ff_fir_lms_convergence_handler_t)(void);
+
+typedef int32_t (*anc_ff_fir_lms_return_denoise_handler_t)(denoise_res_t *denoise);
 
 #ifdef __cplusplus
 }

@@ -207,7 +207,9 @@ int bta_a2dp_codec_init(bt_a2dp_codec_type_t codec_type, uint8_t sep_priority, u
  */
 int bta_a2dp_update_quick_switch_state(const bt_bdaddr_t *addr, bool quick_switch_enable);
 
+void bta_register_codec_disable_callback(bool (*func_cb)(uint8_t *bt_addr, uint8_t codec_type, uint8_t *codec_info, uint8_t len));
 
+void bta_register_codec_hires_enable_callback(bool (*func_cb)(uint8_t *bt_addr, uint16_t *codec_type));
 #ifdef __cplusplus
 }
 #endif

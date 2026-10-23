@@ -1273,7 +1273,7 @@ int app_bt_stream_ibrt_audio_mismatch_stopaudio(uint8_t device_id)
             if (bts_ibrt_if_a2dp_profile_is_exchanged(&acl_state.remote)){
                 if (!bt_media_is_music_media_active()){
                     TRACE_AUD_STREAM_I("[MISMATCH] stopaudio not active resume it & force retrigger");
-                    app_audio_manager_sendrequest(APP_BT_STREAM_MANAGER_START,BT_STREAM_MUSIC, device_id,MAX_RECORD_NUM);
+                    //app_audio_manager_sendrequest(APP_BT_STREAM_MANAGER_START,BT_STREAM_MUSIC, device_id,MAX_RECORD_NUM);
                     app_ibrt_if_force_audio_retrigger(RETRIGGER_BY_PLAYER_NOT_ACTIVE);
                 }else{
                     if (stream_is_run

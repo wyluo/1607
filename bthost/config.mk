@@ -130,6 +130,7 @@ export BTH_APP_INCLUDES =                        \
     -I$(BLUETOOTH_APP_DIR_PATH)/inc/base/le      \
     -I$(BLUETOOTH_APP_DIR_PATH)/inc/base/lea     \
     -I$(BLUETOOTH_APP_DIR_PATH)/inc/base/tws     \
+    -I$(BLUETOOTH_APP_DIR_PATH)/inc/bta/audio    \
     -I$(BLUETOOTH_APP_DIR_PATH)/inc/bta/bt       \
     -I$(BLUETOOTH_APP_DIR_PATH)/inc/bta/dongle   \
     -I$(BLUETOOTH_APP_DIR_PATH)/inc/bta/normal   \
@@ -214,7 +215,6 @@ endif #BTHOST_USE_IBRT
 #     BT_SVC_FW_PRODUCT_GLASSES
 #     BT_SVC_FW_PRODUCT_SPEAKER
 #     BT_SVC_FW_PRODUCT_WATCH
-#     BT_SVC_FW_PRODUCT_WIRELESSMIC
 # ****************************************** #
 export BT_SVC_FW_PRODUCT ?= BT_SVC_FW_PRODUCT_EARBUDS
 
@@ -253,12 +253,6 @@ BT_SVC_MODULE_IBRT_ENABLED := 0
 endif
 
 ifeq ($(BT_SVC_FW_PRODUCT),BT_SVC_FW_PRODUCT_DONGLE)
-BT_SVC_MODULE_BT_ENABLED := 1
-BT_SVC_MODULE_TWS_ENABLED := 0
-BT_SVC_MODULE_IBRT_ENABLED := 0
-endif
-
-ifeq ($(BT_SVC_FW_PRODUCT),BT_SVC_FW_PRODUCT_WIRELESSMIC)
 BT_SVC_MODULE_BT_ENABLED := 1
 BT_SVC_MODULE_TWS_ENABLED := 0
 BT_SVC_MODULE_IBRT_ENABLED := 0

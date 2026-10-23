@@ -125,3 +125,4 @@ enum app_bt_base_event_t {
     APP_BT_BASE_EVENT_MUTE_STREAM_DETECT_NOTIFY                  = 0x30,
     APP_BT_BASE_EVENT_SET_BT_BLE_ACTIVE_LINK_COMPLETE            = 0x31,
 };
+

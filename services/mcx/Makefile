@@ -28,6 +28,10 @@ ifeq ($(MCX_VERBOSE_TRACE),1)
 ccflags-y += -DMCX_VERBOSE_TRACE=1
 endif
 
+ifneq ($(MCX_THREAD_STACK_SIZE),)
+ccflags-y += -DMCX_THREAD_STACK_SIZE=$(MCX_THREAD_STACK_SIZE)
+endif
+
 ccflags-y += -DMCX_LOCAL_NODE=MCX_NODE_$(MCX_TARGET_NODE)
 
 ccflags-y += -Iutils/heap \

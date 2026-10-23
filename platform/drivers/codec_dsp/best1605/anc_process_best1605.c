@@ -351,7 +351,12 @@ static const anc_iir_coefs   iir_coef_gain_ramp_delay11 = {
 #define ANC_SET_GAIN_TIME_DELAY11  ((MS_TO_TICKS(3200)))
 
 
-
+#ifndef ANC_IIR_LINEAR_SMOOTH_MODE
+#define ANC_IIR_LINEAR_SMOOTH_MODE
+#endif
+#ifdef ANC_IIR_LINEAR_SMOOTH_MODE
+#define ANC_LINEAR_SMOOTH_CHECK
+#endif
 
 #define ANC_GAIN_RAMP_DELAY   (4)  // 1.5s(4)
 
@@ -1289,15 +1294,6 @@ static anc_bf_cfg_t g_anc_bf_cfg = {
 
 #if defined(ANC_LINEAR_SMOOTH_CHECK)
 #define ANC_LINEAR_SMOOTH_CHECK_TIMES             (3)
-
-static int32_t anc_iir0_linear_smooth_fade_flag;
-static int32_t anc_iir1_linear_smooth_fade_flag;
-static int32_t anc_iir2_linear_smooth_fade_flag;
-static int32_t anc_iir3_linear_smooth_fade_flag;
-static int32_t anc_iir4_linear_smooth_fade_flag;
-static int32_t anc_iir5_linear_smooth_fade_flag;
-static int32_t anc_iir6_linear_smooth_fade_flag;
-static int32_t anc_iir7_linear_smooth_fade_flag;
 #endif
 static uint32_t g_anc_linear_ramp_ms_curr = 300;
 
@@ -1310,10 +1306,14 @@ static uint32_t g_anc_linear_ramp_ms_curr = 300;
 #define ANC_SAMP_RATE_DISABLE_PLL                 (375000)
 #define ANC_SAMP_RATE_ENABLE_PLL                  (384000)
 
-static uint32_t ramp_check_status = 255;
 static uint32_t g_anc_linear_ramp_ms_new = 300;
 static uint32_t g_anc_linear_ramp_step_new = 1193; //CODEC_IIR_RAMP_STEP_MAX * (1 << CODEC_IIR_RAMP_INTVL_1_SAMP) / (sample_rate * ramp_ms / 1000);
 static uint32_t g_anc_linear_ramp_step_curr = 1193;
+
+static bool g_ff_coef_gain_ramping = false;
+static bool g_fb_coef_gain_ramping = false;
+static bool g_tt_coef_gain_ramping = false;
+static bool g_mc_coef_gain_ramping = false;
 
 enum ANC_IIR_ID_T {
     ANC_IIR_ID_0 = 0,
@@ -1429,41 +1429,48 @@ static void anc_ramp_set_timer(enum ANC_IIR_ID_T iir_id)
 {
     TRACE(1,"%s...",__func__);
 
-    if ((iir_id==ANC_IIR_ID_0) || (iir_id==ANC_IIR_ID_2)) {
+    if (iir_id < ANC_IIR_ID_NUM) {
         anc_switching_coef_delay_ff = ((MS_TO_TICKS(g_anc_linear_ramp_ms_curr)));
-    }
-
 #if defined(AUDIO_ANC_TT_HW)
-    if ((iir_id==ANC_IIR_ID_1) || (iir_id==ANC_IIR_ID_3)) {
         anc_switching_coef_delay_tt = ((MS_TO_TICKS(g_anc_linear_ramp_ms_curr)));
-    }
 #endif
-
-    if ((iir_id==ANC_IIR_ID_4) || (iir_id==ANC_IIR_ID_6)) {
         anc_switching_coef_delay_fb = ((MS_TO_TICKS(g_anc_linear_ramp_ms_curr)));
-    }
-
 #if defined(AUDIO_ANC_FB_MC_HW)
-    if ((iir_id==ANC_IIR_ID_5) || (iir_id==ANC_IIR_ID_7)) {
         anc_switching_coef_delay_mc = ((MS_TO_TICKS(g_anc_linear_ramp_ms_curr)));
-    }
 #endif
+    }
 
     return;
 }
 
+static bool anc_iir_switch_coeff_is_ramping(void)
+{
+    bool is_ramping = (g_ff_coef_gain_ramping
+                    || g_fb_coef_gain_ramping
+                    || g_mc_coef_gain_ramping
+                    || g_tt_coef_gain_ramping);
+
+    // TRACE(0, "%s: is_ramping(%d)", __func__, is_ramping);
+
+    return is_ramping;
+}
+
 static void anc_ramp_update_step(enum ANC_IIR_ID_T iir_id)
 {
-    if (anc_ramp_get_status(ramp_check_status) && (g_anc_linear_ramp_step_curr != g_anc_linear_ramp_step_new)) {
+    if ((g_anc_linear_ramp_step_curr != g_anc_linear_ramp_step_new) && (!anc_iir_switch_coeff_is_ramping())) {
         uint32_t lock;
         lock = int_lock();
         g_anc_linear_ramp_ms_curr = g_anc_linear_ramp_ms_new;
         g_anc_linear_ramp_step_curr = g_anc_linear_ramp_step_new;
         anc_ramp_set_timer(iir_id);
         int_unlock(lock);
-        codec->REG_224 &= ~(CODEC_CODEC_IIR0_RAMP_EN << iir_id);
+        for (int i = 0; i < ANC_IIR_ID_NUM; ++i) {
+            codec->REG_224 &= ~(CODEC_CODEC_IIR0_RAMP_CFG_UPDATE << i);
+        }
         codec->REG_220 = SET_BITFIELD(codec->REG_220, CODEC_CODEC_IIR_RAMP_STEP, g_anc_linear_ramp_step_curr);
-        codec->REG_224 |= (CODEC_CODEC_IIR0_RAMP_EN << iir_id);
+        for (int i = 0; i < ANC_IIR_ID_NUM; ++i) {
+            codec->REG_224 |= (CODEC_CODEC_IIR0_RAMP_CFG_UPDATE << i);
+        }
         TRACE(2,"%s:ramp ms=%d, ramp step=%d, iir_id=%d ...",__func__,g_anc_linear_ramp_ms_curr, g_anc_linear_ramp_step_curr, iir_id);
     }
 }
@@ -1518,12 +1525,10 @@ int32_t anc_ramp_set_time(uint32_t ms)
     g_anc_linear_ramp_ms_new = ms;
     g_anc_linear_ramp_step_new = anc_ramp_get_step(ANC_SAMP_RATE_DISABLE_PLL, ms);
     int_unlock(lock);
-#if defined(ANC_RAMP_DEBUG)
     TRACE(5,"%s:ramp ms cur=%d, ramp step cur=%d, ramp ms new=%d, ramp step new=%d...",__func__,g_anc_linear_ramp_ms_curr,
                                                                                                 g_anc_linear_ramp_step_curr,
                                                                                                 g_anc_linear_ramp_ms_new,
                                                                                                 g_anc_linear_ramp_step_new);
-#endif
 #else
     g_anc_linear_ramp_ms_curr = ANC_SMOOTH_RAMP_DELAY_MS;
 #endif
@@ -1926,6 +1931,15 @@ static int iir_coef_copy(volatile struct _anc_iir_coefs *iir_coefs, anc_iir_coef
     return 0;
 }
 
+static bool anc_debug_en = false;
+int32_t anc_process_set_debug_status(bool debug_en)
+{
+    TRACE(1,"%s: debug_en: %d ", __func__, debug_en);
+    anc_debug_en = debug_en;
+
+    return 0;
+}
+
 #if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH0)
 static int iir0_gaina_cfg_gain(void)
 {
@@ -1953,18 +1967,17 @@ static int iir0_gaina_cfg_gain(void)
         // TRACE(1,"%s:iir0_gaina:%d, REG_260=%d",__func__,iir0_gaina, GET_BITFIELD(codec->REG_260, CODEC_CODEC_IIR0_GAINA_EXT));
 #if defined(ANC_LINEAR_SMOOTH_CHECK)
         int32_t iir0_gaina_sync = GET_BITFIELD(codec->REG_2A0, CODEC_CODEC_IIR0_GAINA_EXT_OUT_SYNC);
+        int32_t iir0_gainb_sync = GET_BITFIELD(codec->REG_2A4, CODEC_CODEC_IIR0_GAINB_EXT_OUT_SYNC);
 #endif
         codec->REG_25C |= CODEC_CODEC_IIR0_GAIN_EXT_UPDATE;
         int_unlock(lock);
 #if defined(ANC_LINEAR_SMOOTH_CHECK)
-        if (anc_iir0_linear_smooth_fade_flag == 1) {
-            anc_iir0_linear_smooth_fade_flag = 0;
+        hal_sys_timer_delay_us(10);
+        if ((GET_BITFIELD(codec->REG_2A0, CODEC_CODEC_IIR0_GAINA_EXT_OUT_SYNC) != iir0_gaina_sync)
+          &&(GET_BITFIELD(codec->REG_2A4, CODEC_CODEC_IIR0_GAINB_EXT_OUT_SYNC) != iir0_gainb_sync)) {
             break;
-        } else {
-            hal_sys_timer_delay_us(10);
-            if (GET_BITFIELD(codec->REG_2A0, CODEC_CODEC_IIR0_GAINA_EXT_OUT_SYNC) != iir0_gaina_sync) {
-                break;
-            }
+        }
+        if (anc_debug_en) {
             TRACE(1,"%s:iir0_gaina:%d, REG_260=%d, REG_2A0=%d, ANC FADE CHECK,  NEED SET AGAIN !!!",__func__,iir0_gaina,
                                                             GET_BITFIELD(codec->REG_260, CODEC_CODEC_IIR0_GAINA_EXT),
                                                             GET_BITFIELD(codec->REG_2A0, CODEC_CODEC_IIR0_GAINA_EXT_OUT_SYNC));
@@ -2000,19 +2013,18 @@ static int iir0_gainb_cfg_gain(void)
         hal_sys_timer_delay_us(1);
         // TRACE(1,"%s:iir0_gainb:%d, REG_264=%d",__func__,iir0_gainb, GET_BITFIELD(codec->REG_264, CODEC_CODEC_IIR0_GAINB_EXT));
 #if defined(ANC_LINEAR_SMOOTH_CHECK)
+        int32_t iir0_gaina_sync = GET_BITFIELD(codec->REG_2A0, CODEC_CODEC_IIR0_GAINA_EXT_OUT_SYNC);
         int32_t iir0_gainb_sync = GET_BITFIELD(codec->REG_2A4, CODEC_CODEC_IIR0_GAINB_EXT_OUT_SYNC);
 #endif
         codec->REG_25C |= CODEC_CODEC_IIR0_GAIN_EXT_UPDATE;
         int_unlock(lock);
 #if defined(ANC_LINEAR_SMOOTH_CHECK)
-        if (anc_iir0_linear_smooth_fade_flag == 1) {
-            anc_iir0_linear_smooth_fade_flag = 0;
+        hal_sys_timer_delay_us(10);
+        if ((GET_BITFIELD(codec->REG_2A0, CODEC_CODEC_IIR0_GAINA_EXT_OUT_SYNC) != iir0_gaina_sync)
+          &&(GET_BITFIELD(codec->REG_2A4, CODEC_CODEC_IIR0_GAINB_EXT_OUT_SYNC) != iir0_gainb_sync)) {
             break;
-        } else {
-            hal_sys_timer_delay_us(10);
-            if (GET_BITFIELD(codec->REG_2A4, CODEC_CODEC_IIR0_GAINB_EXT_OUT_SYNC) != iir0_gainb_sync) {
-                break;
-            }
+        }
+        if (anc_debug_en) {
             TRACE(1,"%s:iir0_gainb:%d, REG_264=%d, REG_2A4=%d, ANC FADE CHECK,  NEED SET AGAIN !!!",__func__,iir0_gainb,
                                                             GET_BITFIELD(codec->REG_264, CODEC_CODEC_IIR0_GAINB_EXT),
                                                             GET_BITFIELD(codec->REG_2A4, CODEC_CODEC_IIR0_GAINB_EXT_OUT_SYNC));
@@ -2049,18 +2061,17 @@ static int iir1_gaina_cfg_gain(void)
         hal_sys_timer_delay_us(1);
 #if defined(ANC_LINEAR_SMOOTH_CHECK)
         int32_t iir1_gaina_sync = GET_BITFIELD(codec->REG_2A8, CODEC_CODEC_IIR1_GAINA_EXT_OUT_SYNC);
+        int32_t iir1_gainb_sync = GET_BITFIELD(codec->REG_2AC, CODEC_CODEC_IIR1_GAINB_EXT_OUT_SYNC);
 #endif
         codec->REG_25C |= CODEC_CODEC_IIR1_GAIN_EXT_UPDATE;
         int_unlock(lock);
 #if defined(ANC_LINEAR_SMOOTH_CHECK)
-        if (anc_iir1_linear_smooth_fade_flag == 1) {
-            anc_iir1_linear_smooth_fade_flag = 0;
+        hal_sys_timer_delay_us(10);
+        if ((GET_BITFIELD(codec->REG_2A8, CODEC_CODEC_IIR1_GAINA_EXT_OUT_SYNC) != iir1_gaina_sync)
+          &&(GET_BITFIELD(codec->REG_2AC, CODEC_CODEC_IIR1_GAINB_EXT_OUT_SYNC) != iir1_gainb_sync)) {
             break;
-        } else {
-            hal_sys_timer_delay_us(10);
-            if (GET_BITFIELD(codec->REG_2A8, CODEC_CODEC_IIR1_GAINA_EXT_OUT_SYNC) != iir1_gaina_sync) {
-                break;
-            }
+        }
+        if (anc_debug_en) {
             TRACE(1,"%s:iir1_gaina:%d, REG_268=%d, REG_2A8=%d, ANC FADE CHECK,  NEED SET AGAIN !!!",__func__,iir1_gaina,
                                                             GET_BITFIELD(codec->REG_268, CODEC_CODEC_IIR1_GAINA_EXT),
                                                             GET_BITFIELD(codec->REG_2A8, CODEC_CODEC_IIR1_GAINA_EXT_OUT_SYNC));
@@ -2096,19 +2107,19 @@ static int iir1_gainb_cfg_gain(void)
         codec->REG_26C = SET_BITFIELD(codec->REG_26C, CODEC_CODEC_IIR1_GAINB_EXT, iir1_gainb);
         hal_sys_timer_delay_us(1);
 #if defined(ANC_LINEAR_SMOOTH_CHECK)
+        int32_t iir1_gaina_sync = GET_BITFIELD(codec->REG_2A8, CODEC_CODEC_IIR1_GAINA_EXT_OUT_SYNC);
         int32_t iir1_gainb_sync = GET_BITFIELD(codec->REG_2AC, CODEC_CODEC_IIR1_GAINB_EXT_OUT_SYNC);
 #endif
         codec->REG_25C |= CODEC_CODEC_IIR1_GAIN_EXT_UPDATE;
         int_unlock(lock);
 #if defined(ANC_LINEAR_SMOOTH_CHECK)
-        if (anc_iir1_linear_smooth_fade_flag == 1) {
-            anc_iir1_linear_smooth_fade_flag = 0;
+        hal_sys_timer_delay_us(10);
+
+        if ((GET_BITFIELD(codec->REG_2A8, CODEC_CODEC_IIR1_GAINA_EXT_OUT_SYNC) != iir1_gaina_sync)
+          &&(GET_BITFIELD(codec->REG_2AC, CODEC_CODEC_IIR1_GAINB_EXT_OUT_SYNC) != iir1_gainb_sync)) {
             break;
-        } else {
-            hal_sys_timer_delay_us(10);
-            if (GET_BITFIELD(codec->REG_2AC, CODEC_CODEC_IIR1_GAINB_EXT_OUT_SYNC) != iir1_gainb_sync) {
-                break;
-            }
+        }
+        if (anc_debug_en) {
             TRACE(1,"%s:iir1_gainb:%d, REG_26C=%d, REG_2AC=%d, ANC FADE CHECK,  NEED SET AGAIN !!!",__func__,iir1_gainb,
                                                             GET_BITFIELD(codec->REG_26C, CODEC_CODEC_IIR1_GAINB_EXT),
                                                             GET_BITFIELD(codec->REG_2AC, CODEC_CODEC_IIR1_GAINB_EXT_OUT_SYNC));
@@ -2151,18 +2162,17 @@ static int iir4_gaina_cfg_gain(void)
         // TRACE(1,"%s:iir4_gaina:%d, REG_280=%d",__func__,iir4_gaina, GET_BITFIELD(codec->REG_280, CODEC_CODEC_IIR4_GAINA_EXT));
 #if defined(ANC_LINEAR_SMOOTH_CHECK)
         int32_t iir4_gaina_sync = GET_BITFIELD(codec->REG_2C0, CODEC_CODEC_IIR4_GAINA_EXT_OUT_SYNC);
+        int32_t iir4_gainb_sync = GET_BITFIELD(codec->REG_2C4, CODEC_CODEC_IIR4_GAINB_EXT_OUT_SYNC);
 #endif
         codec->REG_25C |= CODEC_CODEC_IIR4_GAIN_EXT_UPDATE;
         int_unlock(lock);
 #if defined(ANC_LINEAR_SMOOTH_CHECK)
-        if (anc_iir4_linear_smooth_fade_flag == 1) {
-            anc_iir4_linear_smooth_fade_flag = 0;
+        hal_sys_timer_delay_us(10);
+        if ((GET_BITFIELD(codec->REG_2C0, CODEC_CODEC_IIR4_GAINA_EXT_OUT_SYNC) != iir4_gaina_sync)
+          &&(GET_BITFIELD(codec->REG_2C4, CODEC_CODEC_IIR4_GAINB_EXT_OUT_SYNC) != iir4_gainb_sync)) {
             break;
-        } else {
-            hal_sys_timer_delay_us(10);
-            if (GET_BITFIELD(codec->REG_2C0, CODEC_CODEC_IIR4_GAINA_EXT_OUT_SYNC) != iir4_gaina_sync) {
-                break;
-            }
+        }
+        if (anc_debug_en) {
             TRACE(1,"%s:iir4_gaina:%d, REG_280=%d, REG_2C0=%d, ANC FADE CHECK,  NEED SET AGAIN !!!",__func__,iir4_gaina,
                                                             GET_BITFIELD(codec->REG_280, CODEC_CODEC_IIR4_GAINA_EXT),
                                                             GET_BITFIELD(codec->REG_2C0, CODEC_CODEC_IIR4_GAINA_EXT_OUT_SYNC));
@@ -2203,19 +2213,18 @@ static int iir4_gainb_cfg_gain(void)
         hal_sys_timer_delay_us(1);
         // TRACE(1,"%s:iir4_gainb:%d, REG_284=%d",__func__,iir4_gainb, GET_BITFIELD(codec->REG_284, CODEC_CODEC_IIR4_GAINB_EXT));
 #if defined(ANC_LINEAR_SMOOTH_CHECK)
+        int32_t iir4_gaina_sync = GET_BITFIELD(codec->REG_2C0, CODEC_CODEC_IIR4_GAINA_EXT_OUT_SYNC);
         int32_t iir4_gainb_sync = GET_BITFIELD(codec->REG_2C4, CODEC_CODEC_IIR4_GAINB_EXT_OUT_SYNC);
 #endif
         codec->REG_25C |= CODEC_CODEC_IIR4_GAIN_EXT_UPDATE;
         int_unlock(lock);
 #if defined(ANC_LINEAR_SMOOTH_CHECK)
-        if (anc_iir4_linear_smooth_fade_flag == 1) {
-            anc_iir4_linear_smooth_fade_flag = 0;
+        hal_sys_timer_delay_us(10);
+        if ((GET_BITFIELD(codec->REG_2C0, CODEC_CODEC_IIR4_GAINA_EXT_OUT_SYNC) != iir4_gaina_sync)
+          &&(GET_BITFIELD(codec->REG_2C4, CODEC_CODEC_IIR4_GAINB_EXT_OUT_SYNC) != iir4_gainb_sync)) {
             break;
-        } else {
-            hal_sys_timer_delay_us(10);
-            if (GET_BITFIELD(codec->REG_2C4, CODEC_CODEC_IIR4_GAINB_EXT_OUT_SYNC) != iir4_gainb_sync) {
-                break;
-            }
+        }
+        if (anc_debug_en) {
             TRACE(1,"%s:iir4_gainb:%d, REG_284=%d, REG_2C4=%d, ANC FADE CHECK,  NEED SET AGAIN !!!",__func__,iir4_gainb,
                                                             GET_BITFIELD(codec->REG_284, CODEC_CODEC_IIR4_GAINB_EXT),
                                                             GET_BITFIELD(codec->REG_2C4, CODEC_CODEC_IIR4_GAINB_EXT_OUT_SYNC));
@@ -2237,7 +2246,6 @@ static int iir5_gaina_cfg_gain(void)
     //TRACE(1,"%s:iir5_gaina:%d",__func__,iir5_gaina);
 
 #if defined(ANC_LINEAR_SMOOTH_CHECK)
-    int32_t iir5_gaina_fade_check_cnt = 0;
     for (int i=0; i<ANC_LINEAR_SMOOTH_CHECK_TIMES; ++i) {
 #endif
         lock = int_lock();
@@ -2250,21 +2258,17 @@ static int iir5_gaina_cfg_gain(void)
         hal_sys_timer_delay_us(1);
 #if defined(ANC_LINEAR_SMOOTH_CHECK)
         int32_t iir5_gaina_sync = GET_BITFIELD(codec->REG_2C8, CODEC_CODEC_IIR5_GAINA_EXT_OUT_SYNC);
+        int32_t iir5_gainb_sync = GET_BITFIELD(codec->REG_2CC, CODEC_CODEC_IIR5_GAINB_EXT_OUT_SYNC);
 #endif
         codec->REG_25C |= CODEC_CODEC_IIR5_GAIN_EXT_UPDATE;
         int_unlock(lock);
 #if defined(ANC_LINEAR_SMOOTH_CHECK)
-        if (anc_iir5_linear_smooth_fade_flag == 1) {
-            hal_sys_timer_delay_us(10);
-            if (GET_BITFIELD(codec->REG_2C8, CODEC_CODEC_IIR5_GAINA_EXT_OUT_SYNC) != iir5_gaina_sync) {
-                anc_iir5_linear_smooth_fade_flag = 0;
-                break;
-            }
-            ++iir5_gaina_fade_check_cnt;
-            if (iir5_gaina_fade_check_cnt == ANC_LINEAR_SMOOTH_CHECK_TIMES) {
-                anc_iir5_linear_smooth_fade_flag = 0;
-                TRACE(1,"%s: fade error !!!",__func__);
-            }
+        hal_sys_timer_delay_us(10);
+        if ((GET_BITFIELD(codec->REG_2C8, CODEC_CODEC_IIR5_GAINA_EXT_OUT_SYNC) != iir5_gaina_sync)
+          &&(GET_BITFIELD(codec->REG_2CC, CODEC_CODEC_IIR5_GAINB_EXT_OUT_SYNC) != iir5_gainb_sync)) {
+            break;
+        }
+        if (anc_debug_en) {
             TRACE(1,"%s:iir5_gaina:%d, REG_288=%d, REG_2C8=%d, ANC FADE CHECK,  NEED SET AGAIN !!!",__func__,iir5_gaina,
                                                             GET_BITFIELD(codec->REG_288, CODEC_CODEC_IIR5_GAINA_EXT),
                                                             GET_BITFIELD(codec->REG_2C8, CODEC_CODEC_IIR5_GAINA_EXT_OUT_SYNC));
@@ -2284,7 +2288,6 @@ static int iir5_gainb_cfg_gain(void)
     //TRACE(1,"%s:iir5_gaina:%d",__func__,iir5_gaina);
 
 #if defined(ANC_LINEAR_SMOOTH_CHECK)
-    int32_t iir5_gainb_fade_check_cnt = 0;
     for (int i=0; i<ANC_LINEAR_SMOOTH_CHECK_TIMES; ++i) {
 #endif
         lock = int_lock();
@@ -2296,22 +2299,19 @@ static int iir5_gainb_cfg_gain(void)
         codec->REG_28C = SET_BITFIELD(codec->REG_28C, CODEC_CODEC_IIR5_GAINB_EXT, iir5_gainb);
         hal_sys_timer_delay_us(1);
 #if defined(ANC_LINEAR_SMOOTH_CHECK)
+        int32_t iir5_gaina_sync = GET_BITFIELD(codec->REG_2C8, CODEC_CODEC_IIR5_GAINA_EXT_OUT_SYNC);
         int32_t iir5_gainb_sync = GET_BITFIELD(codec->REG_2CC, CODEC_CODEC_IIR5_GAINB_EXT_OUT_SYNC);
 #endif
         codec->REG_25C |= CODEC_CODEC_IIR5_GAIN_EXT_UPDATE;
         int_unlock(lock);
 #if defined(ANC_LINEAR_SMOOTH_CHECK)
-        if (anc_iir5_linear_smooth_fade_flag == 1) {
-            hal_sys_timer_delay_us(10);
-            if (GET_BITFIELD(codec->REG_2CC, CODEC_CODEC_IIR5_GAINB_EXT_OUT_SYNC) != iir5_gainb_sync) {
-                anc_iir5_linear_smooth_fade_flag = 0;
-                break;
-            }
-            ++iir5_gainb_fade_check_cnt;
-            if (iir5_gainb_fade_check_cnt == ANC_LINEAR_SMOOTH_CHECK_TIMES) {
-                anc_iir5_linear_smooth_fade_flag = 0;
-                TRACE(1,"%s: fade error !!!",__func__);
-            }
+        hal_sys_timer_delay_us(10);
+        if ((GET_BITFIELD(codec->REG_2C8, CODEC_CODEC_IIR5_GAINA_EXT_OUT_SYNC) != iir5_gaina_sync)
+          &&(GET_BITFIELD(codec->REG_2CC, CODEC_CODEC_IIR5_GAINB_EXT_OUT_SYNC) != iir5_gainb_sync)) {
+            break;
+        }
+        if (anc_debug_en) {
+
             TRACE(1,"%s:iir5_gainb:%d, REG_28C=%d, REG_2CC=%d, ANC FADE CHECK,  NEED SET AGAIN !!!",__func__,iir5_gainb,
                                                             GET_BITFIELD(codec->REG_28C, CODEC_CODEC_IIR5_GAINB_EXT),
                                                             GET_BITFIELD(codec->REG_2CC, CODEC_CODEC_IIR5_GAINB_EXT_OUT_SYNC));
@@ -2350,18 +2350,17 @@ static int iir2_gaina_cfg_gain(void)
         hal_sys_timer_delay_us(1);
 #if defined(ANC_LINEAR_SMOOTH_CHECK)
         int32_t iir2_gaina_sync = GET_BITFIELD(codec->REG_2B0, CODEC_CODEC_IIR2_GAINA_EXT_OUT_SYNC);
+        int32_t iir2_gainb_sync = GET_BITFIELD(codec->REG_2B4, CODEC_CODEC_IIR2_GAINB_EXT_OUT_SYNC);
 #endif
         codec->REG_25C |= CODEC_CODEC_IIR2_GAIN_EXT_UPDATE;
         int_unlock(lock);
 #if defined(ANC_LINEAR_SMOOTH_CHECK)
-        if (anc_iir2_linear_smooth_fade_flag == 1) {
-            anc_iir2_linear_smooth_fade_flag = 0;
+        hal_sys_timer_delay_us(10);
+        if ((GET_BITFIELD(codec->REG_2B0, CODEC_CODEC_IIR2_GAINA_EXT_OUT_SYNC) != iir2_gaina_sync)
+          &&(GET_BITFIELD(codec->REG_2B4, CODEC_CODEC_IIR2_GAINB_EXT_OUT_SYNC) != iir2_gainb_sync)) {
             break;
-        } else {
-            hal_sys_timer_delay_us(10);
-            if (GET_BITFIELD(codec->REG_2B0, CODEC_CODEC_IIR2_GAINA_EXT_OUT_SYNC) != iir2_gaina_sync) {
-                break;
-            }
+        }
+        if (anc_debug_en) {
             TRACE(1,"%s:iir2_gaina:%d, REG_270=%d, REG_2B0=%d, ANC FADE CHECK,  NEED SET AGAIN !!!",__func__,iir2_gaina,
                                                             GET_BITFIELD(codec->REG_270, CODEC_CODEC_IIR2_GAINA_EXT),
                                                             GET_BITFIELD(codec->REG_2B0, CODEC_CODEC_IIR2_GAINA_EXT_OUT_SYNC));
@@ -2396,19 +2395,18 @@ static int iir2_gainb_cfg_gain(void)
         codec->REG_274 = SET_BITFIELD(codec->REG_274, CODEC_CODEC_IIR2_GAINB_EXT, iir2_gainb);
         hal_sys_timer_delay_us(1);
 #if defined(ANC_LINEAR_SMOOTH_CHECK)
+        int32_t iir2_gaina_sync = GET_BITFIELD(codec->REG_2B0, CODEC_CODEC_IIR2_GAINA_EXT_OUT_SYNC);
         int32_t iir2_gainb_sync = GET_BITFIELD(codec->REG_2B4, CODEC_CODEC_IIR2_GAINB_EXT_OUT_SYNC);
 #endif
         codec->REG_25C |= CODEC_CODEC_IIR2_GAIN_EXT_UPDATE;
         int_unlock(lock);
 #if defined(ANC_LINEAR_SMOOTH_CHECK)
-        if (anc_iir2_linear_smooth_fade_flag == 1) {
-            anc_iir2_linear_smooth_fade_flag = 0;
+        hal_sys_timer_delay_us(10);
+        if ((GET_BITFIELD(codec->REG_2B0, CODEC_CODEC_IIR2_GAINA_EXT_OUT_SYNC) != iir2_gaina_sync)
+          &&(GET_BITFIELD(codec->REG_2B4, CODEC_CODEC_IIR2_GAINB_EXT_OUT_SYNC) != iir2_gainb_sync)) {
             break;
-        } else {
-            hal_sys_timer_delay_us(10);
-            if (GET_BITFIELD(codec->REG_2B4, CODEC_CODEC_IIR2_GAINB_EXT_OUT_SYNC) != iir2_gainb_sync) {
-                break;
-            }
+        }
+        if (anc_debug_en) {
             TRACE(1,"%s:iir2_gainb:%d, REG_274=%d, REG_2B4=%d, ANC FADE CHECK,  NEED SET AGAIN !!!",__func__,iir2_gainb,
                                                             GET_BITFIELD(codec->REG_274, CODEC_CODEC_IIR2_GAINB_EXT),
                                                             GET_BITFIELD(codec->REG_2B4, CODEC_CODEC_IIR2_GAINB_EXT_OUT_SYNC));
@@ -2447,18 +2445,17 @@ static int iir3_gaina_cfg_gain(void)
         hal_sys_timer_delay_us(1);
 #if defined(ANC_LINEAR_SMOOTH_CHECK)
         int32_t iir3_gaina_sync = GET_BITFIELD(codec->REG_2B8, CODEC_CODEC_IIR3_GAINA_EXT_OUT_SYNC);
+        int32_t iir3_gainb_sync = GET_BITFIELD(codec->REG_2BC, CODEC_CODEC_IIR3_GAINB_EXT_OUT_SYNC);
 #endif
         codec->REG_25C |= CODEC_CODEC_IIR3_GAIN_EXT_UPDATE;
         int_unlock(lock);
 #if defined(ANC_LINEAR_SMOOTH_CHECK)
-        if (anc_iir3_linear_smooth_fade_flag == 1) {
-            anc_iir3_linear_smooth_fade_flag = 0;
+        hal_sys_timer_delay_us(10);
+        if ((GET_BITFIELD(codec->REG_2B8, CODEC_CODEC_IIR3_GAINA_EXT_OUT_SYNC) != iir3_gaina_sync)
+          &&(GET_BITFIELD(codec->REG_2BC, CODEC_CODEC_IIR3_GAINB_EXT_OUT_SYNC) != iir3_gainb_sync)) {
             break;
-        } else {
-            hal_sys_timer_delay_us(10);
-            if (GET_BITFIELD(codec->REG_2B8, CODEC_CODEC_IIR3_GAINA_EXT_OUT_SYNC) != iir3_gaina_sync) {
-                break;
-            }
+        }
+        if (anc_debug_en) {
             TRACE(1,"%s:iir3_gaina:%d, REG_278=%d, REG_2B8=%d, ANC FADE CHECK,  NEED SET AGAIN !!!",__func__,iir3_gaina,
                                                             GET_BITFIELD(codec->REG_278, CODEC_CODEC_IIR3_GAINA_EXT),
                                                             GET_BITFIELD(codec->REG_2B8, CODEC_CODEC_IIR3_GAINA_EXT_OUT_SYNC));
@@ -2494,19 +2491,21 @@ static int iir3_gainb_cfg_gain(void)
         codec->REG_27C = SET_BITFIELD(codec->REG_27C, CODEC_CODEC_IIR3_GAINB_EXT, iir3_gainb);
         hal_sys_timer_delay_us(1);
 #if defined(ANC_LINEAR_SMOOTH_CHECK)
+        int32_t iir3_gaina_sync = GET_BITFIELD(codec->REG_2B8, CODEC_CODEC_IIR3_GAINA_EXT_OUT_SYNC);
         int32_t iir3_gainb_sync = GET_BITFIELD(codec->REG_2BC, CODEC_CODEC_IIR3_GAINB_EXT_OUT_SYNC);
 #endif
         codec->REG_25C |= CODEC_CODEC_IIR3_GAIN_EXT_UPDATE;
         int_unlock(lock);
 #if defined(ANC_LINEAR_SMOOTH_CHECK)
-        if (anc_iir3_linear_smooth_fade_flag == 1) {
-            anc_iir3_linear_smooth_fade_flag = 0;
+        hal_sys_timer_delay_us(10);
+        if ((GET_BITFIELD(codec->REG_2B8, CODEC_CODEC_IIR3_GAINA_EXT_OUT_SYNC) != iir3_gaina_sync)
+          &&(GET_BITFIELD(codec->REG_2BC, CODEC_CODEC_IIR3_GAINB_EXT_OUT_SYNC) != iir3_gainb_sync)) {
             break;
-        } else {
-            hal_sys_timer_delay_us(10);
-            if (GET_BITFIELD(codec->REG_2BC, CODEC_CODEC_IIR3_GAINB_EXT_OUT_SYNC) != iir3_gainb_sync) {
-                break;
-            }
+        }
+        if (anc_debug_en) {
+            TRACE(1,"%s:REG_278=%d, REG_2B8=%d, ANC FADE CHECK,  NEED SET AGAIN !!!",__func__,
+                                                            GET_BITFIELD(codec->REG_278, CODEC_CODEC_IIR3_GAINA_EXT),
+                                                            GET_BITFIELD(codec->REG_2B8, CODEC_CODEC_IIR3_GAINA_EXT_OUT_SYNC));
             TRACE(1,"%s:iir3_gainb:%d, REG_27C=%d, REG_2BC=%d, ANC FADE CHECK,  NEED SET AGAIN !!!",__func__,iir3_gainb,
                                                             GET_BITFIELD(codec->REG_27C, CODEC_CODEC_IIR3_GAINB_EXT),
                                                             GET_BITFIELD(codec->REG_2BC, CODEC_CODEC_IIR3_GAINB_EXT_OUT_SYNC));
@@ -2545,18 +2544,17 @@ static int iir6_gaina_cfg_gain(void)
         hal_sys_timer_delay_us(1);
 #if defined(ANC_LINEAR_SMOOTH_CHECK)
         int32_t iir6_gaina_sync = GET_BITFIELD(codec->REG_2D0, CODEC_CODEC_IIR6_GAINA_EXT_OUT_SYNC);
+        int32_t iir6_gainb_sync = GET_BITFIELD(codec->REG_2D4, CODEC_CODEC_IIR6_GAINB_EXT_OUT_SYNC);
 #endif
         codec->REG_25C |= CODEC_CODEC_IIR6_GAIN_EXT_UPDATE;
         int_unlock(lock);
 #if defined(ANC_LINEAR_SMOOTH_CHECK)
-        if (anc_iir6_linear_smooth_fade_flag == 1) {
-            anc_iir6_linear_smooth_fade_flag = 0;
+        hal_sys_timer_delay_us(10);
+        if ((GET_BITFIELD(codec->REG_2D0, CODEC_CODEC_IIR6_GAINA_EXT_OUT_SYNC) != iir6_gaina_sync)
+          &&(GET_BITFIELD(codec->REG_2D4, CODEC_CODEC_IIR6_GAINB_EXT_OUT_SYNC) != iir6_gainb_sync)) {
             break;
-        } else {
-            hal_sys_timer_delay_us(10);
-            if (GET_BITFIELD(codec->REG_2D0, CODEC_CODEC_IIR6_GAINA_EXT_OUT_SYNC) != iir6_gaina_sync) {
-                break;
-            }
+        }
+        if (anc_debug_en) {
             TRACE(1,"%s:iir6_gaina:%d, REG_290=%d, REG_2D0=%d, ANC FADE CHECK,  NEED SET AGAIN !!!",__func__,iir6_gaina,
                                                             GET_BITFIELD(codec->REG_290, CODEC_CODEC_IIR6_GAINA_EXT),
                                                             GET_BITFIELD(codec->REG_2D0, CODEC_CODEC_IIR6_GAINA_EXT_OUT_SYNC));
@@ -2594,19 +2592,18 @@ static int iir6_gainb_cfg_gain(void)
         codec->REG_294 = SET_BITFIELD(codec->REG_294,CODEC_CODEC_IIR6_GAINB_EXT,iir6_gainb);
         hal_sys_timer_delay_us(1);
 #if defined(ANC_LINEAR_SMOOTH_CHECK)
+        int32_t iir6_gaina_sync = GET_BITFIELD(codec->REG_2D0, CODEC_CODEC_IIR6_GAINA_EXT_OUT_SYNC);
         int32_t iir6_gainb_sync = GET_BITFIELD(codec->REG_2D4, CODEC_CODEC_IIR6_GAINB_EXT_OUT_SYNC);
 #endif
         codec->REG_25C |= CODEC_CODEC_IIR6_GAIN_EXT_UPDATE;
         int_unlock(lock);
 #if defined(ANC_LINEAR_SMOOTH_CHECK)
-        if (anc_iir6_linear_smooth_fade_flag == 1) {
-            anc_iir6_linear_smooth_fade_flag = 0;
+        hal_sys_timer_delay_us(10);
+        if ((GET_BITFIELD(codec->REG_2D0, CODEC_CODEC_IIR6_GAINA_EXT_OUT_SYNC) != iir6_gaina_sync)
+          &&(GET_BITFIELD(codec->REG_2D4, CODEC_CODEC_IIR6_GAINB_EXT_OUT_SYNC) != iir6_gainb_sync)) {
             break;
-        } else {
-            hal_sys_timer_delay_us(10);
-            if (GET_BITFIELD(codec->REG_2D4, CODEC_CODEC_IIR6_GAINB_EXT_OUT_SYNC) != iir6_gainb_sync) {
-                break;
-            }
+        }
+        if (anc_debug_en) {
             TRACE(1,"%s:iir6_gainb:%d, REG_294=%d, REG_2D4=%d, ANC FADE CHECK,  NEED SET AGAIN !!!",__func__,iir6_gainb,
                                                             GET_BITFIELD(codec->REG_294, CODEC_CODEC_IIR6_GAINB_EXT),
                                                             GET_BITFIELD(codec->REG_2D4, CODEC_CODEC_IIR6_GAINB_EXT_OUT_SYNC));
@@ -2626,7 +2623,6 @@ static int iir7_gaina_cfg_gain(void)
 
     //TRACE(1,"%s:iir7_gaina:%d",__func__,iir7_gaina);
 #if defined(ANC_LINEAR_SMOOTH_CHECK)
-    int32_t iir7_gaina_fade_check_cnt=0;
     for (int i=0; i<ANC_LINEAR_SMOOTH_CHECK_TIMES; ++i) {
 #endif
         lock = int_lock();
@@ -2639,21 +2635,17 @@ static int iir7_gaina_cfg_gain(void)
         hal_sys_timer_delay_us(1);
 #if defined(ANC_LINEAR_SMOOTH_CHECK)
         int32_t iir7_gaina_sync = GET_BITFIELD(codec->REG_2D8, CODEC_CODEC_IIR7_GAINA_EXT_OUT_SYNC);
+        int32_t iir7_gainb_sync = GET_BITFIELD(codec->REG_2DC, CODEC_CODEC_IIR7_GAINB_EXT_OUT_SYNC);
 #endif
         codec->REG_25C |= CODEC_CODEC_IIR7_GAIN_EXT_UPDATE;
         int_unlock(lock);
 #if defined(ANC_LINEAR_SMOOTH_CHECK)
-        if (anc_iir7_linear_smooth_fade_flag == 1) {
-            hal_sys_timer_delay_us(10);
-            if (GET_BITFIELD(codec->REG_2D8, CODEC_CODEC_IIR7_GAINA_EXT_OUT_SYNC) != iir7_gaina_sync) {
-                anc_iir7_linear_smooth_fade_flag = 0;
-                break;
-            }
-            ++iir7_gaina_fade_check_cnt;
-            if (iir7_gaina_fade_check_cnt == ANC_LINEAR_SMOOTH_CHECK_TIMES) {
-                anc_iir7_linear_smooth_fade_flag = 0;
-                TRACE(1,"%s: fade error !!!",__func__);
-            }
+        hal_sys_timer_delay_us(10);
+        if ((GET_BITFIELD(codec->REG_2D8, CODEC_CODEC_IIR7_GAINA_EXT_OUT_SYNC) != iir7_gaina_sync)
+          &&(GET_BITFIELD(codec->REG_2DC, CODEC_CODEC_IIR7_GAINB_EXT_OUT_SYNC) != iir7_gainb_sync)) {
+            break;
+        }
+        if (anc_debug_en) {
             TRACE(1,"%s:iir7_gaina:%d, REG_298=%d, REG_2D8=%d, ANC FADE CHECK,  NEED SET AGAIN !!!",__func__,iir7_gaina,
                                                             GET_BITFIELD(codec->REG_298, CODEC_CODEC_IIR7_GAINA_EXT),
                                                             GET_BITFIELD(codec->REG_2D8, CODEC_CODEC_IIR7_GAINA_EXT_OUT_SYNC));
@@ -2674,7 +2666,6 @@ static int iir7_gainb_cfg_gain(void)
     //TRACE(1,"%s:iir5_gaina:%d",__func__,iir5_gaina);
 
 #if defined(ANC_LINEAR_SMOOTH_CHECK)
-    int32_t iir7_gainb_fade_check_cnt=0;
     for (int i=0; i<ANC_LINEAR_SMOOTH_CHECK_TIMES; ++i) {
 #endif
         lock = int_lock();
@@ -2686,22 +2677,19 @@ static int iir7_gainb_cfg_gain(void)
         codec->REG_29C=SET_BITFIELD(codec->REG_29C,CODEC_CODEC_IIR7_GAINB_EXT,iir7_gainb);
         hal_sys_timer_delay_us(1);
 #if defined(ANC_LINEAR_SMOOTH_CHECK)
+        int32_t iir7_gaina_sync = GET_BITFIELD(codec->REG_2D8, CODEC_CODEC_IIR7_GAINA_EXT_OUT_SYNC);
         int32_t iir7_gainb_sync = GET_BITFIELD(codec->REG_2DC, CODEC_CODEC_IIR7_GAINB_EXT_OUT_SYNC);
 #endif
         codec->REG_25C |= CODEC_CODEC_IIR7_GAIN_EXT_UPDATE;
         int_unlock(lock);
 #if defined(ANC_LINEAR_SMOOTH_CHECK)
-        if (anc_iir7_linear_smooth_fade_flag == 1) {
-            hal_sys_timer_delay_us(10);
-            if (GET_BITFIELD(codec->REG_2DC, CODEC_CODEC_IIR7_GAINB_EXT_OUT_SYNC) != iir7_gainb_sync) {
-                anc_iir7_linear_smooth_fade_flag = 0;
-                break;
-            }
-            ++iir7_gainb_fade_check_cnt;
-            if (iir7_gainb_fade_check_cnt == ANC_LINEAR_SMOOTH_CHECK_TIMES) {
-                anc_iir7_linear_smooth_fade_flag = 0;
-                TRACE(1,"%s: fade error !!!",__func__);
-            }
+        hal_sys_timer_delay_us(10);
+        if ((GET_BITFIELD(codec->REG_2D8, CODEC_CODEC_IIR7_GAINA_EXT_OUT_SYNC) != iir7_gaina_sync)
+          &&(GET_BITFIELD(codec->REG_2DC, CODEC_CODEC_IIR7_GAINB_EXT_OUT_SYNC) != iir7_gainb_sync)) {
+            break;
+        }
+        if (anc_debug_en) {
+
             TRACE(1,"%s:iir7_gainb:%d, REG_29C=%d, REG_2DC=%d, ANC FADE CHECK, NEED SET AGAIN !!!",__func__,iir7_gainb,
                                                             GET_BITFIELD(codec->REG_29C, CODEC_CODEC_IIR7_GAINB_EXT),
                                                             GET_BITFIELD(codec->REG_2DC, CODEC_CODEC_IIR7_GAINB_EXT_OUT_SYNC));
@@ -5209,57 +5197,85 @@ static void anc_ctrl_reg_init(void)
 #ifdef ANC_FAST_CALIB_MODE
     if (analog_debug_get_anc_calib_mode()) {
         anc_switching_gain_delay_ff = ANC_SET_GAIN_DELAY_SHORT;
-        anc_switching_coef_delay_ff = ANC_SET_GAIN_DELAY_SHORT+ANC_SET_GAIN_CALIB_TIME;
 #if defined(AUDIO_ANC_TT_HW)
         anc_switching_gain_delay_tt = ANC_SET_GAIN_DELAY_SHORT;
-        anc_switching_coef_delay_tt = ANC_SET_GAIN_DELAY_SHORT+ANC_SET_GAIN_CALIB_TIME;
 #endif
         anc_switching_gain_delay_fb = ANC_SET_GAIN_DELAY_SHORT;
-        anc_switching_coef_delay_fb = ANC_SET_GAIN_DELAY_SHORT+ANC_SET_GAIN_CALIB_TIME;
 #if defined(AUDIO_ANC_FB_MC_HW)
         anc_switching_gain_delay_mc = ANC_SET_GAIN_DELAY_SHORT;
-        anc_switching_coef_delay_mc = ANC_SET_GAIN_DELAY_SHORT+ANC_SET_GAIN_CALIB_TIME;
 #endif
 
 #if defined(AUDIO_PSAP_DEHOWLING_HW)
         psap_dehowling_switching_gain_delay = ANC_SET_GAIN_DELAY_SHORT;
-        psap_dehowling_switching_coef_delay = ANC_SET_GAIN_DELAY_SHORT+ANC_SET_GAIN_CALIB_TIME;
 #endif
 #if defined(AUDIO_ANC_SPKCALIB_HW)
         spkcalib_switching_gain_delay = ANC_SET_GAIN_DELAY_SHORT;
-        spkcalib_switching_coef_delay = ANC_SET_GAIN_DELAY_SHORT+ANC_SET_GAIN_CALIB_TIME;
 #endif
 #if defined(AUDIO_PSAP_EQ_HW)
         psap_eq_switching_gain_delay = ANC_SET_GAIN_DELAY_SHORT;
+#endif
+
+#if !defined(ANC_IIR_LINEAR_SMOOTH_MODE)
+        anc_switching_coef_delay_ff = ANC_SET_GAIN_DELAY_SHORT+ANC_SET_GAIN_CALIB_TIME;
+#if defined(AUDIO_ANC_TT_HW)
+        anc_switching_coef_delay_tt = ANC_SET_GAIN_DELAY_SHORT+ANC_SET_GAIN_CALIB_TIME;
+#endif
+        anc_switching_coef_delay_fb = ANC_SET_GAIN_DELAY_SHORT+ANC_SET_GAIN_CALIB_TIME;
+#if defined(AUDIO_ANC_FB_MC_HW)
+        anc_switching_coef_delay_mc = ANC_SET_GAIN_DELAY_SHORT+ANC_SET_GAIN_CALIB_TIME;
+#endif
+#if defined(AUDIO_PSAP_DEHOWLING_HW)
+        psap_dehowling_switching_coef_delay = ANC_SET_GAIN_DELAY_SHORT+ANC_SET_GAIN_CALIB_TIME;
+#endif
+#if defined(AUDIO_ANC_SPKCALIB_HW)
+        spkcalib_switching_coef_delay = ANC_SET_GAIN_DELAY_SHORT+ANC_SET_GAIN_CALIB_TIME;
+#endif
+#if defined(AUDIO_PSAP_EQ_HW)
         psap_eq_switching_coef_delay = ANC_SET_GAIN_DELAY_SHORT+ANC_SET_GAIN_CALIB_TIME;
 #endif
+#endif
+
     } else
 #endif
     {
         anc_switching_gain_delay_ff = ANC_SET_GAIN_DELAY_LONG;
-        anc_switching_coef_delay_ff = ANC_SET_GAIN_DELAY_LONG+ANC_SET_GAIN_TIME;
 #if defined(AUDIO_ANC_TT_HW)
         anc_switching_gain_delay_tt = ANC_SET_GAIN_DELAY_LONG;
-        anc_switching_coef_delay_tt = ANC_SET_GAIN_DELAY_LONG+ANC_SET_GAIN_TIME;
 #endif
         anc_switching_gain_delay_fb = ANC_SET_GAIN_DELAY_LONG;
-        anc_switching_coef_delay_fb = ANC_SET_GAIN_DELAY_LONG+ANC_SET_GAIN_TIME;
 #if defined(AUDIO_ANC_FB_MC_HW)
         anc_switching_gain_delay_mc = ANC_SET_GAIN_DELAY_LONG;
-        anc_switching_coef_delay_mc = ANC_SET_GAIN_DELAY_LONG+ANC_SET_GAIN_TIME;
 #endif
 #if defined(AUDIO_PSAP_DEHOWLING_HW)
         psap_dehowling_switching_gain_delay = ANC_SET_GAIN_DELAY_LONG;
-        psap_dehowling_switching_coef_delay = ANC_SET_GAIN_DELAY_LONG+ANC_SET_GAIN_TIME;
 #endif
 #if defined(AUDIO_ANC_SPKCALIB_HW)
         spkcalib_switching_gain_delay = ANC_SET_GAIN_DELAY_LONG;
-        spkcalib_switching_coef_delay = ANC_SET_GAIN_DELAY_LONG+ANC_SET_GAIN_TIME;
 #endif
 #if defined(AUDIO_PSAP_EQ_HW)
         psap_eq_switching_gain_delay = ANC_SET_GAIN_DELAY_LONG;
+#endif
+
+#if !defined(ANC_IIR_LINEAR_SMOOTH_MODE)
+        anc_switching_coef_delay_ff = ANC_SET_GAIN_DELAY_LONG+ANC_SET_GAIN_TIME;
+#if defined(AUDIO_ANC_TT_HW)
+        anc_switching_coef_delay_tt = ANC_SET_GAIN_DELAY_LONG+ANC_SET_GAIN_TIME;
+#endif
+        anc_switching_coef_delay_fb = ANC_SET_GAIN_DELAY_LONG+ANC_SET_GAIN_TIME;
+#if defined(AUDIO_ANC_FB_MC_HW)
+        anc_switching_coef_delay_mc = ANC_SET_GAIN_DELAY_LONG+ANC_SET_GAIN_TIME;
+#endif
+#if defined(AUDIO_PSAP_DEHOWLING_HW)
+        psap_dehowling_switching_coef_delay = ANC_SET_GAIN_DELAY_LONG+ANC_SET_GAIN_TIME;
+#endif
+#if defined(AUDIO_ANC_SPKCALIB_HW)
+        spkcalib_switching_coef_delay = ANC_SET_GAIN_DELAY_LONG+ANC_SET_GAIN_TIME;
+#endif
+#if defined(AUDIO_PSAP_EQ_HW)
         psap_eq_switching_coef_delay = ANC_SET_GAIN_DELAY_LONG+ANC_SET_GAIN_TIME;
 #endif
+#endif
+
     }
 
     anc_ff_using_flag = 0;
@@ -5293,8 +5309,10 @@ static void anc_iir0_init(void)
 #if defined(ANC_IIR_LINEAR_SMOOTH_MODE)
     anc_iir_reg_reset(ANC_IIR_ID_0);
     codec->REG_248 |= CODEC_CODEC_IIR0_GAINCAL_EXT_BYPASS;
+    codec->REG_224 &= ~CODEC_CODEC_IIR0_RAMP_CFG_UPDATE;
     codec->REG_220 = SET_BITFIELD(codec->REG_220, CODEC_CODEC_IIR_RAMP_STEP, g_anc_linear_ramp_step_curr);
     codec->REG_220 = SET_BITFIELD(codec->REG_220, CODEC_CODEC_IIR_RAMP_INTERVAL, CODEC_IIR_RAMP_INTVL_1_SAMP);
+    codec->REG_224 |= CODEC_CODEC_IIR0_RAMP_CFG_UPDATE;
 #else
 
     anc_iir_coefs  iir_coef_gain_ramp_ff;
@@ -5406,9 +5424,6 @@ static void anc_iir0_init(void)
 #endif
 
     iir0_coef_using = 0;
-#if defined(ANC_LINEAR_SMOOTH_CHECK)
-    anc_iir0_linear_smooth_fade_flag = 0;
-#endif
 }
 
 #if defined(AUDIO_ANC_TT_HW)
@@ -5424,8 +5439,10 @@ static void anc_iir1_init(void)
 #if defined(ANC_IIR_LINEAR_SMOOTH_MODE)
     anc_iir_reg_reset(ANC_IIR_ID_1);
     codec->REG_24C |= CODEC_CODEC_IIR1_GAINCAL_EXT_BYPASS;
+    codec->REG_224 &= ~CODEC_CODEC_IIR1_RAMP_CFG_UPDATE;
     codec->REG_220 = SET_BITFIELD(codec->REG_220, CODEC_CODEC_IIR_RAMP_STEP, g_anc_linear_ramp_step_curr);
     codec->REG_220 = SET_BITFIELD(codec->REG_220, CODEC_CODEC_IIR_RAMP_INTERVAL, CODEC_IIR_RAMP_INTVL_1_SAMP);
+    codec->REG_224 |= CODEC_CODEC_IIR1_RAMP_CFG_UPDATE;
 #else
     codec->REG_24C &= ~CODEC_CODEC_IIR1_ENABLE;
     codec->REG_24C &= ~CODEC_CODEC_IIR1_IIRA_ENABLE;
@@ -5539,9 +5556,6 @@ static void anc_iir1_init(void)
 #endif
 
     iir1_coef_using = 0;
-#if defined(ANC_LINEAR_SMOOTH_CHECK)
-    anc_iir1_linear_smooth_fade_flag = 0;
-#endif
 }
 #endif
 
@@ -5557,8 +5571,10 @@ static void anc_iir4_init(void)
 #if defined(ANC_IIR_LINEAR_SMOOTH_MODE)
     anc_iir_reg_reset(ANC_IIR_ID_4);
     codec->REG_680 |= CODEC_CODEC_IIR4_GAINCAL_EXT_BYPASS;
+    codec->REG_224 &= ~CODEC_CODEC_IIR4_RAMP_CFG_UPDATE;
     codec->REG_220 = SET_BITFIELD(codec->REG_220, CODEC_CODEC_IIR_RAMP_STEP, g_anc_linear_ramp_step_curr);
     codec->REG_220 = SET_BITFIELD(codec->REG_220, CODEC_CODEC_IIR_RAMP_INTERVAL, CODEC_IIR_RAMP_INTVL_1_SAMP);
+    codec->REG_224 |= CODEC_CODEC_IIR4_RAMP_CFG_UPDATE;
 #else
     codec->REG_680 &= ~CODEC_CODEC_IIR4_ENABLE;
     codec->REG_680 &= ~CODEC_CODEC_IIR4_IIRA_ENABLE;
@@ -5672,9 +5688,6 @@ static void anc_iir4_init(void)
 #endif
 
     iir4_coef_using = 0;
-#if defined(ANC_LINEAR_SMOOTH_CHECK)
-    anc_iir4_linear_smooth_fade_flag = 0;
-#endif
 }
 
 #if defined(AUDIO_ANC_FB_MC_HW)
@@ -5690,8 +5703,10 @@ static POSSIBLY_UNUSED void anc_iir5_init(void)
 #if defined(ANC_IIR_LINEAR_SMOOTH_MODE)
     anc_iir_reg_reset(ANC_IIR_ID_5);
     codec->REG_684 |= CODEC_CODEC_IIR5_GAINCAL_EXT_BYPASS;
+    codec->REG_224 &= ~CODEC_CODEC_IIR5_RAMP_CFG_UPDATE;
     codec->REG_220 = SET_BITFIELD(codec->REG_220, CODEC_CODEC_IIR_RAMP_STEP, g_anc_linear_ramp_step_curr);
     codec->REG_220 = SET_BITFIELD(codec->REG_220, CODEC_CODEC_IIR_RAMP_INTERVAL, CODEC_IIR_RAMP_INTVL_1_SAMP);
+    codec->REG_224 |= CODEC_CODEC_IIR5_RAMP_CFG_UPDATE;
 #else
     codec->REG_684 &= ~CODEC_CODEC_IIR5_ENABLE;
     codec->REG_684 &= ~CODEC_CODEC_IIR5_IIRA_ENABLE;
@@ -5802,9 +5817,6 @@ static POSSIBLY_UNUSED void anc_iir5_init(void)
 #endif
 
     iir5_coef_using = 0;
-#if defined(ANC_LINEAR_SMOOTH_CHECK)
-    anc_iir5_linear_smooth_fade_flag = 0;
-#endif
 }
 #endif
 #endif
@@ -5835,8 +5847,10 @@ static void anc_iir2_init(void)
 #if defined(ANC_IIR_LINEAR_SMOOTH_MODE)
     anc_iir_reg_reset(ANC_IIR_ID_2);
     codec->REG_250 |= CODEC_CODEC_IIR2_GAINCAL_EXT_BYPASS;
+    codec->REG_224 &= ~CODEC_CODEC_IIR2_RAMP_CFG_UPDATE;
     codec->REG_220 = SET_BITFIELD(codec->REG_220, CODEC_CODEC_IIR_RAMP_STEP, g_anc_linear_ramp_step_curr);
     codec->REG_220 = SET_BITFIELD(codec->REG_220, CODEC_CODEC_IIR_RAMP_INTERVAL, CODEC_IIR_RAMP_INTVL_1_SAMP);
+    codec->REG_224 |= CODEC_CODEC_IIR2_RAMP_CFG_UPDATE;
 #else
 
     anc_iir_coefs  iir_coef_gain_ramp_ff;
@@ -5956,9 +5970,6 @@ static void anc_iir2_init(void)
 #endif
 
     iir2_coef_using = 0;
-#if defined(ANC_LINEAR_SMOOTH_CHECK)
-    anc_iir2_linear_smooth_fade_flag = 0;
-#endif
 }
 #endif
 
@@ -5989,8 +6000,10 @@ static void anc_iir3_init(void)
 #if defined(ANC_IIR_LINEAR_SMOOTH_MODE)
     anc_iir_reg_reset(ANC_IIR_ID_3);
     codec->REG_254 |= CODEC_CODEC_IIR3_GAINCAL_EXT_BYPASS;
+    codec->REG_224 &= ~CODEC_CODEC_IIR3_RAMP_CFG_UPDATE;
     codec->REG_220 = SET_BITFIELD(codec->REG_220, CODEC_CODEC_IIR_RAMP_STEP, g_anc_linear_ramp_step_curr);
     codec->REG_220 = SET_BITFIELD(codec->REG_220, CODEC_CODEC_IIR_RAMP_INTERVAL, CODEC_IIR_RAMP_INTVL_1_SAMP);
+    codec->REG_224 |= CODEC_CODEC_IIR3_RAMP_CFG_UPDATE;
 #else
     codec->REG_254 &= ~CODEC_CODEC_IIR3_ENABLE;
     codec->REG_254 &= ~CODEC_CODEC_IIR3_IIRA_ENABLE;
@@ -6114,9 +6127,6 @@ static void anc_iir3_init(void)
 #endif
 
     iir3_coef_using = 0;
-#if defined(ANC_LINEAR_SMOOTH_CHECK)
-    anc_iir3_linear_smooth_fade_flag = 0;
-#endif
 }
 #endif
 
@@ -6144,8 +6154,10 @@ static void anc_iir6_init(void)
 #if defined(ANC_IIR_LINEAR_SMOOTH_MODE)
     anc_iir_reg_reset(ANC_IIR_ID_6);
     codec->REG_688 |= CODEC_CODEC_IIR6_GAINCAL_EXT_BYPASS;
+    codec->REG_224 &= ~CODEC_CODEC_IIR6_RAMP_CFG_UPDATE;
     codec->REG_220 = SET_BITFIELD(codec->REG_220, CODEC_CODEC_IIR_RAMP_STEP, g_anc_linear_ramp_step_curr);
     codec->REG_220 = SET_BITFIELD(codec->REG_220, CODEC_CODEC_IIR_RAMP_INTERVAL, CODEC_IIR_RAMP_INTVL_1_SAMP);
+    codec->REG_224 |= CODEC_CODEC_IIR6_RAMP_CFG_UPDATE;
 #else
     codec->REG_688 &= ~CODEC_CODEC_IIR6_ENABLE;
     codec->REG_688 &= ~CODEC_CODEC_IIR6_IIRA_ENABLE;
@@ -6270,9 +6282,6 @@ static void anc_iir6_init(void)
 #endif
 
     iir6_coef_using = 0;
-#if defined(ANC_LINEAR_SMOOTH_CHECK)
-    anc_iir6_linear_smooth_fade_flag = 0;
-#endif
 }
 
 #if defined(AUDIO_ANC_FB_MC_HW)
@@ -6288,8 +6297,10 @@ static void anc_iir7_init(void)
 #if defined(ANC_IIR_LINEAR_SMOOTH_MODE)
     anc_iir_reg_reset(ANC_IIR_ID_7);
     codec->REG_68C |= CODEC_CODEC_IIR7_GAINCAL_EXT_BYPASS;
+    codec->REG_224 &= ~CODEC_CODEC_IIR7_RAMP_CFG_UPDATE;
     codec->REG_220 = SET_BITFIELD(codec->REG_220, CODEC_CODEC_IIR_RAMP_STEP, g_anc_linear_ramp_step_curr);
     codec->REG_220 = SET_BITFIELD(codec->REG_220, CODEC_CODEC_IIR_RAMP_INTERVAL, CODEC_IIR_RAMP_INTVL_1_SAMP);
+    codec->REG_224 |= CODEC_CODEC_IIR7_RAMP_CFG_UPDATE;
 #else
     codec->REG_68C &= ~CODEC_CODEC_IIR7_ENABLE;
     codec->REG_68C &= ~CODEC_CODEC_IIR7_IIRA_ENABLE;
@@ -6399,9 +6410,6 @@ static void anc_iir7_init(void)
 #endif
 
     iir7_coef_using = 0;
-#if defined(ANC_LINEAR_SMOOTH_CHECK)
-    anc_iir7_linear_smooth_fade_flag = 0;
-#endif
 }
 #endif
 #endif
@@ -7453,9 +7461,6 @@ static void anc_ff_set_gain_timer_handler(void *param)
     TRACE(1,"%s", __func__);
 #if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH0)
     if (anc_output_ch_map & AUD_CHANNEL_MAP_CH0) {
-#if defined(ANC_LINEAR_SMOOTH_CHECK)
-        anc_iir0_linear_smooth_fade_flag = 1;
-#endif
         if (iir0_coef_using == 0) {
             iir0_gaina_cfg_gain();
         } else {
@@ -7465,9 +7470,6 @@ static void anc_ff_set_gain_timer_handler(void *param)
 #endif
 #if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
     if (( anc_3ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
-#if defined(ANC_LINEAR_SMOOTH_CHECK)
-        anc_iir2_linear_smooth_fade_flag = 1;
-#endif
         if (iir2_coef_using == 0) {
             iir2_gaina_cfg_gain();
         } else {
@@ -7476,6 +7478,7 @@ static void anc_ff_set_gain_timer_handler(void *param)
     }
 #endif
 #if defined(ANC_IIR_LINEAR_SMOOTH_MODE)
+    g_ff_coef_gain_ramping = true;
     hwtimer_stop(anc_ff_switching_timer);
     hwtimer_start(anc_ff_switching_timer, anc_switching_coef_delay_ff);
 #endif
@@ -7487,9 +7490,6 @@ static void anc_tt_set_gain_timer_handler(void *param)
     TRACE(1,"%s", __func__);
 #if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH0)
     if (anc_output_ch_map & AUD_CHANNEL_MAP_CH0) {
-#if defined(ANC_LINEAR_SMOOTH_CHECK)
-        anc_iir1_linear_smooth_fade_flag = 1;
-#endif
         if(iir1_coef_using==0) {
             iir1_gaina_cfg_gain();
         } else {
@@ -7499,9 +7499,6 @@ static void anc_tt_set_gain_timer_handler(void *param)
 #endif
 #if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
     if (anc_output_ch_map & AUD_CHANNEL_MAP_CH1) {
-#if defined(ANC_LINEAR_SMOOTH_CHECK)
-        anc_iir3_linear_smooth_fade_flag = 1;
-#endif
         if(iir3_coef_using == 0) {
             iir3_gaina_cfg_gain();
         } else {
@@ -7510,6 +7507,7 @@ static void anc_tt_set_gain_timer_handler(void *param)
     }
 #endif
 #if defined(ANC_IIR_LINEAR_SMOOTH_MODE)
+    g_tt_coef_gain_ramping = true;
     hwtimer_stop(anc_tt_switching_timer);
     hwtimer_start(anc_tt_switching_timer, anc_switching_coef_delay_tt);
 #endif
@@ -7522,9 +7520,6 @@ static void anc_fb_set_gain_timer_handler(void *param)
     TRACE(1,"%s", __func__);
 #if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH0)
     if (anc_output_ch_map & AUD_CHANNEL_MAP_CH0) {
-#if defined(ANC_LINEAR_SMOOTH_CHECK)
-        anc_iir4_linear_smooth_fade_flag = 1;
-#endif
         if (iir4_coef_using == 0) {
             iir4_gaina_cfg_gain();
         } else {
@@ -7534,9 +7529,6 @@ static void anc_fb_set_gain_timer_handler(void *param)
 #endif
 #if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
     if(anc_output_ch_map&AUD_CHANNEL_MAP_CH1) {
-#if defined(ANC_LINEAR_SMOOTH_CHECK)
-        anc_iir6_linear_smooth_fade_flag = 1;
-#endif
         if(iir6_coef_using==0) {
             iir6_gaina_cfg_gain();
         } else {
@@ -7545,6 +7537,7 @@ static void anc_fb_set_gain_timer_handler(void *param)
     }
 #endif
 #if defined(ANC_IIR_LINEAR_SMOOTH_MODE)
+    g_fb_coef_gain_ramping = true;
     hwtimer_stop(anc_fb_switching_timer);
     hwtimer_start(anc_fb_switching_timer, anc_switching_coef_delay_fb);
 #endif
@@ -7568,9 +7561,6 @@ static void anc_mc_set_gain_timer_handler(void *param)
     TRACE(1,"%s", __func__);
 #if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH0)
     if (anc_output_ch_map & AUD_CHANNEL_MAP_CH0) {
-#if defined(ANC_LINEAR_SMOOTH_CHECK)
-        anc_iir5_linear_smooth_fade_flag = 1;
-#endif
         if (iir5_coef_using == 0) {
             iir5_gaina_cfg_gain();
         } else {
@@ -7580,9 +7570,6 @@ static void anc_mc_set_gain_timer_handler(void *param)
 #endif
 #if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
     if (anc_output_ch_map & AUD_CHANNEL_MAP_CH1) {
-#if defined(ANC_LINEAR_SMOOTH_CHECK)
-        anc_iir7_linear_smooth_fade_flag = 1;
-#endif
         if (iir7_coef_using == 0) {
             iir7_gaina_cfg_gain();
         } else {
@@ -7591,6 +7578,7 @@ static void anc_mc_set_gain_timer_handler(void *param)
     }
 #endif
 #if defined(ANC_IIR_LINEAR_SMOOTH_MODE)
+    g_mc_coef_gain_ramping = true;
     hwtimer_stop(anc_mc_switching_timer);
     hwtimer_start(anc_mc_switching_timer, anc_switching_coef_delay_mc);
 #endif
@@ -7602,6 +7590,9 @@ static void anc_ff_switching_timer_handler(void *param)
 
     uint32_t lock;
     lock = int_lock();
+#ifdef ANC_IIR_LINEAR_SMOOTH_MODE
+    g_ff_coef_gain_ramping = false;
+#endif
 
     bool ff_reserve_flag = anc_ff_reserve_flag;
 
@@ -7638,7 +7629,9 @@ static void anc_tt_switching_timer_handler(void *param)
 
     uint32_t lock;
     lock = int_lock();
-
+#ifdef ANC_IIR_LINEAR_SMOOTH_MODE
+    g_tt_coef_gain_ramping = false;
+#endif
     bool tt_reserve_flag = anc_tt_reserve_flag;
 
     if (anc_tt_reserve_flag) {
@@ -7764,7 +7757,9 @@ static void anc_fb_switching_timer_handler(void *param)
     TRACE(1,"%s", __func__);
     uint32_t lock;
     lock = int_lock();
-
+#ifdef ANC_IIR_LINEAR_SMOOTH_MODE
+    g_fb_coef_gain_ramping = false;
+#endif
     bool fb_reserve_flag = anc_fb_reserve_flag;
 
     if (anc_fb_reserve_flag) {
@@ -7800,7 +7795,9 @@ static void anc_mc_switching_timer_handler(void *param)
     TRACE(1,"%s", __func__);
     uint32_t lock;
     lock = int_lock();
-
+#ifdef ANC_IIR_LINEAR_SMOOTH_MODE
+    g_mc_coef_gain_ramping = false;
+#endif
     bool mc_reserve_flag = anc_mc_reserve_flag;
 
     if (anc_mc_reserve_flag) {
@@ -8073,21 +8070,10 @@ int anc_open(enum ANC_TYPE_T anc_type)
 #endif
         iir4_coef_using = 0;
         iir5_coef_using = 0;
-#if defined(ANC_LINEAR_SMOOTH_CHECK)
-        anc_iir0_linear_smooth_fade_flag = 0;
-#ifdef AUDIO_ANC_TT_HW
-        anc_iir1_linear_smooth_fade_flag = 0;
-#endif
-        anc_iir4_linear_smooth_fade_flag = 0;
-        anc_iir5_linear_smooth_fade_flag = 0;
-#endif
 #endif
 
 #if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
         iir2_coef_using = 0;
-#if defined(ANC_LINEAR_SMOOTH_CHECK)
-        anc_iir2_linear_smooth_fade_flag = 0;
-#endif
 #endif
 
 #if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
@@ -8096,13 +8082,6 @@ int anc_open(enum ANC_TYPE_T anc_type)
 #endif
         iir6_coef_using = 0;
         iir7_coef_using = 0;
-#if defined(ANC_LINEAR_SMOOTH_CHECK)
-#ifdef AUDIO_ANC_TT_HW
-        anc_iir3_linear_smooth_fade_flag = 0;
-#endif
-        anc_iir6_linear_smooth_fade_flag = 0;
-        anc_iir7_linear_smooth_fade_flag = 0;
-#endif
 #endif
     }
 

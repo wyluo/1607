@@ -528,6 +528,15 @@ int MAIN_ENTRY(void)
     cp_subsys1_core_register_rx_irq_handler(CORE_IRQ_HDLR_PRIO_LOW, mcu_cp_data_received);
     cp_subsys1_core_register_tx_done_irq_handler(CORE_IRQ_HDLR_PRIO_LOW, mcu_cp_data_tx_done);
 #endif
+#ifdef DMA_POLLING
+    dma_polling_srv_core_init();
+    dma_polling_algo_user_init();
+#endif
+
+#ifdef DMA_AUDIO_APP
+    dma_audio_app_init(true);
+#endif
+
 #ifdef APP_RPC_ENABLE
     dsp_m55_core_app_init();
 #endif
@@ -540,20 +549,10 @@ int MAIN_ENTRY(void)
 
     hal_sleep_start_stats(10000, 10000);
 
-#ifdef DMA_POLLING
-    dma_polling_srv_core_init();
-    dma_polling_algo_user_init();
-#endif
-
 #ifdef ANC_ASSIST_DSP
     voice_assist_user_init();
     anc_assist_dsp_open();
 #endif
-
-#ifdef DMA_AUDIO_APP
-    dma_audio_app_init(true);
-#endif
-
 #ifdef NOAPP
     ret = hal_rmt_ipc_send(rmt_ipc_ep, handshake_msg, (sizeof(handshake_msg) - 1));
     ASSERT(ret == 0, "hal_rmt_ipc_send failed: %d", ret);

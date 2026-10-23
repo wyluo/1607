@@ -907,9 +907,9 @@ void capsensor_setup_cfg(struct CAPSENSOR_CFG_T * cap_cfg)
     capsensor_down_sel_and_cin_config();
     capsensor_fir_filter_and_smaple_point_config();
 
-    // capsensorif_reg_read(CAP_REG_8B, &value);
-    // value = SET_BITFIELD(value, CDC_PD_IDLE_CHAN, 0xFF);
-    // capsensorif_reg_write(CAP_REG_8B, value);
+    capsensorif_reg_read(CAP_REG_8B, &value);
+    value = SET_BITFIELD(value, CDC_PD_IDLE_CHAN, cap_cfg->ch_map);
+    capsensorif_reg_write(CAP_REG_8B, value);
 
     if(pmu_type == PMU_CHIP_TYPE_1813) {
         capsensorif_reg_read(CAP_REG_92, &value);

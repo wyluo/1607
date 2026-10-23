@@ -1298,38 +1298,16 @@ static void audio_test_dynamic_boost_set_dynamic_level(const char *cmd)
 #ifdef VOICE_ASSIST_FIR_LMS_ENABLED
 #include "app_voice_assist_fir_lms.h"
 #endif
-static void audio_test_fir(const char *cmd)
-{
-    AUDIO_TEST_LOG_I("[%s] ...", __func__);
-#ifdef VOICE_ASSIST_FIR_LMS_ENABLED
-    uint32_t mode = 0;
-    sscanf(cmd, "%d", &mode);
-    if (mode >= 32) {
-        mode -= 32;
-        TRACE(0,"[%s] sync mode: %d", __func__, mode);
-        ASSERT(mode < APP_ANC_MODE_QTY, "[%s] mode is invalid: %d", __func__, mode);
-
-        app_voice_assist_fir_lms_switch_sync(mode);
-    } else {
-        TRACE(0,"[%s] locally mode: %d", __func__, mode);
-        ASSERT(mode < APP_ANC_MODE_QTY, "[%s] mode is invalid: %d", __func__, mode);
-
-        app_voice_assist_fir_lms_switch_locally(mode);
-    }
-#endif
-}
-
 static void audio_test_fir_status_switch(const char *cmd)
 {
     AUDIO_TEST_LOG_I("[%s] ...", __func__);
 #ifdef VOICE_ASSIST_FIR_LMS_ENABLED
-    static uint32_t onoff = 0;
+    uint32_t onoff = 0;
+    sscanf(cmd, "%d", &onoff);
 
     AUDIO_TEST_LOG_I("[%s] onoff: %d", __func__, onoff);
 
     app_voice_assist_fir_lms_set_fir_status(onoff);
-
-    onoff ^= 1;
 #endif
 }
 
@@ -1580,6 +1558,27 @@ static void audio_test_dma_polling(const char *cmd)
 #endif
 }
 
+#if defined(VOICE_ASSIST_FIR_LMS_ENABLED)
+#include "app_voice_assist_fir_lms.h"
+#include "anc_ff_fir_lms.h"
+#endif
+static void audio_test_set_fir_lms_cfg(const char *cmd)
+{
+#if defined(VOICE_ASSIST_FIR_LMS_ENABLED)
+    AUDIO_TEST_LOG_I("[%s] %s", __func__, cmd);
+
+    uint32_t len = *((uint32_t *)cmd);
+
+    if (len != sizeof(ANC_FF_FIR_LMS_CFG_T)) {
+        AUDIO_TEST_LOG_I("[%s] len is invalid: %d, %d", __func__, len, sizeof(ANC_FF_FIR_LMS_CFG_T));
+        return;
+    }
+
+    app_voice_assist_fir_lms_set_bth_cfg((void *)(cmd + sizeof(uint32_t)));
+    app_voice_assist_fir_tool_trace_cfg();
+#endif
+}
+
 const audio_test_func_t audio_test_func[]= {
     {"adj_eq_rev_switch",   audio_test_switch_adj_eq_rev},
     {"i2c_switch",          audio_test_i2c_switch},
@@ -1636,7 +1635,6 @@ const audio_test_func_t audio_test_func[]= {
     {"dynamic_boost_switch",   audio_test_dynamic_boost_switch},
     {"dynamic_boost_set_dynamic_level",   audio_test_dynamic_boost_set_dynamic_level},
     {"assist_stereo_wsd_switch",  audio_test_anc_assist_stereo_wsd_switch},
-    {"fir_open_switch",     audio_test_fir},
     {"fir_status_switch",   audio_test_fir_status_switch},
     {"set_tt_ns_cfg",       audio_test_set_tt_ns_cfg},
     {"stereo_prompt_test",  audio_test_prompt_stereo_test},
@@ -1647,6 +1645,7 @@ const audio_test_func_t audio_test_func[]= {
     {"virtual_surround_on",     audio_test_virtual_surround_on},
     {"virtual_surround_off",    audio_test_virtual_surround_off},
     {"dma_polling",         audio_test_dma_polling},
+    {"fir_lms_cfg",         audio_test_set_fir_lms_cfg},
 };
 
 static uint32_t audio_test_cmd_callback(uint8_t *buf, uint32_t len)

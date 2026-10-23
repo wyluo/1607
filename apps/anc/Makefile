@@ -104,6 +104,10 @@ CFLAGS_anc_assist_dsp.o += -DVOICE_ASSIST_ALGO_FIFO_CNT=$(VOICE_ASSIST_ALGO_FIFO
 CFLAGS_anc_assist_heap.o += -DVOICE_ASSIST_ALGO_FIFO_CNT=$(VOICE_ASSIST_ALGO_FIFO_CNT)
 endif
 
+ifneq ($(ANC_OPEN_DELAY_MS),)
+CFLAGS_app_anc.o += -DANC_OPEN_DELAY_MS=$(ANC_OPEN_DELAY_MS)
+endif
+
 obj-y := $(obj_c:.c=.o) $(obj_s:.S=.o) $(obj_cpp:.cpp=.o)
 
 subdir-ccflags-y += \

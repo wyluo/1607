@@ -46,11 +46,11 @@ uint32_t get_mcpp_algo_heap_buffer_size(const char *name)
     if (strcmp(name, "CALL") == 0) {
         heap_buf_size = FRAMEWORK_CALL_BUF_SIZE;
     } else if (strcmp(name, "AUDIO") == 0) {
-        heap_buf_size = FRAMEWORK_AUDIO_BUF_SIZE;
+        heap_buf_size = FRAMEWORK_AUDIO_BUF_SIZE + FRAMEWORK_VOICE_ASSIST_BUF_SIZE;
     } else if (strcmp(name, "DEMO") == 0) {
         heap_buf_size = FRAMEWORK_DEMO_BUF_SIZE;
     } else if (strcmp(name, "FIR_LMS") == 0) {
-        heap_buf_size = FRAMEWORK_VOICE_ASSIST_BUF_SIZE + FRAMEWORK_ASC_BUF_SIZE;
+        heap_buf_size = FRAMEWORK_VOICE_ASSIST_BUF_SIZE + FRAMEWORK_AUDIO_BUF_SIZE;
     } else if (strcmp(name, "ASC") == 0) {
         heap_buf_size = FRAMEWORK_ASC_BUF_SIZE + FRAMEWORK_VOICE_ASSIST_BUF_SIZE;
     } else if (strcmp(name, "LEA_CALL") == 0) {
@@ -60,3 +60,27 @@ uint32_t get_mcpp_algo_heap_buffer_size(const char *name)
     TRACE(0, "[%s] name:%s, heap_size:%d", __func__, name, heap_buf_size);
     return heap_buf_size;
 }
+
+#ifdef PCM_PROCESS_HEAP_USE_EXTERNAL_BUFF
+
+#ifndef PCM_PROCESS_EXTERNAL_HEAP_BUF_SIZE
+#define PCM_PROCESS_EXTERNAL_HEAP_BUF_SIZE   (1024 * 60)
+#endif
+
+__attribute__((aligned(32)))
+static uint8_t mcpp_algo_external_heap_buf_impl[PCM_PROCESS_EXTERNAL_HEAP_BUF_SIZE] = {0};
+
+uint8_t *get_mcpp_algo_external_heap_buffer(const char *name, uint32_t *buf_size)
+{
+    uint32_t required = get_mcpp_algo_heap_buffer_size(name);
+    ASSERT(required <= PCM_PROCESS_EXTERNAL_HEAP_BUF_SIZE,
+        "%s: required=%u > external_buf_size=%u, please increase PCM_PROCESS_EXTERNAL_HEAP_BUF_SIZE",
+        __func__, required, PCM_PROCESS_EXTERNAL_HEAP_BUF_SIZE);
+
+    if (buf_size != NULL) {
+        *buf_size = PCM_PROCESS_EXTERNAL_HEAP_BUF_SIZE;
+    }
+    return mcpp_algo_external_heap_buf_impl;
+}
+
+#endif /* PCM_PROCESS_HEAP_USE_EXTERNAL_BUFF */

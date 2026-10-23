@@ -12,6 +12,14 @@ else
 obj-y := $(filter-out %speech_algo_v1.c,$(obj-y))
 obj-y := $(filter-out %speech_algo_cfg_v1.c,$(obj-y))
 endif
+
+ifeq ($(filter 1,$(VOICE_ASSIST_FF_FIR_LMS) $(VOICE_ASSIST_FIR_LMS_ENABLED)),)
+obj-y := $(filter-out %fir_lms_cfg_default.c,$(obj-y))
+endif
+ifneq ($(VOICE_ASSIST_FF_IIR_LMS),1)
+obj-y := $(filter-out %iir_lms_cfg_default.c,$(obj-y))
+endif
+
 else
 obj-y := $(filter-out %speech_algo_v1.c,$(obj-y))
 obj-y := $(filter-out %speech_algo_cfg_v1.c,$(obj-y))
@@ -88,6 +96,9 @@ ccflags-y += \
     -Iapps/audioplayers \
 	-Imultimedia/smf/demo/libs/sco \
     -Imultimedia/algorithms/src/speech/src/process/common/inc \
+    -Iservices/nv_section/aud_section \
+    -Iservices/nv_section/include \
+    -Iplatform/drivers/codec_dsp \
     $(AUDIO_ALGORITHMS_INCLUDES)
 
 ifeq ($(SPEECH_HIFI_V1),1)

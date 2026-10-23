@@ -44,6 +44,7 @@ static inline void mcpp_srv_unlock(void) { }
 static void pcm_process_pre_init(const char *name)
 {
     MCPP_LOG_D("[%s]", __func__);
+    hal_bus_wake_lock(MCPP_SERVER_BUS_WAKE_USER);
     mcpp_srv_heap_init(name);
 }
 
@@ -51,6 +52,7 @@ static void pcm_process_post_deinit(void)
 {
     MCPP_LOG_D("[%s]", __func__);
     mcpp_srv_heap_deinit();
+    hal_bus_wake_unlock(MCPP_SERVER_BUS_WAKE_USER);
 }
 
 void mcpp_srv_pcm_heap_init(const MCPP_SRV_PCM_CTX_T *ctx, const char *name)

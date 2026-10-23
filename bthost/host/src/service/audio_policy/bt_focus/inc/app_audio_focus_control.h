@@ -136,7 +136,7 @@ typedef struct
     on_audio_focus_change_listener focus_changed_listener;
 }audio_focus_req_info_t; // 20 bytes
 
-typedef bool (*custom_allow_focus_switch)(bt_bdaddr_t* addr);
+typedef bool (*custom_allow_focus_switch)(bt_bdaddr_t* addr, uint8_t audio_type, uint8_t media_type);
 
 /**
  ****************************************************************************************

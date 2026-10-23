@@ -26,6 +26,8 @@ typedef enum {
     ANC_CUSTOM_MODE_TT,
     ANC_CUSTOM_MODE_FIR_TT, // ff fir 512 + tt fir 512
     ANC_CUSTOM_MODE_ADAPTIVE,
+    ANC_CUSTOM_MODE_ADAPTIVE_DEEP_ANC,
+    ANC_CUSTOM_MODE_DEBUG,
     ANC_CUSTOM_MODE_NUM,
 } anc_custom_mode_t;
 

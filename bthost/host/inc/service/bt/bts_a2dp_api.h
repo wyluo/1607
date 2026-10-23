@@ -241,6 +241,23 @@ int bts_a2dp_codec_init(bt_a2dp_codec_type_t codec_type, uint8_t sep_priority, u
 
 /**
  ****************************************************************************************
+ * @brief       Register the codec disable callback.
+ * @param[in]   func_cb: Pointer to the callback function.
+ * @return      none
+ ****************************************************************************************
+ */
+void bts_a2dp_register_codec_disable_callback(bool (*func_cb)(uint8_t *, uint8_t, uint8_t *, uint8_t));
+
+/**
+ ****************************************************************************************
+ * @brief       Register the codec hires enable callback.
+ * @param[in]   func_cb: Pointer to the callback function.
+ * @return      none
+ ****************************************************************************************
+ */
+void bts_a2dp_register_codec_hires_enable_callback(bool (*func_cb)(uint8_t *, uint16_t *));
+/**
+ ****************************************************************************************
  *       _    ____  ____  ____       ____   ___  _   _ ____   ____ _____
  *      / \  |___ \|  _ \|  _ \     / ___| / _ \| | | |  _ \ / ___| ____|
  *     / _ \   __) | | | | |_) |    \___ \| | | | | | | |_) | |   |  _|

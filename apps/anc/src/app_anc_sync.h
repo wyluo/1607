@@ -23,7 +23,6 @@ typedef enum {
     APP_ANC_SYNC_PSAP_BANDS_GAIN,
     APP_ANC_SYNC_PSAP_BANDS_GAIN_ARRAY,
     APP_ANC_SYNC_CFG,
-    APP_ANC_SYNC_FIR_LMS_MODE,
     APP_ANC_SYNC_QTY
 } app_anc_sync_t;
 

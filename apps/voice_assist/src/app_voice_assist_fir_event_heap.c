@@ -2,7 +2,7 @@
 
 #if (FIR_CHANNEL_NUM == 2)
 #if defined(VOICE_ASSIST_FF_FIR_LMS_M55)
-#define HEAP_BUFF_SIZE (60 * 1024)
+#define HEAP_BUFF_SIZE (72 * 1024)
 #else
 #define HEAP_BUFF_SIZE (60 * 1024)
 #endif

@@ -2208,11 +2208,11 @@ static void anc_ramp_update_step(enum ANC_IIR_ID_T iir_id)
         g_anc_linear_ramp_step_curr = g_anc_linear_ramp_step_new;
         anc_ramp_set_timer(iir_id);
         int_unlock(lock);
-        for (int i = 0; i< ANC_IIR_ID_NUM; ++i) {
+        for (int i = 0; i < ANC_IIR_ID_NUM; ++i) {
             codec->REG_C1C &= ~(CODEC_IIR0_RAMP_CFG_UPDATE << i);
         }
         codec->REG_220 = SET_BITFIELD(codec->REG_220, CODEC_CODEC_IIR_RAMP_STEP, g_anc_linear_ramp_step_curr);
-        for (int i = 0; i< ANC_IIR_ID_NUM; ++i) {
+        for (int i = 0; i < ANC_IIR_ID_NUM; ++i) {
             codec->REG_C1C |= (CODEC_IIR0_RAMP_CFG_UPDATE << i);
         }
         TRACE(2,"%s:ramp ms=%d, ramp step=%d, iir_id=%d ...",__func__,g_anc_linear_ramp_ms_curr, g_anc_linear_ramp_step_curr, iir_id);
@@ -3785,7 +3785,6 @@ static int iir5_gainb_cfg_gain(void)
             break;
         }
         if (anc_debug_en) {
-
             TRACE(1,"%s:iir5_gainb:%d, REG_28C=%d, REG_2CC=%d, ANC FADE CHECK,  NEED SET AGAIN !!!",__func__,iir5_gainb,
                                                             GET_BITFIELD(codec->REG_28C, CODEC_CODEC_IIR5_GAINB_EXT),
                                                             GET_BITFIELD(codec->REG_2CC, CODEC_CODEC_IIR5_GAINB_EXT_OUT_SYNC));

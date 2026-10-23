@@ -18,6 +18,7 @@
 #include "mcpp_client.h"
 #include "mcpp_cmd.h"
 #include "mcpp_core.h"
+#include "mcpp_server.h"
 #include "mcpp_server_cp.h"
 #include "mcpp_common.h"
 
@@ -180,14 +181,20 @@ int32_t mcpp_cli_stream_process(const char *name, APP_MCPP_CORE_T core,
         return 0;
     }
 
-#if 0 // ifndef MCPP_CMD_SIMPLE_COMPILATION
-    MCPP_RPC_T rpc_cfg = {0};
-    mcpp_package_rpc_cmd(&rpc_cfg, name, stream_index, server_index, g_mcpp_core, core);
-    rpc_cfg.cmd = MCPP_RPC_CMD_PROCESS;
+#ifdef MCPP_TRIGGER_DSP_PROCESS
+    if (core == g_mcpp_core) {
+        mcpp_srv_stream_process(name, core, stream_index, server_index, info, info_len);
+    } else {
+#ifndef MCPP_CMD_SIMPLE_COMPILATION
+        MCPP_RPC_T rpc_cfg = {0};
+        mcpp_package_rpc_cmd(&rpc_cfg, name, stream_index, server_index, g_mcpp_core, core);
+        rpc_cfg.cmd = MCPP_RPC_CMD_PROCESS;
+        rpc_cfg.params[0] = (uint32_t)ADDR_CPU_TO_DEV(info);
+        rpc_cfg.params[1] = info_len;
 
-    rpc_cfg.ptr = ADDR_CPU_TO_DEV(info);
-    rpc_cfg.ptr_len = sizeof(APP_MCPP_ALGO_CTL_T);
-    mcpp_send_rsp_cmd((uint8_t *)rpc_cfg, sizeof(MCPP_RPC_T), core);
+        mcpp_send_no_rsp_cmd((uint8_t *)&rpc_cfg, sizeof(MCPP_RPC_T), core);
+#endif
+    }
 #endif
 
     return 0;

@@ -505,7 +505,6 @@ void app_mcpp_pre_open(const APP_MCPP_CONFIG_T *cfg)
     _MCPP_CFG_T *mcpp_cfg = use_name_get_mcpp_cfg(cfg->name);
     ASSERT(mcpp_cfg != NULL, "%s: please increase MCPP_MAX_USER_NUMBER", __func__);
     memcpy(mcpp_cfg, cfg, sizeof(APP_MCPP_CONFIG_T));
-
     _mcpp_open_server_core(mcpp_cfg);
     mcpp_unlock();
 }
@@ -584,6 +583,10 @@ static void _mcpp_open_stream_open(_MCPP_CFG_T *mcpp_cfg,
         if (server_pcm_info->out.fifo_frame_num == 0) {
             server_pcm_info->out.fifo_frame_num = server_pcm_info->in.fifo_frame_num;
         }
+    }
+
+    if (stream_cfg->wait_server_process && stream_cfg->wait_server_count == 0) {
+        stream_cfg->wait_server_count = GET_OUT_FIFO_PCM_WAIT_CNT;
     }
 
     // +1
@@ -1033,7 +1036,7 @@ void app_mcpp_process(APP_MCPP_CONFIG_T *st, APP_MCPP_STREAM_INDEX_T stream_inde
             }
 
             mcpp_cli_stream_process(struct_cfg->name, stream_cfg->server_core[server_index],
-                    stream_index, server_index, pcm_cfg, sizeof(APP_MCPP_PCM_T));
+                    stream_index, server_index, NULL, 0);
 
             if (stream_cfg->out_data_mode[server_index] <= DATA_PROCESS_MODE_END) {
                 if ((stream_fifo_cfg & (1 << (server_index + 2))) == 0) {
@@ -1056,7 +1059,7 @@ void app_mcpp_process(APP_MCPP_CONFIG_T *st, APP_MCPP_STREAM_INDEX_T stream_inde
                     } else {
                         if (stream_cfg->wait_server_process) {
                             uint16_t cnt = 0;
-                            while (cnt < GET_OUT_FIFO_PCM_WAIT_CNT){
+                            while (cnt < stream_cfg->wait_server_count){
                                 osDelay(GET_OUT_FIFO_PCM_WAIT_TIME_MS);
                                 if (g_fifo_handler->fifo_len(fifo_ctx->out_fifo) >= out_data_len) {
                                     g_fifo_handler->fifo_get(fifo_ctx->out_fifo, pcm_in, out_data_len);
@@ -1064,7 +1067,7 @@ void app_mcpp_process(APP_MCPP_CONFIG_T *st, APP_MCPP_STREAM_INDEX_T stream_inde
                                 }
                                 cnt++;
                             }
-                            if (cnt >= GET_OUT_FIFO_PCM_WAIT_CNT) {
+                            if (cnt >= stream_cfg->wait_server_count) {
                                 MCPP_LOG_I("%s, %s, stream:%d, server:%d, cnt:%d, output fifo is underflow!",
                                     __func__, struct_cfg->name, stream_index, server_index, cnt);
                                 memset(pcm_in, 0, out_data_len);
@@ -1077,6 +1080,7 @@ void app_mcpp_process(APP_MCPP_CONFIG_T *st, APP_MCPP_STREAM_INDEX_T stream_inde
                             MCPP_LOG_I("%s, %s, stream:%d, server:%d, output fifo is underflow!",
                                 __func__, struct_cfg->name, stream_index, server_index);
                             memset(pcm_in, 0, out_data_len);
+                            mcpp_cfg->fifo_over_cnt[stream_index][server_index] += 1;
                         }
                     }
                 }

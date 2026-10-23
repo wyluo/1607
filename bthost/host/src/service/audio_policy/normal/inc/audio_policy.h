@@ -172,6 +172,7 @@ int app_bt_audio_event_handler(uint8_t device_id, enum app_bt_audio_event_t even
 
 bool a2dp_bt_audio_is_in_switch(void);
 
+uint8_t app_bt_audio_get_bg_to_fg_id(void);
 #if defined(BT_A2DP_SUPPORT)
 void app_bt_audio_stop_a2dp_playing(uint8_t device_id);
 

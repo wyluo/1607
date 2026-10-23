@@ -142,17 +142,12 @@ static void bt_drv_calib_stop_timer(void)
 static void bt_drv_rx_freq_dr_2487M(void)
 {
     // set rfpll sdm freq
-    btdrv_write_rf_reg(0xF8, 0xCF55);
-    btdrv_write_rf_reg(0xF5, 0x5555);
-    BTRF_REG_SET_FIELD(0xF4, 0x1, 14, 0x0);
+    btdrv_write_rf_reg(0x93, 0x67AA);
+    btdrv_write_rf_reg(0x92, 0xAAAA);
+    BTRF_REG_SET_FIELD(0x94, 0x1, 0, 0x0);
 
     // dr sdr freq
-    BTRF_REG_SET_FIELD(0xF4, 0x1, 12, 0x1);
-
-    //reset rf pll
-    BTRF_REG_SET_FIELD(0x106, 0x3, 0, 0x1);
-    btdrv_delay(1);
-    BTRF_REG_SET_FIELD(0x106, 0x3, 0, 0x3);
+    BTRF_REG_SET_FIELD(0x95, 0x1, 0, 0x1);
 }
 
 static void bt_drv_rfcal_timer_handler(void const *start)

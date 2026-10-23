@@ -1240,7 +1240,6 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
     int limiter_ram_size = limiter_get_buffer_size(sample_rate, sw_ch_num, limiter_max_attack_time);
     g_audio_memory_size += limiter_ram_size;
 #endif
-
     if (g_audio_memory_size > 0) {
         syspool_get_buff(&audio_process.audio_heap, g_audio_memory_size);
         audio_heap_init(audio_process.audio_heap, g_audio_memory_size);

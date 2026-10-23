@@ -1627,8 +1627,8 @@ void BOOT_TEXT_FLASH_LOC hal_cmu_main_module_init(void)
 
     aoncmu->ACLK_MODE = ~(AON_ACLK_CMU | AON_ACLK_PSC | AON_ACLK_IOMUX);
 
-    aoncmu->FLASH_IODRV = SET_BITFIELD(aoncmu->FLASH_IODRV, AON_CMU_FLASH0_IODRV, 2);
-    aoncmu->FLASH_IODRV = SET_BITFIELD(aoncmu->FLASH_IODRV, AON_CMU_FLASH1_IODRV, 2);
+    aoncmu->FLASH_IODRV = SET_BITFIELD(aoncmu->FLASH_IODRV, AON_CMU_FLASH0_IODRV, 0);
+    aoncmu->FLASH_IODRV = SET_BITFIELD(aoncmu->FLASH_IODRV, AON_CMU_FLASH1_IODRV, 0);
     //aoncmu->FLASH2_IODRV = SET_BITFIELD(aoncmu->FLASH2_IODRV, AON_CMU_FLASH2_IODRV, 0) | AON_CMU_FLASH0_X8_SEL;
 #endif // !ARM_CMNS
 
@@ -2401,8 +2401,10 @@ void hal_cmu_u55_set_cfg(bool secure_en, bool privilege_en)
 
 void hal_cmu_u55_enable(void)
 {
+#ifndef CHIP_SUBSYS_M55C3
     hal_psc_hp_u55_enable();
     hal_cmu_hp_reset_clear(HP_MOD_USER_U55);
+#endif
 
     hal_cmu_clock_enable(HAL_CMU_MOD_X_U55);
     hal_cmu_reset_clear(HAL_CMU_MOD_X_U55);
@@ -2415,8 +2417,10 @@ void hal_cmu_u55_disable(void)
     hal_cmu_reset_set(HAL_CMU_MOD_X_U55);
     hal_cmu_clock_disable(HAL_CMU_MOD_X_U55);
 
+#ifndef CHIP_SUBSYS_M55C3
     hal_cmu_hp_reset_set(HP_MOD_USER_U55);
     hal_psc_hp_u55_disable();
+#endif
 }
 
 #ifdef DCDC_CLOCK_CONTROL

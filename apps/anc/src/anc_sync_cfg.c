@@ -316,6 +316,17 @@ int32_t anc_assist_tws_sync_info(anc_assist_sync_info_t info)
         return 0;
     }
 }
+
+int32_t anc_assist_tws_force_sync_info(anc_assist_sync_info_t info)
+{
+    // ANC_TRACE(2, "[%s] ff_gain_coef: %d", __func__, (uint32_t)(info.ff_gain_coef * 100));
+
+    info.tws_role = _get_tws_role();
+    g_local_info = info;
+
+    anc_assist_tws_sync_info_impl(info);
+    return 0;
+}
 #endif
 
 int32_t anc_assist_tws_sync_set_anc_gain_coef(uint32_t *ff_gain_changed, anc_assist_algo_id_t *ff_id, float *ff_gain_coef, uint8_t ff_ch_num,
@@ -349,7 +360,7 @@ int32_t anc_assist_tws_sync_set_anc_gain_coef(uint32_t *ff_gain_changed, anc_ass
 #endif
         }
     }
-#elif MAX_FF_CHANNEL_NUM == 2
+#elif MAX_FF_CHANNEL_NUM >= 2
     if (ff_gain_changed[0] || ff_gain_changed[1]) {
 #if defined(_TWS_SYNC_INFO_ENABLED)
         if (tws_sync) {
@@ -378,7 +389,7 @@ int32_t anc_assist_tws_sync_set_anc_gain_coef(uint32_t *ff_gain_changed, anc_ass
             anc_assist_anc_set_gain_coef_impl(fb_gain_coef[0], fb_gain_coef[0], ANC_FEEDBACK);
         }
     }
-#elif MAX_FB_CHANNEL_NUM == 2
+#elif MAX_FB_CHANNEL_NUM >= 2
     if (fb_gain_changed[0] || fb_gain_changed[1]) {
 #if defined(_TWS_SYNC_INFO_ENABLED)
         if (tws_sync) {
@@ -428,7 +439,7 @@ int32_t anc_assist_tws_sync_set_fir_flag(anc_assist_algo_id_t id, uint32_t flag)
         TRACE(1, "[%s] SLAVE has not access to change fir flag!", __FUNCTION__);
     } else { // _TWS_ROLE_MASTER or _TWS_ROLE_UNKNOWN
         g_opt_info.fir_flag = flag;
-        anc_assist_tws_sync_info(g_opt_info);
+        anc_assist_tws_force_sync_info(g_opt_info);
     }
 #else
     anc_assist_anc_switch_fir_flag_impl(flag);

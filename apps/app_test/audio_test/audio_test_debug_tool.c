@@ -979,11 +979,10 @@ static void audio_test_burn_virtualbass_cfg(const char *cmd)
 #include "app_voice_assist_fir_lms.h"
 extern void fir_tool_fir_anc_open(int32_t current_mode);
 extern void fir_tool_fir_anc_close(void);
-extern void set_bth_cfg(ANC_FF_FIR_LMS_CFG_T* cfg);
 extern void anc_switch_byspp(bool on);
 static void audio_test_anc_adapt_fir(const char *cmd)
 {
-#ifdef VOICE_ASSIST_FF_FIR_LMS
+#ifdef VOICE_ASSIST_FIR_LMS_ENABLED
     static ANC_FF_FIR_LMS_CFG_T anc_fir_cfg;
     uint32_t len = 0;
     int32_t fir_off = 0;
@@ -1007,7 +1006,7 @@ static void audio_test_anc_adapt_fir(const char *cmd)
     fir_tool_fir_anc_close();
     AUDIO_TEST_LOG_I("anc_fir_cfg.max_cnt:%d", anc_fir_cfg.max_cnt);
     AUDIO_TEST_LOG_I("mic_speech_detection_cfg.energy_clac_end:%d",anc_fir_cfg.event_cfg.mic_speech_detection_cfg.energy_clac_end);
-    set_bth_cfg(&anc_fir_cfg);
+    app_voice_assist_fir_lms_set_bth_cfg(&anc_fir_cfg);
     AUDIO_TEST_LOG_I("filt_cfg size:%d", sizeof(FIR_LMS_FILTER_CFG_T));
     if(!fir_off)
     {
@@ -1016,7 +1015,7 @@ static void audio_test_anc_adapt_fir(const char *cmd)
     }
 #else
     app_debug_tool_set_rsp_flag(true);
-    app_debug_tool_printf("[CMD] res: 1; Need enable VOICE_ASSIST_FF_FIR_LMS;");
+    app_debug_tool_printf("[CMD] res: 1; Need enable VOICE_ASSIST_FIR_LMS_ENABLED;");
 #endif
 }
 

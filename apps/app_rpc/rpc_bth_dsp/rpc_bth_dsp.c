@@ -147,12 +147,6 @@ static void cmd_rsp_sema_set(void)
 
 unsigned int bth_dsp_data_received(const void* data, unsigned int len)
 {
-#if defined(DSP_HIFI4_TRC_TO_MCU) && defined(RMT_TRC_IN_MSG_CHAN)
-    if (dsp_hifi4_trace_rx_handler(data, len)) {
-        return len;
-    }
-#endif
-
 #ifdef RPC_BTH_DSP_RAW_LOG_DUMP_EN
     DUMP8("%02x ", data, len);
 #endif

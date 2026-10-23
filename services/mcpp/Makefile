@@ -75,3 +75,8 @@ subdir-ccflags-y += -Iplatform/hal \
                     -Iplatform/drivers/cp_subsys2 \
                     -Iplatform/drivers/cp_accel
 endif
+
+export MCPP_TRIGGER_DSP_PROCESS ?= 1
+ifeq ($(MCPP_TRIGGER_DSP_PROCESS),1)
+subdir-ccflags-y += -DMCPP_TRIGGER_DSP_PROCESS
+endif

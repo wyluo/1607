@@ -22,6 +22,7 @@
 #include "hw_dac_drc.h"
 #include "hal_codec.h"
 #include "audio_cfg.h"
+#include "app_audio.h"
 
 // Enable this to test AUDIO_CUSTOM_EQ with audiotools,
 // eq config from audiotools will be merge with default eq config.
@@ -799,6 +800,10 @@ int audio_process_eq_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sampl
 #endif
 
 #ifdef __SW_IIR_EQ_PROCESS__
+    uint32_t sw_iir_overlap_size = sw_ch_num * (sample_bits <= AUD_BITS_16 ? 2 : 4) * frame_size;
+    uint8_t *sw_iir_overlap = NULL;
+    app_audio_mempool_get_buff(&sw_iir_overlap, sw_iir_overlap_size);
+    iir_set_buf(sw_iir_overlap, sw_iir_overlap_size);
     iir_open(sample_rate, sample_bits,sw_ch_num);
 #ifdef AUDIO_EQ_SW_IIR_UPDATE_CFG
     audio_eq_set_cfg(NULL, &audio_eq.sw_iir_cfg, AUDIO_EQ_TYPE_SW_IIR);

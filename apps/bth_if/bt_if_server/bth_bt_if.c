@@ -286,9 +286,6 @@ uint32_t app_bth_bt_if_enable(void *callback_func_if, uint8_t comm_type)
     strcpy((char *) report_ret.local_device_name,localname);
     bth_if_send_result_to_app(APP_BTH_IF_USER_BT, (uint8_t*)&report_ret,
                                 sizeof(app_bt_init_cmp_evt_t), BTH_IF_CORE_COMM_RESULT_INIT_CMP_EVT);
-#ifndef BT_NOT_RECONNECT_WHEN_ESHELL_OPEN
-    bes_bt_me_opening_reconnect();
-#endif
     return 0;
 }
 

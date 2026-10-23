@@ -173,6 +173,16 @@ int bta_avrcp_send_set_abs_volume(const bt_bdaddr_t *addr, uint8_t volume);
  */
 bta_profile_status_t bta_get_avrcp_state(const bt_bdaddr_t *addr, bta_avrcp_state_t *avrcp_state);
 
+/**
+ ****************************************************************************************
+ * @brief       CT send register notification command
+ * @param[in]   address: Pointer to the Bluetooth address of peer device.
+ * @param[in]   event_id: Register notification event
+ * @param[in]   interval: Specifies the time interval (in seconds) at which the change in playback position will be notified.
+ *              - Applicable only for EventID EVENT_PLAYBACK_POS_CHANGED. For other events, value of this parameter is ignored.
+ * @return      Status of the operation
+ ****************************************************************************************
+ */
 int bta_avrcp_ct_register_notification(const bt_bdaddr_t *addr, bt_avrcp_event_id_t event_id, uint32_t interval);
 
 /**
@@ -266,6 +276,57 @@ int bta_avrcp_ct_get_play_status(const bt_bdaddr_t *addr);
  ****************************************************************************************
  */
 void bta_avrcp_init(const bt_avrcp_init_params_t *params);
+
+/**
+ ****************************************************************************************
+ * @brief       TG notify the peer device (CT) of an absolute volume change.
+ * @param[in]   addr: Pointer to the Bluetooth address of peer device.
+ * @param[in]   volume: Absolute volume value (range: 0-127).
+ * @return      0 if successful, non-zero otherwise.
+ ****************************************************************************************
+ */
+int bta_avrcp_tg_set_abs_volume(const bt_bdaddr_t *addr, uint8_t volume);
+
+/**
+ ****************************************************************************************
+ * @brief       TG notify the peer device (CT) that the absolute volume has been increased by one step.
+ * @param[in]   addr: Pointer to the Bluetooth address of peer device.
+ * @param[in]   step: Volume step value (range: 0-127).
+ * @return      0 if successful, non-zero otherwise.
+ ****************************************************************************************
+ */
+int bta_avrcp_tg_abs_volume_up(const bt_bdaddr_t *addr, uint8_t step);
+
+/**
+ ****************************************************************************************
+ * @brief       TG notify the peer device (CT) that the absolute volume has been decreased by one step.
+ * @param[in]   addr: Pointer to the Bluetooth address of peer device.
+ * @param[in]   step: Volume step value (range: 0-127).
+ * @return      0 if successful, non-zero otherwise.
+ ****************************************************************************************
+ */
+int bta_avrcp_tg_abs_volume_down(const bt_bdaddr_t *addr, uint8_t step);
+
+/**
+ ****************************************************************************************
+ * @brief       Set the local volume and convert it to absolute volume for the peer device.
+ * @param[in]   addr: Pointer to the Bluetooth address of peer device.
+ * @param[in]   volume: Local volume value.
+ * @return      0 if successful, non-zero otherwise.
+ ****************************************************************************************
+ */
+int bta_avrcp_local_volume_set(const bt_bdaddr_t *addr, uint8_t volume);
+
+/**
+ ****************************************************************************************
+ * @brief       Increase or decrease the absolute volume by the given local volume step.
+ * @param[in]   addr: Pointer to the Bluetooth address of peer device.
+ * @param[in]   step: Local volume step value.
+ * @param[in]   is_up: true to increase volume, false to decrease volume.
+ * @return      0 if successful, non-zero otherwise.
+ ****************************************************************************************
+ */
+int bta_avrcp_local_volume_updown(const bt_bdaddr_t *addr, uint8_t step, bool is_up);
 
 #ifdef __cplusplus
 }

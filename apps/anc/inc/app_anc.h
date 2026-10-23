@@ -70,8 +70,6 @@ bool app_anc_assist_is_enable(void);
 
 int32_t app_anc_set_coef_index(uint32_t index, enum ANC_TYPE_T type);
 int32_t app_anc_enable_iir_fade(enum ANC_TYPE_T type, enum AUD_CHANNEL_MAP_T map, bool en);
-int32_t app_anc_switch_fir(app_anc_mode_t mode);
-int32_t app_anc_switch_fir_locally(app_anc_mode_t mode);
 
 int32_t app_anc_set_ramp_time(uint32_t ramp_ms);
 

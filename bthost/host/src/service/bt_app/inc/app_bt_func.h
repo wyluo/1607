@@ -262,10 +262,9 @@ int app_bt_HF_DisconnectServiceLink(btif_hf_channel_t* Chan);
 int app_bt_HF_CreateAudioLink(btif_hf_channel_t* Chan);
 
 int app_bt_HF_DisconnectAudioLink(btif_hf_channel_t* Chan);
-void app_bt_accessible_manager_process(const btif_event_t *Event);
+
 void app_bt_role_manager_process(const btif_event_t* Event);
 void app_bt_sniff_manager_process(const btif_event_t *Event);
-//void app_bt_golbal_handle_hook(const btif_event_t *Event);
 
 int app_bt_ME_ControlSleepMode(bool isEnabled);
 

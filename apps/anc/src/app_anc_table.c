@@ -26,8 +26,8 @@
 static const app_anc_coef_index_cfg_t app_anc_coef_index_cfg[APP_ANC_MODE_QTY] = {
   /*  FF,  FF1,  FF2,  FF3,   FB,  FB1,  PSAP, SPK ,  TT , SW PSAP, Custom */
     {XXXX, XXXX, XXXX, XXXX, XXXX, XXXX, XXXX, XXXX, XXXX, XXXX, ANC_CUSTOM_MODE_OFF},    // APP_ANC_MODE_OFF
-    {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, XXXX, XXXX, 0x00, XXXX, ANC_CUSTOM_MODE_ANC},    // 2, Default Depth(mode 8)
-    {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, XXXX, XXXX, 0x00, XXXX, ANC_CUSTOM_MODE_FIR_ANC},        // 1, Production calibration
+    {0x00, 0x00, XXXX, XXXX, 0x00, 0x00, XXXX, XXXX, 0x00, XXXX, ANC_CUSTOM_MODE_ANC},    // 2, Default Depth(mode 8)
+    {0x00, 0x00, XXXX, XXXX, 0x00, 0x00, XXXX, XXXX, 0x00, XXXX, ANC_CUSTOM_MODE_FIR_ANC},        // 1, Production calibration
     {XXXX, XXXX, XXXX, XXXX, 0x01, XXXX, XXXX, XXXX, 0x01, XXXX, ANC_CUSTOM_MODE_FIR_TT},        // 1, Production calibration
     // {XXXX, XXXX, XXXX, XXXX, 0x02, XXXX, XXXX, XXXX, 0x02, XXXX, ANC_CUSTOM_MODE_ANC},        // 3, Default Moderate(mode 8, FB-6dB)
     // {XXXX, XXXX, XXXX, XXXX, 0x03, XXXX, XXXX, XXXX, 0x03, XXXX, ANC_CUSTOM_MODE_ANC},        // 4, Default Mild(mode 8, FB OFF)

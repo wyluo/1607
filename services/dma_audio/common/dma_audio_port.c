@@ -579,7 +579,7 @@ static int dma_audio_cp1_svr_open(void)
         app_cross_core_init(APP_CROSS_CORE_M55C1_USER_DMA_AUDIO);
 
         TRACE(1, "[%s]: wait DSP boot ...", __func__);
-        while (!app_cross_core_is_running(APP_CROSS_CORE_CP_SUBSYS1)) {
+        while (!app_cross_core_is_running(APP_CROSS_CORE_M55C1)) {
             osDelay(DMA_AUDIO_DLY_TIME_MS);
             tmcnt--;
             if (tmcnt == 0) {

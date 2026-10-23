@@ -234,7 +234,10 @@ int32_t mcpp_srv_received_cmd_handler(uint8_t *ptr, uint16_t len, void *response
         return -1;
     }
 
-    MCPP_LOG_I("[%s]: The user is %s, cmd is %d", __func__, rpc_ptr->name, rpc_ptr->cmd);
+    if (rpc_ptr->cmd <= MCPP_RPC_CMD_CTRL) {
+        MCPP_LOG_I("[%s]: The user is %s, cmd is %d", __func__, rpc_ptr->name, rpc_ptr->cmd);
+    }
+
     int32_t ret = 0;
 
     switch (rpc_ptr->cmd)
@@ -273,6 +276,10 @@ int32_t mcpp_srv_received_cmd_handler(uint8_t *ptr, uint16_t len, void *response
         mcpp_srv_stream_ctl(rpc_ptr->name, rpc_ptr->core_server, rpc_ptr->stream_index,
                             rpc_ptr->server_index, rpc_ptr->params[2], (void *)data_ptr->data,
                             data_ptr->data_len, rpc_ptr->params[3]);
+        break;
+    case MCPP_RPC_CMD_PROCESS:
+        mcpp_srv_stream_process(rpc_ptr->name, rpc_ptr->core_server, rpc_ptr->stream_index,
+                            rpc_ptr->server_index, (void *)rpc_ptr->params[0], rpc_ptr->params[1]);
         break;
     default:
         ASSERT(false, "[%s]:cmd:%d is wrong!", __func__, rpc_ptr->cmd);
@@ -640,8 +647,6 @@ MCPP_TEXT_LOC static void mcpp_srv_thread_entry(void *argument)
             }
         }
 
-        osThreadFlagsWait(0xFFFF, osFlagsWaitAny, 1);
-
         while (osMessageQueueGetCount(entry->msg_tid) == 0 && mcpp_srv_process_is_ready(entry)) {
             mcpp_srv_process(entry);
         }
@@ -661,6 +666,14 @@ MCPP_TEXT_LOC static void mcpp_srv_thread_entry(void *argument)
             osThreadExit();
         }
         mcpp_srv_pool_unlock();
+
+        if (osMessageQueueGetCount(entry->msg_tid) == 0 && !mcpp_srv_process_is_ready(entry)) {
+#ifdef MCPP_TRIGGER_DSP_PROCESS
+            osThreadFlagsWait(0xFFFF, osFlagsWaitAny, osWaitForever);
+#else
+            osThreadFlagsWait(0xFFFF, osFlagsWaitAny, 1);
+#endif
+        }
     }
 }
 
@@ -1030,11 +1043,8 @@ int32_t mcpp_srv_stream_ctl(const char *name, APP_MCPP_CORE_T core,
 }
 
 #else
-#include "hal_sleep.h"
 #include "hwtimer_list.h"
 #define BAREMETAL_SLEEP_TIME         (US_TO_TICKS(500))
-#define MCPP_SERVER_CPU_WAKE_USER    (HAL_CPU_WAKE_LOCK_USER_17)
-#define MCPP_SERVER_BUS_WAKE_USER    (HAL_BUS_WAKE_LOCK_USER_17)
 #define MAILBOX_MSG_BUFFER_SIZE      (MCPP_SERVER_MAILBOX_MSG_MAX_NUMBER * (sizeof(MCPP_SERVER_MAILBOX_MSG_T)))
 
 static uint8_t mailbox_msg_buffer[MAILBOX_MSG_BUFFER_SIZE] = {0};
@@ -1261,6 +1271,19 @@ static int32_t mcpp_srv_stream_close_with_ctx(const char *name, APP_MCPP_CORE_T 
     msg.server_index = server_index;
     msg.response_ctx = response_ctx;
     mcpp_server_baremetal_mailbox_put(&msg);
+
+    return 0;
+}
+
+int32_t mcpp_srv_stream_process(const char *name, APP_MCPP_CORE_T core,
+                            APP_MCPP_STREAM_INDEX_T stream_index,
+                            APP_MCPP_SERVER_CORE_INDEX_T server_index,
+                            void *info,
+                            uint16_t info_len)
+{
+    /**
+     * Just use trigger subsys core to exit WFI mode.
+     */
 
     return 0;
 }

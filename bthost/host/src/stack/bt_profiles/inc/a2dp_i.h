@@ -1072,7 +1072,9 @@ uint32 a2dp_restore_ctx(struct a2dp_ctx_input *input);
 
 typedef bool (*avdtp_cmd_req_delay_rsp)(struct bdaddr_t *remote, uint8_t *timeout);
 void avdtp_register_req_delay_rsp_cb(avdtp_cmd_req_delay_rsp delay_rsp_cb);
-
+void avdtp_register_data_recv_callback(void (*cb)(uint16_t connhdl, struct pp_buff *ppb));
+void btif_register_codec_disable_callback(bool (*func)(uint8_t *, uint8_t, uint8_t *, uint8_t));
+void btif_register_codec_hires_enable_callback(bool (*func)(uint8_t *, uint16_t *));
 #if defined(__cplusplus)
 }
 #endif

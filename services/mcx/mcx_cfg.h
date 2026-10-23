@@ -49,6 +49,10 @@
 #define MCX_REG_TABLE_MAX_NUM 32
 #endif
 
+#ifndef MCX_THREAD_STACK_SIZE
+#define MCX_THREAD_STACK_SIZE (3 * 1024)
+#endif
+
 /* Dynamic type allocation (master-arbitrated): apps request a type by name
  * via mcx_type_alloc(); the master core owns the name->type table. */
 #ifndef MCX_TYPE_ALLOC_CHANNEL

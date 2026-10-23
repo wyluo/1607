@@ -224,7 +224,7 @@ const VirtualSurroundConfig audio_virtual_surround_cfg =
 const DynamicEqConfig audio_dynamic_eq_cfg = {
     .switch_on = 1,
     .debug = 0,
-  .offset = 3.9,
+    .offset = 3.9,
     .gain   = 0.f,
     .eq_num = 6,
     .dyeq_param_cfg = {
@@ -253,13 +253,14 @@ const DynamicEqConfig audio_dynamic_eq_cfg = {
         {
             .dyeq_eq_cfg = {IIR_BIQUARD_PEAKINGEQ, 0.0,   6000.0,   1.0},
             .dyeq_drc_cfg = {-50.0,   20.0,   200.0},
-        },   {
+        },
+        {
             .dyeq_eq_cfg = {IIR_BIQUARD_PEAKINGEQ, 0.0,   8000.0,   1.0},
             .dyeq_drc_cfg = {-50.0,   20.0,   200.0},
         },
     }
 };
-     
+
 static const struct_psap_cfg POSSIBLY_UNUSED hw_dac_drc_para_bypass_mode0 = {
     .psap_cfg_l = {
         .psap_total_gain = 512,

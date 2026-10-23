@@ -17,11 +17,15 @@
 #define __MCPP_COMMON_H__
 
 #include <stdint.h>
+#include "hal_sleep.h"
 #include "app_mcpp_comm.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+#define MCPP_SERVER_CPU_WAKE_USER            (HAL_CPU_WAKE_LOCK_USER_17)
+#define MCPP_SERVER_BUS_WAKE_USER            (HAL_BUS_WAKE_LOCK_USER_17)
 
 /**
  * Framework related configuration

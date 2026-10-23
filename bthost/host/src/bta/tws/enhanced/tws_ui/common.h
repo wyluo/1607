@@ -41,6 +41,7 @@ struct ui_attribute_t
     uint16_t no_delay_remove_tws_when_single_closed;
     uint16_t page_count_when_tws_supervision_timeout;
     uint16_t page_count_when_device_supervision_timeout;
+    uint16_t ms_delay_page_next_when_device_bt_connected;
     uint16_t lea_reconnect_duration_when_device_supervision_timeout;
 
     uint16_t delay_page_after_page_timeout;

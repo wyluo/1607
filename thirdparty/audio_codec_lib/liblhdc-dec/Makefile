@@ -17,7 +17,6 @@ ifneq (,$(findstring cp_subsys, $(T)))
   endif
 endif
 
-
 APP_LHDC_LIB_NAME := liblhdc-dec_$(PLATFORM_NAME)
 $(APP_LHDC_LIB_NAME)-y := $(lhdc_obj)
 LIB_BIN_DIR := thirdparty/lib/audio_codec/liblhdc-dec

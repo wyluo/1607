@@ -1,6 +1,12 @@
 #ifndef EVENT_DETECTION_CFG_H
 #define EVENT_DETECTION_CFG_H
 
+#if defined(CHIP_BEST1702) && defined(FREEMAN_ENABLED_STERO)
+#define ENABLE_3FF_ANC
+#else
+// #define ENABLE_3FF_ANC   // Used for event_detection under the condition of turning on 3 FF-mic
+#endif
+
 typedef struct
 {
     uint32_t    debug_en;
@@ -27,20 +33,33 @@ typedef struct
 typedef struct
 {
     uint32_t    debug_en;
+    float       no_wind_thd;
+    int32_t     band_num;
+    float       seamless_wind_start;
+    int32_t     band_step;
+    int32_t     wind_levle_update_cnt;
+    float       wind_energy_base;
+} SeamlessWindCfg;
+
+typedef struct
+{
+    uint32_t    debug_en;
+    float       energy_offset;
+    int         noise_level_update_cnt;
     float       strong_low_thd;
     float       strong_limit_thd;
     float       lower_low_thd;
     float       lower_mid_thd;
+    float       quiet_out_thd3;
+    float       quiet_thd3;
+    float       quiet_out_thd2;
+    float       quiet_thd2;
     float       quiet_out_thd;
     float       quiet_thd;
     float       extremely_quiet_out_thd;
     float       extremely_quiet_in_thd;
     float       snr_thd;
-    int         period;
-    int         window_size;
-    int32_t     trans_table[5][5];
-    float       band_freq[4];
-    float       band_weight[3];
+    float       trans_table[7][7];
 } NoiseLevelDetectionConfig;
 
 typedef enum {
@@ -102,6 +121,35 @@ typedef struct {
     uint32_t noise_change_num;
 } WeakDectionCfg;
 
+#define NOISE_ADAPT_CONTROL_INIT_MODE_FLAG (1u << 31)
+#define NOISE_ADAPT_LEVEL_CNT  (9)
+typedef enum
+{
+    NOISE_ADAPT_ANC,
+    NOISE_ADAPT_PARTIAL_ANC,
+    NOISE_ADAPT_PARTIAL_HT,
+    NOISE_ADAPT_HT,
+    NOISE_ADAPT_DEFAULT,
+    CONTROL_MODE_HT,//Reduce background noise in ht
+
+    NOISE_ADAPT_CONTROL_MODE_QTY,
+} noise_adapt_control_mode_t;
+
+typedef struct {
+    uint32_t debug_en;
+    float gain_def;
+    int32_t init_count;
+    int32_t enter_deep_anc_cnt_thd;
+    int32_t exit_deep_anc_cnt_thd;
+    float exit_deep_anc_gain_thd;
+    float min_gain_thd;
+    float noise_smooth;
+    float tgt_gain_smooth;
+    float return_gain_smooth;
+    int32_t return_gain_gap;
+    float level_table[NOISE_ADAPT_LEVEL_CNT];
+    float gain_table[NOISE_ADAPT_CONTROL_MODE_QTY][NOISE_ADAPT_LEVEL_CNT+1];
+} NoiseAdaptControlCfg;
 
 typedef struct {
     float low_freq_threshold;
@@ -138,4 +186,24 @@ typedef enum {
     WEAR_LEAK_STATUS_NORMAL_LEAK,
     WEAR_LEAK_STATUS_STRONG_LEAK,
 } wear_leak_status_t;
+
+typedef struct
+{
+    uint32_t bypass;
+    WindIdentifyCfg wind_cfg;
+    SeamlessWindCfg seamless_wind_cfg;
+    NoiseLevelDetectionConfig noise_cfg;
+    NoiseAdaptControlCfg adapt_control_cfg;
+    FbHowlingDetectionConfig fb_howling_cfg;
+    ToneDetectionConfig ff_tone_cfg;
+    ToneDetectionConfig fb_tone_cfg;
+#ifdef ENABLE_3FF_ANC
+    ToneDetectionConfig talk_tone_cfg;
+#endif
+    EnvNoiseDetectionConfig env_noise_cfg;
+    EnergyDetectionConfig energy_detection_cfg;
+    WeakDectionCfg weak_fir_cfg;
+    NearSpeechDetectionConfig vpu_speech_detection_cfg;
+    MicrophoneNearSpeechDetectionConfig mic_speech_detection_cfg;
+} EventDetectionConfig;
 #endif

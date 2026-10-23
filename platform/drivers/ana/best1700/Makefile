@@ -1,0 +1,346 @@
+cur_dir := $(dir $(lastword $(MAKEFILE_LIST)))
+
+obj-y := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.c $(cur_dir)*.S))
+obj-y := $(obj-y:.c=.o)
+obj-y := $(obj-y:.S=.o)
+
+obj-y += best1806p/ best1809/ best1810/
+
+ifeq ($(PSRAM_ENABLE),1)
+# 2800BP package requires 1.8V PSRAM power supply
+VCODEC_VOLT ?= 1.8V
+else ifeq ($(PMU_WIFI_BUILD),1)
+VCODEC_VOLT ?= 1.8V
+else ifeq ($(PA_BIAS_USE_BUCK3),1)
+VCODEC_VOLT ?= 1.8V
+else
+VCODEC_VOLT ?= 1.7V
+endif
+
+ifeq ($(PSRAM_1V2_ENABLE),1)
+PMU_CFG_FLAGS += -DPSRAM_1V2_ENABLE
+VANA_VOLT ?= 1.25V
+endif
+
+ifeq ($(FLASH_1V2_ENABLE),1)
+PMU_CFG_FLAGS += -DFLASH_1V2_ENABLE
+VANA_VOLT ?= 1.25V
+endif
+
+ifneq ($(filter-out 1.6V 1.65V 1.7V 1.75V 1.8V 1.9V 1.95V,$(VCODEC_VOLT)),)
+$(error Invalid VCODEC_VOLT=$(VCODEC_VOLT))
+endif
+ifneq ($(VCODEC_VOLT),)
+ANA_CFG_FLAGS += -DVCODEC_VOLT=$(subst V,,$(VCODEC_VOLT))
+PMU_CFG_FLAGS += -DVCODEC_VOLT=$(subst V,,$(VCODEC_VOLT))
+ifneq ($(filter 1.6V 1.65V 1.7V 1.75V 1.8V 1.9V 1.95V,$(VCODEC_VOLT)),)
+VCODEC_OFF ?= 1
+ifeq ($(VHPPA_VOLT),)
+VHPPA_VOLT := $(VCODEC_VOLT)
+endif
+ifneq ($(VCODEC_VOLT),$(VHPPA_VOLT))
+$(error Incompatible VCODEC_VOLT=$(VCODEC_VOLT) with VHPPA_VOLT=$(VHPPA_VOLT))
+endif
+endif
+endif
+
+ifeq ($(VCODEC_OFF),1)
+PMU_CFG_FLAGS += -DVCODEC_OFF
+endif
+
+ifeq ($(VHPPA2VCODEC),1)
+PMU_CFG_FLAGS += -DVHPPA2VCODEC
+endif
+
+ifeq ($(HPPA_LDO_ON),1)
+PMU_CFG_FLAGS += -DHPPA_LDO_ON
+endif
+
+VHPPA_VOLT ?= 1.8V
+ifneq ($(filter-out 1.6V 1.65V 1.7V 1.75V 1.8V 1.9V 1.95V,$(VHPPA_VOLT)),)
+$(error Invalid VHPPA_VOLT=$(VHPPA_VOLT))
+endif
+ifneq ($(VHPPA_VOLT),)
+PMU_CFG_FLAGS += -DVHPPA_VOLT=$(subst V,,$(VHPPA_VOLT))
+endif
+
+ifeq ($(PMU_FIXED_VCLASSD_VOLT),1)
+PMU_CFG_FLAGS += -DPMU_FIXED_VCLASSD_VOLT
+ANA_CFG_FLAGS += -DPMU_FIXED_VCLASSD_VOLT
+endif
+
+ifeq ($(CLASSD_PA_ENABLE),1)
+ifeq ($(PMU_FIXED_VCLASSD_VOLT),1)
+VCLASSD_VOLT := $(VCODEC_VOLT)
+else
+# VCLASSD voltage is automatically adjusted according to the digital logic
+VCLASSD_VOLT ?= 1.7V
+endif
+else
+VCLASSD_VOLT ?= 1.7V
+endif
+ifneq ($(VCLASSD_VOLT),)
+PMU_CFG_FLAGS += -DVCLASSD_VOLT=$(subst V,,$(VCLASSD_VOLT))
+ANA_CFG_FLAGS += -DVCLASSD_VOLT=$(subst V,,$(VCLASSD_VOLT))
+endif
+
+VEXT_VOLT ?= 0.8V
+ifneq ($(filter-out 0.7V 0.8V 0.9V 1.0V 1.1V 1.2V 1.3V 1.35V 1.4V 1.5V 1.6V 1.7V 1.8V 1.9V,$(VEXT_VOLT)),)
+$(error Invalid VEXT_VOLT=$(VEXT_VOLT))
+endif
+ifneq ($(VEXT_VOLT),)
+PMU_CFG_FLAGS += -DVEXT_VOLT=$(subst V,,$(VEXT_VOLT))
+endif
+
+HIGH_VCORE ?= 0
+ifeq ($(HIGH_VCORE),1)
+PMU_CFG_FLAGS += -DHIGH_VCORE
+endif
+
+PMU_SAFE_VOLT_MIN ?= 1
+ifeq ($(PMU_SAFE_VOLT_MIN),1)
+PMU_CFG_FLAGS += -DPMU_SAFE_VOLT_MIN
+endif
+
+SPLIT_CORE_M_CORE_L ?= 1
+ifeq ($(SPLIT_CORE_M_CORE_L),1)
+PMU_CFG_FLAGS += -DSPLIT_CORE_M_CORE_L
+endif
+
+# PMU_ITN_DIG_L_ON ?= 1
+ifeq ($(PMU_ITN_DIG_L_ON),1)
+PMU_CFG_FLAGS += -DPMU_ITN_DIG_L_ON
+endif
+
+ifeq ($(call value_zero,$(OTA_BOOT_SIZE)),n)
+PMU_CFG_FLAGS += -DOTA_BOOT_IMAGE
+endif
+
+ifeq ($(SPLIT_VMEM_VMEM2),1)
+PMU_CFG_FLAGS += -DSPLIT_VMEM_VMEM2
+ANA_CFG_FLAGS += -DSPLIT_VMEM_VMEM2
+endif
+
+ifneq ($(EFUSE_BLOCK_NUM),)
+PMU_CFG_FLAGS += -DEFUSE_BLOCK_NUM=$(EFUSE_BLOCK_NUM)
+endif
+
+VANA_VOLT ?= 1.1V
+ifneq ($(filter-out 1.0V 1.1V 1.15V 1.2V 1.25V 1.3V 1.4V 1.5V 1.6V,$(VANA_VOLT)),)
+$(error Invalid VANA_VOLT=$(VANA_VOLT))
+endif
+ifneq ($(VANA_VOLT),)
+PMU_CFG_FLAGS += -DVANA_VOLT=$(subst V,,$(VANA_VOLT))
+endif
+
+ifneq ($(MTEST_LOGIC_VCORE),)
+VCORE_STEM :=$(subst .,_,$(MTEST_LOGIC_VCORE))
+PMU_CFG_FLAGS += -DMTEST_LOGIC_VCORE=PMU_ITN_VDIG_$(VCORE_STEM)
+endif
+
+LOW_POWER_ADC ?= 1
+ifeq ($(LOW_POWER_ADC),1)
+ANA_CFG_FLAGS += -DLOW_POWER_ADC
+endif
+
+ifeq ($(DAC_DRE_GAIN_DC_UPDATE),1)
+ANA_CFG_FLAGS += -DDAC_DRE_GAIN_DC_UPDATE
+endif
+
+ifeq ($(CLASSD_PA_ENABLE),1)
+ANA_CFG_FLAGS += -DCLASSD_PA_ENABLE
+PMU_CFG_FLAGS += -DCLASSD_PA_ENABLE
+endif
+
+ifeq ($(RC_CLK_ENABLE),1)
+ANA_CFG_FLAGS += -DRC_CLK_ENABLE
+RC_CFG_FLAGS += -DRC_CLK_ENABLE
+PMU_CFG_FLAGS += -DRC_CLK_ENABLE
+ifeq ($(SYS_USE_RC_CLK),1)
+RC_CFG_FLAGS += -DSYS_USE_RC_CLK
+endif
+ifeq ($(BTH_USE_RC_CLK),1)
+RC_CFG_FLAGS += -DBTH_USE_RC_CLK
+endif
+ifeq ($(RC_FAST_WAKEUP),1)
+RC_CFG_FLAGS += -DRC_FAST_WAKEUP
+PMU_CFG_FLAGS += -DRC_FAST_WAKEUP
+VCORE_L_AUTO_BYPASS ?= 1
+ifeq ($(VCORE_L_AUTO_BYPASS),1)
+PMU_CFG_FLAGS += -DVCORE_L_AUTO_BYPASS
+endif
+endif # RC_FAST_WAKEUP
+ifeq ($(PMU_VCORE_RC_MODE_FIXED),1)
+ifeq ($(VCORE_L_AUTO_BYPASS),1)
+$(error Invalid config! PMU_VCORE_RC_MODE_FIXED conflict with VCORE_L_AUTO_BYPASS.)
+endif
+PMU_CFG_FLAGS += -DPMU_VCORE_RC_MODE_FIXED
+endif
+endif # RC_CLK_ENABLE
+
+ifeq ($(AUDIO_USE_BBPLL),1)
+ANA_CFG_FLAGS += -DAUDIO_USE_BBPLL
+PMU_CFG_FLAGS += -DAUDIO_USE_BBPLL
+endif
+
+ifeq ($(USB_USE_USBPLL),1)
+PMU_CFG_FLAGS += -DUSB_USE_USBPLL
+USBPHY_CFG_FLAGS += -DUSB_USE_USBPLL
+endif
+
+ifeq ($(NO_EXT_PMU),1)
+ANA_CFG_FLAGS += -DNO_EXT_PMU
+PMU_CFG_FLAGS += -DNO_EXT_PMU
+endif
+
+ifeq ($(DAC_DRE_ENABLE),1)
+ANA_CFG_FLAGS += -DDAC_DRE_ENABLE
+endif
+
+PMU_FORCE_LP_MODE ?= 1
+ifeq ($(PMU_FORCE_LP_MODE),1)
+PMU_CFG_FLAGS += -DPMU_FORCE_LP_MODE
+endif
+
+ifeq ($(PMU_DCDC_ULP_MODE),1)
+PMU_CFG_FLAGS += -DPMU_DCDC_ULP_MODE
+endif
+
+ifeq ($(ITN_PMU_FORCE_LP_MODE),1)
+PMU_CFG_FLAGS += -DITN_PMU_FORCE_LP_MODE
+endif
+
+ifeq ($(DCDC_HIGH_EFFICIENCY),1)
+PMU_CFG_FLAGS += -DDCDC_HIGH_EFFICIENCY
+endif
+
+ifeq ($(FORCE_BIG_BANDGAP),1)
+PMU_CFG_FLAGS += -DFORCE_BIG_BANDGAP
+endif
+
+ifneq ($(BBPLL_MHZ),)
+PMU_CFG_FLAGS += -DBBPLL_MHZ=$(BBPLL_MHZ)
+endif
+
+ifneq ($(USBPLL_MHZ),)
+USBPHY_CFG_FLAGS += -DUSBPLL_MHZ=$(USBPLL_MHZ)
+endif
+
+ifneq ($(DSIPLL_MHZ),)
+USBPHY_CFG_FLAGS += -DDSIPLL_MHZ=$(DSIPLL_MHZ)
+endif
+
+ifeq ($(SYS_USE_USBPLL),1)
+PMU_CFG_FLAGS += -DSYS_USE_USBPLL
+USBPHY_CFG_FLAGS += -DSYS_USE_USBPLL
+endif
+
+IBRT_DUAL_ANT_CTRL ?= 0
+ifeq ($(IBRT_DUAL_ANT_CTRL),1)
+PMU_CFG_FLAGS += -DIBRT_DUAL_ANT_CTRL
+endif
+
+ifeq ($(NO_METAL_ID_1),1)
+PMU_CFG_FLAGS += -DNO_METAL_ID_1
+endif
+
+ifeq ($(CHECK_METAL_ID_BY_PMU_TYPE),1)
+PMU_CFG_FLAGS += -DCHECK_METAL_ID_BY_PMU_TYPE
+endif
+
+ifeq ($(CPU_PD_SUBSYS_PU),1)
+PMU_CFG_FLAGS += -DCPU_PD_SUBSYS_PU
+endif
+
+ifeq ($(PSRAM_SLEEP_RET),1)
+PMU_CFG_FLAGS += -DPSRAM_SLEEP_RET
+endif
+
+ifeq ($(DCDC_VOLT_HW_RAMP_ONLY),1)
+$(error Invalid Config! $(CHIP) can not use hw ramp!)
+PMU_CFG_FLAGS += -DDCDC_VOLT_HW_RAMP_ONLY
+endif
+
+ifeq ($(PMU_RELAX_BURST_THRESHOLD),1)
+PMU_CFG_FLAGS += -DPMU_RELAX_BURST_THRESHOLD
+endif
+
+ifeq ($(PMU_REG_CFG_DUMP),1)
+PMU_CFG_FLAGS += -DPMU_REG_CFG_DUMP
+endif
+
+ifeq ($(USE_DSI_PLL),1)
+PMU_CFG_FLAGS += -DDSI_USE_USBPLL
+USBPHY_CFG_FLAGS += -DDSI_USE_USBPLL
+endif
+ifeq ($(DSI_USE_USBPLL),1)
+PMU_CFG_FLAGS += -DDSI_USE_USBPLL
+USBPHY_CFG_FLAGS += -DDSI_USE_USBPLL
+endif
+
+ifneq (PSRAM_SPEED,)
+PMU_CFG_FLAGS += -DPSRAM_SPEED=$(PSRAM_SPEED)
+endif
+
+PMU_RF_XTAL_LP ?= 1
+ifeq ($(PMU_RF_XTAL_LP),1)
+PMU_CFG_FLAGS += -DPMU_RF_XTAL_LP
+endif
+
+ifeq ($(PMU_LOW_POWER_CLOCK),1)
+PMU_CFG_FLAGS += -DPMU_LOW_POWER_CLOCK
+ANA_CFG_FLAGS += -DPMU_LOW_POWER_CLOCK
+endif
+
+PMU_VDIG_CODEC_ON ?= 1
+ifeq ($(PMU_VDIG_CODEC_ON),1)
+PMU_CFG_FLAGS += -DPMU_VDIG_CODEC_ON
+endif
+
+ifeq ($(BYPASS_X2X4_MDLL_CALIB),1)
+PMU_CFG_FLAGS += -DBYPASS_X2X4_MDLL_CALIB
+endif
+
+ifeq ($(PMU_WIFI_BUILD),1)
+PMU_CFG_FLAGS += -DPMU_WIFI_BUILD
+endif
+
+ifeq ($(PMU_ALREADY_INIT),1)
+PMU_CFG_FLAGS += -DPMU_ALREADY_INIT
+endif
+
+ifeq ($(CHIP_HAS_MIP),1)
+PMU_CFG_FLAGS += -DCHIP_HAS_MIP
+ANA_CFG_FLAGS += -DCHIP_HAS_MIP
+endif
+
+ifeq ($(PMU_NTC_MONITOR),1)
+PMU_CFG_FLAGS += -DPMU_NTC_MONITOR
+ifeq ($(NTC_MONITOR_USE_OSTIMER),1)
+PMU_CFG_FLAGS += -DNTC_MONITOR_USE_OSTIMER
+else
+subdir-ccflags-y += -Iutils/hwtimer_list
+endif
+endif
+
+ifeq ($(EXT32K_PIN_CLK_1HZ),1)
+PMU_CFG_FLAGS += -DEXT32K_PIN_CLK_1HZ
+endif
+
+ifeq ($(LOW_COMMON_VCORE),1)
+PMU_CFG_FLAGS += -DLOW_COMMON_VCORE
+endif
+
+CFLAGS_pmu_$(CHIP).o += $(PMU_CFG_FLAGS)
+CFLAGS_pmu_itn_$(CHIP).o += $(PMU_CFG_FLAGS)
+CFLAGS_pmu_1802_$(CHIP).o += $(PMU_CFG_FLAGS)
+
+CFLAGS_analog_$(CHIP).o += $(ANA_CFG_FLAGS)
+CFLAGS_analog_sens_$(CHIP).o += $(ANA_CFG_FLAGS)
+CFLAGS_analog1809_$(CHIP).o += $(ANA_CFG_FLAGS)
+
+CFLAGS_rc_$(CHIP).o += $(RC_CFG_FLAGS)
+
+CFLAGS_usbphy_$(CHIP).o += $(USBPHY_CFG_FLAGS)
+
+CFLAGS_psramphy_$(CHIP).o += $(PSRAMPHY_CFG_FLAGS)

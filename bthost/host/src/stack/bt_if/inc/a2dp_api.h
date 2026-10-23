@@ -307,9 +307,7 @@ typedef uint16_t btif_avdtp_codec_sample_rate_t;
 
 #define BT_A2DP_CODEC_NONE_TYPE_OPUS     (0x08)
 
-#define BT_A2DP_MAX_CODEC_ELEM_SIZE      10
-
-#define BT_A2DP_MAX_CP_VALUE_SIZE        10
+#define BT_A2DP_MAX_CODEC_ELEM_SIZE      16
 
 typedef uint8_t btif_avctp_event_t;
 
@@ -1103,6 +1101,10 @@ void btif_a2dp_register_multi_link_close_req_allowed_callback(uint8 (*cb)(uint8_
 typedef bool (*a2dp_req_cmd_delay_rsp_t)(const bt_bdaddr_t *remote, uint8_t *timeout);
 void btif_a2dp_register_req_delay_rsp_cb(a2dp_req_cmd_delay_rsp_t callback);
 int btif_a2dp_get_codec_set_info(uint8_t codec, uint8_t a2dp_non_type, bt_a2dp_codec_set_info_t *set_info);
+
+void btif_a2dp_register_codec_disable_callback(bool (*func)(uint8_t *, uint8_t, uint8_t *, uint8_t));
+void btif_a2dp_register_codec_hires_enable_callback(bool (*func)(uint8_t *, uint16_t *));
+
 /**
  ****************************************************************************************
  *       _    ____  ____  ____    ___ ____  ____ _____   _____ _   _ _   _  ____

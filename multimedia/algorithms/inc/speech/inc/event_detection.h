@@ -18,21 +18,8 @@
 #define ANC_FF_FIR_LMS_FIR_FLAG_CONVERGENCE_STATUS_SHIFT    (1)
 #define ANC_FF_FIR_LMS_FIR_FLAG_ENV_CHANGED                 (1 << 2)
 #define ANC_FF_FIR_LMS_FIR_FLAG_ENV_CHANGED_SHIFT           (2)
-
-typedef struct
-{
-    uint32_t bypass;
-    WindIdentifyCfg wind_cfg;
-    NoiseLevelDetectionConfig noise_cfg;
-    FbHowlingDetectionConfig fb_howling_cfg;
-    ToneDetectionConfig ff_tone_cfg;
-    ToneDetectionConfig fb_tone_cfg;
-    EnvNoiseDetectionConfig env_noise_cfg;
-    EnergyDetectionConfig energy_detection_cfg;
-    WeakDectionCfg weak_fir_cfg;
-    NearSpeechDetectionConfig vpu_speech_detection_cfg;
-    MicrophoneNearSpeechDetectionConfig mic_speech_detection_cfg;
-} EventDetectionConfig;
+#define ANC_FF_FIR_LMS_FIR_FLAG_ADAPT_UPDATE_GAIN           (1 << 3)
+#define ANC_FF_FIR_LMS_FIR_FLAG_ADAPT_UPDATE_GAIN_SHIFT     (3)
 
 typedef struct
 {
@@ -54,12 +41,22 @@ typedef struct
     uint32_t    curve_index[MAX_FB_CHANNEL_NUM];
     uint32_t    fir_flag;
 
+    // noise adapttive gain
+    float    adapt_control_gain;
+    uint32_t    adapt_control_gain_changed;
+
     howling_status_t fb_howling_status[MAX_FB_CHANNEL_NUM];
     howling_status_t hybrid_howling_status[MAX_FF_CHANNEL_NUM];
     noise_status_t noise_status[MAX_FF_CHANNEL_NUM];
     float noise_energy[MAX_FF_CHANNEL_NUM];
     wind_status_t wind_status;
 
+    // wind_level
+    uint32_t    wind_level_changed[MAX_FF_CHANNEL_NUM];
+    int32_t wind_level;
+    // noise_level
+    uint32_t    noise_level_changed[MAX_FF_CHANNEL_NUM];
+    int32_t noise_level[MAX_FF_CHANNEL_NUM];
 } EventDetectionRes;
 
 typedef struct
@@ -68,6 +65,7 @@ typedef struct
     bool update_Sz;
     bool update_MC;
     bool update_W;
+    bool update_adapt_ctrl; // Decide whether to update the adaptive control gain
     uint32_t fir_flag;
     bool fir_open_again;
     float ff_fb_msc[FIR_CHANNEL_NUM];
@@ -101,5 +99,9 @@ void event_detection_set_ff_fir_enable(EventDetectionState *st,bool flag);
 int32_t event_detection_reset(EventDetectionState* st, EventDetectionRes *res);
 
 void event_detection_set_noise_status(EventDetectionState *st, noise_status_t noise_status);
+
+void event_detection_set_noise_adapt_control_mode(EventDetectionState *st, uint32_t mode);
+
+float event_detection_get_current_gain(EventDetectionState *st);
 
 #endif

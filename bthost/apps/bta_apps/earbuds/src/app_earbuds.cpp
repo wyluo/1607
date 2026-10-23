@@ -610,6 +610,7 @@ static void fill_tws_attributes(bta_tws_attributes_t *attributes)
     attributes->reconnect_tws_wait_ready_timeout               = IBRT_UI_TWS_RECONNECT_WAIT_READY_TIMEOUT;
     attributes->nv_master_reconnect_tws_wait_response_timeout  = IBRT_UI_NV_MASTER_RECONNECT_TWS_WAIT_RESPONSE_TIMEOUT;
     attributes->nv_slave_reconnect_tws_wait_response_timeout   = IBRT_UI_NV_SLAVE_RECONNECT_TWS_WAIT_RESPONSE_TIMEOUT;
+    attributes->delay_page_next_when_device_bt_connected       = 800;
 
     attributes->check_plugin_excute_closedbox_event            = true;
 

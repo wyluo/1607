@@ -113,11 +113,14 @@ int32_t fir_lms_mcpp_capture_open(FIR_LMS_MCPP_PCM_INFO_T *pcm_info, uint32_t mo
     }
 
     static FIR_LMS_CALIB_GAIN calib_gain[FIR_CHANNEL_NUM];
+    static uint32_t anc_mode;
     app_anc_get_calib_gain(calib_gain);
+    anc_mode = mode;
     TRACE(0,"[%s] %p calib_gain = ff %d fb %d mc %d", __func__, calib_gain, (int)(calib_gain->ff_gain), (int)(calib_gain->fb_gain), (int)(calib_gain->mc_gain));
-    static uint32_t *share_list[2];
+    static uint32_t *share_list[3];
     share_list[0] = ADDR_CPU_TO_DEV((uint32_t*)(&calib_gain));
     share_list[1] = ADDR_CPU_TO_DEV((uint32_t*)(cfg));
+    share_list[2] = ADDR_CPU_TO_DEV((uint32_t*)(&anc_mode));
 
     APP_MCPP_STREAM_PCM_INFO_T *cap_pcm_info = &(g_mcpp_fir_lms_st->stream[FIR_LMS_CAPTURE_STREAM].pcm_info[0]);
     cap_pcm_info->in.sample_rate = pcm_info->sample_rate;

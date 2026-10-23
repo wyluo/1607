@@ -1,0 +1,24 @@
+#### CAP CONFIG ######
+export CAPSENSOR_AT_MCU ?= 1
+
+export CHIP_CAPSENSOR_VER ?= 2
+
+export CAPSENSOR_FP_MODE ?= 1
+
+export CAPSENSOR_HAL_SPI ?= 1
+
+export SPI_IOMUX_4WIRE ?= 1
+
+export SPI_IOMUX_DI0_INDEX ?= 1
+
+export CAP_CHNL_BONDING_WITH_GPIO ?=1
+
+export CAPSENSOR_TOUCH ?= 1
+
+export CAPSENSOR_WEAR ?= 1
+
+export CAPSENSOR_SLIDE ?= 1
+
+export CAPSENSOR_TRACE_DEBUG ?= 0
+
+export CAPSENSOR_SPP_SERVER ?= 0

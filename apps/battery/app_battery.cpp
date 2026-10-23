@@ -1215,4 +1215,41 @@ int app_battery_close(void)
 {
     return 0;
 }
+
+int app_battery_get_info(APP_BATTERY_MV_T *currvolt, uint8_t *currlevel, enum APP_BATTERY_STATUS_T *status)
+{
+    if (currvolt)
+    {
+        *currvolt = 0;
+    }
+    if (currlevel)
+    {
+        *currlevel = APP_BATTERY_LEVEL_MAX;
+    }
+    if (status)
+    {
+        *status = APP_BATTERY_STATUS_NORMAL;
+    }
+    return 0;
+}
+
+int8_t app_battery_current_level(void)
+{
+    return APP_BATTERY_LEVEL_MAX;
+}
+
+int8_t app_battery_is_charging(void)
+{
+    return 0;
+}
+
+int app_battery_register(APP_BATTERY_CB_T user_cb)
+{
+    return 0;
+}
+
+int app_battery_charger_indication_open(void)
+{
+    return APP_BATTERY_CHARGER_PLUGOUT;
+}
 #endif

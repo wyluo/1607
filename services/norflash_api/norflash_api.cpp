@@ -1734,7 +1734,7 @@ static void _protection_all(enum HAL_FLASH_ID_T id){}
 #if defined(RTOS) && !defined(NORFLASH_API_FLUSH_IN_SLEEP_HOOK)
 
 #define NORFLASH_API_MESSAGE_ID    0
-#define NORFLASH_API_MAILBOX_MAX   2
+#define NORFLASH_API_MAILBOX_MAX   32
 
 typedef struct
 {

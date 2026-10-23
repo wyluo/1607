@@ -938,6 +938,18 @@ const struct dbg_set_tws_relay_setting_cmd relay_param = {
 };
 #endif
 
+#ifdef _TWS_FIX_PAGE_PSCAN_CHANNEL_
+const uint8_t bt_fix_pagepscan_freq_cfg[9] =
+{
+    1,//enable
+    3,//nb
+    0, 39, 78, 0,//freq_tab
+    0x4,0x0,//tws_fix_freq_win_dur
+    0,//tws_fix_freq_only
+};
+
+#endif
+
 #ifdef __BESTRX_SUPPORT__
 static void btdrv_bestrx_en(void)
 {
@@ -975,6 +987,9 @@ static BTDRV_CFG_TBL_STRUCT  btdrv_cfg_tbl[] = {
     {BTDRV_CONFIG_ACTIVE,HCI_RD_LOCAL_VER_INFO_CMD_OPCODE, 0, NULL},
 #ifdef mHDT_SUPPORT
     {BTDRV_CONFIG_ACTIVE,HCI_DBG_SET_BUF_ENV_CMD_OPCODE,sizeof(bt_ble_buf_env_param),bt_ble_buf_env_param},
+#endif
+#ifdef _TWS_FIX_PAGE_PSCAN_CHANNEL_
+    {BTDRV_CONFIG_ACTIVE,HCI_DBG_PAGE_PAGESCAN_FIXED_CHANNEL_CMD_OPCODE,sizeof(bt_fix_pagepscan_freq_cfg),bt_fix_pagepscan_freq_cfg},
 #endif
     {BTDRV_CONFIG_ACTIVE,HCI_DBG_SET_LOCAL_FEATURE_CMD_OPCODE,sizeof(local_feature),local_feature},
     {BTDRV_CONFIG_ACTIVE,HCI_DBG_SET_BT_SETTING_CMD_OPCODE,sizeof(bt_common_setting_1702),bt_common_setting_1702},

@@ -18,6 +18,7 @@
 
 #include "bt_base_types.h"
 #include "bt_base_attributes.h"
+#include "bt_am_types.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -165,7 +166,7 @@ void bta_tws_update_focus(bt_bdaddr_t *addr);
  * @return      none
  ****************************************************************************************
  */
-void bta_tws_audio_callback_init(int(*app_bt_audio_event_cb)(bt_bdaddr_t *addr, enum app_bt_base_event_t event, uint32_t data));
+void bta_tws_audio_callback_init(int(*bta_am_audio_event_cb)(bt_bdaddr_t *addr, enum app_bt_base_event_t event, uint32_t data));
 
 /**
  ****************************************************************************************
@@ -190,6 +191,44 @@ void bta_tws_stop_a2dp_player(void);
  ****************************************************************************************
  */
 void bta_tws_stop_sco_player(void);
+
+/**
+ ****************************************************************************************
+ * @brief       Get current focus audio type.
+ * @return      Current audio type, see@bta_audio_type_t.
+ ****************************************************************************************
+ */
+int bta_tws_get_curr_focus_audio_type(void);
+
+/**
+ ****************************************************************************************
+ * @brief       Check if the specified device is the background-to-foreground device.
+ * @param[in]   address: Pointer to the Bluetooth address of the device to check.
+ * @return      -true: the device is the background-to-foreground device.
+ *              -false: the device is not the background-to-foreground device.
+ ****************************************************************************************
+ */
+bool bta_tws_current_is_bg_to_fg_device(const bt_bdaddr_t *address);
+
+/**
+ ****************************************************************************************
+ * @brief       Request audio focus for the specified device and audio type.
+ * @param[in]   info: Pointer to the focus request info, see@bta_focus_info_t.
+ * @return      -true: audio focus request granted.
+ *              -false: audio focus request denied.
+ ****************************************************************************************
+ */
+bool bta_tws_request_audio_focus(const bta_focus_info_t *info);
+
+/**
+ ****************************************************************************************
+ * @brief       Abandon audio focus for the specified device and audio type.
+ * @param[in]   info: Pointer to the focus info to abandon, see@bta_focus_info_t.
+ * @return      -true: audio focus abandoned successfully.
+ *              -false: failed to abandon audio focus.
+ ****************************************************************************************
+ */
+bool bta_tws_abandon_audio_focus(bta_focus_info_t *info);
 #ifdef __cplusplus
 }
 #endif

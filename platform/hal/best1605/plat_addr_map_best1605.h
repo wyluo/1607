@@ -897,6 +897,8 @@ extern "C" {
 #endif
 #ifndef BTH_AS_MAIN_MCU
 #define RMT_IPC_SEND_CALLBACK
+#else
+#define RMT_IPC_SESSION_CALLBACK
 #endif
 
 /* workaround for DSI video mode */

@@ -200,12 +200,14 @@ typedef enum
 
 }connection_direction_t;
 
-typedef struct {
+typedef struct
+{
+    uint8_t num_hci_cmd_packets;  //The number of command packets that the controller allows the host to send
     uint16_t opcode;              //Command Opcode
     const uint8_t *param;         //Return Parameters
+    uint32_t emask;               //Reserved to match the layout of command_complete_data
     uint8_t param_len;            //Byte count
-    uint8_t  num_hci_cmd_packets; //The number of command packets that the controller allows the host to send
-} __attribute__ ((packed)) ibrt_cmd_comp_t;
+} ibrt_cmd_comp_t;
 
 typedef struct
 {

@@ -25,10 +25,6 @@
 #include "bts_tws_api.h"
 #endif
 
-#ifdef VOICE_ASSIST_FIR_LMS_ENABLED
-extern int32_t app_voice_assist_fir_lms_switch_locally(app_anc_mode_t mode);
-#endif
-
 int32_t app_anc_sync_init(void)
 {
     return 0;
@@ -76,18 +72,6 @@ int32_t app_anc_sync_psap_bands_gain_array(float *gain)
 
     *((uint32_t *)&buf[0]) = APP_ANC_SYNC_PSAP_BANDS_GAIN_ARRAY;
     memcpy(buf + sizeof(uint32_t), gain, 17 * sizeof(float));
-
-    app_anc_sync_send(buf, sizeof(buf));
-
-    return 0;
-}
-
-int32_t app_anc_sync_fir_lms_mode(int32_t mode)
-{
-    uint8_t buf[4 + 4];
-
-    *((uint32_t *)&buf[0]) = APP_ANC_SYNC_FIR_LMS_MODE;
-    *((uint32_t *)&buf[4]) = mode;
 
     app_anc_sync_send(buf, sizeof(buf));
 
@@ -147,15 +131,6 @@ int32_t app_anc_tws_sync_change(uint8_t *buf, uint32_t len)
 #endif
             break;
         }
-#ifdef VOICE_ASSIST_FIR_LMS_ENABLED
-        case APP_ANC_SYNC_FIR_LMS_MODE: {
-            uint32_t mode = *((uint32_t *)buf);
-
-            TRACE(0, "[%s].. sync fir lms status with peer bud! mode = %d", __func__, mode);
-            app_anc_switch_fir_locally(mode);
-            break;
-        }
-#endif
         default:
             break;
     }

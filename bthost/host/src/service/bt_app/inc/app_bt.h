@@ -251,8 +251,6 @@ void app_start_fast_connectable_ble_adv(void);
 
 void *app_bt_profile_active_store_ptr_get(uint8_t *bdAddr);
 
-void app_bt_profile_connect_manager_opening_reconnect(void);
-
 BOOL app_bt_profile_connect_openreconnecting(void *ptr);
 
 typedef void (*APP_BT_GOLBAL_HANDLE_HOOK_HANDLER)(const btif_event_t*Event);

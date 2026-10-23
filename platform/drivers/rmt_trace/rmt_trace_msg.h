@@ -22,6 +22,8 @@ extern "C" {
 
 #include "plat_types.h"
 
+#define RMT_TRC_IPC_SESSION_ID              1
+
 #define RMT_TRC_MSG_MAGIC_WORD              0xFFFFFFFF
 #define RMT_TRC_CTRL_MAGIC_WORD             0xBE57A55A
 

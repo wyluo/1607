@@ -68,7 +68,14 @@
 // #define ANC_BLOCK_ANC_SYNC_SWITCH_CMD
 
 #define ANC_SMOOTH_SWITCH_GAIN_MS   (500)
+
+#if !defined(ANC_OPEN_DELAY_MS)
+#if defined(VOICE_ASSIST_FIR_LMS_ENABLED) && !defined(NO_OPTIMAL_TF)
+#define ANC_OPEN_DELAY_MS           (1200)
+#else
 #define ANC_OPEN_DELAY_MS           (600)
+#endif
+#endif
 
 typedef struct {
     uint32_t id;
@@ -91,8 +98,6 @@ typedef enum {
     ANC_EVENT_SET_CH_GAIN,
     ANC_EVENT_SET_COEF_INDEX,
     ANC_EVENT_ONOFF_FADE,
-    ANC_EVENT_SWITCH_FIR,
-    ANC_EVENT_SYNC_SWITCH_FIR,
     ANC_EVENT_SET_RAMP_TIME,
 
     ANC_EVENT_QTY
@@ -1051,12 +1056,13 @@ static anc_status_t app_anc_switch_mode_impl(anc_status_t status, app_anc_mode_t
         uint32_t custom_mode_new = app_anc_table_get_custom_mode(mode);
 
         if (g_enable_assist) {
-            if (custom_mode_old == ANC_CUSTOM_MODE_FIR_ANC) {
+            if (app_voice_assist_fir_lms_need_run_fir(custom_mode_old)) {
                 app_voice_assist_fir_lms_set_fir_status(false);
-                if (custom_mode_new == ANC_CUSTOM_MODE_ANC || custom_mode_new == ANC_CUSTOM_MODE_TT) {
+                if (custom_mode_new != ANC_CUSTOM_MODE_OFF){
                     app_voice_assist_fir_lms_stop_fir();
                 }
-            }else if (custom_mode_old == ANC_CUSTOM_MODE_FIR_TT) {
+            }
+            if (custom_mode_old == ANC_CUSTOM_MODE_FIR_TT) {
                 app_voice_assist_fir_lms_set_tt_algo_status(0);
             }
 #ifdef VOICE_ASSIST_LL_HOWLING
@@ -1075,12 +1081,19 @@ static anc_status_t app_anc_switch_mode_impl(anc_status_t status, app_anc_mode_t
         if (g_app_anc_mode == APP_ANC_MODE_OFF) {
             // Open ...
 #if defined(VOICE_ASSIST_FIR_LMS_ENABLED)
+            app_voice_assist_fir_lms_open(mode);
             anc_fir_set_status(true); //enable fir before anc_open.
+#if (defined(CHIP_BEST1702) || defined(CHIP_BEST1607))
+#ifndef ENABLE_DUAL_ADAPT_FIR
+            anc_fir_set_order_step(320, 12);
+#endif            
+#endif
 #endif
             if (status == ANC_STATUS_OFF) {
                 app_anc_switch_coef(g_app_anc_mode, mode, false);   // Just open anc and set coef. gain is zero
 #if defined(VOICE_ASSIST_FIR_LMS_ENABLED)
                 app_voice_assist_fir_lms_set_fir_HW_work_mode(custom_mode_new);
+                app_voice_assist_fir_lms_update_adc_gain();
 #endif
                 app_anc_open_impl(mode);
 #if defined(VOICE_ASSIST_FIR_LMS_ENABLED)
@@ -1100,6 +1113,9 @@ static anc_status_t app_anc_switch_mode_impl(anc_status_t status, app_anc_mode_t
         } else if (mode == APP_ANC_MODE_OFF) {
             // Close ...
             if (status == ANC_STATUS_ON) {
+#if defined(VOICE_ASSIST_FIR_LMS_ENABLED)
+                app_voice_assist_fir_lms_close();
+#endif
                 app_anc_fadeout(app_anc_table_get_types(g_app_anc_mode));
                 fade_out_ms = psap_ramp_get_time() > anc_ramp_get_time() ? (psap_ramp_get_time()+20) : (anc_ramp_get_time()+20);
                 osDelay(fade_out_ms);
@@ -1117,6 +1133,7 @@ static anc_status_t app_anc_switch_mode_impl(anc_status_t status, app_anc_mode_t
                 app_anc_switch_coef(g_app_anc_mode, mode, false);
 #if defined(VOICE_ASSIST_FIR_LMS_ENABLED)
                 app_voice_assist_fir_lms_set_fir_HW_work_mode(custom_mode_new);
+                app_voice_assist_fir_lms_update_adc_gain();
                 if (g_enable_assist) {
                     app_voice_assist_fir_lms_set_anc_mode(mode);
                     if (custom_mode_new == ANC_CUSTOM_MODE_FIR_TT) {
@@ -1135,9 +1152,9 @@ static anc_status_t app_anc_switch_mode_impl(anc_status_t status, app_anc_mode_t
 #if defined(VOICE_ASSIST_FIR_LMS_ENABLED)
         if (g_enable_assist) {
             app_voice_assist_fir_lms_set_anc_mode(mode);
-            if (custom_mode_new == ANC_CUSTOM_MODE_FIR_ANC) {
+            if (app_voice_assist_fir_lms_need_run_fir(custom_mode_new)) {
                 app_voice_assist_fir_lms_set_fir_status(true);
-                if (custom_mode_old == ANC_CUSTOM_MODE_ANC || custom_mode_old == ANC_CUSTOM_MODE_TT) {
+                if (custom_mode_old !=  ANC_CUSTOM_MODE_OFF){
                     app_voice_assist_fir_lms_start_fir();
                 }
             }
@@ -1152,6 +1169,9 @@ static anc_status_t app_anc_switch_mode_impl(anc_status_t status, app_anc_mode_t
                 app_voice_assist_asc_open();
         }
 #endif
+            if (custom_mode_new == ANC_CUSTOM_MODE_FIR_TT) {
+                app_voice_assist_fir_lms_set_tt_algo_status(1);
+            }
         }
 #endif
         g_app_anc_mode = mode;
@@ -1160,9 +1180,6 @@ static anc_status_t app_anc_switch_mode_impl(anc_status_t status, app_anc_mode_t
     return status;
 }
 
-#ifdef VOICE_ASSIST_FIR_LMS_ENABLED
-extern int32_t app_voice_assist_fir_lms_switch_locally(app_anc_mode_t mode);
-#endif
 static inline int32_t anc_thread_process(ANC_MESSAGE_T *msg)
 {
     uint32_t evt = msg->id;
@@ -1237,23 +1254,6 @@ static inline int32_t anc_thread_process(ANC_MESSAGE_T *msg)
             anc_enable_iir_fade(type, map, en);
             break;
         }
-        case ANC_EVENT_SYNC_SWITCH_FIR:
-#if defined(IBRT)
-            app_anc_sync_fir_lms_mode(arg0);
-#endif
-#ifdef VOICE_ASSIST_FIR_LMS_ENABLED
-            app_voice_assist_fir_lms_switch_locally(arg0);
-#else
-            TRACE(4, "[%s] should open VOICE_ASSIST_FIR_LMS_ENABLED", __func__);
-#endif
-            break;
-        case ANC_EVENT_SWITCH_FIR:
-#ifdef VOICE_ASSIST_FIR_LMS_ENABLED
-            app_voice_assist_fir_lms_switch_locally(arg0);
-#else
-            TRACE(4, "[%s] should open VOICE_ASSIST_FIR_LMS_ENABLED", __func__);
-#endif
-            break;
         default:
             break;
     }
@@ -1329,49 +1329,12 @@ int32_t app_anc_switch_locally(app_anc_mode_t mode)
     return 0;
 }
 
-int32_t app_anc_switch_fir(app_anc_mode_t mode)
-{
-    TRACE(0, "[%s] %d", __func__, mode);
-
-    app_anc_post_msg(ANC_EVENT_SYNC_SWITCH_FIR, mode);
-
-    return 0;
-}
-
-int32_t app_anc_switch_fir_locally(app_anc_mode_t mode)
-{
-    TRACE(0, "[%s] %d", __func__, mode);
-
-    app_anc_post_msg(ANC_EVENT_SWITCH_FIR, mode);
-
-    return 0;
-}
-
 int32_t app_anc_loop_switch(void)
 {
-#ifdef VOICE_ASSIST_FIR_LMS_ENABLED
-    static uint32_t i = 0;
-    switch (i){
-        case 0 :
-            app_voice_assist_fir_lms_switch(APP_ANC_MODE1);
-            break;
-        case 1 :
-            app_voice_assist_fir_lms_switch(APP_ANC_MODE2); //app_voice_assist_fir_lms_set_fir_status(true);
-            break;
-        case 2 :
-            app_voice_assist_fir_lms_switch(APP_ANC_MODE_OFF);
-            break;
-        default :
-            i = 0;
-            break;
-    }
-    i = (i + 1) % 3;
-#else
     static app_anc_mode_t mode = APP_ANC_MODE_OFF;
     mode = (mode + 1) % APP_ANC_MODE_QTY;
 
     app_anc_switch(mode);
-#endif
 
     return 0;
 }

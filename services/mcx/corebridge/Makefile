@@ -28,4 +28,5 @@ ccflags-y += -Iservices/mcx \
 
 ccflags-y += -Iservices/corebridge \
              -Iservices/corebridge/rpc_m55_dsp \
-             -Iservices/corebridge/rpc_bth_dsp
+             -Iservices/corebridge/rpc_bth_dsp \
+             -Iplatform/drivers/hifi4

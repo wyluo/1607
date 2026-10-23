@@ -322,7 +322,7 @@ static inline void _mcx_thread_init(void)
     osThreadAttr_t attr = {0};
     attr.name       = "mcx";
     attr.priority   = osPriorityHigh;
-    attr.stack_size = 3 * 1024;
+    attr.stack_size = MCX_THREAD_STACK_SIZE;
     mcx_thread_tid = osThreadNew((osThreadFunc_t)mcx_thread, NULL, &attr);
     ASSERT(mcx_thread_tid != NULL, "mcx thread init failed");
 #else

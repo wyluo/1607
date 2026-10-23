@@ -96,7 +96,7 @@ extern int sco_overlay_ram_buf_len;
 //#define BT_SCO_CHAIN_PROFILE
 //#define BT_SCO_CHAIN_AUDIO_DUMP
 // #define TWS_SWITCH_ACCORDING_NOISE
-//#define BT_SCO_LOW_RAM
+#define BT_SCO_LOW_RAM
 
 #if defined(BT_SCO_CHAIN_PROFILE)
 static uint32_t tx_start_ticks = 0;
@@ -104,6 +104,15 @@ static uint32_t tx_end_ticks = 0;
 #endif
 
 extern const SpeechConfig speech_cfg_default;
+#if defined(MEMMAP_CMD_01)
+extern bool is_le_call_mode(void);
+extern bool bt_sco_codec_is_cvsd(void);
+extern bool bt_sco_is_record_mode(void);
+
+extern const SpeechConfig speech_cvsd_cfg_default;
+extern const SpeechConfig speech_msbc_cfg_default;
+extern const SpeechConfig speech_le_cfg_default;
+#endif
 static SpeechConfig *speech_cfg = NULL;
 
 FrameResizeState *speech_frame_resize_st = NULL;
@@ -316,6 +325,7 @@ static int speech_sco_frame_len = 240;
 static bool speech_tx_frame_resizer_enable = false;
 static bool speech_rx_frame_resizer_enable = false;
 
+extern bool is_le_call_mode(void);
 extern bool bt_sco_codec_is_cvsd(void);
 
 static int32_t _speech_tx_process_(void *pcm_buf, void *ref_buf, int32_t *pcm_len);
@@ -660,13 +670,13 @@ int speech_rx_init(int sample_rate, int frame_len)
 
 #if defined(SPEECH_RX_NS2FLOAT)
 #ifdef BT_SCO_LOW_RAM
-    if (16000 == sample_rate)
+#if BLE_AUDIO_ENABLED
+    if (is_le_call_mode()) {
+        speech_rx_ns2float_st = speech_ns2float_create_with_custom_allocator(sample_rate, frame_len, SPEECH_RX_NS2FLOAT_CORE, &speech_cfg->rx_ns2float, default_allocator());
+    } else
+#endif
     {
         speech_rx_ns2float_st = speech_ns2float_create_with_custom_allocator(sample_rate, frame_len/2, SPEECH_RX_NS2FLOAT_CORE, &speech_cfg->rx_ns2float, default_allocator());
-    }
-    else
-    {
-        speech_rx_ns2float_st = speech_ns2float_create_with_custom_allocator(sample_rate, frame_len, SPEECH_RX_NS2FLOAT_CORE, &speech_cfg->rx_ns2float, default_allocator());
     }
 #else
     speech_rx_ns2float_st = speech_ns2float_create_with_custom_allocator(sample_rate, frame_len, SPEECH_RX_NS2FLOAT_CORE, &speech_cfg->rx_ns2float, default_allocator());
@@ -755,6 +765,17 @@ int speech_init2(int tx_sample_rate, int rx_sample_rate,
     // If do not want to reset speech cfg, need define bt_sco_chain_init()
     // and call in apps.cpp: app_init()
     speech_cfg = (SpeechConfig *)speech_calloc(1, sizeof(SpeechConfig));
+#if defined(MEMMAP_CMD_01)
+    if (bt_sco_codec_is_cvsd()) {
+        speech_store_config(&speech_cvsd_cfg_default);
+#if BLE_AUDIO_ENABLED
+    } else if (is_le_call_mode()) {
+        speech_store_config(&speech_le_cfg_default);
+#endif
+    } else {
+        speech_store_config(&speech_msbc_cfg_default);
+    }
+#endif
     speech_store_config(&speech_cfg_default);
 
 #ifdef SPEECH_TUNING
@@ -1834,14 +1855,14 @@ int32_t _speech_rx_process_(void *pcm_buf, int32_t *_pcm_len)
 #if defined(SPEECH_RX_NS2FLOAT)
     int32_t POSSIBLY_UNUSED *pcm_buf32 = (int32_t *)pcm_buf;
 #ifdef BT_SCO_LOW_RAM
-    if (16000 == speech_rx_sample_rate)
+#if BLE_AUDIO_ENABLED
+    if (is_le_call_mode()) {
+        speech_ns2float_process_int24(speech_rx_ns2float_st, pcm_buf, pcm_len);
+    } else
+#endif
     {
         speech_ns2float_process_int24(speech_rx_ns2float_st, pcm_buf32, pcm_len/2);
         speech_ns2float_process_int24(speech_rx_ns2float_st, pcm_buf32+pcm_len/2, pcm_len/2);
-    }
-    else
-    {
-        speech_ns2float_process_int24(speech_rx_ns2float_st, pcm_buf, pcm_len);
     }
 #else
     speech_ns2float_process_int24(speech_rx_ns2float_st, pcm_buf, pcm_len);
@@ -1872,14 +1893,14 @@ int32_t _speech_rx_process_(void *pcm_buf, int32_t *_pcm_len)
         pcm_buf16[i] = (int16_t)(pcm_buf16[i] * 0.94);
     }
 #ifdef BT_SCO_LOW_RAM
-    if (16000 == speech_rx_sample_rate)
+#if BLE_AUDIO_ENABLED
+    if (is_le_call_mode()) {
+        speech_ns2float_process(speech_rx_ns2float_st, pcm_buf, pcm_len);
+    } else
+#endif
     {
         speech_ns2float_process(speech_rx_ns2float_st, pcm_buf16, pcm_len/2);
         speech_ns2float_process(speech_rx_ns2float_st, pcm_buf16+pcm_len/2, pcm_len/2);
-    }
-    else
-    {
-        speech_ns2float_process(speech_rx_ns2float_st, pcm_buf, pcm_len);
     }
 #else
     speech_ns2float_process(speech_rx_ns2float_st, pcm_buf, pcm_len);

@@ -138,7 +138,7 @@ bt_bdaddr_t* bta_get_curr_playing_a2dp(void);
  * @return      none
  ****************************************************************************************
  */
-void bta_audio_callback_init(int(*app_bt_audio_event_cb)(bt_bdaddr_t *addr, enum app_bt_base_event_t event, uint32_t data));
+void bta_audio_callback_init(int(*cb)(bt_bdaddr_t *addr, enum app_bt_base_event_t event, uint32_t data));
 
 /**
  ****************************************************************************************

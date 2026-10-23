@@ -96,6 +96,10 @@ extern "C" {
 #error "You cannot use the MCPP co-processor without enabling APP_MCPP_SRV."
 #endif
 
+#if defined(PCM_PROCESS_HEAP_USE_STATIC_BUFF) && defined(PCM_PROCESS_HEAP_USE_EXTERNAL_BUFF)
+#error "PCM_PROCESS_HEAP_USE_STATIC_BUFF and PCM_PROCESS_HEAP_USE_EXTERNAL_BUFF are mutually exclusive"
+#endif
+
 /**
  * MCPP RAM Location Config
  */

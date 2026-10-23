@@ -1705,9 +1705,7 @@ void app_ibrt_init(void)
 
         if (isAllowFollowingHandler)
         {
-#ifdef FREEMAN_ENABLED_STERO
-            app_bt_profile_connect_manager_opening_reconnect();
-#else
+#ifndef FREEMAN_ENABLED_STERO
 #ifdef POWER_ON_OPEN_BOX_ENABLED
             bta_tws_box_event_entry(BTA_TWS_OPEN);
 #endif
@@ -1866,7 +1864,7 @@ int app_switch_mode(int mode, bool reboot)
     return 0;
 }
 
-#ifdef GFPS_ENABLED
+#if defined(GFPS_ENABLED) && defined(GFPS_BATTERY_REPORT_ENABLE)
 static void app_tell_battery_info_handler(uint8_t *batteryValueCount,
                                           uint8_t *batteryValue)
 {
@@ -2578,7 +2576,7 @@ int app_init(void)
             app_interaction_init();
 #endif
 
-#ifdef GFPS_ENABLED
+#if defined(GFPS_ENABLED) && defined(GFPS_BATTERY_REPORT_ENABLE)
             gfps_reg_battery_handler(app_tell_battery_info_handler);
             gfps_set_battery_datatype(SHOW_UI_INDICATION);
 #endif

@@ -1341,6 +1341,22 @@ ifeq ($(WIRELESS_MIC),1)
 KBUILD_CPPFLAGS += -DWIRELESS_MIC
 endif
 
+ifeq ($(ENABLE_ADAPTIVE_FF_IIR),1)
+KBUILD_CPPFLAGS += -DENABLE_ADAPTIVE_FF_IIR
+endif
+
+ifeq ($(ENABLE_SERIES_FIR),1)
+KBUILD_CPPFLAGS += -DENABLE_SERIES_FIR
+endif
+
+ifeq ($(ENABLE_DUAL_ADAPT_FIR),1)
+KBUILD_CPPFLAGS += -DENABLE_DUAL_ADAPT_FIR
+endif
+
+ifeq ($(ENABLE_ADAPT_ANC_TEST_MODE),1)
+KBUILD_CPPFLAGS += -DENABLE_ADAPT_ANC_TEST_MODE
+endif
+
 # vvvvvvvvvvvvvvvvvvvvvvvvvvvvv
 # BT watch related features
 # ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

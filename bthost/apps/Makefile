@@ -51,12 +51,6 @@ obj-y += bta_apps/sound/
 endif
 endif
 
-ifneq (,$(findstring WIRELESSMIC,$(BT_SVC_FW_PRODUCT)))
-ifneq ($(wildcard $(cur_dir)bta_apps/wmic/Makefile),)
-obj-y += bta_apps/wmic/
-endif
-endif
-
 ifneq (,$(findstring HEADSET,$(BT_SVC_FW_PRODUCT)))
 ifneq ($(wildcard $(cur_dir)bta_apps/headset/Makefile),)
 obj-y += bta_apps/headset/

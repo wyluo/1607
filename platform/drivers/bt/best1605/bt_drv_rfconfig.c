@@ -273,6 +273,7 @@ static const struct TX_PWR_SELECT_ITEM tx_pwr_br_polar_select_t2[] =
 
 static const struct TX_PWR_SELECT_ITEM tx_pwr_polar_select_t2[] =
 {
+    {12,  {0x3FFF, 0x1607, 0x0328}, {0x01C6, 0x01C6, 0x01C6}, TX_PWR_DPA_SEL_DISALBE},   //12dbm
     {11,  {0x3FFF, 0x1607, 0x0328}, {0x0193, 0x0193, 0x0193}, TX_PWR_DPA_SEL_DISALBE},   //11dbm
     {10,  {0x3FFF, 0x1607, 0x0328}, {0x0166, 0x0166, 0x0166}, TX_PWR_DPA_SEL_DISALBE},   //10dbm
     {9,   {0x3FFF, 0x1607, 0x0328}, {0x013E, 0x013E, 0x013E}, TX_PWR_DPA_SEL_DISALBE},   //9dbm

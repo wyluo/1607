@@ -2625,6 +2625,7 @@ int bt_sco_stream_switch(bool on, enum APP_SYSFREQ_FREQ_T freq)
 
 #if defined(VOICE_ASSIST_FIR_LMS_ENABLED)
         app_voice_assist_fir_lms_enable_fir(false);
+        app_voice_assist_fir_lms_destroy_fir_state();
 #endif
 
 #if (VOICE_ASSIST_USE_ADCX == 1)
@@ -3309,6 +3310,10 @@ int bt_sco_stream_switch(bool on, enum APP_SYSFREQ_FREQ_T freq)
 #endif
         app_anc_assist_set_playback_info(AUD_SAMPRATE_NULL);
         app_anc_assist_set_mode(ANC_ASSIST_MODE_STANDALONE);
+#if defined(VOICE_ASSIST_FIR_LMS_ENABLED)
+        app_voice_assist_fir_lms_create_fir_state();
+        app_voice_assist_fir_lms_enable_fir(true);
+#endif
 #endif
 
 #if defined(__IAG_BLE_INCLUDE__)

@@ -251,8 +251,6 @@ void bes_bt_me_transfer_pairing_to_connectable(void);
 
 int8_t bes_bt_me_get_bt_rssi(void);
 
-void bes_bt_me_opening_reconnect(void);
-
 void bes_bt_me_pair_state_callback_deregister(void);
 
 uint32_t bes_bt_get_class_of_device(void);

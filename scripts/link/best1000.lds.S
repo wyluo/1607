@@ -1436,6 +1436,7 @@ SECTIONS
 #endif
 		*:plc.o(.data* .rodata*)
 		*:music_plc.o(.data* .rodata*)
+		*:speech_win.o(.data* .rodata*)
 		*(.sram_data*)
 #if (RAMCP_SIZE == 0)
 		*(.cp_data*)
@@ -1872,6 +1873,7 @@ SECTIONS
 /* common */
 		*:coherence.o(.text*)
 		*:fastmath_approx.o(.text*)
+		*:speech_win.o(.text*)
 		/* cmsis_dsp */
 		*:cmsis_dsp.o(.text.arm_absmax_f32)
 		*:cmsis_dsp.o(.text.arm_add_f32)
@@ -2254,7 +2256,6 @@ SECTIONS
 			*:speech_1mic_ns.o(.text*)
 			/* stft */
 			*:speech_nn_stft.o(.text*)
-			*:speech_win.o(.text*)
 			/* nn */
 			*:speech_nn_ns93l.o(.text*)
 			*:speech_nn_ns92l.o(.text*)
@@ -3059,7 +3060,6 @@ SECTIONS
 			*:speech_1mic_ns.o(.data* .rodata*)
 			/* stft */
 			*:speech_nn_stft.o(.data* .rodata*)
-			*:speech_win.o(.data* .rodata*)
 			/* nn */
 			*:speech_nn_ns93l.o(.data* .rodata*)
 			*:speech_nn_ns92l.o(.data* .rodata*)

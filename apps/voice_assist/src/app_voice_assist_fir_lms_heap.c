@@ -2,7 +2,11 @@
 
 #if (FIR_CHANNEL_NUM == 2)
 #if defined(VOICE_ASSIST_FF_FIR_LMS_M55)
+#if defined(CHIP_BEST1702)
+#define HEAP_BUFF_SIZE (360 * 1024)
+#else
 #define HEAP_BUFF_SIZE (360 * 1024) // fir_lms heap:157K for 2048 ,used:142k
+#endif
 #else
 #define HEAP_BUFF_SIZE (285 * 1024) // fir_lms heap:157K for 2048 ,used:142k
 #endif

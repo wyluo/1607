@@ -644,16 +644,16 @@ static enum ERR_CODE anc_cmd_handler(enum ANC_CMD_T cmd, const uint8_t *data, ui
         case ANC_CMD_FIR_OFF: {
             TR_DEBUG(0,"fir off");
             memset(anc_fir_cfg_addr, 0, sizeof(ANC_FF_FIR_LMS_CFG_T));
-            // set_bth_cfg(anc_fir_cfg_addr);
+            // app_voice_assist_fir_lms_set_bth_cfg(anc_fir_cfg_addr);
             send_reply(&cret, 1);
             break;
         }
         case ANC_CMD_FIR_ON:
         case ANC_CMD_APPLY_FIR: {
             TR_DEBUG(0,"apply fircfg ------");
-            // set_bth_cfg(anc_fir_cfg_addr);
+            // app_voice_assist_fir_lms_set_bth_cfg(anc_fir_cfg_addr);
             TRACE(0,"anc_fir_cfg_addr->debug_en:%d, anc_fir_cfg_addr->max_cnt:%d", anc_fir_cfg_addr->debug_en, anc_fir_cfg_addr->max_cnt);
-            TRACE(0,"event_cfg.energy_detection_cfg.timer:%d, anc_fir_cfg_addr->noise_cfg:%d", anc_fir_cfg_addr->event_cfg.energy_detection_cfg.timer, anc_fir_cfg_addr->event_cfg.noise_cfg.window_size);
+            TRACE(0,"event_cfg.energy_detection_cfg.timer:%d", anc_fir_cfg_addr->event_cfg.energy_detection_cfg.timer);
             send_reply(&cret, 1);
             break;
         }

@@ -2294,6 +2294,11 @@ static enum APP_SYSFREQ_FREQ_T sbc_player_reselect_freq(
 #ifdef A2DP_CP_ACCEL
     // Default freq for SBC
     freq = APP_SYSFREQ_26M;
+#if !defined(AUDIO_DSP_ACCEL)
+    if (freq < APP_SYSFREQ_52M) {
+        freq = APP_SYSFREQ_52M;
+    }
+#endif
     POSSIBLY_UNUSED uint8_t nonType = bta_get_curr_a2dp_vender_codec_type();
 #if defined(A2DP_LHDC_ON)
     if ((codec_type == BT_A2DP_CODEC_TYPE_NON_A2DP)
@@ -2603,9 +2608,6 @@ static int bt_a2dp_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
 #if defined(ANC_ASSIST_ENABLED)
         app_anc_assist_set_playback_info(AUD_SAMPRATE_NULL);
         app_anc_assist_set_mode(ANC_ASSIST_MODE_STANDALONE);
-#if defined(VOICE_ASSIST_FIR_LMS_ENABLED)
-        app_voice_assist_fir_lms_enable_fir(true);
-#endif
 #endif
 
 #if defined(CODEC_DAC_MULTI_VOLUME_TABLE)

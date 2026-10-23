@@ -58,3 +58,7 @@ ifeq ($(RTX_THREAD_INFO_TRC),1)
 ccflags-y += -DRTX_THREAD_INFO_TRC
 ccflags-y += -Irtos/rtx5/
 endif
+
+ifneq ($(APP_TRACE_RX_HEAP_SIZE),)
+CFLAGS_app_trace_rx.o += -DAPP_TRACE_RX_HEAP_SIZE=$(APP_TRACE_RX_HEAP_SIZE)
+endif

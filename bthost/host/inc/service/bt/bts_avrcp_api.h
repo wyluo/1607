@@ -368,9 +368,35 @@ bts_status_t bts_avrcp_ct_send_volume_up(const bt_bdaddr_t *address);
  */
 bts_status_t bts_avrcp_ct_send_volume_down(const bt_bdaddr_t *address);
 
+/**
+ ****************************************************************************************
+ * @brief       CT send media fast forward command.
+ * @param[in]   address: Pointer to the Bluetooth address of peer device.
+ * @param[in]   press:   true to send a "press" (key down) event, false to send a "release" (key up) event.
+ * @return      Status of the operation.
+ ****************************************************************************************
+ */
 bts_status_t bts_avrcp_ct_send_fast_forward(const bt_bdaddr_t *address, bool press);
 
+/**
+ ****************************************************************************************
+ * @brief       CT send media rewind command.
+ * @param[in]   address: Pointer to the Bluetooth address of peer device.
+ * @param[in]   press:   true to send a "press" (key down) event, false to send a "release" (key up) event.
+ * @return      Status of the operation.
+ ****************************************************************************************
+ */
 bts_status_t bts_avrcp_ct_send_rewind(const bt_bdaddr_t *address, bool press);
+
+/**
+ ****************************************************************************************
+ * @brief       TG set absolute volume for the specified device.
+ * @param[in]   device_id: Device id.
+ * @param[in]   volume:    Absolute volume value (range: 0-127).
+ * @return      none
+ ****************************************************************************************
+ */
+void bts_avrcp_tg_abs_volume_apply(uint8_t device_id, uint8_t volume);
 
 /**
  ****************************************************************************************
@@ -393,15 +419,89 @@ bts_status_t bts_avrcp_ct_send_rewind(const bt_bdaddr_t *address, bool press);
  */
 bts_status_t bts_avrcp_tg_send_register_notification_rsp(const bt_bdaddr_t *address, const bt_avrcp_notification_params_t *params);
 
+/**
+ ****************************************************************************************
+ * @brief       TG send get total number of items response.
+ * @param[in]   address: Pointer to the Bluetooth address of peer device.
+ * @param[in]   status: AVRCP status code of the response.
+ * @param[in]   uid_counter: UID counter for the media item list.
+ * @param[in]   num_items: Total number of items in the browsed list.
+ * @return      Status of the operation
+ ****************************************************************************************
+ */
 bts_status_t bts_avrcp_tg_send_get_total_number_of_items_rsp(const bt_bdaddr_t *address, bts_avrcp_status_code_t status, uint16_t uid_counter, uint32_t num_items);
 
+/**
+ ****************************************************************************************
+ * @brief       TG send search response.
+ * @param[in]   address: Pointer to the Bluetooth address of peer device.
+ * @param[in]   status: AVRCP status code of the response.
+ * @param[in]   uid_counter: UID counter for the search result list.
+ * @param[in]   num_items: Number of items found in the search.
+ * @return      Status of the operation
+ ****************************************************************************************
+ */
 bts_status_t bts_avrcp_tg_send_search_rsp(const bt_bdaddr_t *address, bts_avrcp_status_code_t status, uint16_t uid_counter, uint32_t num_items);
 
+/**
+ ****************************************************************************************
+ * @brief       TG send play item response.
+ * @param[in]   address: Pointer to the Bluetooth address of peer device.
+ * @param[in]   status: AVRCP status code of the response.
+ * @return      Status of the operation
+ ****************************************************************************************
+ */
 bts_status_t bts_avrcp_tg_send_play_item_rsp(const bt_bdaddr_t *address, bts_avrcp_status_code_t status);
 
+/**
+ ****************************************************************************************
+ * @brief       TG send add to now playing response.
+ * @param[in]   address: Pointer to the Bluetooth address of peer device.
+ * @param[in]   status: AVRCP status code of the response.
+ * @return      Status of the operation
+ ****************************************************************************************
+ */
 bts_status_t bts_avrcp_tg_send_add_to_now_playing_rsp(const bt_bdaddr_t *address, bts_avrcp_status_code_t status);
 
+/**
+ ****************************************************************************************
+ * @brief       TG send playback status changed notification.
+ * @param[in]   address: Pointer to the Bluetooth address of peer device.
+ * @param[in]   status: Current playback status.
+ * @return      Status of the operation
+ ****************************************************************************************
+ */
 bts_status_t bts_avrcp_tg_send_playback_status_changed(const bt_bdaddr_t *address, bt_avrcp_playback_status_t status);
+
+/**
+ ****************************************************************************************
+ * @brief       TG notify the peer device (CT) of an absolute volume change.
+ * @param[in]   address: Pointer to the Bluetooth address of peer device.
+ * @param[in]   volume:  Absolute volume value (range: 0-127).
+ * @return      Status of the operation.
+ ****************************************************************************************
+ */
+bts_status_t bts_avrcp_tg_set_absolute_volume(const bt_bdaddr_t *address, uint8_t volume);
+
+/**
+ ****************************************************************************************
+ * @brief       TG notify the peer device (CT) that the absolute volume has been increased by one step.
+ * @param[in]   address: Pointer to the Bluetooth address of peer device.
+ * @param[in]   step:    Volume step value (range: 0-127).
+ * @return      Status of the operation.
+ ****************************************************************************************
+ */
+bts_status_t bts_avrcp_tg_absolute_volume_up(const bt_bdaddr_t *address, uint8_t step);
+
+/**
+ ****************************************************************************************
+ * @brief       TG notify the peer device (CT) that the absolute volume has been decreased by one step.
+ * @param[in]   address: Pointer to the Bluetooth address of peer device.
+ * @param[in]   step:    Volume step value (range: 0-127).
+ * @return      Status of the operation.
+ ****************************************************************************************
+ */
+bts_status_t bts_avrcp_tg_absolute_volume_down(const bt_bdaddr_t *address, uint8_t step);
 
 #ifdef __cplusplus
 }

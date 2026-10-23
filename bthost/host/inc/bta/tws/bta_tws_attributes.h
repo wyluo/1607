@@ -122,6 +122,7 @@ typedef struct
     uint16_t reconnect_mobile_wait_response_timeout;
     uint16_t nv_master_reconnect_tws_wait_response_timeout;
     uint16_t nv_slave_reconnect_tws_wait_response_timeout;
+    uint16_t delay_page_next_when_device_bt_connected;
 
     /// open box reconnect mobile times config
     uint16_t open_reconnect_mobile_max_times;

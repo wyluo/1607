@@ -23,7 +23,7 @@
 extern "C" {
 #endif
 
-#define MCPP_VERSION_STRING                  ("V2.0.5.000_rc07_20260803")
+#define MCPP_VERSION_STRING                  ("V2.0.5.003_rc07_20261014")
 
 typedef void(*app_mcpp_ctl_async_handler_t)(int32_t ctl, void *ptr, uint16_t ptr_len);
 typedef void(*app_mcpp_result_async_handler_t)(unsigned char *ptr, short ptr_len);
@@ -155,6 +155,7 @@ typedef struct {
         uint32_t priority[APP_MCPP_SERVER_CORE_INDEX_MAX];
     };
     bool wait_server_process;
+    int wait_server_count;
 } APP_MCPP_STREAM_CONFIG_T;
 
 typedef struct {

@@ -96,6 +96,8 @@ HCI cmd define
 //lmp message record
 #define HCI_DBG_LMP_MESSAGE_RECORD_CMD_OPCODE               0xFC9C
 
+#define HCI_DBG_PAGE_PAGESCAN_FIXED_CHANNEL_CMD_OPCODE      0xfc9d
+
 //normal sync pos set
 #define HCI_DBG_SET_NORMAL_SYNC_POS_CMD_OPCODE              0xFCA5
 

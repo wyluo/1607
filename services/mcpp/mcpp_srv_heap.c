@@ -24,11 +24,14 @@ extern uint32_t get_mcpp_algo_heap_buffer_size(const char *name);
 static uint8_t *pcm_process_heap_buf = NULL;
 static heap_handle_t g_mcpp_heap = NULL;
 static uint32_t g_mcpp_heap_init_cnt = 0;
+static bool g_mcpp_heap_reuse = false;
 
 #ifdef PCM_PROCESS_HEAP_USE_STATIC_BUFF
 #define PCM_PROCESS_STATIC_HEAP_BUF_SIZE     (50 * 1024)
 __attribute__((aligned(8))) MCPP_SRV_HEAP_LOC
 static uint8_t pcm_process_heap_buf_impl[PCM_PROCESS_STATIC_HEAP_BUF_SIZE] = {0};
+#elif defined(PCM_PROCESS_HEAP_USE_EXTERNAL_BUFF)
+extern uint8_t *get_mcpp_algo_external_heap_buffer(const char *name, uint32_t *buf_size);
 #else
 #ifdef MCPP_DSP_CORE
 static void off_bth_syspool_mcpp_callback(void)
@@ -154,6 +157,11 @@ void mcpp_srv_heap_init(const char *name)
         "%s, please increase Macro PCM_PROCESS_STATIC_HEAP_BUF_SIZE", __func__);
     pcm_process_heap_buf = pcm_process_heap_buf_impl;
     g_mcpp_heap = heap_register(pcm_process_heap_buf, PCM_PROCESS_STATIC_HEAP_BUF_SIZE);
+#elif defined(PCM_PROCESS_HEAP_USE_EXTERNAL_BUFF)
+    uint32_t heap_buf_size = 0;
+    pcm_process_heap_buf = get_mcpp_algo_external_heap_buffer(name, &heap_buf_size);
+    ASSERT(pcm_process_heap_buf != NULL, "[%s] get_mcpp_algo_external_heap_buffer returned NULL", __func__);
+    g_mcpp_heap = heap_register(pcm_process_heap_buf, heap_buf_size);
 #else
     uint32_t heap_buf_size = 0;
     heap_buf_size = get_mcpp_algo_heap_buffer_size(name);
@@ -163,7 +171,9 @@ void mcpp_srv_heap_init(const char *name)
         off_bth_syspool_get_buff(&pcm_process_heap_buf, heap_buf_size);
     }
 #else
-    syspool_get_buff(&pcm_process_heap_buf, heap_buf_size);
+    if (!g_mcpp_heap_reuse || pcm_process_heap_buf == NULL) {
+        syspool_get_buff(&pcm_process_heap_buf, heap_buf_size);
+    }
 #endif
     g_mcpp_heap = heap_register(pcm_process_heap_buf, heap_buf_size);
 #endif
@@ -188,7 +198,7 @@ void mcpp_srv_heap_deinit(void)
     size_t max_used = info.total_bytes - info.minimum_free_bytes;
     MCPP_LOG_I("[%s] total=%d, used=%d, max_used=%d.", __func__, total, used, max_used);
     // ASSERT(used == 0, "[%s] used != 0", __func__);
-#ifndef PCM_PROCESS_HEAP_USE_STATIC_BUFF
+#if !defined(PCM_PROCESS_HEAP_USE_STATIC_BUFF) && !defined(PCM_PROCESS_HEAP_USE_EXTERNAL_BUFF)
 #ifdef MCPP_DSP_CORE
     off_bth_syspool_deinit(SYSPOOL_USER_MCPP);
 #endif
@@ -210,6 +220,14 @@ void mcpp_srv_heap_free(void *p, int32_t mode)
         mcpp_corsscore_free(p);
     } else {
         mcpp_heap_free(p);
+    }
+}
+
+void mcpp_srv_heap_set_reuse_status(bool reuse)
+{
+    if (g_mcpp_heap_reuse != reuse) {
+        MCPP_LOG_I("[%s] old:%d, new:%d.", __func__, g_mcpp_heap_reuse, reuse);
+        g_mcpp_heap_reuse = reuse;
     }
 }
 #endif

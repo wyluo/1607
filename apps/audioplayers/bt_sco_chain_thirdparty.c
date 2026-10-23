@@ -25,6 +25,8 @@
 
 // #define BT_SCO_CHAIN_AUDIO_DUMP
 // #define SPEEHC_THIRDPARTY_REFRAME
+#define SPEECH_RX_NS2FLOAT_CORE 0
+#define BT_SCO_LOW_RAM
 
 #define SPEECH_TX_CH_NUM            (SPEECH_CODEC_CAPTURE_CHANNEL_NUM)
 
@@ -73,6 +75,11 @@ SpeechDacEqState *speech_rx_dac_eq_st = NULL;
 #endif
 
 extern const SpeechConfig speech_cfg_default;
+#if defined(MEMMAP_CMD_01)
+extern const SpeechConfig speech_cvsd_cfg_default;
+extern const SpeechConfig speech_msbc_cfg_default;
+extern const SpeechConfig speech_le_cfg_default;
+#endif
 static SpeechConfig *speech_cfg = NULL;
 
 FrameResizeState *speech_frame_resize_st = NULL;
@@ -170,6 +177,17 @@ int speech_init2(int tx_sample_rate, int rx_sample_rate,
 
     speech_cfg = (SpeechConfig *)speech_calloc(1, sizeof(SpeechConfig));
 
+#if defined(MEMMAP_CMD_01)
+    if (bt_sco_codec_is_cvsd()) {
+        speech_store_config(&speech_cvsd_cfg_default);
+#if BLE_AUDIO_ENABLED
+    } else if (is_le_call_mode()) {
+        speech_store_config(&speech_le_cfg_default);
+#endif
+    } else {
+        speech_store_config(&speech_msbc_cfg_default);
+    }
+#else
     if (bt_sco_codec_is_cvsd()) {
         speech_store_config(&speech_cfg_default);
 #if BLE_AUDIO_ENABLED
@@ -179,6 +197,7 @@ int speech_init2(int tx_sample_rate, int rx_sample_rate,
     } else {
         speech_store_config(&speech_cfg_default);
     }
+#endif
 
 #if defined(SPEECH_TUNING_CALL_VIA_CMD)
     g_tuning_call_cfg_flag = false;
@@ -265,7 +284,18 @@ int speech_init2(int tx_sample_rate, int rx_sample_rate,
 
 #if defined(SPEECH_RX_NS2FLOAT)
     g_ringtone_cnt = 0;
-    speech_rx_ns2float_st = speech_ns2float_create(rx_sample_rate, speech_rx_frame_len, 0, &speech_cfg->rx_ns2float);
+#ifdef BT_SCO_LOW_RAM
+#if BLE_AUDIO_ENABLED
+    if (is_le_call_mode()) {
+        speech_rx_ns2float_st = speech_ns2float_create_with_custom_allocator(rx_sample_rate, speech_rx_frame_len, SPEECH_RX_NS2FLOAT_CORE, &speech_cfg->rx_ns2float, default_allocator());
+    } else
+#endif
+    {
+        speech_rx_ns2float_st = speech_ns2float_create_with_custom_allocator(rx_sample_rate, speech_rx_frame_len / 2, SPEECH_RX_NS2FLOAT_CORE, &speech_cfg->rx_ns2float, default_allocator());
+    }
+#else
+    speech_rx_ns2float_st = speech_ns2float_create_with_custom_allocator(rx_sample_rate, speech_rx_frame_len, SPEECH_RX_NS2FLOAT_CORE, &speech_cfg->rx_ns2float, default_allocator());
+#endif
 #endif
 
 #if defined(SPEECH_RX_COMPEXP)
@@ -564,8 +594,21 @@ int _speech_rx_process_(void *pcm_buf, int *pcm_len)
 
 #if defined(SPEECH_RX_24BIT)
 #if defined(SPEECH_RX_NS2FLOAT)
+    int32_t POSSIBLY_UNUSED *pcm_buf32 = (int32_t *)pcm_buf;
     if (amgr_is_bt_sco_ringtone_mode() == false) {
+#ifdef BT_SCO_LOW_RAM
+#if BLE_AUDIO_ENABLED
+        if (is_le_call_mode()) {
+            speech_ns2float_process_int24(speech_rx_ns2float_st, pcm_buf, *pcm_len);
+        } else
+#endif
+        {
+            speech_ns2float_process_int24(speech_rx_ns2float_st, pcm_buf32, *pcm_len/2);
+            speech_ns2float_process_int24(speech_rx_ns2float_st, pcm_buf32+*pcm_len/2, *pcm_len/2);
+        }
+#else
         speech_ns2float_process_int24(speech_rx_ns2float_st, pcm_buf, *pcm_len);
+#endif
     } else {
         if (g_ringtone_cnt % 400 == 0) {
             TRACE(2, "[%s] Bypass denoise during Ringtone: %d", __func__, g_ringtone_cnt);
@@ -584,8 +627,25 @@ int _speech_rx_process_(void *pcm_buf, int *pcm_len)
 
 #else
 #if defined(SPEECH_RX_NS2FLOAT)
+    int16_t POSSIBLY_UNUSED *pcm_buf16 = (int16_t *)pcm_buf;
+    for(int i=0; i<*pcm_len; i++)
+    {
+        pcm_buf16[i] = (int16_t)(pcm_buf16[i] * 0.94);
+    }
     if (amgr_is_bt_sco_ringtone_mode() == false) {
+#ifdef BT_SCO_LOW_RAM
+#if BLE_AUDIO_ENABLED
+        if (is_le_call_mode()) {
+            speech_ns2float_process(speech_rx_ns2float_st, pcm_buf, *pcm_len);
+        } else
+#endif
+        {
+            speech_ns2float_process(speech_rx_ns2float_st, pcm_buf16, *pcm_len/2);
+            speech_ns2float_process(speech_rx_ns2float_st, pcm_buf16+*pcm_len/2, *pcm_len/2);
+        }
+#else
         speech_ns2float_process(speech_rx_ns2float_st, pcm_buf, *pcm_len);
+#endif
     } else {
         if (g_ringtone_cnt % 400 == 0) {
             TRACE(2, "[%s] Bypass denoise during Ringtone: %d", __func__, g_ringtone_cnt);

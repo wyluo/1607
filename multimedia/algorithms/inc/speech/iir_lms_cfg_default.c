@@ -1,0 +1,297 @@
+/***************************************************************************
+ *
+ * Copyright 2015-2023 BES.
+ * All rights reserved. All unpublished rights reserved.
+ *
+ * No part of this work may be used or reproduced in any form or by any
+ * means, or stored in a database or retrieval system, without prior written
+ * permission of BES.
+ *
+ * Use of this work is governed by a license granted by BES.
+ * This work contains confidential and proprietary information of
+ * BES. which is protected by copyright, trade secret,
+ * trademark and other intellectual property rights.
+ *
+ ****************************************************************************/
+
+#include "anc_ff_iir_lms_cfg.h"
+
+WEAK ANC_FF_IIR_LMS_CFG_T iir_lms_cfg = {
+    .iir_cfg = {
+        .debug_en = 1,
+        .max_cnt = 1000,
+        .g_gain_delta = 3.0,
+        .g_gain_min_thresh = -8.0,
+        .g_gain_max_thresh = 8.0,
+
+        .gain_delta = {0.5, 0.5, 0.5, 0.5, 0.5},
+        .gain_min_thresh = {-5, -5, -5, -5, -5},
+        .gain_max_thresh = {5, 5, 5, 5, 5},
+
+        .freq_delta = {20, 20, 20, 20, 20},
+        .freq_min_thresh = {20, 200, 500, 500, 500},
+        .freq_max_thresh = {150, 400, 700, 700, 700},
+
+        .q_delta = {0.1, 0.1, 0.1, 0.1, 0.1},
+        .q_min_thresh = {0.2, 0.2, 0.2, 0.2, 0.2},
+        .q_max_thresh = {1.0, 1.5, 1.5, 1.5, 1.5},
+
+        .mu = 1.0,
+        .loss_delta_thresh = 1e-4, // judge update
+        .delta_thresh = 5e-6,  // judge convergence
+        .loss_thresh = 5e-6,  // judge convergence
+        .start_freq = 50,
+        .end_freq = 1500,
+        .start_filter_idx = 7, // the idx of the first filter for adaptive iir
+
+        .custom_weighting_cfg = {
+            .bypass = 1,
+            .gain = 0.f,
+            .num = 0,
+            .params = {
+                {IIR_BIQUARD_HPF, {{50, 0, 0.707}}},
+                {IIR_BIQUARD_HPF, {{50, 0, 0.707}}},
+                {IIR_BIQUARD_HPF, {{50, 0, 0.707}}},
+                {IIR_BIQUARD_LPF, {{2000, 0, 0.707}}},
+                {IIR_BIQUARD_LPF, {{2000, 0, 0.707}}},
+                {IIR_BIQUARD_LPF, {{2000, 0, 0.707}}},
+            },
+        },
+    },
+
+    .mc_filt_cfg = { // anc mic coeff
+        .reverse = false,
+        .ref_gain = -3.0,
+        .filt_cnt = 5,
+        .filt = {
+            {IIR_BIQUARD_PEAKINGEQ,   -10.0,   2200,   1.4},
+            {IIR_BIQUARD_HIGHSHELF,   -19.0,   7000,   0.9},
+            {IIR_BIQUARD_LOWSHELF,    -11.0,   13,     0.7},
+            {IIR_BIQUARD_PEAKINGEQ,    6,      80,     0.25},
+            {IIR_BIQUARD_PEAKINGEQ,   -2.2,    860,    0.9},
+        },
+    },
+    
+    .ff_filt_cfg = {
+        .reverse = false,
+        .ref_gain = -5.5,
+        .filt_cnt = 8,
+        .filt =  {
+            {IIR_BIQUARD_PEAKINGEQ,     -10,  13000,   1},
+            {IIR_BIQUARD_PEAKINGEQ,     -6,  17000,   1.5},
+            {IIR_BIQUARD_PEAKINGEQ,     -10,  9500,   1.5},
+            {IIR_BIQUARD_LOWSHELF,     14.5,  20,   0.7},
+            {IIR_BIQUARD_PEAKINGEQ,     -14.2,  3100,   2.0},
+            {IIR_BIQUARD_PEAKINGEQ,     3,  900,   0.5},
+            {IIR_BIQUARD_PEAKINGEQ,     -1,  320,   0.9},
+            {IIR_BIQUARD_LOWSHELF,     0,  400,   0.5},
+        },
+    },
+
+    .fb_filt_cfg = { // anc mic coeff
+        .reverse = false,
+        .ref_gain = -5.0,
+        .filt_cnt = 8,
+        .filt = {
+            {IIR_BIQUARD_PEAKINGEQ,  -14.5,   6356,   0.66},
+            {IIR_BIQUARD_PEAKINGEQ,   18.1,   244,   0.45},
+            {IIR_BIQUARD_LOWSHELF,  5.7,  100,   0.6},
+            {IIR_BIQUARD_HIGHSHELF, 13.8,  863,   0.3},
+            {IIR_BIQUARD_PEAKINGEQ, -12.3,  2576,  1.78},
+            {IIR_BIQUARD_PEAKINGEQ,   0,   1522,   1.48},
+            {IIR_BIQUARD_PEAKINGEQ,  -10,  28000,   1.5},
+            {IIR_BIQUARD_PEAKINGEQ,  -6.4,  3755,   1.4},
+        },
+    },
+
+    .custom_weighting_cfg = {
+        .bypass = 0,
+        .gain = 0.f,
+        .num = 6,
+        .params = {
+            {IIR_BIQUARD_HPF, {{100, 0, 0.707}}},
+            {IIR_BIQUARD_HPF, {{100, 0, 0.707}}},
+            {IIR_BIQUARD_HPF, {{100, 0, 0.707}}},
+            {IIR_BIQUARD_LPF, {{4000, 0, 0.707}}},
+            {IIR_BIQUARD_LPF, {{4000, 0, 0.707}}},
+            {IIR_BIQUARD_LPF, {{4000, 0, 0.707}}},
+        },
+    },
+    .mc_custom_weighting_cfg = {
+        .bypass = 0,
+        .gain = 0.f,
+        .num = 4,
+        .params = {
+            {IIR_BIQUARD_HPF, {{200, 0, 0.707}}},
+            {IIR_BIQUARD_HPF, {{200, 0, 0.707}}},
+            {IIR_BIQUARD_LPF, {{2000, 0, 0.707}}},
+            {IIR_BIQUARD_LPF, {{2000, 0, 0.707}}},
+        },
+    },
+
+    .Cp = {1.f, 0.f},
+    .Cs = {1.f, 0.f},
+    .Csop = {1.f, 0.f},
+    .use_Csop = false,
+
+    .event_cfg = {
+        .bypass = false,
+
+    .wind_cfg = {
+        .debug_en = 0,
+        .scale_size = 8,           // freq range,8/scale=1k
+        .to_none_targettime = 500, // time=500*7.5ms=3.75s
+        .power_thd = 0.0001,
+        .no_thd = 0.8,
+        .small_thd = 0.7,
+        .normal_thd = 0.55,
+        .strong_thd = 0.4,
+        .gain_none = 1.0,
+        .gain_small_to_none = 0.7500,
+        .gain_small = 0.5,
+        .gain_normal_to_small = 0.3750,
+        .gain_normal = 0.25,
+        .gain_strong_to_normal = 0.1563,
+        .gain_strong = 0.0625,
+        .lower_stage1_wait_cnt = 1,
+        .lower_stage2_keep_cnt = 1,
+        .higher_stage1_wait_cnt = 2,
+        .higher_stage2_keep_cnt = 120,
+    },
+    .seamless_wind_cfg = {
+        .debug_en = 0,
+        .no_wind_thd = 0.72,
+        .band_num = 5,
+        .seamless_wind_start = 100,
+        .band_step = 150,//250
+        .wind_levle_update_cnt = 133,
+        .wind_energy_base = -50,
+    },
+    .noise_cfg = {
+        .debug_en = 0,
+        .energy_offset = 62,
+        .noise_level_update_cnt = 48,
+        .strong_low_thd = 75,
+        .strong_limit_thd = 70,
+        .lower_mid_thd = 68,
+        .lower_low_thd = 66,
+        .quiet_out_thd3 = 65,
+        .quiet_thd3 = 64,
+        .quiet_out_thd2 = 62,
+        .quiet_thd2 = 59,
+        .quiet_out_thd = 56,
+        .quiet_thd = 52,
+        .extremely_quiet_out_thd = 48,
+        .extremely_quiet_in_thd = 44,
+        .snr_thd = 100,
+        .trans_table = {
+            {0, 3, 3, 3, 3, 3, 3},
+            {8, 0, 3, 3, 3, 3, 3},
+            {8, 8, 0, 3, 3, 3, 3},
+            {8, 8, 8, 0, 3, 3, 3},
+            {8, 8, 8, 8, 0, 3, 3},
+            {8, 8, 8, 8, 8, 0, 3},
+            {8, 8, 8, 8, 8, 8, 0},
+        },
+    },
+    .adapt_control_cfg = {
+        .debug_en = 1,
+        .init_count = 5,
+        .gain_def = 0.5,
+        .enter_deep_anc_cnt_thd = 1500,
+        .exit_deep_anc_cnt_thd = 100,
+        .exit_deep_anc_gain_thd = 0.05,
+        .min_gain_thd = 0.01,
+        .noise_smooth = 0.8, // fade in dB
+        .tgt_gain_smooth = 0.996, // fade in linear
+        .return_gain_smooth = 0.5, // fade in dB
+        .return_gain_gap = 30, // period return gain
+        .level_table = {42, 48, 54, 60, 65, 70, 75, 80, 85},
+        /* gain_table:(0,42],(42,48],(48,54],(54,60]....(80,85],(85,~) */
+        .gain_table = {{0.08, 0.08, 0.08, 0.08, 0.04, 0.02, 0.01,  0.01,  0.01,  0.01},/*adaptive anc*/
+                       {1,    1,    1,    0.85, 0.71, 0.6,  0.5,   0.5,   0.5,   0.5},/*adaptive partial anc*/
+                       {1,    1,    1,    0.85, 0.71, 0.6,  0.5,   0.5,   0.5,   0.5},/*adaptive partial ht*/
+                       {1,    1,    1,    0.85, 0.71, 0.6,  0.5,   0.5,   0.5,   0.5},/*adaptive ht*/
+                       {1,    1,    1,    0.85, 0.71, 0.6,  0.5,   0.5,   0.5,   0.5},/*adaptive default*/
+                       {1,    1,    1,    1.0,  1.0,  1.0,  1.0,  1.0,    1.0,   1.0},/*ht*/
+                       },
+    },
+    .fb_howling_cfg = {
+        .start_freq = 3000,
+        .end_freq = 7000,
+        .gain_fb = 0.7,
+        .trans_table = {
+            {0, 0, 0},
+            {0, 0, 0},
+            {0, 7500, 0},
+        },
+    },
+    .ff_tone_cfg = {
+        .debug_en = 0,
+        .ind0 = 16,
+        .ind1 = 96,
+        .time_thd = 1000,
+        .power_thd = 1e8f, //4.6e10 0db
+    },
+    .fb_tone_cfg = {
+        .debug_en = 0,
+        .ind0 = 16,
+        .ind1 = 96,
+        .time_thd = 1000,
+        .power_thd = 1e9f,
+    },
+    .env_noise_cfg = {
+        .debug_en = 0,
+        .up_thresh = -3,
+        .quiet_thresh = -60,
+        .low_thresh = -85,
+        .thresh_delta = 3,
+        .trans_table = {
+            {0, 67, 67, 67},
+            {5,  0, 67,  5},
+            {5, 67,  0,  5},
+            {67, 5,  5,  0},
+        },
+    },
+    .energy_detection_cfg = {
+        .debug_en = 0,
+        .timer = 5,
+        .up_thresh = 1.2,
+        .low_thresh = 0.00005,
+        .normal_period = 12,
+    },
+    .weak_fir_cfg = {
+        .debug_en = 0,
+        .wear_noise_frame_num = 50,     //100 * 7.5ms
+        .wear_change_num = 5,           //10 * (100 * 7.5ms)
+        .noise_change_num = 5,          //10 * (100 * 7.5ms)
+    },
+    .mic_speech_detection_cfg = {
+        .debug_en = 0,
+        .pnc_energy_ratio_thd = 1.0,
+        .anc_energy_ratio_thd_quiet = -10.0, //ff energy < 65 dB
+        .msc_thd_quiet = 0.6,
+        .anc_energy_ratio_thd_middle = -20.0, //if speak,energy_ratio > energy_ratio_thd,msc < msc_thd;
+        .msc_thd_middle = 0.78,
+        .detection_cnt_thd = 3,//speech_keep_cnt >= detection_cnt_thd,output status change
+        .energy_clac_start = (uint32_t)(200/62.5),
+        .energy_clac_end = (uint32_t)(1000/62.5),
+        .denoise_thd = -10,
+
+        .noise_thd = -70,
+        .dist = 0.022,
+        .bf_mic_calib_gain = 0.7, //-3dB
+        .bf_min_frequency = 150,
+        .bf_max_frequency = 1700,
+        .bf_front_back_th = 3,
+        .endfire_feature_thd = 5,
+        .speech_out_cnt_thd = 10,
+    },
+    .vpu_speech_detection_cfg  = {
+            .low_freq_threshold = 0.2,
+            .high_freq_threshold = 0.06,
+            .ratio_threshold = 50,
+        },
+    }
+};
+

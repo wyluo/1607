@@ -83,6 +83,7 @@ void mcpp_srv_heap_init(const char *name);
 void mcpp_srv_heap_deinit(void);
 void *mcpp_srv_heap_calloc(size_t nmemb, size_t size, int32_t mode);
 void mcpp_srv_heap_free(void *p, int32_t mode);
+void mcpp_srv_heap_set_reuse_status(bool reuse);
 
 #ifdef __cplusplus
 }
