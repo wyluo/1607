@@ -504,13 +504,13 @@ fi
 MCX_CP_CFG="MCX_ENABLE=1"
 MCX_CP1_CFG="MCX_ENABLE=1"
 MCX_CP2_CFG="MCX_ENABLE=1"
-MCX_BTH_CFG="MCX_ENABLE=1 MCX_TARGET_NODE=M55 MCX_M55_CP_SUBSYS=1 MCX_M55_CP_SUBSYS1=1 MCX_M55_CP_SUBSYS2=1"
+MCX_BTH_CFG="MCX_ENABLE=1 MCX_TARGET_NODE=M55 MCX_M55_CP_SUBSYS=1"
 
 # MCPP configuration
 MCPP_CP_CFG="APP_MCPP_CLI=CP_SUBSYS APP_MCPP_SRV=1 APP_MCPP_M55_CP_SUBSYS=1 ${MCX_CP_CFG}"
 MCPP_CP1_CFG="APP_MCPP_CLI=CP_SUBSYS1 APP_MCPP_SRV=1 APP_MCPP_M55_CP_SUBSYS1=1 ${MCX_CP1_CFG}"
 MCPP_CP2_CFG="APP_MCPP_CLI=CP_SUBSYS2 APP_MCPP_SRV=1 APP_MCPP_M55_CP_SUBSYS2=1 ${MCX_CP2_CFG}"
-# MCPP_BTH_CFG="APP_MCPP_CLI=M55 APP_MCPP_M55_CP_SUBSYS=1 APP_MCPP_M55_CP_SUBSYS1=1 APP_MCPP_M55_CP_SUBSYS2=1 ${MCX_BTH_CFG} ${HIFI_BTH_CFG}"
+MCPP_BTH_CFG="APP_MCPP_CLI=M55 APP_MCPP_M55_CP_SUBSYS=1 ${MCX_BTH_CFG}"
 
 
 # PSAP configuration
@@ -576,7 +576,7 @@ fi
 function cp_decode_customer()
 {
 # Speech library standalone build
-speech_lib_build="T=noapp_test CHIP=best1702 RTOS=0 COMPILE_ONLY=1 GEN_LIB=1 DSP_LIB=1 SPEECH_LIB=1 multimedia/algorithms/src/speech/src TOOLCHAIN=armclang -j AUDIO_ANC_FIR_HW=1 SPEECH_ARMCC_LIB=1 VOICE_ASSIST_FIR_LMS_ENABLED=1"
+speech_lib_build="T=noapp_test CHIP=best1702 RTOS=0 COMPILE_ONLY=1 GEN_LIB=1 DSP_LIB=1 SPEECH_LIB=1 multimedia/algorithms/src/speech/src TOOLCHAIN=armclang -j AUDIO_ANC_FIR_HW=1 SPEECH_ARMCC_LIB=1 VOICE_ASSIST_FIR_LMS_ENABLED=0 ${LIB_DIR_CFG}"
 
 # CP subsystem decoder configuration
 CP_DECODE_DECODER_CFG="GAF_CODEC_CROSS_CORE=1 GAF_DECODER_CROSS_CORE_USE_M55=1 GAF_ENCODER_CROSS_CORE_USE_M55=1 \
@@ -622,8 +622,6 @@ ${MCPP_BTH_CFG} \
 ${BTH_ANC_ASSIST_CFG} \
 ${BTH_SYS_CFG} \
 ${BTH_CP_SUBSYS_CFG} \
-${BTH_CP_SUBSYS1_CFG} \
-${BTH_CP_SUBSYS2_CFG} \
 ${GEMINI_CFG} \
 ${GFPS_CFG} \
 ${CFG_BTRAMRUN} \
@@ -660,9 +658,8 @@ fi
 # ANC configuration
 if [[ $ANC_OPEN == "anc_open" ]]; then
 echo "Build Speech LIB"
-cp_subsys_build="${cp_subsys_build} VOICE_ASSIST_FIR_LMS_ENABLED=1 FIR_ADAPT_ANC_DSP=CP_SUBSYS ${MCPP_CP_CFG} SPEECH_ARMCC_LIB=1 CMSIS_M55_LIB=1 DSP_LIB=0 FIR_LMS_AEC_ENABLED=1"
-bth_build_cmd="${bth_build_cmd} ${BTH_ANC_CFG} VOICE_ASSIST_ANC=M55 AUDIO_ANC_TT_HW=1 VOICE_ASSIST_FIR_LMS_ENABLED=1 FIR_ADAPT_ANC_DSP=CP_SUBSYS AUDIO_ANC_FIR_HW=1 \
-ANC_FF1_ENABLED=1 ANC_FF2_ENABLED=1 ANC_FF3_ENABLED=1 ANC_FB1_ENABLED=1"
+cp_subsys_build="${cp_subsys_build} VOICE_ASSIST_ANC=M55 ${MCPP_CP_CFG} SPEECH_ARMCC_LIB=1"
+bth_build_cmd="${bth_build_cmd} ${BTH_ANC_CFG} ${BTH_ANC_ASSIST_CFG} VOICE_ASSIST_ANC=M55 "
 fi
 
 # U55 configuration
@@ -799,8 +796,6 @@ main_core_decode_customer;
 fi
 
 # Build execution
-# cp_decode_customer mode: build bootloader + speech_lib + cp_subsys + cp_subsys1 + cp_subsys2 + bth
-# main_core_decoder mode: build bootloader + cp_subsys + bth (cp_subsys1/cp_subsys2 skipped)
 make $bootloader_build
 
 # speech_lib only built in cp_decode_customer mode
@@ -809,13 +804,6 @@ make $speech_lib_build
 fi
 
 make $cp_subsys_build
-
-# cp_subsys1 and cp_subsys2 only built in cp_decode_customer mode
-if [[ $TARGET_CUSTOMER == "cp_decode_customer" ]]; then
-make $cp_subsys1_build
-make $cp_subsys2_build
-fi
-
 make $bth_build_cmd
 
 # Build info output
@@ -836,16 +824,6 @@ fi
 echo "cp_subsys_build:"
 echo "make $cp_subsys_build"
 echo ""
-
-if [[ $TARGET_CUSTOMER == "cp_decode_customer" ]]; then
-echo "cp_subsys1_build: "
-echo "make $cp_subsys1_build"
-echo ""
-
-echo "cp_subsys2_build: "
-echo "make $cp_subsys2_build"
-echo ""
-fi
 
 echo "bth_build_cmd: "
 echo "make $bth_build_cmd"
