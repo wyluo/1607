@@ -54,6 +54,7 @@ WEAK ANC_FF_FIR_LMS_CFG_T fir_lms_cfg = {
         .start_freq = 50,
         .end_freq = 1500,
         .start_filter_idx = 1, // the idx of the first filter for adaptive iir
+        .wait_fading_frame_cnt = 120,
 
         .custom_weighting_cfg = {
             .bypass = 0,
@@ -69,15 +70,19 @@ WEAK ANC_FF_FIR_LMS_CFG_T fir_lms_cfg = {
             },
         },
     },
+#ifndef SERIES_FIR
     .iir_base_filt_cfg = { // anc mic coeff
-        .reverse = true,
-        .ref_gain = 0.0,
-        .filt_cnt = 2,
-        .filt = {
-            {IIR_BIQUARD_LOWSHELF,   0.0,  1000,  0.7},
-            {IIR_BIQUARD_PEAKINGEQ,  0.0,  1000,  0.7},
+        {
+            .reverse = true,
+            .ref_gain = 0.0,
+            .filt_cnt = 2,
+            .filt = {
+                {IIR_BIQUARD_LOWSHELF,   0.0,  1000,  0.7},
+                {IIR_BIQUARD_PEAKINGEQ,  0.0,  1000,  0.7},
+            },
         },
     },
+#endif
 #endif
 
     .mc_filt_cfg = { // anc mic coeff

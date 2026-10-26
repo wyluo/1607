@@ -47,7 +47,7 @@
 #include "plat_types.h"
 #include "bt_sco_chain_cfg.h"
 
-#if defined(SPEECH_TX_2MIC_NS4) || defined(SPEECH_TX_3MIC_NS)
+#if defined(SPEECH_TX_2MIC_NS4) || defined(SPEECH_TX_3MIC_PREAF)
   const float normal_calib_filter[128] = {
  1.145965267e-02f,  1.206589128e-01f,  1.758397343e-01f, -6.246553318e-02f,  1.336895552e-01f,
  1.082028146e-01f, -5.459512938e-02f,  1.530997148e-01f,  6.958618273e-02f, -4.680734937e-02f,

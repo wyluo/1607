@@ -34,6 +34,7 @@ typedef struct{
     uint32_t start_freq;
     uint32_t end_freq;
     uint32_t start_filter_idx;
+    uint32_t wait_fading_frame_cnt;
 
     EqConfig custom_weighting_cfg;
 } ADA_FF_IIR_CFG_T;

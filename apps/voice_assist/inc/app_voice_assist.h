@@ -54,6 +54,9 @@ int32_t voice_assist_user_init(void);
 #include "app_voice_assist_psap.h"
 #include "app_voice_assist_psap_sw.h"
 #include "app_voice_assist_fir_lms.h"
+#ifdef ANC_APP
+#include "app_voice_assist_anc_sync.h"
+#endif
 #if defined(AUDIO_ADAPTIVE_EQ)
 #include "app_voice_assist_adaptive_eq.h"
 #endif

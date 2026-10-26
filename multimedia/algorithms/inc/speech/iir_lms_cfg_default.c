@@ -43,6 +43,7 @@ WEAK ANC_FF_IIR_LMS_CFG_T iir_lms_cfg = {
         .start_freq = 50,
         .end_freq = 1500,
         .start_filter_idx = 7, // the idx of the first filter for adaptive iir
+        .wait_fading_frame_cnt = 120,
 
         .custom_weighting_cfg = {
             .bypass = 1,

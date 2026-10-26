@@ -76,6 +76,7 @@ int32_t fir_anc_online_leak_detect_process(float * ff_mic, float * fb_mic, int f
 
 void anc_ff_fir_lms_set_cache_cfg(ANCFFFirLmsSt* st, FIR_LMS_FILTER_CACHE_T *cache_cfg);
 void anc_ff_fir_lms_cache_clean(ANCFFFirLmsSt* st, FIR_LMS_FILTER_CACHE_T *cache_cfg);
+void anc_ff_fir_lms_update_choose_mode_index(ANCFFFirLmsSt *st, uint8_t mode_index);
 
 #ifdef __cplusplus
 }

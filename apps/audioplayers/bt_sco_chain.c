@@ -44,7 +44,7 @@ typedef int     SPEECH_PCM_T;
 typedef short   SPEECH_PCM_T;
 #endif
 
-#if defined(SPEECH_TX_2MIC_NS4) || defined(SPEECH_TX_3MIC_PREAF) || defined(SPEECH_TX_3MIC_NS)
+#if defined(SPEECH_TX_2MIC_NS4) || defined(SPEECH_TX_3MIC_NS)
 #include "app_anc_table.h"
 static uint32_t curr_mode = 0;
 extern const float normal_calib_filter[128];
@@ -358,10 +358,6 @@ int speech_store_config(const SpeechConfig *cfg)
     {
         memcpy(speech_cfg, cfg, sizeof(SpeechConfig));
 #ifdef SPEECH_TX_3MIC_NS
-        speech_cfg->tx_3mic_preaf[0].fb_filter = normal_calib_filter;
-        speech_cfg->tx_3mic_preaf[2].fb_filter = tt_calib_filter;
-#endif
-#ifdef SPEECH_TX_3MIC_PREAF
         speech_cfg->tx_3mic_preaf[0].fb_filter = normal_calib_filter;
         speech_cfg->tx_3mic_preaf[2].fb_filter = tt_calib_filter;
 #endif
@@ -1550,10 +1546,8 @@ void _speech_tx_process_pre(short *pcm_buf, short *ref_buf, int *_pcm_len, sco_s
     speech_2mic_ns4_preaf_process(speech_tx_2mic_ns4_preaf_st, pcm_buf, ref_buf, pcm_len, af_out_buf);
 #endif
 
-#if defined(SPEECH_TX_3MIC_PREAF)
-#if defined(SPEECH_TX_3MIC_NS)
+#if defined(SPEECH_TX_3MIC_PREAF) && defined(SPEECH_TX_3MIC_NS)
     speech_3mic_preaf_set_wind_status(speech_tx_3mic_preaf_st, status->wind);
-#endif
 #if defined(ANC_APP)
     curr_mode = get_config_index_for_anc_mode(app_anc_table_get_custom_mode(app_anc_get_curr_mode()));
 #else
@@ -1573,7 +1567,7 @@ void _speech_tx_process_pre(short *pcm_buf, short *ref_buf, int *_pcm_len, sco_s
     speech_3mic_preaf_process(speech_tx_3mic_preaf_st, pcm_buf, ref_buf, pcm_len, af_out_buf);
 #endif
 
-#if defined(SPEECH_TX_2MIC_NS7) || (SPEECH_TX_2MIC_NS4) || (SPEECH_TX_2MIC_NS8) || (SPEECH_TX_2MIC_NS11) || (SPEECH_TX_3MIC_NS)  || (SPEECH_TX_3MIC_NS2) || (SPEECH_TX_3MIC_NS5)
+#if defined(SPEECH_TX_2MIC_NS7) || (SPEECH_TX_2MIC_NS4) || (SPEECH_TX_2MIC_NS8) || (SPEECH_TX_2MIC_NS11) || (SPEECH_TX_3MIC_NS)  || (SPEECH_TX_3MIC_NS2)
 #ifndef SCO_CP_ACCEL
     int16_t *fb_buf = af_out_buf;
 #endif

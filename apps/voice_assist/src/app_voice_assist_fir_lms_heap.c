@@ -1,4 +1,5 @@
 #include "anc_fir_lms_common.h"
+#include "hal_location.h"
 
 #if (FIR_CHANNEL_NUM == 2)
 #if defined(VOICE_ASSIST_FF_FIR_LMS_M55)
@@ -20,6 +21,8 @@
 
 #if defined(APP_MCPP_BTH_SENS)
 static ALIGNED(4) uint8_t SENSOR_HUB_BUFFER_LOCATION fir_ext_heap[HEAP_BUFF_SIZE];
+#elif defined(ENABLE_FIR_HEAP_FROM_AXIRAM)
+static ALIGNED(4) uint8_t RAM_EXTRA0_BSS_LOC fir_ext_heap[HEAP_BUFF_SIZE];
 #else
 static ALIGNED(4) uint8_t fir_ext_heap[HEAP_BUFF_SIZE];
 #endif

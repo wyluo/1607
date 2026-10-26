@@ -13,7 +13,20 @@
 #define MAX_DFILT_NUM_STAGES (10)
 #define LMS_STEP_BAND_NUM   (4) /* must be same as MDF_STEP_BAND_NUM in mdf4.h */
 
-#define FF_FILT_CNT 1   // Series-FIR ANC mode number
+#ifndef CHOOSE_MODE_NUM
+#define CHOOSE_MODE_NUM   (1)
+#endif
+
+#if defined(NO_OPTIMAL_TF) && (CHOOSE_MODE_NUM != 1)
+#undef CHOOSE_MODE_NUM
+#define CHOOSE_MODE_NUM   (1)
+#endif
+
+#ifdef SERIES_FIR
+#define FF_FILT_CNT   (CHOOSE_MODE_NUM)
+#else
+#define FF_FILT_CNT   (1)
+#endif
 
 #ifdef __cplusplus
 extern "C" {
@@ -34,7 +47,9 @@ typedef struct {
 
 #ifdef ADAPTIVE_FF_IIR
     ADA_FF_IIR_CFG_T iir_cfg;
-    FIR_LMS_FILTER_CFG_T  iir_base_filt_cfg;
+#ifndef SERIES_FIR
+    FIR_LMS_FILTER_CFG_T  iir_base_filt_cfg[CHOOSE_MODE_NUM];
+#endif
 #endif
 
     FIR_LMS_FILTER_CFG_T  mc_filt_cfg;

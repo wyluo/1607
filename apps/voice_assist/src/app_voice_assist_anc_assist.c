@@ -443,6 +443,7 @@ int32_t assist_algo_dsp_init(void)
 #include "cmsis_os.h"
 #include "tgt_hardware.h"
 #include "anc_assist_anc.h"
+#include "app_voice_assist_anc_sync.h"
 #include "anc_sync_cfg.h"
 
 #ifndef ANC_FF_MIC_CH_L
@@ -535,7 +536,6 @@ static int32_t _assist_anc_dsp_result_callback(void *buf, uint32_t len, void *ot
         anc_assist_anc_switch_curve(anc_assist_res.curve_id[0], anc_assist_res.curve_index[0]);
     }
 
-    anc_assist_tws_sync_heartbeat();
 #endif
 
     return 0;
@@ -644,6 +644,7 @@ int32_t app_voice_assist_open_anc_assist(uint32_t user)
 
     if (old_bit_map == 0 && new_bit_map != 0) {
         app_anc_assist_open(user_index);
+        app_voice_assist_anc_sync_open();
     }
 
     app_voice_assist_sync_st_cfg();
@@ -661,6 +662,7 @@ int32_t app_voice_assist_close_anc_assist(uint32_t user)
 
     if (old_bit_map != 0 && new_bit_map == 0) {
         app_anc_assist_close(user_index);
+        app_voice_assist_anc_sync_close();
 
         AncAssistConfig *cfg = app_voice_assist_get_anc_cfg();
         if (cfg) {

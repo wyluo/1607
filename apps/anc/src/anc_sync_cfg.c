@@ -64,6 +64,7 @@ typedef struct {
     info.ff_gain_coef = 1.0;            \
     info.fb_gain_coef = 1.0;            \
     info.anc_curve_index = 0;           \
+    info.fir_flag = 0;                  \
     info.tws_role = _TWS_ROLE_UNKNOWN;  \
 }
 

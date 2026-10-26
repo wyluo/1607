@@ -77,6 +77,10 @@ typedef struct _struct_anc_fir_cfg
 #define ADAPT_ANC_TEST_MODE
 #endif
 
+#ifdef DISABLE_OPTIMAL_TF
+#define NO_OPTIMAL_TF   // disabled by default
+#endif
+
 #ifdef SERIES_FIR
 #define FIR_COEF_0 0.5
 #else
@@ -91,8 +95,6 @@ typedef struct _struct_anc_fir_cfg
 
 // #define WEAR_LEAK_STATUS_CHANGED_DETECT
 // #define MC_FIR_LMS_ENABLED
-// #define ADAPTIVE_FF_IIR // disabled by default
-// #define NO_OPTIMAL_TF   // disabled by default
 
 /*adapt ht*/
 #if !defined(CHIP_BEST307P) && !defined(CHIP_BEST307PH) && !defined(CHIP_BEST1505)
