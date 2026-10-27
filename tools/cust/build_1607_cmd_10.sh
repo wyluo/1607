@@ -1,581 +1,707 @@
-#!/bin/bash
 
-SH_SELF_NAME=$(basename "$0")
-SH_DIRECTORY=$(dirname "$0")
-#git clean -d -fx
+#!/bin/bash
+TARGET_NAME="best1607_tws"
+TARGET_NAME_OTA="prod_test/ota_copy"
+TARGET_NAME_M55C2="cp_subsys1"
 DATE=`date +%F | sed 's/-//g'`
 commitid=`git rev-parse --short HEAD`
+CHIP=best1607
 
-printf_align() {
-    if [ $# == 1 ]; then
-    printf "%s\n" "$1"
-    elif [ $# == 2 ]; then
-    printf "%-30s, %s\n" "$1" "$2"
-    else
-    printf "%s\n" "$@"
-    fi
-}
-
-input_param_check() {
-    local param="$1"
-    local first_letter="${param:0:1}"
-
-    if [[ -z "$param" ]]; then
-        return 1
-    fi
-
-    if [[ $first_letter =~ [A-Z] ]]; then
-        if [[ -z "$INPUT_CMD" ]]; then
-            INPUT_CMD="$param"
-        else
-            INPUT_CMD="$INPUT_CMD $param"
-        fi
-        return 0
-    else
-        return 1
-    fi
-}
-
-# Specify your library alias here. If none is provided, it will be extracted from the current shell file.
-PROJECT_LIB_ALIAS_NAME=""
-if [ -z "${PROJECT_LIB_ALIAS_NAME}" ]; then
+SH_SELF_NAME=$(basename "$0")
 PROJECT_LIB_ALIAS_NAME=$(echo "${SH_SELF_NAME}" | sed -n 's/^build_\([0-9]*\)_cmd_\([0-9]*\)\.sh$/\1_\2/p')
-if [ -z "${PROJECT_LIB_ALIAS_NAME}" ]; then
-echo "Specify your library alias first! File name pattern: [0-9]_cmd_[0-9]"
-exit 1
+if [ -z "${PROJECT_LIB_ALIAS_NAME}" ];then
+    PROJECT_LIB_ALIAS_NAME="1607_07"
+    echo "Warning: cannot extract lib alias from ${SH_SELF_NAME}, fallback to ${PROJECT_LIB_ALIAS_NAME}"
 fi
-LIB_ALIAS_NAME_VALID_PATTERN="^[0-9]+_[0-9]+$"
-if ! echo "${PROJECT_LIB_ALIAS_NAME}" | grep -qE "${LIB_ALIAS_NAME_VALID_PATTERN}"; then
-echo "Specify your library alias first! Lib dir pattern: [0-9]_[0-9]"
-exit 1
-fi
-fi
-
-PROJECT_BUILD_PARAMETERS="chip=best1607 tgt=best1607_ibrt decoder=cp_decode_customer role=dongle u55=u55_open psap=psap_subsys_open lea=1 interval=5000 dongle_tx_bitrate=64 evb=BES2720W"
-PROJECT_SDK_BUILD_PARAMETERS="chip=best1607 tgt=best1607_ibrt decoder=cp_decode_customer role=dongle u55=u55_open psap=psap_subsys_open lea=1 interval=5000 dongle_tx_bitrate=64 evb=BES2720W -r"
-PROJECT_CUSTOM_BUILD_PARAMETERS="chip=best1607 tgt=best1607_ibrt decoder=cp_decode_customer role=dongle u55=u55_open psap=psap_subsys_open lea=1 interval=5000 dongle_tx_bitrate=64 evb=BES2720W"
+CUST_LIB_DIR="${PROJECT_LIB_ALIAS_NAME}"
+echo LIB_DIR_CFG="BES_LIB_DIR=lib/bes/${CHIP}/${CUST_LIB_DIR}"
 
 [ -z "$1" ] &&{
-    printf_align USAGE:
-    printf_align e.g :
-    printf_align "**************    build     **************"
-    printf_align "${SH_DIRECTORY}/${SH_SELF_NAME} ${PROJECT_BUILD_PARAMETERS}"
+    echo USAGE:
+    echo e.g :
+    echo "**************    build     **************"
+    echo ./tools/build_1607_tws.sh enc=3mic anc=1 capsensor=1 xplay=1 eqdiv=1
+    echo ""
+    echo "**************    release     **************"
+    echo ""
+    echo ./tools/build_1607_tws.sh enc=3mic anc=1 capsensor=1 xplay=1 eqdiv=1 -r
+    echo "**************    customer build     **************"
+    echo ""
+    echo ./tools/build_1607_tws.sh sdk=1 enc=3mic anc=1 capsensor=1 xplay=1 eqdiv=1
 
-    printf_align ""
-    printf_align "**************    release     **************"
-    printf_align "${SH_DIRECTORY}/${SH_SELF_NAME} ${PROJECT_SDK_BUILD_PARAMETERS}"
-
-    printf_align ""
-    printf_align "**************    customer build     **************"
-    printf_align "${SH_DIRECTORY}/${SH_SELF_NAME} ${PROJECT_CUSTOM_BUILD_PARAMETERS}"
-
-    printf_align ""
-    printf_align "**************    opt start    **************"
-    printf_align ""
-    printf_align "chip=xxx",                    "build with CHIP=xxx"
-    printf_align "tgt=xxx",                     "build with T=xxx"
-    printf_align "-r",                          "build with the SDK release"
-    printf_align "ota=xxx"                      "build with ota=[ 1 | 0 ] enable or disable"
-    printf_align "compressed_ota=xxx"           "build with compress_ota=[ 1 | 0 ] enable or disable"
-    printf_align "single_wire_upgrade=xxx"      "build with single_wire_upgrade=[ 1 | 0 ] enable or disable"
-    printf_align "lst=1",                       "build with all lst"
-    printf_align "decoder=xxx",                 "build with decoder=[ hifi_decode_customer | m55c0_decode_customer | m55c1_decode_customer | cp_decode_customer | main_core_decoder ]"
-    printf_align "anc=xxx",                     "build with the anc=[ anc_open | anc_fir_open ]"
-    printf_align "role=xxx",                    "build with the role=[ headset | dongle | earbuds ]"
-    printf_align "findmy",                      "build with the findmy"
-    printf_align "auto_test",                   "build with the auto test"
-    printf_align "u55=xxx",                     "build with the u55=[ u55_open | u55_subsys_open ]"
-    printf_align "ble=1"                        "build with the ble"
-    printf_align "ble_cnt=xxx"                  "build with the specified ble connection number"
-    printf_align "lea=1"                        "build with the le audio"
-    printf_align "ctkd=1"                       "build with the CTKD"
-    printf_align "le_low_latency=1"             "build with the le low latency"
-    printf_align "kws=1"                        "build with the kws"
-    printf_align "capsensor=1"                  "build with capsensor enable"
-    printf_align "multilink=xxx"                "build with multilink=[ 3 | 2 | 1 ], specified the bt connection number"
-    printf_align "ibrt=xxx"                     "build with ibrt=[ 1 | 0 ] enable or disable"
-    printf_align "a2dp=xxx"                     "build with a2dp=[ 1 | 0 ] enable or disable"
-    printf_align "hfp=xxx"                      "build with hfp=[ 1 | 0 ] enable or disable"
-    printf_align ""
-    printf_align "**************    opt end      **************"
-    printf_align ""
-
-    exit
+    echo ""
+    echo "**************    opt start    **************"
+    echo "evb=yp",          "if build 27200yp (default evb yp v1.1, evb=yp1.0 or evb=w...)"
+    echo "conn=1",          build with wifi connectivity image
+    echo "bthmain=1",       build with bth as main cpu
+    echo "eshell=1",        build with eshell supported
+    echo "coex=1",          build with wifi bt coex supported
+    echo "bt_native=1",     build with bt supported
+    echo "p2p=1",           build with p2p supported
+    echo "ap=1",            build with ap supported
+    echo "lowpwr=1",        build with wifi low tx output power
+    echo "sleep=1",         build with wifi sleep function
+    echo "pdsleep=1",       build with wifi pdsleep function
+    echo "xplay=1",         build with wifi audio xplay
+    echo "xplay=v2",        build with wifi audio xplay version2
+    echo "xplay_dongle=1",  build with wifi audio xplay usb dongle
+    echo "anc=1",           build with anc enable
+    echo "enc=3mic",        build with enc=1mic/2mic/3mic/, enable enc 1/2/3mic algo,
+    echo "msd=1",           build with usb msd funtion enable test
+    echo "eqdiv=1",         build with EQ frequency division enable
+    echo "i2s=1",           build with i2s enable
+    echo "adc_i2s=1",       build with I2S_PLAYBACK_USE_ADCX, DAC MIX->ADC->I2S Out, mutually exclusive with i2s=1
+    echo "capsensor=1",     build with capsensor enable
+    echo "ota=1",           build with bes ota function enable
+    echo "ldhc=1",          build with LDHC enable
+    echo "m55c1_decode=1",  build with m55 c1 a2dp/lc3 decode
+    echo "release=1",       build with release
+    echo "sdk=1",           build with customer only
+    echo "clean",           build with clean
+    echo "lst=1",           build with all lst
+    echo "sign=1"           build with enable secure boot
+    echo "lea=1"            build with le audio
+    echo "psap=1"           build with psap enable
+    echo "psap_on_m55c2=1"  build with psap on subsys1 enable
+    echo "uac=1"            build with usbaudio enable
+    echo "hwencrypt=1"      build witch hardware encryption,use shanghai hw encryption
+    echo "blewifi=1"        build with ble wifi config enable
+    echo "multilink=3"      build with bt support 3 links enable
+    echo "m55c2=1"          build with m55c2 enable
+    echo "adhoc=1"          build with wifi adhoc enable
+    echo "rws=1"            build with librws enable for websocket
+    echo ""
 }
+# build param:
+# default settings:
+# evb (YP EVB_V_1.1)
+# evb (W for 1607w)
+EVB=yp
+# conn=0
+CONN=0
+# bthmain=0
+BTH_AS_MAIN_MCU=0
+CHIP_SUBSYS=
+# eshell=1
+UTILS_ESHELL_EN=1
+# p2p=0
+P2P_MODE_SUPPORT=0
+# ap=0
+AP_MODE_SUPPORT=0
+# coex=1
+WIFI_BT_COEX_SUPPORT=1
+# bt_native=1
+BT_NATIVE_SUPPORT=1
+UTILS_ESHELL_BT_TEST=1
+# lowpwr=1
+WIFI_LOWER_POWER_MODE=1
+# sleep=0, pdsleep=0
+WIFI_SLEEP_ENABLE=0
+WIFI_PD_SLEEP=0
+# MBEDTLS
+NET_MBEDTLS_SUPPORT=1
+# ble wifi config
+BLE_WIFI=0
+BLE_WIFI_SRV_ENABLED=0
+# default bt device:2 , use multilink=? to set other.
+BT_DEVICE_NUM=2
 
-CFG_OTA_ENABLE=1
-CFG_OTA_COMPRESS_ENABLE=1
-CFG_SINGLE_WIRE_UPGRADE_ENABLE=1
-SINGLE_WIRE_UART_PORT=1
-CFG_BLE_ENABLE=0
-CFG_LEA_ENABLE=0
-CFG_GATT_ENABLE=0
-CFG_CTKD_ENABLE=0
-CFG_LE_LOW_LATENCY_ENABLE=0
-BLE_CONNECTION_MAX=3
-CFG_ENC_MIC_NUM=1
+GEN_LIB=0
+SDK=0
+ANC_APP=0
+NET=1
+I2S_CFG="AF_DEVICE_I2S=0 PLAYBACK_USE_I2S=0 CAPTURE_USE_I2S=0"
+FLASH_SIZE=0x800000
+SECURE_BOOT=0
+MIC_NUM=1
 ENC_ALGO_M55C1="SPEECH_TX_1MIC_NS=0 SPEECH_TX_2MIC_NS8=0 SPEECH_TX_3MIC_NS=0 SPEECH_TX_EQ=0 SPEECH_TX_DC_FILTER=0 SPEECH_RX_EQ=0 SPEECH_RX_NS2FLOAT=0 SPEECH_RX_POST_GAIN=0"
 BECO_CFG_SYS="BECO=1 ENABLE_CALCU_CPU_FREQ_LOG=1"
-CFG_AAC_ENABLE=1
-CFG_LDAC_ENABLE=0
-CFG_LHDC_ENABLE=0
-CFG_IBRT_ENABLE=1
-CFG_A2DP_SUPPORT=1
-CFG_HFP_SUPPORT=1
-BT_DEVICE_NUM=2
-PARALLEL_BUILD_OP="-j8"
+XPLAY_FRAMEWORK=1
+LIBRWS_CFG=""
 
-INPUT_CMD=""
-for arg in "$@"; do
-    case "$arg" in
-        chip=*)
-        CHIPID="${arg#*=}"
-        ;;
-        tgt=*)
-        TARGET_LIST="${arg#*=}"
-        ;;
-        -r)
-        GEN_LIB="GEN_LIB=1"
-        ;;
-        jobs=*)
-        PARALLEL_BUILD_OP="${arg#*=}"
-        ;;
-        ota=*)
-        CFG_OTA_ENABLE="${arg#*=}"
-        ;;
-        compressed_ota=*)
-        CFG_OTA_COMPRESS_ENABLE="${arg#*=}"
-        ;;
-        single_wire_upgrade=*)
-        CFG_SINGLE_WIRE_UPGRADE_ENABLE="${arg#*=}"
-        ;;
-        lst=1)
-        CFG_LST="all lst"
-        ;;
-        decoder=*)
-        TARGET_CUSTOMER="${arg#*=}"
-        ;;
-        anc=*)
-        ANC_OPEN="${arg#*=}"
-        ;;
-        role=*)
-        PRODUCT_ROLE="${arg#*=}"
-        ;;
-        findmy)
-        INCLUDE_FINDMY="findmy"
-        ;;
-        auto_test)
-        AUTO_TEST="AUTO_TEST=1 GPIO_WAKEUP_ENABLE=1"
-        ;;
-        u55=*)
-        U55_OPEN="${arg#*=}"
-        ;;
-        i2c_debug=1)
-        CFG_I2C_DEBUG="DEBUG_PORT=2 UART1_IOMUX_INDEX=20"
-        ;;
-        relay=1)
-        IBRT_RELAY_CFG="IBRT_RELAY_ENABLED=1 BT_RAMRUN_NEW=1"
-        ;;
-        tports=1)
-        BT_TPORTS_CFG="BT_DEBUG_TPORTS=0xb1b1"
-        ;;
-        tports=c9)
-        BT_TPORTS_CFG="BT_DEBUG_TPORTS=0xc9c9"
-        ;;
-        clean=1)
-        CFG_CLEAN="clean"
-        ;;
-        allclean=1)
-        CFG_ALLCLEAN="allclean"
-        ;;
-        BLE_PRF=1)
-        BTH_BLE_PRF_CFG="BLE_PRF_BATT=1 BLE_PRF_HID=1 BLE_PRF_ANCC=1 BLE_HRPS_ENABLE=1 BLE_HRPC_ENABLE=1"
-        ;;
-        c0_as_main=1)
-        CFG_C0_AS_MAIN=1
-        ;;
-        ibrt=*)
-        CFG_IBRT_ENABLE="${arg#*=}"
-        ;;
-        a2dp=*)
-        CFG_A2DP_SUPPORT="${arg#*=}"
-        ;;
-        hfp=*)
-        CFG_HFP_SUPPORT="${arg#*=}"
-        ;;
-        multilink=*)
-        BT_DEVICE_NUM="${arg#*=}"
-        ;;
-        ble=1)
-        CFG_BLE_ENABLE=1
-        ;;
-        ble_cnt=*)
-        BLE_CONNECTION_MAX="${arg#*=}"
-        ;;
-        ctkd=1)
-        CFG_CTKD_ENABLE=1
-        ;;
-        lea=1)
-        CFG_LEA_ENABLE=1
-        ;;
-        le_low_latency=1)
-        CFG_LE_LOW_LATENCY_ENABLE=1
-        ;;
-        kws=1)
-        CFG_KWS="NN_KWS=1"
-        ;;
-        enc=1mic)
+# upper parmaters will build in , easy to input some cmd
+input_param_check() {
+    param="$1"
+    first_letter="${param:0:1}"
+    if [[ $first_letter =~ [A-Z] ]]; then
+        INPUT_CMD="$INPUT_CMD $1"
+    fi
+}
+
+for arg in $*
+do
+    if [ $arg == "conn=1" ];then
+        CONN=1
+    fi
+    if [ $arg == "evb=vv" ];then
+        EVB=vv
+    fi
+    if [ $arg == "evb=w" ];then
+        EVB=w
+    fi
+    if [ $arg == "evb=yp1.0" ];then
+        EVB=yp1_0
+    fi
+    if [ $arg == "bthmain=1" ];then
+        BTH_AS_MAIN_MCU=1
+        CHIP_SUBSYS=BTH
+    fi
+    if [ $arg == "eshell=0" ];then
+        UTILS_ESHELL_EN=0
+    fi
+    if [ $arg == "coex=0" ];then
+        WIFI_BT_COEX_SUPPORT=0
+    fi
+    if [ $arg == "bt=0" ];then
+        BT_NATIVE_SUPPORT=0
+        WIFI_BT_COEX_SUPPORT=0
+        UTILS_ESHELL_BT_TEST=0
+    fi
+    if [ $arg == "p2p=1" ];then
+        P2P_MODE_SUPPORT=1
+        AP_MODE_SUPPORT=1
+    fi
+    if [ $arg == "ap=1" ];then
+        AP_MODE_SUPPORT=1
+    fi
+    if [ $arg == "lowpwr=0" ];then
+        WIFI_LOWER_POWER_MODE=0
+    fi
+    if [ $arg == "sleep=1" ];then
+        WIFI_SLEEP_ENABLE=1
+    fi
+    if [ $arg == "pdsleep=1" ];then
+        WIFI_SLEEP_ENABLE=1
+        WIFI_PD_SLEEP=1
+    fi
+    if [ $arg == "capsensor=1" ];then
+        CAPSENSOR_ENABLE=1
+    fi
+    if [ $arg == "msd=1" ];then
+        USB_MSD=1
+    fi
+    if [ $arg == "mtp=1" ];then
+        USB_MTP=1
+    fi
+    if [ $arg == "xplay=1" ];then
+        XPLAY_SUPPORT=1
+    fi
+    if [ $arg == "xplay=v2" ];then
+        XPLAY_SUPPORT=1
+        XPLAY_VERSION=v2
+    fi
+    if [ $arg == "xplay_dongle=1" ];then
+        XPLAY_DONGLE=1
+    fi
+    if [ $arg == "xplay_framework=0" ];then
+        XPLAY_FRAMEWORK=0
+    fi
+    if [ $arg == "adhoc=1" ];then
+        ADHOC_SUPPORT=1
+    fi
+    if [ $arg == "airplay=1" ];then
+        AIRPLAY_SUPPORT=1
+    fi
+    if [ $arg == "anc=1" ];then
+        ANC_APP=1
+    fi
+    if [ $arg == "enc=1mic" ];then
         ENC_ALGO_SYS="SPEECH_TX_1MIC_NS=1"
         ENC_ALGO_M55C1="SPEECH_TX_1MIC_NS=1 SPEECH_TX_3MIC_NS=0"
-        CFG_ENC_MIC_NUM=1
-        ;;
-        enc=2mic)
+        MIC_NUM=1
+    fi
+    if [ $arg == "enc=2mic" ];then
         ENC_ALGO_SYS="SPEECH_TX_2MIC_NS8=1"
         ENC_ALGO_M55C1="SPEECH_TX_2MIC_NS8=1 SPEECH_TX_3MIC_NS=0"
-        CFG_ENC_MIC_NUM=2
-        ;;
-        enc=3mic)
+        MIC_NUM=2
+    fi
+    if [ $arg == "enc=3mic" ];then
         ENC_ALGO_SYS="SPEECH_TX_3MIC_NS=1"
         ENC_ALGO_M55C1="SPEECH_TX_3MIC_NS=1"
-        CFG_ENC_MIC_NUM=3
-        ;;
-        aac=*)
-        CFG_AAC_ENABLE="${arg#*=}"
-        ;;
-        ldac=*)
-        CFG_LDAC_ENABLE="${arg#*=}"
-        ;;
-        lhdc=*)
-        CFG_LHDC_ENABLE="${arg#*=}"
-        ;;
-        capsensor=*)
-        CFG_CAPSENSOR_ENABLE="${arg#*=}"
-        ;;
-        btramrun=1)
-        CFG_BTRAMRUN="BT_RAMRUN_NEW=1"
-        ;;
-        evb=*)
-        CFG_EVB_TYPE="${arg#*=}"
-        ;;
-        hdt=1)
-        CFG_HDT="HDT_SUPPORT=1 HDT_LE_SUPPORT=1 HDT_HW_AGC=0 BT_RAMRUN_NEW=1 BT_LOG_POWEROFF=0"
-        ;;
-        delay_test=1)
-        CFG_LANTENCY="ENABLE_ISO_TIME_CHECK=1"
-        ;;
-        dongle_tx_bitrate=*)
-        CFG_DONGLE_TX_BITRATE="${arg#*=}"
-        ;;
-        dongle_rx_bitrate=*)
-        CFG_DONGLE_RX_BITRATE="${arg#*=}"
-        ;;
-        interval=*)
-        CFG_DONGLE_INTERVAL="${arg#*=}"
-        ;;
-        psap=*)
-        PSAP_OPEN="${arg#*=}"
-        ;;
-        tota=*)
-        CFG_TOTA_VERSION="${arg#*=}"
-        ;;
-        *)
-        echo -e "\nInvalid Parameter!!! -> ${arg}\n"
-        continue
-        ;;
-    esac
+        MIC_NUM=3
+    fi
+    if [ $arg == "eqdiv=1" ];then
+        EQ_DIV="IIR_EQ_PROCESS_LR_2CH=1"
+    fi
+    if [ $arg == "i2s=1" ];then
+        I2S_CFG="AF_DEVICE_I2S=1 PLAYBACK_USE_I2S=1 CAPTURE_USE_I2S=1"
+    fi
+    if [ $arg == "adc_i2s=1" ];then
+        I2S_CFG="I2S_PLAYBACK_USE_ADCX=ADC3 AF_DEVICE_I2S=1 PLAYBACK_USE_I2S=0 CAPTURE_USE_I2S=0 I2S0_IOMUX_INDEX=45"
+    fi
+    if [ $arg == "bttest=1" ];then
+        CFG_BTRXCMD="AUDIO_DEBUG_CMD=1 APP_TRACE_RX_ENABLE=1 BT_DEBUG_TPORTS=0xb1b1"
+    fi
+    if [ $arg == "ota=1" ];then
+        BES_OTA=1
+    fi
+    if [ $arg == "wifiota=ab" ];then
+        BES_OTA_WIFI=AB
+    fi
+    if [ $arg == "wifiota=mainmini" ];then
+        BES_OTA_WIFI=MAINMINI
+    fi
+    if [ $arg == "net=0" ];then
+        NET=0
+    fi
+    if [ $arg == "lhdc=1" ];then
+        CFG_LHDC="A2DP_LHDC_ON=1 A2DP_LHDC_V3=1 A2DP_LHDCV5_ON=1"
+    fi
+    if [ $arg == "m55c1_decode=1" ];then
+        M55C1_DECODE=1
+        # BECO_CFG_SYS=""
+    fi
+    if [ $arg == "lea=1" ];then
+        CFG_ENABLE_LEA="BLE_AUDIO_ENABLED=1 REPORT_EVENT_TO_CUSTOMIZED_UX=1 APP_BLE_BIS_DELEG_ENABLE=1 BLE_AUDIO_TEST_ENABLED=0"
+        CFG_LEA_CP="GAF_CODEC_CROSS_CORE=1 GAF_DECODER_CROSS_CORE_USE_M55=1 GAF_ENCODER_CROSS_CORE_USE_M55=1"
+    fi
+    if [ $arg == "rec=1" ];then
+        CFG_DUAL_MIC_REC="DUAL_MIC_RECORDING=1 RECORDING_USE_OPUS=1"
+    fi
+    if [ $arg == "uac=1" ];then
+        USB_AUDIO_CFG="BTUSB_DUAL_MODE_SUPPORT=1 USB_AUDIO_DYN_CFG=1 USB_AUDIO_48K=1 USB_AUDIO_24BIT=1 USB_AUDIO_SEND_24BIT=1 USB_AUDIO_96K=1 USB_AUDIO_CDC_COMPOSITE=0"
+    fi
+    if [ $arg == "hwencrypt=1" ];then
+        HW_ENCRY_CFG="SHANHAI_MBEDTLS_SUPPORT=1 MBEDTLS_CONFIG_FILE=config-shanhai-net.h SHANHAI_WAIT_SEM=1 NET_MBEDTLS_SUPPORT=0"
+        NET_MBEDTLS_SUPPORT=0
+    fi
+    if [ $arg == "blewifi=1" ];then
+        BLE_WIFI=1
+        BLE_WIFI_SRV_ENABLED=1
+    fi
+    if [ $arg == "release=1" ];then
+        RELEASE=1
+        GEN_LIB=1
+    fi
+    if [ $arg == "clean" ];then
+        BUILD_CLEAN=1
+    fi
+    if [ $arg == "sdk=1" ];then
+        SDK=1
+    fi
+    if [ $arg == "lst=1" ];then
+        CFG_LST="all lst"
+    fi
+    if [ $arg == "sign=1" ];then
+        SECURE_BOOT=1
+    fi
+    if [ $arg == "psap=1" ];then
+        PSAP_SW_APP=1
+    fi
+    if [ $arg == "malinker=1" ];then
+        MALINKER_ENABLE=1
+        M55C1_DECODE=1
+        USB_MSD=1
+    fi
+    if [ $arg == "multilink=3" ];then
+        BT_DEVICE_NUM=3
+    fi
+    if [ $arg == "m55c2=1" ];then
+        M55C2_ENABLE=1
+    fi
+    if [ $arg == "fir_lms=c2" ];then
+        FIR_BUILD_ON_C2=1
+    fi
+    if [ $arg == "u55=1" ];then
+        U55_CFG="NN_DATA_RAM_LOC=RAM_EXTRA0_DATA_LOC"
+    fi
+    if [ $arg == "u55_test=1" ];then
+        U55_CFG="$U55_CFG ETHOSU_ARCH=u55 ETHOSU_TEST=1 ETHOSU_PLATFORM_TEST=1 TFLITE_IF_TEST=1 ETHOSU_TEST_MODEL=ethos-u55-128/conv_1_4_256k"
+    fi
+    if [ $arg == "spp_trace=1" ];then
+        SPP_TRACE_CFG="SPP_TRACE=1 TRACE_BUF_SIZE=16*1024"
+    fi
+    if [ $arg == "speech_tuning=1" ];then
+        SPEECH_TUNING_CFG="SPEECH_TUNING=1 AUDIO_SECTION_ENABLE=1"
+    fi
+    if [ $arg == "rws=1" ];then
+        LIBRWS_CFG="NET_LIBRWS_SUPPORT=1 NET_MBEDTLS_SUPPORT=1 NET_MBEDTLS_CLIENT_SUPPORT=1"
+    fi
 
-    input_param_check "${arg}"
+    input_param_check "$arg"
 done
-
-[ -z "$CHIPID" ] &&{
-    echo The Chip is Null !!!
-    exit
-}
-
-[ -z "$TARGET_LIST" ] &&{
-    echo The Target is Null !!!
-    exit
-}
-
-[ -z "$TARGET_CUSTOMER" ] &&{
-    echo -e "The Target_Customer is Null !!! \n"
-    echo "hifi_decode_customer or m55c0_decode_customer or m55c1_decode_customer or cp_decode_customer "
-    exit
-}
 
 echo "INPUT: $@"
 echo "UPPER: $INPUT_CMD"
 
-TARGET_DIR="config/"$TARGET_LIST
-TARGET_NAME="$TARGET_LIST"
-#bes lib dir
-LIB_DIR_CFG="BES_LIB_DIR=lib/bes/${CHIPID}/${PROJECT_LIB_ALIAS_NAME}"
+if [ "$EVB" == "yp" ];then
+    FLASH_SIZE=0x800000
+    CFG_EVB="WIFI_RF_SW_IO_SELECT=4 RF_HIGH_PERF=0 WIFI_RF_CAP_SET=0 BT_VPA_CFG_TYPE=3"
+    CFG_PMU="COMPAT_ALL_EXT_PMU=0 COMPAT_1813=1"
+fi
+if [ "$EVB" == "yp1_0" ];then
+    FLASH_SIZE=0x800000
+    CFG_EVB="WIFI_RF_SW_IO_SELECT=1 RF_HIGH_PERF=0 WIFI_RF_CAP_SET=0 BT_VPA_CFG_TYPE=3"
+    CFG_PMU="COMPAT_ALL_EXT_PMU=0 COMPAT_1813=1"
+fi
+if [ "$EVB" == "vv" ];then
+    FLASH_SIZE=0x800000
+    CFG_EVB="WIFI_RF_SW_IO_SELECT=3 RF_HIGH_PERF=0 WIFI_RF_CAP_SET=0 BT_VPA_CFG_TYPE=3"
+    CFG_PMU="COMPAT_ALL_EXT_PMU=0 COMPAT_1813=1"
+fi
+if [ "$EVB" == "w" ];then
+    FLASH_SIZE=0x1000000
+    CFG_EVB="WIFI_RF_SW_IO_SELECT=2 WIFI_RF_CAP_SET=1 VANA_VOLT=1.1V BT_VPA_CFG_TYPE=4"
+    CFG_PMU="COMPAT_ALL_EXT_PMU=0 COMPAT_1806P=1"
+fi
 
-if [[ $PRODUCT_ROLE == "dongle" ]]; then
-BT_SVC_FW_PRODUCT=BT_SVC_FW_PRODUCT_DONGLE
-ISO_INTERSYS_CFG="ULL_AUDIO_GPIO_TEST=0 ISO_USE_INTERSYS2=1"
-elif [[ $PRODUCT_ROLE == "headset" ]]; then
-BT_SVC_FW_PRODUCT=BT_SVC_FW_PRODUCT_HEADSET
-ISO_INTERSYS_CFG="ULL_AUDIO_GPIO_TEST=0 ISO_USE_INTERSYS2=0"
+# WIFI
+if [ "$NET" == "1" ];then
+    CFG_WIFI="FW_LOG_DISABLE=0 RF_DIG_GAIN_USED=1 WIFI_RAND_MAC=0 WIFI_HIGH_PERFORMANCE_MODE=0
+    WIFI_SLEEP_ENABLE=$WIFI_SLEEP_ENABLE WIFI_PD_SLEEP=$WIFI_PD_SLEEP WIFI_LOWER_POWER_MODE=$WIFI_LOWER_POWER_MODE
+    WIFI_STACK_IN_RAM=1 LWIP_IN_RAM=0 WPA3_SUPPORT=0 USE_NTS_HEAP=1
+    AP_MODE_SUPPORT=$AP_MODE_SUPPORT P2P_MODE_SUPPORT=$P2P_MODE_SUPPORT WIFI_COUNTRY_CODE=EU WIFI_DIAG=1 BLE_WIFI=$BLE_WIFI BLE_WIFI_SRV_ENABLED=$BLE_WIFI_SRV_ENABLED"
+
+    if [ "$ADHOC_SUPPORT" == "1" ];then
+        CFG_ADHOC="ADHOC_MODE_SUPPORT=1 WIFI_FAST_CALI_AFTER_CSA=1 WIFI_TX_PKTLOSS_IND=1 WIFI_ACK_6MBPS_ENABLE=1 WIFI_TX_PKTLOSS_LIMIT=25
+            WIFI_SOFTAP_RECOVERY_SUPPORT=0 MEM_USE_BBPLL=1 WIFI_BCN_IND=1 WIFI_NAV_AND_HSTF_RECONFIG=1 WIFI_RM_EXTEND_SUPPORT=1
+            WIFI_TX_BREAK_CCA_DETECT=1 WIFI_TX_IN_BCN_Q_ENABLE=1 WIFI_RM_EXTEND_AFH_SUPPORT=0 WIFI_APB_WRITE_RF_IF_EN=0
+            ADVANCED_CSA_SUPPORT=1 ADHOC_SW_CH_SUPPORT=1"
+    fi
+    CFG_WIFI="$CFG_WIFI $CFG_ADHOC"
 else
-BT_SVC_FW_PRODUCT=BT_SVC_FW_PRODUCT_EARBUDS
-ISO_INTERSYS_CFG="ULL_AUDIO_GPIO_TEST=0 ISO_USE_INTERSYS2=0"
+    CFG_WIFI="NET=0"
+    WIFI_BT_COEX_SUPPORT=0
 fi
 
-if [[ ${CFG_OTA_ENABLE} == 1 ]]; then
-OTA_COPY_OFFSET_CFG="OTA_BOOT_SIZE=0x18000 OTA_CODE_OFFSET=0x20000 OTA_BOOT_INFO_OFFSET=0x18000"
-BTH_OTA_CFG="OTA_CODE_OFFSET=0x20000 OTA_BOOT_INFO_OFFSET=0x18000 BES_OTA=1 COMBO_CUSBIN_IN_FLASH=0"
+if [ ! -z $M55C1_DECODE ];then
+    SYS_CFG_M55C1_DECODE="A2DP_DECODER_CROSS_CORE_USE_M55=1 A2DP_DECODER_CROSS_CORE=1 APP_MCPP_CLI=M55 APP_MCPP_M55_CP_SUBSYS=1 SPEECH_ALGO_DSP=CP_SUBSYS"
+    M55C1_CFG_DECODE="A2DP_DECODER_CROSS_CORE_USE_M55=1 A2DP_DECODER_CROSS_CORE=1 A2DP_AAC_ON=1 A2DP_LDAC_ON=0 BECO=1 ENABLE_CALCU_CPU_FREQ_LOG=1
+    APP_MCPP_CLI=CP_SUBSYS APP_MCPP_SRV=1 APP_MCPP_M55_CP_SUBSYS=1 SPEECH_ALGO_DSP=bes SPEECH_CODEC_CAPTURE_CHANNEL_NUM=$MIC_NUM $ENC_ALGO_M55C1 CHIP_SUBSYS_M55C1=1"
+fi
 
-if [[ ${CFG_OTA_COMPRESS_ENABLE} == 1 ]]; then
-SINGLE_WIRE_UART_PORT=1
-OTA_COPY_OFFSET_CFG="${OTA_COPY_OFFSET_CFG} DEBUG_PORT=1 OTA_BOOT_TO_DUAL_CHIP=0 FLASH_REMAP=0 OTA_REBOOT_FLASH_REMAP=0"
-BTH_OTA_CFG="${BTH_OTA_CFG} FLASH_REMAP=0"
+if [ ! -z $PSAP_SW_APP ];then
+    SYS_PSAP_SW_CFG="PSAP_SW_APP=1 CHIP_DMA_CFG_IDX=3 BTH_AS_MAIN_MCU=0 PSAP_SW_ALGO=bes DMA_RPC_SVR_CORE=CP"
+    M55C1_CFG_PSAP="PSAP_SW_APP=1 CHIP_DMA_CFG_IDX=3 BTH_AS_MAIN_MCU=0 PSAP_SW_ALGO=bes DMA_RPC_SVR_CORE=CP"
+fi
+
+if [ ! -z $FIR_BUILD_ON_C2 ];then
+    SYS_FIR_CFG="CP_SUBSYS1_TRC_TO_MCU=1 CP1_AS_SUBSYS=1 CROSS_CORE_CP_SUBSYS1=1 APP_MCPP_CLI=M55 APP_MCPP_M55_CP_SUBSYS1=1 ANC_ASSIST_SAMPLE_RATE_MAX=32000 ANC_ASSIST_ENABLED=1 FREEMAN_ENABLED_STERO=0 VOICE_ASSIST_FIR_LMS_ENABLED=1 VOICE_ASSIST_ANC=BTH FIR_ADAPT_ANC_DSP=CP_SUBSYS1 M55C2_MAIN_RAM_USE_SYS_RAM=1 ANC_APP=1"
+    M55C2_CFG_FIR="APP_MCPP_CLI=CP_SUBSYS1 APP_MCPP_SRV=1 APP_MCPP_M55_CP_SUBSYS1=1 FIR_ADAPT_ANC_DSP=CP_SUBSYS1 FREEMAN_ENABLED_STERO=0 VOICE_ASSIST_FIR_LMS_ENABLED=1 APP_RPC_M55_CP_SUBSYS1_EN=1"
+    M55C2_CMD_CFG="CHIP_SUBSYS_M55C2=1 CP1_SUBSYS_TRC_TO_MCU=1 USE_MEM_CFG=1 M55C2_MAIN_RAM_USE_SYS_RAM=1 WIFI_TWS=1 NOAPP=0 NOSTD=0"
+    BUILD_M55C2_CMD="make T=cp_subsys1 CHIP=best1607 -j $M55C2_CMD_CFG $M55C2_CFG_FIR"
+fi
+
+if [ ! -z $M55C1_DECODE ] || [ ! -z $PSAP_SW_APP ];then
+    SYS_BUILD_M55C1_CFG="CHIP_HAS_CP=1 CROSS_CORE_HEAP_SIZE=0x1F000 CP_SUBSYS_TRC_TO_MCU=1 APP_DSP_M55=1 APP_RPC_ENABLE=1 APP_RPC_BTH_M55_EN=1
+    APP_CUST_IPC=1 $SYS_CFG_M55C1_DECODE $SYS_PSAP_SW_CFG CROSS_CORE_CP_SUBSYS=1"
+    M55C1_CMD_CFG="USE_MEM_CFG=1 CHIP=best1607 NOAPP=0 NOSTD=0 CP_SUBSYS_TRC_TO_MCU=1 APP_RPC_MCU_CP_EN=1
+    APP_RPC_BTH_M55_EN=1 APP_CUST_IPC=1 all lst GEN_LIB=$GEN_LIB $CFG_LHDC $M55C1_CFG_PSAP WIFI_TWS=1"
+    BUILD_M55C1_CMD="make -j8 T=cp_subsys $M55C1_CMD_CFG $M55C1_CFG_DECODE BES_LIB_DIR=lib/bes/$CHIP/$CUST_LIB_DIR/"
+fi
+
+if [ ! -z $FIR_BUILD_ON_C2 ];then
+    SYS_FIR_CFG="CP_SUBSYS1_TRC_TO_MCU=1 CP1_AS_SUBSYS=1 CROSS_CORE_CP_SUBSYS1=1 APP_MCPP_CLI=M55 APP_MCPP_M55_CP_SUBSYS1=1 ANC_ASSIST_SAMPLE_RATE_MAX=32000 ANC_ASSIST_ENABLED=1 FREEMAN_ENABLED_STERO=0 VOICE_ASSIST_FIR_LMS_ENABLED=1 VOICE_ASSIST_ANC=BTH FIR_ADAPT_ANC_DSP=CP_SUBSYS1 M55C2_MAIN_RAM_USE_SYS_RAM=1 ANC_APP=1"
+    M55C2_CFG_FIR="APP_MCPP_CLI=CP_SUBSYS1 APP_MCPP_SRV=1 APP_MCPP_M55_CP_SUBSYS1=1 FIR_ADAPT_ANC_DSP=CP_SUBSYS1 FREEMAN_ENABLED_STERO=0 VOICE_ASSIST_FIR_LMS_ENABLED=1 APP_RPC_M55_CP_SUBSYS1_EN=1"
+fi
+
+if [ ! -z $M55C2_ENABLE ];then
+    M55C2_SYS_CFG="M55C2_MAIN_RAM_USE_SYS_RAM=1 CP_SUBSYS1_TEST=1 CP_SUBSYS1_TRC_TO_MCU=1"
+    M55C2_SUBSYS_CFG="M55C2_MAIN_RAM_USE_SYS_RAM=1 CP_SUBSYS1_TRC_TO_MCU=1 CHIP_SUBSYS_M55C2=1 USE_MEM_CFG=1 WIFI_TWS=1 NOAPP=0 NOSTD=0"
+    BUILD_M55C2_CMD="make -j8 T=$TARGET_NAME_M55C2 CHIP=$CHIP $M55C2_SUBSYS_CFG $SUBSYS1_PSAP_CFG $M55C2_CFG_FIR $CFG_LST"
+fi
+
+# BT
+if [ "$BT_NATIVE_SUPPORT" == "1" ];then
+    CFG_BT="BT_NATIVE_SUPPORT=$BT_NATIVE_SUPPORT IBRT=1 IBRT_UI=1 POWER_ON_OPEN_BOX_ENABLED=1
+    POWER_ON_ENTER_TWS_PAIRING_ENABLED=1 IBRT_UI_MASTER_ON_TWS_DISCONNECTED=0
+    UTILS_ESHELL_BT_TEST=$UTILS_ESHELL_BT_TEST BLE=1 BT_WATCH_APP=0 ANC_APP=$ANC_APP
+    CUSTOMER_DEFINE_ADV_DATA=0 CTKD_ENABLE=1 HFP_SUPPORT_LC3_SWB=0 "
+fi
+
+# WIFI BT coexist
+if [ "$WIFI_BT_COEX_SUPPORT" == "1" ];then
+    CFG_WIFI_BT_COEX="WIFI_BT_COEX_SUPPORT=$WIFI_BT_COEX_SUPPORT WIFI_BT_COEX_SERVICE_CONN=$CONN"
 else
-BTH_OTA_CFG="${BTH_OTA_CFG} FLASH_REMAP=1"
+    CFG_WIFI_BT_COEX="WIFI_BT_COEX_SUPPORT=$WIFI_BT_COEX_SUPPORT"
+fi
+# AUDIO
+CFG_AUDIO="AF_EN=1 MULTIMEDIA=1 AF_DEVICE_INT_CODEC=1 AUDIO_OUTPUT_DAC2=1 AUDIO_OUTPUT_DAC3=1 $EQ_DIV $I2S_CFG $CFG_LHDC
+    FDKAAC_SUPPORT_ADTS=1 AUDIO_RESAMPLE=1 AUDIO_ADC_DC_AUTO_CALIB=0 AUDIO_OUTPUT_DC_AUTO_CALIB=1 VOICE_PROMPT=1 AUDIO_PROMPT_USE_DAC2ORDAC3_ENABLED=1"
+# ENC
+if [ ! -z $ENC_ALGO_SYS ];then
+    CFG_ENC="$ENC_ALGO_SYS $BECO_CFG_SYS"
+fi
+# XPLAY
+if [ ! -z $XPLAY_SUPPORT ] && [ $XPLAY_VERSION == "v2" ];then
+    CFG_XPLAY_NET_MUSIC="NET_MUSIC_SUPPORT=1 NET_MUSIC_BASE_SUPPORT=1 NM_BASE_SINK_VERSION=v2 NET_MUSIC_APP_SUPPORT=1 APP_NET_MUSIC_XPLAY_SUPPORT=1"
+    CFG_XPLAY_FLASH="XPLAY_INFO_IN_FLASH=1 WIFI_USERDATA_SECTION_SIZE=0x1000 WIFI_SECTION_ENABLED=1"
+    CFG_XPLAY_AUDIO="AUD_PLL_DOUBLE=0 AF_DEVICE_I2S=1 I2S0_IOMUX_INDEX=45 AUDIO_RESAMPLE=1"
+    if [ ! -z $XPLAY_DONGLE ];then
+        CFG_XPLAY_USB_AUDIO="XPLAY_USB_SRC_SUPPORT=1 WIFI_USB_AUDIO_SUPPORT=1 USB_AUDIO_DYN_CFG=0 USB_AUDIO_48K=1 USB_AUDIO_16BIT=1 USB_AUDIO_24BIT=0 USB_AUDIO_SEND_24BIT=0 USB_PLUGOUT_DET=1 USB_AUDIO_RECV_ENABLE=1 USB_AUDIO_RECV_CHAN=2 USB_AUDIO_SEND_CHAN=1 USB_AUDIO_CDC_COMPOSITE=0 USB_I2S_APP=0 USB_I2S_ID=0 USB_HIGH_SPEED=1 USB_AUDIO_96K=0"
+    fi
+    CFG_XPLAY="XPLAY_SUPPORT=1 XPLAY_MASTER_SUPPORT=1 XPLAY_VERSION=v2 XPLAY_ADHOC_SUPPORT=0 XPLAY_MASTER_RX_SUPPORT=1 XPLAY_STREAMER_SUPPORT=1 $CFG_XPLAY_NET_MUSIC $CFG_XPLAY_FLASH $CFG_XPLAY_AUDIO $CFG_XPLAY_USB_AUDIO"
+elif [ ! -z $XPLAY_SUPPORT ];then
+    CFG_XPLAY_RELEASE="XPLAY_FRAMEWORK=$XPLAY_FRAMEWORK"
+    CFG_XPLAY_ERPC="NET_ERPC_SUPPORT=0 XPLAY_ERPC_SUPPORT=0"
+    CFG_XPLAY_NET_MUSIC="NET_MUSIC_SUPPORT=1 NET_MUSIC_BASE_SUPPORT=1 NM_BASE_SINK_VERSION=v2 NET_MUSIC_SINK_TRIGGER_SUPPORT=1 NET_MUSIC_SINK_TRIGGER_P2P_SUPPORT=1 HTTPD_THREAD_STACK_SIZE=0x1000 CPTHREAD_STACK_MIN=0x1000"
+    CFG_XPLAY_FLASH="XPLAY_INFO_IN_FLASH=1 WIFI_USERDATA_SECTION_SIZE=0x1000 WIFI_SECTION_ENABLED=1"
+    CFG_XPLAY_AUDIO="AUD_PLL_DOUBLE=0 AF_DEVICE_I2S=0 I2S0_IOMUX_INDEX=45 AUDIO_RESAMPLE=1 XPLAY_DECODER_SUPPORT=1 XPLAY_DECODER_AAC_SUPPORT=1"
+    CFG_XPLAY="XPLAY_SUPPORT=1 XPLAY_STREAMER_SUPPORT=1 XPLAY_ALLOCATOR_MULTI_HEAP_SUPPORT=0 $CFG_XPLAY_NET_MUSIC $CFG_XPLAY_FLASH $CFG_XPLAY_AUDIO $CFG_XPLAY_ERPC $CFG_XPLAY_RELEASE"
 fi
 
-if [[ ${CFG_SINGLE_WIRE_UPGRADE_ENABLE} == 1 ]]; then
-SINGLE_WIRE_UART_PORT=3
-if [ "$CFG_EVB_TYPE" == BES2720W ];then
-SINGLE_WIRE_UART_PORT=4
+# AirPlay
+if [ ! -z $AIRPLAY_SUPPORT ];then
+    CFG_AIRPLAY="NET_LWIP_IPV6_SUPPORT=0 LWIP_COMPAT_SOCKETS=2 LWIP_HOOK_SOCKET=1 LWIP_NETBUF_RECVINFO=1
+    LWIP_LOOPBACK_SOCK_FLOW_CTRL=0 FDKAAC_SUPPORT_ADTS=1 AUDIO_RESAMPLE=1 NET_MUSIC_SUPPORT=1 NET_MUSIC_BASE_SUPPORT=1
+    ALLOW_WARNING=1 NET_MUSIC_FDKAAC_DEC_SUPPORT=1 MDNS_SUPPORT=1 MDNS_VERSION=mdns AIRPLAY_SUPPORT=1
+    MFI_I2C_PORT=0 LIBMBEDTLS=1 SHANHAI_MBEDTLS_SUPPORT=1 MBEDTLS_CONFIG_FILE=config-shanhai.h SHANHAI_WAIT_SEM=1
+    NET_MUSIC_CJSON_SUPPORT=1 AIRPLAY_TRIGGER_SUPPORT=0 AIRPLAY_MONITOR_DEV_DETECT_SUPPORT=0 AAC_FULL_ENABLE=1 AIRPLAY_SDK_IPV6_SUPPORT=0
+    PTP_TSF_SUPPORT=0 ptp_tsf_support=0 AIRPLAY_SDK_VERSION=airplay2.7 KERNEL=RTX5 OS_DYNAMIC_MEM_SIZE=0x2A0000 OS_HEAP_SIZE=0x2A0000
+    AIRPLAY_AUDIO_MEMORY_SUPPORT=1"
 fi
-OTA_COPY_OFFSET_CFG="${OTA_COPY_OFFSET_CFG} SINGLE_WIRE_UART_PMU=1"
-BTH_OTA_CFG="${BTH_OTA_CFG} SINGLE_WIRE_UART_PMU=1"
+# OTA
+if [ ! -z $BES_OTA ];then
+    CFG_OTA_SYS="OTA_BOOT_INFO_OFFSET=0x18000 OTA_CODE_OFFSET=0x20000 BES_OTA=1"
+    CFG_OTA_COPY="OTA_BOOT_INFO_OFFSET=0x18000 OTA_REBOOT_FLASH_REMAP=0 FLASH_REMAP=0 -j8"
+    CFG_SINGLE_WIRE="SINGLE_WIRE_UART_PMU=1 UTILS_ESHELL_OTA_TEST=1 SINGLE_WIRE_UART_PORT=3 SINGLE_WIRE_UART_TEST=1"
 fi
+#WIFI_OTA_AB
+if [[ $BES_OTA_WIFI == "AB" ]];then
+    # flash map: FLASH_SIZE=0x800000 OTA_BOOT_INFO_OFFSET=0x18000 OTA_CODE_OFFSET=0x20000
+    # OTA_REMAP_OFFSET=0x3E0000
+    # OTA_REMAP_OFFSET=（$(FLASH_SIZE) - $(OTA_CODE_OFFSET) - (| ...user_data,reserved,factroy... |)）/ 2
+    #  | boot | bootinfo | operating area/rtosA/main system  | backup area/rtosB/main system | ...user_data,reserved,factroy... |
+    #       18000      20000                               3E0000(TBD)
 
-BTH_OTA_CFG="${BTH_OTA_CFG} OTA_BIN_COMPRESSED=${CFG_OTA_COMPRESS_ENABLE}"
-OTA_COPY_OFFSET_CFG="${OTA_COPY_OFFSET_CFG} OTA_BIN_COMPRESSED=${CFG_OTA_COMPRESS_ENABLE} SINGLE_WIRE_UART_PORT=${SINGLE_WIRE_UART_PORT}"
+    CFG_OTA_COPY="OTA_BOOT_SIZE=0x10000 OTA_BOOT_INFO_OFFSET=0x18000 OTA_CODE_OFFSET=0x20000 \
+                  FLASH_REMAP=1 OTA_REMAP_OFFSET=0x3E0000 OTA_REBOOT_FLASH_REMAP=1"
+    CFG_MAIN_OTA="BES_OTA=1 OTA_BOOT_INFO_OFFSET=0x18000 OTA_CODE_OFFSET=0x20000 OTA_BOOT_OFFSET=0X20000 \
+                  BES_OTA_WIFI=1 OTA_WIFI_ABEQUAL=1 NET_LIBCURL_SUPPORT=1 FLASH_REMAP=1 OTA_REMAP_OFFSET=0x3E0000"
 fi
+#WIFI_OTA_MAIN/MINI
+if [[ $BES_OTA_WIFI == "MAINMINI" ]];then
+    # flash map: FLASH_SIZE=0x800000 OTA_BOOT_INFO_OFFSET=0x18000
+    # boot_copy: OTA_CODE_OFFSET = main OTA_CODE_OFFSET
+    #            OTA_CODE_OFFSET_MINI = mini OTA_CODE_OFFSET
+    # main: OTA_CODE_OFFSET = 0x20000
+    #       NEW_IMAGE_FLASH_OFFSET = mini OTA_CODE_OFFSET
+    # mini: OTA_CODE_OFFSET = 0x3E0000
+    #       ORIGIN_IMAGE_FLASH_OFFSET = main OTA_CODE_OFFSET
+    #  | boot | bootinfo | operating area/rtosA/main system  | backup area/rtosB/mini system | ...user_data,reserved,factroy... |
+    #       18000      20000                               3E0000(TBD)
 
-MCPP_CP_CFG="APP_MCPP_CLI=CP_SUBSYS APP_MCPP_SRV=1 APP_MCPP_M55_CP_SUBSYS=1"
-MCPP_CP1_CFG="APP_MCPP_CLI=CP_SUBSYS1 APP_MCPP_SRV=1 APP_MCPP_M55_CP_SUBSYS1=1"
-# MCPP_BTH_CFG="APP_MCPP_CLI=M55 APP_MCPP_M55_CP_SUBSYS=1 APP_MCPP_M55_CP_SUBSYS1=1"
-
-CP_PSAP_SW_CFG="PSAP_SW_APP=1 PSAP_SW_ALGO=thirdparty"
-
-BTH_PSAP_SW_CFG="PSAP_SW_APP=1 PSAP_SW_ALGO=thirdparty DMA_RPC_SVR_CORE=CP"
-
-BTH_LEA_ENABLE_CFG="BLE=1 BLE_AUDIO_ENABLED=1"
-
-BTH_SYS_CFG="HOST_GEN_ECDH_KEY=1 OS_TASKCNT=30 TRACE_BUF_SIZE=40*1024"
-
-BTH_ANC_CFG="ANC_APP=1"
-
-BTH_ANC_ASSIST_CFG="ANC_ASSIST_ENABLED=1"
-
-U55_CFG="ETHOSU_ARCH=u55 ETHOSU_TEST=1 TFLITE_IF_TEST=1 NN_DATA_RAM_LOC=RAM_EXTRA0_DATA_LOC TFLITE_IF_TEST_MODEL=ethos-u55-128/conv_1_4_256k"
-
-BTH_CUSTOMER_CFG="NO_WDT=1 APP_TRACE_RX_ENABLE=1 AUDIO_DEBUG_CMD=0 IGNORE_POWER_ON_KEY_DURING_BOOT_UP=1 POWER_ON_ENTER_TWS_PAIRING_ENABLED=0 \
-IS_AUTOPOWEROFF_ENABLED=0 CROSS_CORE_HEAP_SIZE=0x12000 ${BTH_OTA_CFG}"
-
-BTH_CP_SUBSYS_CFG="CP_SUBSYS_TRC_TO_MCU=1 CP_AS_SUBSYS=1 CROSS_CORE_CP_SUBSYS=1"
-
-BTH_CP_SUBSYS1_CFG="CP_SUBSYS1_TRC_TO_MCU=1 CP1_AS_SUBSYS=1 CROSS_CORE_CP_SUBSYS1=1"
-
-bootloader_build="T=prod_test/ota_copy DEBUG=1 CHIP=$CHIPID ${OTA_COPY_OFFSET_CFG}"
-
-GEMINI_CFG="BISTO_ENABLE=1 GSOUND_HOTWORD_ENABLE=1 GSOUND_HOTWORD_EXTERNAL=1 GSOUND_HOTWORD_ON_CORE=MAIN"
-
-GFPS_CFG="GFPS_ENABLE=1 SASS_ENABLE=0 SPOT_ENABLE=0"
-
-if [ ! -z "${CFG_DONGLE_TX_BITRATE}" ]; then
-CFG_ISO_INTERVAL="${CFG_ISO_INTERVAL} DONGLE_TX_BITRATE_KBPS=${CFG_DONGLE_TX_BITRATE}"
+    CFG_OTA_COPY="OTA_BOOT_SIZE=0x10000 OTA_BOOT_INFO_OFFSET=0x18000 OTA_CODE_OFFSET=0x20000 OTA_CODE_OFFSET_MINI=0x3E0000 \
+                  FLASH_REMAP=0 OTA_REBOOT_FLASH_REMAP=0"
+    CFG_MAIN_OTA="BES_OTA=1 OTA_BOOT_INFO_OFFSET=0x18000 OTA_CODE_OFFSET=0x20000 OTA_BOOT_OFFSET=0X20000 NEW_IMAGE_FLASH_OFFSET=0x3E0000 \
+                  BES_OTA_WIFI=1 OTA_WIFI_SUBSYSTEM=1 NET_LIBCURL_SUPPORT=1 FLASH_REMAP=0"
+    CFG_MINI_OTA="BES_OTA=1 OTA_BOOT_INFO_OFFSET=0x18000 OTA_CODE_OFFSET=0x3E0000 OTA_BOOT_OFFSET=0x3E0000 ORIGIN_IMAGE_FLASH_OFFSET=0x20000 \
+                  BES_OTA_WIFI=1 OTA_WIFI_SUBSYSTEM=1 NET_LIBCURL_SUPPORT=1 FLASH_REMAP=0 OTA_SUBSYSTEM_USER=1"
+    CFG_MINI_BT="BT_NATIVE_SUPPORT=1 BLE_ONLY_ENABLED=1 BLE=1 IBRT=0 IBRT_UI=0 BLE_AUDIO_ENABLED=0"
+    CFG_MINI_AUDIO="AF_EN=1 AF_DEVICE_INT_CODEC=1 AUDIO_OUTPUT_DAC2=1 AUDIO_OUTPUT_DAC3=1 AUDIO_OUTPUT_DC_AUTO_CALIB=0 VOICE_PROMPT=1"
 fi
-
-if [ ! -z "${CFG_DONGLE_RX_BITRATE}" ]; then
-CFG_ISO_INTERVAL="${CFG_ISO_INTERVAL} DONGLE_RX_BITRATE_KBPS=${CFG_DONGLE_RX_BITRATE}"
+# SYSTEM
+CFG_SYSTEM="KERNEL=FREERTOS OS_DYNAMIC_MEM_SIZE=0xE0000 OS_HEAP_SIZE=0xD0000 OS_TASKCNT=50"
+# USB EMMC
+if [ ! -z $USB_MSD ];then
+    CFG_USB_EMMC="MTP_ENABLE=0 USB_TEST_ENABLE=1 SDMMC0_PULLUP_ENABLE=1 AOS_FS_ENABLE=1"
+    # NET
+    CFG_NET="LWIP_COMPAT_SOCKETS=1 NET_LIBCURL_SUPPORT=1 NET_MBEDTLS_SUPPORT=$NET_MBEDTLS_SUPPORT"
+elif [ ! -z $USB_MTP ];then
+    CFG_USB_EMMC="MTP_ENABLE=1 USB_TEST_ENABLE=1 SDMMC0_PULLUP_ENABLE=1 SDMMC_ENABLE=1 AOS_FS_ENABLE=1 LD_NOSYS_SPEC=1"
+    CFG_NET="LWIP_COMPAT_SOCKETS=1 NET_LIBCURL_SUPPORT=1 NET_MBEDTLS_SUPPORT=$NET_MBEDTLS_SUPPORT"
 fi
-
-if [ ! -z "${CFG_DONGLE_INTERVAL}" ]; then
-CFG_ISO_INTERVAL="${CFG_ISO_INTERVAL} DONGLE_INTERVAL_US=${CFG_DONGLE_INTERVAL}"
-if [ "${CFG_DONGLE_INTERVAL}" -eq 2500 ]; then
-CFG_ISO_INTERVAL="${CFG_ISO_INTERVAL} LC3PLUS_SUPPORT=1 AOB_LOW_LATENCY_MODE=1 AOB_LOW_LATENCY_2_5_MODE=1 AF_DELAY_HANDLE_DMA_IRQ_SUPPORT=1"
-elif [ "${CFG_DONGLE_INTERVAL}" -eq 5000 ]; then
-CFG_ISO_INTERVAL="${CFG_ISO_INTERVAL} LC3PLUS_SUPPORT=1 AOB_LOW_LATENCY_MODE=1 AF_DELAY_HANDLE_DMA_IRQ_SUPPORT=1"
-elif [ "${CFG_DONGLE_INTERVAL}" -eq 7500 ]; then
-CFG_ISO_INTERVAL="${CFG_ISO_INTERVAL} BLE_AUDIO_FRAME_DUR_7_5MS=1"
+# LIBRWS
+if [ -n "$LIBRWS_CFG" ];then
+    CFG_NET="$CFG_NET $LIBRWS_CFG"
 fi
-fi
-
-function cp_decode_customer()
-{
-CP_DECODE_DECODER_CFG="GAF_CODEC_CROSS_CORE=1 GAF_DECODER_CROSS_CORE_USE_M55=1 GAF_ENCODER_CROSS_CORE_USE_M55=1 A2DP_DECODER_CROSS_CORE_USE_M55=1 \
-APP_RPC_ENABLE=1 APP_RPC_BTH_M55_EN=1 LEA_LHDC=0 NEW_LEA_PLAYER=1 LC3_OPT=1"
-
-BTH_DECODE_CP_DECODER_CFG=" GAF_CODEC_CROSS_CORE=1 GAF_DECODER_CROSS_CORE_USE_M55=1 GAF_ENCODER_CROSS_CORE_USE_M55=1 A2DP_DECODER_CROSS_CORE_USE_M55=1 \
-APP_RPC_ENABLE=1 APP_RPC_BTH_M55_EN=1 A2DP_DECODER_CROSS_CORE=1 APP_DSP_M55=1"
-
-if [[ $PRODUCT_ROLE != "dongle" ]]; then
-CP_CUSTOMER_CFG="${MCPP_CP_CFG}"
+# Capsensor
+if [ ! -z $CAPSENSOR_ENABLE ];then
+    CFG_CAPSENSOR="CAPSENSOR_ENABLE=1 CAPSENSOR_WEAR=1 CAPSENSOR_TOUCH=1  CAPSENSOR_SLIDE=0 CAPSENSOR_SPP_SERVER=1 CAPSENSOR_TRACE_DEBUG=0"
 fi
 
-cp_subsys_build="T=cp_subsys CHIP=$CHIPID NOAPP=0 NOSTD=0 CHIP_SUBSYS_M55C1=1 SPEECH_LIB=1 \
-${CP_DECODE_DECODER_CFG} \
-${ISO_INTERSYS_CFG} \
-${CP_CUSTOMER_CFG} \
-${GEMINI_CFG}"
-
-cp_subsys1_build="T=cp_subsys1 CHIP=$CHIPID ${MCPP_CP1_CFG} CROSS_CORE_CP_SUBSYS1=1 CHIP_SUBSYS_M55C2=1 CP_SUBSYS1_TRC_TO_MCU=1 NOSTD=0 NOAPP=0 USE_MEM_CFG=1"
-
-bth_build_cmd="T=$TARGET_LIST CHIP=$CHIPID CHIP_SUBSYS_M55C0=1 M55C0_AS_MAIN_MCU=1 \
-${BTH_DECODE_CP_DECODER_CFG} \
-${BTH_LEA_ENABLE_CFG} \
-${BTH_CUSTOMER_CFG} \
-${MCPP_BTH_CFG} \
-${BTH_SYS_CFG} \
-${BTH_CP_SUBSYS_CFG} \
-${BTH_CP_SUBSYS1_CFG} \
-${GEMINI_CFG} \
-${GFPS_CFG} \
-${CFG_BTRAMRUN} \
-${CFG_I2C_DEBUG} \
-${BTH_BLE_PRF_CFG} \
-${IBRT_RELAY_CFG} \
-${CFG_ISO_INTERVAL} \
-${CFG_HDT} \
-${BT_TPORTS_CFG}"
-
-if [[ $PRODUCT_ROLE == "dongle" ]];
-then
-bth_build_cmd="T=${TARGET_LIST} ${BTH_LEA_ENABLE_CFG} \
-${BTH_CP_SUBSYS_CFG} \
-${BTH_CP_SUBSYS1_CFG} \
-${ISO_INTERSYS_CFG} \
-${CFG_ISO_INTERVAL} \
-${CFG_HDT} \
-${CFG_BTRAMRUN} \
-${CFG_LANTENCY} \
-${BTH_SYS_CFG} \
-${BTH_CUSTOMER_CFG} \
-BT_SVC_FW_PRODUCT=${BT_SVC_FW_PRODUCT} FREEMAN_ENABLED_STERO=1 \
-NEW_LEA_PLAYER=1 BLE_AUDIO_STEREO_CHAN_OVER_CIS_CNT=0 LEA_LHDC=0 BLE_AUDIO_IS_USE_24_BIT_DEPTH=0 \
-NO_OVERLAY=0 LIST_NUM=30 LC3_OPT=1 INTERSYS_RX_DMA_SPEEDUP=1 RTOS_IN_RAM=1 AUDIO_RESAMPLE=0 \
-AOB_MOBILE_ENABLED=1 IBRT=1 IBRT_UI=1 BT_SOURCE=1 \
-A2DP_DECODER_CROSS_CORE=0 BLE_USB_AUDIO_SUPPORT=1 USB_AUDIO_DYN_CFG=0 BLE_AUDIO_CENTRAL_APP_ENABLED=1 \
-BT_HFP_AG_ROLE=1 BT_A2DP_SRC_ROLE=1 APP_USB_A2DP_SOURCE=1 USB_AUDIO_48K=1 USB_AUDIO_RECV_CHAN=2 USB_AUDIO_SEND_CHAN=1 \
-USB_AUDIO_44_1K=0 USB_AUDIO_16K=0 BLE_AUDIO_24BIT=0 USB_AUDIO_16BIT=1 USB_AUDIO_32BIT=0 USB_AUDIO_24BIT=0 AUDIO_PLAYBACK_24BIT=0 USB_AS_DONGLE=1 \
-BLE_USB_AUDIO_IS_DONGLE_ROLE=1  \
-GAF_CODEC_CROSS_CORE=1 GAF_DECODER_CROSS_CORE_USE_M55=1 GAF_ENCODER_CROSS_CORE_USE_M55=1 AUDIO_BUFFER_SIZE=90*1024"
+# musicAPP linker
+if [ ! -z $MALINKER_ENABLE ];then
+    NET_OPT="NET_MBEDTLS_SUPPORT=1 LWIP_COMPAT_SOCKETS=1 LWIP_POSIX_SOCKETS_IO_NAMES=1 LWIP_MEM_SIZE=0x30000 NETBUF_RX_THRESHOLD=0x2A000"
+    NM_COMMON_OPT="NET_MUSIC_SUPPORT=1 NET_MUSIC_BASE_SUPPORT=1"
+    WEBSVR_OPT="NET_WEBSVR_SUPPORT=1 WEBSVR_VERSION=v2 WEBSVR_FILE_SYS_SUPPORT=1"
+    PLAYER_OPT="OS_HEAP_SIZE=0x89000 APP_AUDIO_THREAD_STACK_SIZE=8192 SMF=1 MM_PROJECT=smf_local_playback MM_LOCAL_PLAYER=1 USB_HIGH_SPEED=1 LOCAL_AUDIO_EARBUDS_SUPPORT=1 MSD_ENABLE=1"
+    WIFI_SECTION_OPT="WIFI_SECTION_ENABLED=1 MALINKER_INFO_IN_FLASH=1 WIFI_USERDATA_SECTION_SIZE=0x1000"
+    CFG_MALINKER="$NET_OPT $NM_COMMON_OPT $WEBSVR_OPT $PLAYER_OPT $WIFI_SECTION_OPT MALINKER_SUPPORT=1"
 fi
 
-if [[ $PRODUCT_ROLE == "headset" ]]; then
-bth_build_cmd="T=${TARGET_LIST} ${BTH_LEA_ENABLE_CFG} \
-${BTH_CP_SUBSYS_CFG} \
-${BTH_CP_SUBSYS1_CFG} \
-${ISO_INTERSYS_CFG} \
-${CFG_ISO_INTERVAL} \
-${CFG_HDT} \
-${BTH_SYS_CFG} \
-${BTH_CUSTOMER_CFG} \
-BT_SVC_FW_PRODUCT=${BT_SVC_FW_PRODUCT} \
-NEW_LEA_PLAYER=1 BLE_AUDIO_STEREO_CHAN_OVER_CIS_CNT=1 LEA_LHDC=0 BLE_AUDIO_IS_USE_24_BIT_DEPTH=1 \
-NO_OVERLAY=0 LIST_NUM=30 LC3_OPT=1 INTERSYS_RX_DMA_SPEEDUP=1 RTOS_IN_RAM=1 AUDIO_RESAMPLE=0 \
-BLE_USB_AUDIO_IS_HEADSET_ROLE=1"
+echo CFG_EVB=$CFG_EVB
+echo CFG_WIFI=$CFG_WIFI
+echo CFG_BT=$CFG_BT
+echo CFG_WIFI_BT_COEX=$CFG_WIFI_BT_COEX
+echo CFG_AUDIO=$CFG_AUDIO
+echo CFG_ENC=$CFG_ENC
+echo CFG_XPLAY=$CFG_XPLAY
+echo CFG_AIRPLAY=$CFG_AIRPLAY
+echo CFG_OTA_SYS=$CFG_OTA_SYS
+echo BES_OTA_WIFI=$BES_OTA_WIFI
+echo CFG_OTA_COPY=$CFG_OTA_COPY
+echo CFG_MAIN_OTA=$CFG_MAIN_OTA
+echo CFG_MINI_OTA=$CFG_MINI_OTA
+echo CFG_SINGLE_WIRE=$CFG_SINGLE_WIRE
+echo CFG_SYSTEM=$CFG_SYSTEM
+echo CFG_USB_EMMC=$CFGCFG_USB_EMMC_OTA
+echo CFG_NET=$CFG_NET
+echo CFG_CAPSENSOR=$CFG_CAPSENSOR
+echo SYS_BUILD_M55C1_CFG=$SYS_BUILD_M55C1_CFG
+echo USB_AUDIO_CFG=$USB_AUDIO_CFG
+echo HW_ENCRY_CFG=$HW_ENCRY_CFG
+echo CFG_MALINKER=$CFG_MALINKER
+echo CFG_PMU=$CFG_PMU
+echo M55C2_SYS_CFG=$M55C2_SYS_CFG
+echo SYS_FIR_CFG=$SYS_FIR_CFG
+echo M55C2_CFG_FIR=$M55C2_CFG_FIR
+echo M55C2_CMD_CFG=$M55C2_CMD_CFG
+echo U55_CFG=$U55_CFG
+echo CUST_LIB_DIR=$CUST_LIB_DIR CHIPID=$CHIPID
+
+if [ ! -z $RELEASE ] || [ ! -z $BUILD_CLEAN ];then
+    make -j8 T=$TARGET_NAME allclean
+    make -j8 T=cp_subsys allclean
+    if [ $SDK == "0" ];then
+        make -j8 T=$TARGET_NAME_OTA allclean
+    fi
+    if [ -d out/${TARGET_NAME}_mini ];then
+        rm -rf out/${TARGET_NAME}_mini
+    fi
+    if [ -z "${PROJECT_LIB_ALIAS_NAME}" ];then
+        rm -rf lib/bes
+    else
+        rm -rf lib/bes/${CHIP}/${PROJECT_LIB_ALIAS_NAME}
+    fi
+    if [ ! -z $BUILD_CLEAN ];then
+        exit
+    fi
 fi
 
-if [[ $ANC_OPEN == "anc_open" ]]; then
-cp_subsys_build="${cp_subsys_build} VOICE_ASSIST_ANC=M55 "
-bth_build_cmd="${bth_build_cmd} ${BTH_ANC_CFG} ${BTH_ANC_ASSIST_CFG} VOICE_ASSIST_ANC=M55 "
+BUILD_COMMON_CMD="BTH_AS_MAIN_MCU=$BTH_AS_MAIN_MCU CHIP_SUBSYS=$CHIP_SUBSYS FLASH_SIZE=$FLASH_SIZE
+    USE_MEM_CFG=1 DEBUG_PORT=1 UART0_IOMUX_INDEX=4 TRACE_BAUD_RATE=2000000 TRACE_BUF_SIZE=32768 BES_LIB_DIR=lib/bes/$CHIP/$CUST_LIB_DIR/
+    LIBMBEDTLS=1 HW_CHECKSUM_EN=0 NO_PWRKEY=0 AIOT_FACTORY_EN=1 GPIO_WAKEUP_ENABLE=1 UTILS_ESHELL_EN=$UTILS_ESHELL_EN
+    IGNORE_POWER_ON_KEY_DURING_BOOT_UP=1 GEN_LIB=$GEN_LIB SDK=$SDK SECURE_BOOT=$SECURE_BOOT WIFI_TWS=1 RTOS_IN_RAM=1"
+
+BUILD_MAIN_CMD="$BUILD_COMMON_CMD
+    $CFG_EVB
+    $CFG_SYSTEM
+    $CFG_WIFI
+    $CFG_BT
+    $CFG_WIFI_BT_COEX
+    $CFG_AUDIO
+    $CFG_ENC
+    $CFG_XPLAY
+    $CFG_AIRPLAY
+    $CFG_OTA_SYS
+    $CFG_MAIN_OTA
+    $CFG_NET
+    $CFG_SINGLE_WIRE
+    $CFG_CAPSENSOR
+    $CFG_USB_EMMC
+    $CFG_BTRXCMD
+    $CFG_ENABLE_LEA
+    $CFG_DUAL_MIC_REC
+    $USB_AUDIO_CFG
+    $HW_ENCRY_CFG
+    $CFG_MALINKER
+    $CFG_PMU
+    $M55C2_SYS_CFG
+    $U55_CFG
+    $SPP_TRACE_CFG
+    $SPEECH_TUNING_CFG
+    $SYS_FIR_CFG
+    $INPUT_CMD
+    $CFG_LST -j16"
+
+BUID_MINI_CMD="make T=$TARGET_NAME
+    $BUILD_COMMON_CMD
+    $CFG_EVB
+    $CFG_SYSTEM
+    $CFG_WIFI
+    $CFG_MINI_BT
+    $CFG_WIFI_BT_COEX
+    $CFG_MINI_AUDIO
+    $EQ_DIV
+    $I2S_CFG
+    $CFG_MINI_OTA
+    $CFG_NET
+    $CFG_SINGLE_WIRE
+    $CFG_PMU
+    $INPUT_CMD
+    $CFG_LST -j16"
+
+# start build fw
+if [ ! -z $BES_OTA ] || [ ! -z $RELEASE ];then
+    BUILD_OTACOPY_CMD="make T=$TARGET_NAME_OTA CHIP=best1607 -j8 DEBUG=1 DEBUG_PORT=1 BTH_AS_MAIN_MCU=$BTH_AS_MAIN_MCU CHIP_SUBSYS=$CHIP_SUBSYS $CFG_PMU \
+        $CFG_OTA_COPY FLASH_SIZE=$FLASH_SIZE OTA_BOOT_TO_DUAL_CHIP=0 OTA_BARE_BOOT=0 SECURE_BOOT=$SECURE_BOOT GEN_LIB=$GEN_LIB OTA_BIN_COMPRESSED=0 \
+        SINGLE_WIRE_DOWNLOAD=1 SINGLE_WIRE_UART_PORT=3 SYS_AS_MAIN=1 SUBSYS_FLASH_BOOT=1 SINGLE_WIRE_UART_PMU=1 PROGRAMMER_HAL_FULL_INIT=1 \
+        BES_LIB_DIR=lib/bes/$CHIP/$CUST_LIB_DIR/ all lst"
+
+    echo $BUILD_OTACOPY_CMD
+
+    # secure
+    # make T=$TARGET_NAME_OTA -j8 CHIP=ohos_best1607 OTA_REBOOT_FLASH_REMAP=1 FLASH_REMAP=1 \
+    #     FLASH_SIZE=$FLASH_SIZE SECURE_BOOT=1 USER_SECURE_BOOT=1 FLASH_SECURITY_REGISTER=1 GEN_LIB=1
 fi
 
-if [[ $U55_OPEN == "u55_open" ]]; then
-bth_build_cmd="${bth_build_cmd} ${U55_CFG}"
+# WIFI OTA MAIN/MINI, build MINI BIN
+if [[ $BES_OTA_WIFI == "MAINMINI" ]];then
+    mkdir -p out/${TARGET_NAME}_mini
+    # build MINI BIN
+    $BUID_MINI_CMD
+    mv out/${TARGET_NAME}/${TARGET_NAME}.bin out/${TARGET_NAME}_mini/${TARGET_NAME}_mini.bin
+    mv out/${TARGET_NAME}/${TARGET_NAME}.elf out/${TARGET_NAME}_mini/${TARGET_NAME}_mini.elf
+    mv out/${TARGET_NAME}/${TARGET_NAME}.map out/${TARGET_NAME}_mini/${TARGET_NAME}_mini.map
+    rm -rf out/${TARGET_NAME}
 fi
 
-if [[ $U55_OPEN == "u55_subsys_open" ]]; then
-cp_subsys_build="${cp_subsys_build} ${U55_CFG}"
+# build MAIN Parameters
+BUILD_MAIN_CMD_FINAL="make T=$TARGET_NAME $BUILD_MAIN_CMD $SYS_BUILD_M55C1_CFG $USB_AUDIO_CFG $CFG_XPLAY_USB_AUDIO $SYS_FIR_CFG"
+
+if [ ! -z $RELEASE ];then
+    # rm libs
+    rm -rf lib/bes/${CHIP}/${PROJECT_LIB_ALIAS_NAME}
+    rm -f lib/bes/*.a
+    rm -f multimedia/lib/*.a
+    rm -rf out/${TARGET_NAME}
+    # build boot
+    $BUILD_OTACOPY_CMD
+    # CP BUILD:
+    make -j16 T=cp_subsys allclean
+    $BUILD_M55C1_CMD
+    make -j16 T=$TARGET_NAME allclean
+else
+    # build boot
+    if [ ! -z $BES_OTA ] || [ ! -z $RELEASE ];then
+        $BUILD_OTACOPY_CMD
+    fi
+    # build cp
+    if [ ! -z $M55C1_DECODE ] || [ ! -z $PSAP_SW_APP ];then
+        $BUILD_M55C1_CMD
+    fi
+    if [ ! -z $M55C2_ENABLE ];then
+        $BUILD_M55C2_CMD
+    fi
 fi
 
-if [[ $PSAP_OPEN == "psap_open" ]]; then
-bth_build_cmd="${bth_build_cmd} ${BTH_PSAP_SW_CFG} "
+# build MAIN BIN
+$BUILD_MAIN_CMD_FINAL
+# end build fw
+
+echo "---------------------------------"
+if [ ! -z $BES_OTA ];then
+echo $BUILD_OTACOPY_CMD
 fi
-
-if [[ $PSAP_OPEN == "psap_subsys_open" ]]; then
-cp_subsys_build="${cp_subsys_build} ${CP_PSAP_SW_CFG}"
-fi
-}
-
-if [ ! -z "${AUTO_TEST}" ]; then
-BTH_CUSTOMER_CFG="${BTH_CUSTOMER_CFG} ${AUTO_TEST}"
-fi
-
-if [[ $CFG_TOTA_VERSION == "v2" ]]; then
-BTH_CUSTOMER_CFG="${BTH_CUSTOMER_CFG} TOTA_v2=1"
-fi
-
-if [[ $TARGET_CUSTOMER == "cp_decode_customer" ]];
-then
-target_info="cp_decode_customer "
-cp_decode_customer;
-fi
-
-if [[ $PRODUCT_ROLE == "headset" ]]; then
-cp_subsys_build="${cp_subsys_build} VOICE_ASSIST_STEREO=1 FREEMAN_ENABLED_STERO=1"
-cp_subsys1_build="${cp_subsys1_build} FREEMAN_ENABLED_STERO=1"
-bth_build_cmd="${bth_build_cmd} FREEMAN_ENABLED_STERO=1 POWER_ON_ENTER_FREEMAN_PAIRING_ENABLED=1"
-fi
-
-if [ ! -z "${CFG_LST}" ]; then
-bootloader_build="${bootloader_build} ${CFG_LST}"
-cp_subsys_build="${cp_subsys_build} ${CFG_LST}"
-cp_subsys1_build="${cp_subsys1_build} ${CFG_LST}"
-bth_build_cmd="${bth_build_cmd} ${CFG_LST}"
-fi
-
-if [ ! -z "${CFG_CLEAN}" ]; then
-bootloader_build="${bootloader_build} ${CFG_CLEAN}"
-cp_subsys_build="${cp_subsys_build} ${CFG_CLEAN}"
-cp_subsys1_build="${cp_subsys1_build} ${CFG_CLEAN}"
-bth_build_cmd="${bth_build_cmd} ${CFG_CLEAN}"
-fi
-
-if [ ! -z "${CFG_ALLCLEAN}" ]; then
-bootloader_build="${bootloader_build} ${CFG_ALLCLEAN}"
-cp_subsys_build="${cp_subsys_build} ${CFG_ALLCLEAN}"
-cp_subsys1_build="${cp_subsys1_build} ${CFG_ALLCLEAN}"
-bth_build_cmd="${bth_build_cmd} ${CFG_ALLCLEAN}"
-fi
-
-if [ ! -z "${BT_TPORTS_CFG}" ]; then
-bth_build_cmd="${bth_build_cmd} ${BT_TPORTS_CFG}"
-fi
-
-if [ ! -z "${GEN_LIB}" ]; then
-bootloader_build="${bootloader_build} ${GEN_LIB}"
-cp_subsys_build="${cp_subsys_build} ${GEN_LIB}"
-cp_subsys1_build="${cp_subsys1_build} ${GEN_LIB}"
-bth_build_cmd="${bth_build_cmd} ${GEN_LIB}"
-fi
-
-bootloader_build="${bootloader_build} ${LIB_DIR_CFG} ${PARALLEL_BUILD_OP}"
-cp_subsys_build="${cp_subsys_build} ${LIB_DIR_CFG} ${PARALLEL_BUILD_OP}"
-cp_subsys1_build="${cp_subsys1_build} ${LIB_DIR_CFG} ${PARALLEL_BUILD_OP}"
-bth_build_cmd="${bth_build_cmd} ${LIB_DIR_CFG} ${PARALLEL_BUILD_OP}"
-
-make $bootloader_build
-make $cp_subsys_build
-make $cp_subsys1_build
-make $bth_build_cmd
-
-echo "target_info: "
-echo "$target_info"
 echo ""
-
+if [ ! -z $M55C1_DECODE ] || [ ! -z $PSAP_SW_APP ];then
+echo $BUILD_M55C1_CMD
+fi
 echo ""
-echo "bootloader:"
-echo "make $bootloader_build"
+if [ ! -z $M55C2_ENABLE ];then
+echo $M55C2_ENABLE
+fi
+if [ ! -z $M55C1_DECODE ] || [ ! -z $PSAP_SW_APP ];then
+echo $BUILD_M55C2_CMD
+fi
 echo ""
+echo $BUILD_MAIN_CMD_FINAL
+echo "---------------------------------"
 
-echo "cp_subsys_build:"
-echo "make $cp_subsys_build"
-echo ""
-
-echo "cp_subsys1_build: "
-echo "make $cp_subsys1_build"
-echo ""
-
-echo "bth_build_cmd: "
-echo "make $bth_build_cmd"
-echo ""
-
-################################### end of build  start ###################################
+if [ ! -z $RELEASE ];then
+    CHIPID=$CHIP
+    TARGET_LIST=$TARGET_NAME
+    EXPORT_FILE_DIR="tools/cust/$(basename "$0")"
+    . `dirname $0`/../release/relsw_ibrt_common
+fi
