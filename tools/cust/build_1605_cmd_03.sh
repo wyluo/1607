@@ -137,7 +137,7 @@ do
         ANC_ASSIST_ENABLED="ANC_ASSIST_ENABLED=1"
     fi
     if [ $arg == "ota=1" ];then
-        BES_OTA="BES_OTA=1 OTA_CODE_OFFSET=0x20000 OTA_BOOT_INFO_OFFSET=0x18000"
+        BES_OTA="BES_OTA=1 OTA_CODE_OFFSET=0x20000 OTA_BOOT_INFO_OFFSET=0x18000 OTA_BIN_COMPRESSED=1 FLASH_REMAP=0"
     fi
     if [ $arg == "lhdc=1" ];then
         CFG_LHDC="A2DP_LHDC_ON=1 A2DP_LHDC_V3=1 A2DP_LHDCV5_ON=1"
@@ -306,7 +306,7 @@ BUILD_MAIN_CMD_CFG=" \
                     ${CAPSENSOR_ENABLE} ${ANC_APP} ${ANC_ASSIST_ENABLED} ${AUDIO_ANC_TT_HW} \
                     ${FIR_LMS_BTH_ANC_CFG} ${BTH_PSAP_SW_CFG} ${BTH_STEREO_CFG} ${USB_CFG}"
 
-bootloader_build_cmd="make T=prod_test/ota_copy  DEBUG=1 -j8 OTA_CODE_OFFSET=0x20000 OTA_BOOT_SIZE=0x18000 OTA_BOOT_INFO_OFFSET=0x18000 \
+bootloader_build_cmd="make T=prod_test/ota_copy  DEBUG=1 -j8 OTA_CODE_OFFSET=0x20000 OTA_BOOT_SIZE=0x18000 OTA_BOOT_INFO_OFFSET=0x18000 OTA_BIN_COMPRESSED=1 OTA_REBOOT_FLASH_REMAP=0 \
                     CHIP=${CHIPID} ${SECURE_BOOT_FLAGS} ${TZ_BOOT_FLAGS} ${OTA_TZ_FLAGS} ${OTA_BIN_COMPRESSED} ${GEN_LIB} ${LIB_DIR_CFG}"
 
 speech_lib_build_cmd="${M55_SPEECH_LIB_CFG}"
@@ -364,6 +364,25 @@ if [ ! -z $BUILD_SDK ];then
     echo ${bth_build_cmd}
     echo "---------------------------------"
 fi
+
+# Compressed OTA post-processing (only when not release mode and compressed OTA enabled)
+if [ "${CFG_OTA_COMPRESS_ENABLE}" == 1 ] && [ -z "${RELEASE}" ]; then
+BUILD_BINARY_FILE="out/${TARGET_LIST}/${TARGET_LIST}.bin"
+if [ -f "${BUILD_BINARY_FILE}" ]; then
+./tools/build_compressed_ota.sh ${BUILD_BINARY_FILE} out/${TARGET_LIST}/${TARGET_LIST}_compress.bin
+python ./tools/generate_crc32_of_image.py ./out/${TARGET_LIST}/${TARGET_LIST}_compress.bin
+if [ -f crc.bin ]; then
+    rm crc.bin
+fi
+
+if [ -f magic.bin ]; then
+    rm magic.bin
+fi
+rm -f *.bin.converted.bin 2>/dev/null
+fi
+fi
+
+
 ################################### release script ###################################
 if [ ! -z $RELEASE ];then
 
