@@ -263,12 +263,14 @@
  *Fast ack configration
  ****************************************************************************/
 #ifdef mHDT_SUPPORT
-#define FA_RX_WIN_SIZE            (0x8)
 //MDHT todo
-#define FA_CNT_PKT_US             (0x5)
+#define FA_RX_WIN_SIZE            (0x4)
+#define FA_CNT_PKT_US             (0x5A)
+#define MIC_PKTLEN_ENABLE         (0x0)
 #else
 #define FA_RX_WIN_SIZE            (0x8)
 #define FA_CNT_PKT_US             (0x7)
+#define MIC_PKTLEN_ENABLE         (0x1)
 #endif
 #define FA_RXPWRUP_TIMING         (0x35)
 #define FA_TXPWRUP_TIMING         (0x26)

@@ -20,6 +20,9 @@
 #include <stdint.h>
 
 #include "app_dongle.h"
+#ifdef LEA_CUSTOM_CODEC_ENABLE
+#include "app_dongle_custom_codec.h"
+#endif
 #include "bta_dongle.h"
 #include "nvrecord_extension.h"
 #include "factory_section.h"
@@ -344,6 +347,9 @@ void app_dongle_event_cb(bta_dongle_event_t* event)
     {
         case BTA_DONGLE_EVENT_OPEN:
         {
+#ifdef LEA_CUSTOM_CODEC_ENABLE
+            app_dongle_custom_codec_open_event();
+#endif
             TRACE(0, "[%s][%d]:dongle_open: %d", __func__, __LINE__,
                 event->param.open.status);
         }
@@ -540,9 +546,15 @@ void app_dongle_open(uint8_t input_type, uint8_t output_type)
     {
         app_dongle_env.app_dongle_conn_max = APP_BT_DONGLE_UC_CONN_MAX;
     }
+#ifdef LEA_CUSTOM_CODEC_ENABLE
+    const bool previous_custom_pending = app_dongle_custom_codec_open_begin();
+#endif
     ret = bta_dongle_open(&open_param);
     if(ret != BTA_DONGLE_ERROR_NO)
     {
+#ifdef LEA_CUSTOM_CODEC_ENABLE
+        app_dongle_custom_codec_open_failed(previous_custom_pending);
+#endif
         TRACE(0, "[%s][%d]:open fail, ret=%d!", __func__, __LINE__, ret);
     }
 }

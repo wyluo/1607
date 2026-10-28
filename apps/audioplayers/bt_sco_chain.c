@@ -771,8 +771,9 @@ int speech_init2(int tx_sample_rate, int rx_sample_rate,
     } else {
         speech_store_config(&speech_msbc_cfg_default);
     }
-#endif
+#else
     speech_store_config(&speech_cfg_default);
+#endif
 
 #ifdef SPEECH_TUNING
     speech_tuning_open();

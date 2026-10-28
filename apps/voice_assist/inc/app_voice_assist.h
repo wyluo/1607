@@ -29,6 +29,9 @@ int32_t voice_assist_user_init(void);
 #ifdef VOICE_ASSIST_ANC_STREAM__ENABLED
 #include "app_voice_assist_anc_assist.h"
 #endif
+#if defined(VOICE_ASSIST_ECNS_STREAM_ENABLED)
+#include "app_voice_assist_ecns.h"
+#endif
 #ifdef VOICE_ASSIST_BES_LOCAL_KWS_STREAM_ENABLED
 #include "app_voice_assist_bes_local_kws.h"
 #endif
@@ -95,6 +98,9 @@ int32_t voice_assist_init();
 #endif
 #ifdef VOICE_ASSIST_BES_LOCAL_KWS_DSP_ENABLED
 #include "app_voice_assist_bes_local_kws.h"
+#endif
+#ifdef VOICE_ASSIST_ECNS_DSP_ENABLED
+#include "app_voice_assist_ecns.h"
 #endif
 #ifdef VOICE_ASSIST_DEMO_DSP_ENABLED
 #include "app_voice_assist_demo.h"

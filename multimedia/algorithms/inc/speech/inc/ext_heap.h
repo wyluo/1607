@@ -50,7 +50,7 @@
  * alignment for all returned pointers.
  */
 #ifndef EXT_HEAP_ALIGN
-#ifdef __hifi
+#if defined(__hifi4__) || defined(__hifi5s__) || defined(__hifi__)
 #define EXT_HEAP_ALIGN         (8)
 #else
 #define EXT_HEAP_ALIGN         (4)

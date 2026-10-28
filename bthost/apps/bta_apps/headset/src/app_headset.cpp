@@ -50,6 +50,8 @@
 #include "app_ble_swift.h"
 #endif
 
+#include "bta_gatt_api.h"
+
 #ifdef GFPS_ENABLED
 #include "gfps.h"
 #endif
@@ -287,6 +289,13 @@ static void disconnect_channels_when_basic_profiles_disconncted(const bt_bdaddr_
 #endif
 #ifdef GFPS_ENABLED
         gfps_disconnect(SET_BT_ID(device_id));
+#endif
+
+#if defined(__GATT_OVER_BR_EDR__)
+        if (bta_gatt_over_bredr_is_connected(addr))
+        {
+            bta_gatt_over_bredr_disconnect(addr);
+        }
 #endif
     }
 }

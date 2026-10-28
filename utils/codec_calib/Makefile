@@ -24,8 +24,14 @@ endif
 ifeq ($(CODEC_ADC_DC_DYN_BUF),1)
 ccflags-y += -DCODEC_ADC_DC_DYN_BUF
 endif
+ifeq ($(AUDIO_OUTPUT_SET_LARGE_DIG_DC),1)
+ccflags-y += -DAUDIO_OUTPUT_SET_LARGE_DIG_DC
+endif
 ifeq ($(AUDIO_OUTPUT_SET_LARGE_ANA_DC),1)
 ccflags-y += -DAUDIO_OUTPUT_SET_LARGE_ANA_DC
+endif
+ifeq ($(AUDIO_OUTPUT_DC_CALIB_ANA),1)
+ccflags-y += -DAUDIO_OUTPUT_DC_CALIB_ANA
 endif
 ifeq ($(AUDIO_ANA_DC_CALIB_USE_COMP),1)
 ccflags-y += -DAUDIO_ANA_DC_CALIB_USE_COMP
@@ -50,6 +56,9 @@ ccflags-y += -DCODEC_DAC_ON_OFF_TEST
 endif
 ifeq ($(CODEC_DAC_DC_CHECK),1)
 ccflags-y += -DCODEC_DAC_DC_CHECK
+endif
+ifeq ($(AUDIO_ADC_DIG_DC_CALIB),1)
+ccflags-y += -DAUDIO_ADC_DIG_DC_CALIB
 endif
 ifeq ($(ANC_PROD_TEST),1)
 ifeq ($(USB_AUDIO_APP),1)

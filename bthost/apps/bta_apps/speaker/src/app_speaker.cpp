@@ -27,7 +27,7 @@
 #include "earbud_ux_api.h"
 #include "sep_codec_config.h"
 #include "bta_normal_ux_api.h"
-
+#include "bta_gatt_api.h"
 #include "bta_bt_api.h"
 
 #if defined (BLE_HOST_SUPPORT) || defined (__GATT_OVER_BR_EDR__)
@@ -207,6 +207,12 @@ static void disconnect_channels_when_basic_profiles_disconncted(const bt_bdaddr_
 #endif
 #ifdef GFPS_ENABLED
         gfps_disconnect(SET_BT_ID(device_id));
+#endif
+#if defined(__GATT_OVER_BR_EDR__)
+        if (bta_gatt_over_bredr_is_connected(addr))
+        {
+            bta_gatt_over_bredr_disconnect(addr);
+        }
 #endif
     }
 }

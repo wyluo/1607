@@ -3228,6 +3228,10 @@ KBUILD_CPPFLAGS += -DPCM_PROCESS_EXTERNAL_HEAP_BUF_SIZE=$(PCM_PROCESS_EXTERNAL_H
 endif
 endif
 
+ifeq ($(MEMMAP_CMD_01),1)
+KBUILD_CPPFLAGS += -DMEMMAP_CMD_01
+endif
+
 endif # APP_MCPP_CLI
 
 # -------------------------------------------

@@ -7,6 +7,15 @@ obj_cpp += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.cpp))
 obj_cpp += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)../gaf_cc_stream/cc_stream_common.cpp))
 obj_cpp += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)../gaf_cc_stream/gaf_cc_stream_process.cpp))
 
+include shared_apps/lea_player/custom_codec/config.mk
+
+ifeq ($(LEA_CUSTOM_CODEC_ENABLE),1)
+obj_cpp += ../custom_codec/src/gaf_codec_registry.cpp
+ifeq ($(LEA_CUSTOM_CODEC_DEMO),1)
+obj_cpp += ../custom_codec/src/gaf_codec_lc3_demo.cpp
+endif
+endif
+
 src_obj := $(obj_s:.S=.o) $(obj_cpp:.cpp=.o)
 
 obj-y := $(src_obj)

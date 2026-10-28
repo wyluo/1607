@@ -644,7 +644,9 @@ int32_t app_voice_assist_open_anc_assist(uint32_t user)
 
     if (old_bit_map == 0 && new_bit_map != 0) {
         app_anc_assist_open(user_index);
+#ifdef ANC_APP
         app_voice_assist_anc_sync_open();
+#endif
     }
 
     app_voice_assist_sync_st_cfg();
@@ -662,8 +664,9 @@ int32_t app_voice_assist_close_anc_assist(uint32_t user)
 
     if (old_bit_map != 0 && new_bit_map == 0) {
         app_anc_assist_close(user_index);
+#ifdef ANC_APP
         app_voice_assist_anc_sync_close();
-
+#endif
         AncAssistConfig *cfg = app_voice_assist_get_anc_cfg();
         if (cfg) {
             memset(&(cfg->enable_list_cfg), 0, sizeof(assist_enable_list_cfg_t));

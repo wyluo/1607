@@ -23,6 +23,9 @@
 #include "app_utils.h"
 #include "gaf_dbg.h"
 #include "gaf_codec_lc3.h"
+#ifdef LEA_CUSTOM_CODEC_ENABLE
+#include "gaf_codec_registry.h"
+#endif
 #ifdef LEA_LHDC
 #include "gaf_codec_lhdc.h"
 #endif
@@ -716,6 +719,15 @@ void cc_capture_init(CORE_CAPTURE_INIT_INFO_T *initInfo)
         gaf_cc_capture_algo_func_register(&(instance->capture_algo_func_list));
     }
 
+#ifdef LEA_CUSTOM_CODEC_ENABLE
+    const GAF_CODEC_REGISTRATION_T *custom_codec = gaf_codec_find_by_type(initReq->codec_type);
+    if (custom_codec) {
+        // Metadata-only entries cannot encode here. Never substitute another codec.
+        ASSERT(custom_codec->encoder, "custom codec %u missing M55 encoder", initReq->codec_type);
+        instance->enc_func_list = custom_codec->encoder;
+    }
+    if (!custom_codec) {
+#endif
     if (LC3 == initReq->codec_type || LC3PLUS == initReq->codec_type)
     {
         gaf_audio_lc3_update_encoder_func_list(&(instance->enc_func_list));
@@ -730,6 +742,9 @@ void cc_capture_init(CORE_CAPTURE_INIT_INFO_T *initInfo)
     {
         ASSERT(false, "%s codec type err", __func__);
     }
+#ifdef LEA_CUSTOM_CODEC_ENABLE
+    }
+#endif
 
     cc_capture_buf_init(instance_handle);
 

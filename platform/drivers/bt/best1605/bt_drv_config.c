@@ -543,15 +543,24 @@ const uint8_t bt_common_setting_1605[38] =
     0x01, //master_2_poll
     0x01, //pca_disable_in_nosync
     BT61_VERSION, //version_major
+    #ifdef mHDT_SUPPORT
+    0x04, //version_minor
+    0x15, //version_build chip=1504
+    #else
     0x05, //version_minor
     0x16, //version_build chip=1605
+    #endif
     0x00, //address_reset
     0x02, //ibrt_relay_traffic
     0x05, //lmp_to_before_complete
     0x08, //fastpcm_interval
     0x01, //lm_env_reset_local_name
     0xc8, //seq_error_num
+    #ifdef mHDT_SUPPORT
+    0x00, //delay_process_lmp_to
+    #else
     0x0a, //delay_process_lmp_to 10*100 halt slot
+    #endif
     0x01, //ignore_pwr_ctrl_sm_state
     0x01, //iso_host_to_controller_flow
     0x03, //enable_assert
@@ -593,8 +602,8 @@ const uint8_t bt_common_setting_t2_1605[66] =
     0x01,     //reject_setup_sync_cmd;
     0x05,     //(s)wait_tx_empty_to;
     0x01,     //sco_open_rx_isr;
-    0x00,     //twp_enable;
-    0x00,     //twp_a2dp_heavy_enable;
+    0x01,     //twp_enable;
+    0x01,     //twp_a2dp_heavy_enable;
     0x00,     //ibrt_sync_mobile_clk_enable;
     0x14,     //(us)ibrt_sync_mobile_clk_diff_in_hus;
     0x00,     //ble2bt_isr_en;
@@ -1374,7 +1383,7 @@ void btdrv_fa_syncword_phy_setting(uint8_t syncword_len)
         //PHY using 32 bit FA
         BTDIGITAL_REG_SET_FIELD(BESMDM_FASTACK_TXEX_ADDR, 1, 29, 1);
         BTDIGITAL_REG_SET_FIELD(BESMDM_FASTACK_TXEX_ADDR, 1, 30, 1);
-        besmdm_sync_parameter_4_pack(0x3, 0x3, 0x64, 0x32);
+        besmdm_sync_parameter_4_pack(0x3, 0x2, 0x64, 0x32);
     }
     else if (syncword_len == FA_SYNCWORD_64BIT)
     {
@@ -1462,6 +1471,8 @@ void btdrv_fa_basic_config(btdrv_fa_basic_config_t* p_fa_basic_config)
         {
             bt_bes_cntl2_reg_fatxpwrupct_setf(FA_BW2M_TXPWRUP_TIMING);
             bt_bes_cntl2_reg_farxpwrupct_setf(FA_BW2M_RXPWRUP_TIMING);
+            bt_bes_fa_tx_advance_enable_setf(1);
+            bt_bes_fa_tx_advance_value_setf(6);
         }
         else
         {
@@ -1500,7 +1511,7 @@ void btdrv_fa_basic_config(btdrv_fa_basic_config_t* p_fa_basic_config)
     }
 
     btdrv_fa_margin_timig_setting(FA_CNT_PKT_US);
-    ble_mtk_mhdt_0_pack_mic_pktlen_setf(1);
+    ble_mtk_mhdt_0_pack_mic_pktlen_setf(MIC_PKTLEN_ENABLE);
     bt_bes_cntl3_reg_fec_comp_bit_setf(0x0);//for DM1
     ASSERT((bt_rf_timing[2] <= 0x2C),"%s:BT Fast ack timing need adjust:0x%x",__func__,bt_rf_timing[2]);
 }
@@ -1509,9 +1520,13 @@ void btdrv_fast_ack_config(void)
 {
     btdrv_fa_basic_config_t fa_config;
     //fast ack config
+    #ifdef mHDT_SUPPORT
+    fa_config.syncword_len = FA_SYNCWORD_32BIT;
+    fa_config.fa_2m_mode = true;
+    #else
     fa_config.syncword_len = FA_SYNCWORD_64BIT;
     fa_config.fa_2m_mode = false;
-
+    #endif
     fa_config.fa_tx_gain_en = true;
     fa_config.fa_tx_gain_idx = FA_FIX_TX_GIAN_IDX;
     fa_config.fa_rx_winsz = FA_RX_WIN_SIZE;
@@ -1853,9 +1868,9 @@ static void btdrv_mhdt_config(void)
     btdrv_hdt_4m_rxpathdly_pack(0x0, MHDT4M_RXPWRUP_CNT, MHDT4M_RXPATH_DLY);
     btdrv_hdt_2m_txpathdly_pack(0xC, MHDT2M_TXPWRUP_CNT, MHDT2M_TXPATH_DLY);
     btdrv_hdt_2m_rxpathdly_pack(0x0, MHDT2M_RXPWRUP_CNT, MHDT2M_RXPATH_DLY);
-    ble_mtk_mhdt_0_pack(0x0, 0x0, 0x0, 0x1, 0x1, 0x1, 0x1, MHDT_LE4M_TXPATH_DLY , MHDT_LE4M_TXPWRUP_CNT, 0x0C);
+    ble_mtk_mhdt_0_pack(0x0, 0x0, 0x0, MIC_PKTLEN_ENABLE, 0x1, 0x1, 0x1, MHDT_LE4M_TXPATH_DLY , MHDT_LE4M_TXPWRUP_CNT, 0x0C);
     ble_mtk_hdtbw_pack(0x1, MHDT_LE4M_RXPATH_DLY , MHDT_LE4M_RXPWRUP_CNT , 0x0);
-
+    BTDIGITAL_REG(BT_DIAGCNTL_ADDR) = 0x9797;//import for mHDT 6/8 phy
     // 4M adc clk 96M
     besmdm_bw_4m_rc_step_setf(0x0);
     besmdm_rx_adc_clock_rate_setf(0x1);
@@ -2021,6 +2036,8 @@ const uint32_t reg_array[] ={
     BLE_MTK_HDTBW_ADDR,
     BESMDM_BW4M_RC_STEP_ADDR,
     BESMDM_RX_ADC_ADDR,
+    BT_DIAGCNTL_ADDR,//import for mHDT 6/8 phy
+    BT_FA_TX_ADVANCE_ADDR,
 #endif
     VTOR_REG_ADDR,
 };

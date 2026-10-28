@@ -29,9 +29,7 @@
 #endif
 #include "dsp_loader.h"
 
-#ifndef BTH_AS_MAIN_MCU
 #include "hal_cache.h"
-#endif
 #include "hal_cmu.h"
 #include "hal_psc.h"
 #include "hal_rmt_ipc.h"

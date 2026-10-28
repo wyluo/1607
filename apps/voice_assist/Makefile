@@ -59,6 +59,7 @@ subdir-ccflags-y += \
     -Iapps/anc_assist/dsp_src \
     -Iapps/common \
     -Iplatform/hal_trace \
+    -Iplatform/hal \
     -Itests/dsp_m55 \
     -Iutils/simo_fifo \
     -Iapps/anc_assist/src \

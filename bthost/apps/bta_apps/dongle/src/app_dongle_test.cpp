@@ -28,6 +28,9 @@
 #include "bt_service.h"
 
 #include "apps.h"
+#ifdef LEA_CUSTOM_CODEC_ENABLE
+#include "app_dongle_custom_codec.h"
+#endif
 
 /***************************** external declaration *****************************/
 
@@ -66,6 +69,11 @@ static const uint8_t codec_id_table[CODEC_TYPE_MAX][5] = {
 /*****************************  function declaration ****************************/
 void app_dongle_set_codec_handler(char* BufPtr, uint32_t BufLen)
 {
+#ifdef LEA_CUSTOM_CODEC_ENABLE
+    if (app_dongle_custom_codec_select(BufPtr, BufLen, app_dongle_get_codec())) {
+        return;
+    }
+#endif
     int type = 0;
     if((BufPtr) && (BufLen))
     {

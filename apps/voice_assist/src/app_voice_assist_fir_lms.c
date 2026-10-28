@@ -1322,7 +1322,9 @@ int32_t app_voice_assist_fir_lms_open(app_anc_mode_t mode)
 
     anc_fir_lms_eq_init(FIR_SAMPLE_RATE, FIR_BLOCK_SIZE);
     app_anc_assist_open(ANC_ASSIST_USER_FIR_LMS);
+#ifdef ANC_APP
     app_voice_assist_anc_sync_open();
+#endif
 
     //fir_coeff_cache = fir_lms_coeff_cache(fir_st);
     //mc_fir_coeff_cache = mc_fir_lms_coeff_cache(fir_st);
@@ -1370,7 +1372,9 @@ int32_t app_voice_assist_fir_lms_close(void)
     TRACE(0, "[%s] fir lms close stream", __func__);
 
     app_anc_assist_close(ANC_ASSIST_USER_FIR_LMS);
+#ifdef ANC_APP
     app_voice_assist_anc_sync_close();
+#endif
 
 #if defined(FIR_ADAPT_ANC_DSP)
     fir_lms_mcpp_capture_close();

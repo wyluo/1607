@@ -3464,7 +3464,6 @@ __INLINE void chsd_rdtime_set(uint32_t value)
 {
     REG_BT_WR(CHSD_RD_TIME_ADDR, value);
 }
-#endif//__BT_1605_REG_MAP_H__
 
 /**
  * @brief REG_TX_DCCOMP register definition
@@ -3514,3 +3513,20 @@ __STATIC_FORCEINLINE void besmdm_reg_tx_dccomp2_h_pack(uint16_t regtxdccomp2qh, 
     REG_RPL_WR(BESMDM_REG_TX_DCCOMP2_H_ADDR, BESMDM_REG_TX_DCCOMP_2_I_H_MASK, BESMDM_REG_TX_DCCOMP_2_I_H_LSB, regtxdccomp2ih);
 }
  */
+
+#define BT_DIAGCNTL_ADDR   0xD0220450
+
+#define BT_FA_TX_ADVANCE_ADDR   0xD0220d94
+
+static __INLINE void bt_bes_fa_tx_advance_enable_setf(uint8_t enable)
+{
+    ASSERT_ERR((((uint32_t)enable << 12) & ~((uint32_t)0x00001000)) == 0);
+    REG_BT_WR(BT_FA_TX_ADVANCE_ADDR, (REG_BT_RD(BT_FA_TX_ADVANCE_ADDR) & ~((uint32_t)0x00001000)) | ((uint32_t)enable << 12));
+}
+
+static __INLINE  void bt_bes_fa_tx_advance_value_setf(uint8_t value)
+{
+    ASSERT_ERR((((uint32_t)value << 4) & ~((uint32_t)0x000000f0)) == 0);
+    REG_BT_WR(BT_FA_TX_ADVANCE_ADDR, (REG_BT_RD(BT_FA_TX_ADVANCE_ADDR) & ~((uint32_t)0x000000f0)) | ((uint32_t)value << 4));
+}
+#endif//__BT_1605_REG_MAP_H__

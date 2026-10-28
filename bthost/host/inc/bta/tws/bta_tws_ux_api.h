@@ -74,10 +74,11 @@ typedef enum
 typedef enum
 {
     BTA_TWS_PSCAN_SCENARIO_DEFAULT,
-    BTA_TWS_PSCAN_SCENARIO_TWS_SYNCING,
-    BTA_TWS_PSCAN_SCENARIO_RECONNECTING,
+    BTA_TWS_PSCAN_SCENARIO_PAIRING_MODE,
+    BTA_TWS_PSCAN_SCENARIO_PAGING_DEVICE,
+    BTA_TWS_PSCAN_SCENARIO_STARTING_IBRT,
     BTA_TWS_PSCAN_SCENARIO_A2DP_STREAMING,
-    BTA_TWS_PSCAN_SCENARIO_SCO,
+    BTA_TWS_PSCAN_SCENARIO_HFP_STREAMING,
     BTA_TWS_PSCAN_SCENARIO_LEA_STREAMING,
 } bta_tws_pscan_scenario_t;
 
@@ -533,11 +534,49 @@ void bta_tws_config_preempt_during_streaming(bool allow_preempt_during_hfp, bool
  * @brief       Set the page scan interval for a given scenario.
  *
  * @param[in] scenario: The target scenario.
+ * @param[in] tws_connected: true  - config the interval for the scenario while TWS connected.
+ *                           false - config the interval for the scenario while TWS disconnected.
  * @param[in] interval: Page scan interval in units of 0.625 ms (as per Bluetooth spec).
+ * @param[in] window:   Page scan window in units of 0.625 ms (as per Bluetooth spec).
  * @return    None
  ****************************************************************************************
  */
-void bta_tws_config_pscan_interval(bta_tws_pscan_scenario_t scenario, uint16_t interval);
+void bta_tws_config_pscan_interval(bta_tws_pscan_scenario_t scenario, bool tws_connected, uint16_t interval, uint16_t window);
+
+/**
+ ****************************************************************************************
+ * @brief       Directly set page scan interval and window for user-defined scenario.
+ *
+ *              This interface allows the caller to directly specify the page scan
+ *              parameters, bypassing the built-in scenario-based configuration.
+ *
+ * @param[in] interval: Page scan interval in units of 0.625 ms (as per Bluetooth spec).
+ * @param[in] window:   Page scan window in units of 0.625 ms (as per Bluetooth spec).
+ * @return    None
+ ****************************************************************************************
+ */
+void bta_tws_set_user_defined_pscan_interval(uint16_t interval, uint16_t window);
+
+/**
+ ****************************************************************************************
+ * @brief       Predict whether the given link will have streaming traffic.
+ *
+ * @details     The upper layer can use this API to hint that the corresponding link
+ *              is likely to carry streaming traffic. Before both A2DP and HFP are
+ *              established, the link is treated as if streaming is active, which may
+ *              trigger page behavior adjustments.
+ *
+ * @note        - This API is effective only when the ACL of the corresponding link
+ *                is already connected.
+ *              - Once A2DP or HFP is established on the link, this flag becomes
+ *                ineffective (the actual streaming state takes over).
+ *              - The flag is automatically cleared when the link is disconnected.
+ *
+ * @param[in]   addr:      Pointer to the Bluetooth address of the peer device.
+ * @param[in]   streaming: true to set the streaming-predicted flag, false to clear it.
+ ****************************************************************************************
+ */
+void bta_tws_set_streaming_predicted(const bt_bdaddr_t *addr, bool streaming);
 
 /**
  ****************************************************************************************

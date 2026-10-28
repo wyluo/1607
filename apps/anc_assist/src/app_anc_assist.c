@@ -977,7 +977,7 @@ static void app_anc_assist_thread(void const *argument)
                         simo_fifo_get(&(g_fifo->voice_assist_adc_fifo[i]), (uint8_t *)adc_ch_buf[i], ((g_sample_rate / 16000 * FRAME_LEN_16K) * VOICE_ASSIST_ALGO_FRAME_CNT * (sizeof(float))), g_anc_assist_cli_cfg.fifo_index);
                     }
 #if defined(ANC_ASSIST_VPU_TDM)
-                    simo_fifo_get(&(g_fifo->voice_assist_vpu_fifo), (uint8_t *)assist_process_buf[VOICE_ASSIST_CH_NUM - 1], ((g_sample_rate / 16000 * FRAME_LEN_16K) * VOICE_ASSIST_ALGO_FRAME_CNT * (sizeof(float))), g_anc_assist_cli_cfg.fifo_index);
+                    simo_fifo_get(&(g_fifo->voice_assist_vpu_fifo), (uint8_t *)assist_process_buf[VOICE_ASSIST_CH_NUM - 1], (FRAME_LEN_16K * VOICE_ASSIST_ALGO_FRAME_CNT * (sizeof(float))), g_anc_assist_cli_cfg.fifo_index);
 #endif
 
                     _process_frame(adc_ch_buf, g_voice_assist_adc_ch_num,
@@ -1657,7 +1657,8 @@ static void check_fifo_pcm_len(void)
 #ifdef ANC_ASSIST_VPU_TDM
         other_len = simo_fifo_get_free_space(&g_fifo->voice_assist_vpu_fifo);
         if (check_len != other_len) {
-            TRACE(3, "[%s] WARNING: vpu_fifo %d != %d", __func__, check_len, other_len);
+            //if sample_rate=32000 vpu is always 16000 then check_len != other_len
+            //TRACE(3, "[%s] WARNING: vpu_fifo %d != %d", __func__, check_len, other_len);
         }
 #endif
     }
@@ -1681,7 +1682,7 @@ void app_anc_assist_process_put_data(float *in_buf[], uint32_t frame_len)
             simo_fifo_put(&g_fifo->voice_assist_adc_fifo[i], (uint8_t *)in_buf[i], len);
         }
 #ifdef ANC_ASSIST_VPU_TDM
-        simo_fifo_put(&g_fifo->voice_assist_vpu_fifo, (uint8_t *)in_buf[VOICE_ASSIST_CH_NUM - 1], len);
+        simo_fifo_put(&g_fifo->voice_assist_vpu_fifo, (uint8_t *)in_buf[VOICE_ASSIST_CH_NUM - 1], len / ((g_sample_rate / 16000)));
 #endif
     } else {
         // TRACE(0, "[%s] Input buffer is overflow", __FUNCTION__);

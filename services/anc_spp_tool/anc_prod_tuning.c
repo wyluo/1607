@@ -364,6 +364,9 @@ static void prod_tuning_anc_open_internal(void)
     {
         af_anc_open(ANC_TALKTHRU, play_rate, capture_rate, NULL);
         anc_open(ANC_TALKTHRU);
+
+        anc_tt_pass_mc_enable(true);
+
         anc_select_coef(play_rate, 0, ANC_TALKTHRU, ANC_GAIN_DELAY);
         anc_set_gain(512, 512, ANC_TALKTHRU);
     }

@@ -35,7 +35,7 @@ COMPRESS_OTA=$4
 LIB_DIR_CFG="BES_LIB_DIR=lib/bes/$CHIPID/1702_09"
 
 # parallel jobs for all make stages (all cores by default; cap via env if needed)
-BUILD_JOBS=${BUILD_JOBS:-$(( $(nproc) > 16 ? 16 : $(nproc) ))}
+BUILD_JOBS=${BUILD_JOBS:-$(nproc)}
 
 echo "param opt:"
 echo "CHIPID=$CHIPID TARGET_LIST=$TARGET_LIST MODE=$MODE COMPRESS_OTA=$COMPRESS_OTA"

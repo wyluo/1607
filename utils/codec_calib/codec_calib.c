@@ -52,6 +52,12 @@
 #define DC_OUT_VALUE      0x2000
 #define DC_CALIB_BUF_SIZE 0x7000
 
+#ifdef AUDIO_OUTPUT_SET_LARGE_DIG_DC
+#define DAC_CALIB_LARGE_DIG_DC (0x2579)
+#else
+#define DAC_CALIB_LARGE_DIG_DC (0)
+#endif
+
 #if defined(AUDIO_ANA_DC_CALIB_USE_COMP) || defined(AUDIO_ANA_DC_CALIB_USE_SDM1B)
 extern uint16_t analog_codec_get_dac_dev(void);
 
@@ -481,8 +487,12 @@ _calib_twice:
     max_r = 0;
 #endif
     for (i = 0, cfg = calib_cfg; i < num; i++, cfg++) {
-        cfg->ana_dc_l = max_l;
-        cfg->ana_dc_r = max_r;
+        if (calib_ch_l) {
+            cfg->ana_dc_l = max_l;
+        }
+        if (calib_ch_r) {
+            cfg->ana_dc_r = max_r;
+        }
         TRACE(1, "AUTO CALIB ANA DAC DC: ana_gain=%d, L=0x%04X R=0x%04X, ret=%d",
             cfg->ana_gain, cfg->ana_dc_l, cfg->ana_dc_r, ret);
     }
@@ -494,8 +504,14 @@ _calib_twice:
         uint8_t gain_offs = cfg->gain_offset;
 
         af_codec_calib_param_setup(DAC_PARAM_ANA_GAIN, ana_gain, ini_gain, gain_offs);
+#ifdef AUDIO_OUTPUT_DC_CALIB_ANA
+        af_codec_calib_param_setup(DAC_PARAM_DIG_DC, DAC_CALIB_LARGE_DIG_DC, DAC_CALIB_LARGE_DIG_DC, 0);
+        af_codec_calib_param_setup(DAC_PARAM_ANA_DC, 0, 0, 0);
+        ret = af_codec_calib_dac_dc(CODEC_CALIB_CMD_ANA_DC, afcfg);
+#else
         af_codec_calib_param_setup(DAC_PARAM_ANA_DC, ana_dc_l, ana_dc_r, 0);
         ret = af_codec_calib_dac_dc(CODEC_CALIB_CMD_DIG_DC, afcfg);
+#endif
         if (ret) {
             TRACE(1, "%s: error2 %d", __func__, ret);
             ret = -3;
@@ -508,18 +524,37 @@ _calib_twice:
             goto _exit1;
         }
 #endif
+#ifdef AUDIO_OUTPUT_DC_CALIB_ANA
+        if (calib_ch_l) {
+            ana_dc_l = afcfg->ana_dc_l;
+            cfg->dc_l = DAC_CALIB_LARGE_DIG_DC;
+            cfg->ana_dc_l = ana_dc_l;
+        }
+        if (calib_ch_r) {
+            ana_dc_r = afcfg->ana_dc_r;
+            cfg->dc_r = DAC_CALIB_LARGE_DIG_DC;
+            cfg->ana_dc_r = ana_dc_r;
+        }
+        TRACE(1, "AUTO CALIB DAC DC ANA: ana_gain=%d, L=0x%08X R=0x%08X, ret=%d",
+            cfg->ana_gain, ana_dc_l, ana_dc_r, ret);
+#else
         if (calib_ch_l) {
             dc_l = afcfg->dig_dc_l;
             cfg->dc_l = dc_l;
-            cfg->valid |= DAC_DC_SET_VALID_CH(1<<0);
         }
         if (calib_ch_r) {
             dc_r = afcfg->dig_dc_r;
             cfg->dc_r = dc_r;
+        }
+        TRACE(1, "AUTO CALIB DAC DIG DC: ana_gain=%d, L=0x%08X R=0x%08X, ret=%d",
+            cfg->ana_gain, dc_l, dc_r, ret);
+#endif
+        if (calib_ch_l) {
+            cfg->valid |= DAC_DC_SET_VALID_CH(1<<0);
+        }
+        if (calib_ch_r) {
             cfg->valid |= DAC_DC_SET_VALID_CH(1<<1);
         }
-        TRACE(1, "AUTO CALIB DAC DC: ana_gain=%d, L=0x%08X R=0x%08X, ret=%d",
-            cfg->ana_gain, dc_l, dc_r, ret);
     }
     int32_t first_dc_l, first_dc_r;
     for (i = 0, cfg = calib_cfg; i < num; i++, cfg++) {

@@ -123,6 +123,7 @@ struct patch_address
     uint32_t le_con_check_addr_en_addr;
     uint32_t master_con_support_le_audio_addr;
     uint32_t gap_muscilink_slot;
+    uint32_t rf_params_monitor_env_addr;
 };
 
 // define the struct_offset structure
@@ -222,6 +223,7 @@ void bt_drv_reg_op_global_symbols_init(void)
         btc_symbol_addr.master_con_support_le_audio_addr = MASTER_CON_SUPPORT_LE_AUDIO_T0_ADDR;
         btc_symbol_addr.gap_muscilink_slot = GAP_MUSIC_LINK_SLOT_1605_T0_ADDR;
         //BT ROM T0 struct offset
+        btc_symbol_addr.rf_params_monitor_env_addr = RF_PARAMS_MONITOR_ENV_1605_T0_ADDR;
         btc_symbol_offset.off_rr_in_laet_ld_val = OFF_RR_IN_LAET_LD_T0;
         btc_symbol_offset.off_lsbo_in_laet_ld_val = OFF_LSBO_IN_LAET_LD_T0;
         btc_symbol_offset.off_tp_in_laet_ld_val = OFF_TP_IN_LAET_LD_T0;
@@ -434,6 +436,35 @@ int bt_drv_reg_op_currentfreeaclbuf_get(void)
     return nRet;
 }
 
+struct rf_params_monitor
+{
+    int8_t last_rssi;
+    uint8_t txpwr_idx;
+    uint8_t snr;
+};
+
+void bt_drv_reg_op_get_rf_params(uint16_t connHandle, int8_t *rssi, uint8_t *tx_pwr_idx, uint8_t *snr)
+{
+    BT_DRV_REG_OP_ENTER();
+    BT_DRV_REG_OP_CLK_ENB();
+
+    if(btc_symbol_addr.rf_params_monitor_env_addr != 0)
+    {
+        struct rf_params_monitor * rf_params_monitor_env = NULL;
+
+        rf_params_monitor_env = (struct rf_params_monitor *)btc_symbol_addr.rf_params_monitor_env_addr;
+
+        if(rf_params_monitor_env)
+        {
+            *rssi = rf_params_monitor_env->last_rssi;
+            *tx_pwr_idx = rf_params_monitor_env->txpwr_idx;
+            *snr = rf_params_monitor_env->snr;
+        }
+    }
+
+    BT_DRV_REG_OP_CLK_DIB();
+    BT_DRV_REG_OP_EXIT();
+}
 
 int bt_drv_reg_op_acl_chnmap(uint16_t hciHandle, uint8_t *chnmap, uint8_t chnmap_len)
 {

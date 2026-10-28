@@ -750,7 +750,7 @@ static void anc_assist_thread(void const *argument)
                         simo_fifo_get(&(g_fifo->voice_assist_adc_fifo[i]), (uint8_t *)adc_ch_buf[i], (g_frame_len * sizeof(float)), g_anc_assist_srv_cfg.fifo_index);
                     }
 #if defined(ANC_ASSIST_VPU_TDM)
-                    simo_fifo_get(&(g_fifo->voice_assist_vpu_fifo), (uint8_t *)assist_process_buf[VOICE_ASSIST_CH_NUM - 1], (g_frame_len * sizeof(float)), g_anc_assist_srv_cfg.fifo_index);
+                    simo_fifo_get(&(g_fifo->voice_assist_vpu_fifo), (uint8_t *)assist_process_buf[VOICE_ASSIST_CH_NUM - 1], (g_frame_len * sizeof(float) / (g_sample_rate / 16000)), g_anc_assist_srv_cfg.fifo_index);
 #endif
                     _process_frame(adc_ch_buf, g_voice_assist_adc_ch_num,
 #if defined(ANC_ASSIST_VPU_TDM)

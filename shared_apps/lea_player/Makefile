@@ -23,6 +23,15 @@ endif
 
 obj_cpp += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)gaf_codec/*.cpp))
 
+include shared_apps/lea_player/custom_codec/config.mk
+
+ifeq ($(LEA_CUSTOM_CODEC_ENABLE),1)
+obj_cpp += custom_codec/src/gaf_codec_registry.cpp custom_codec/src/gaf_custom_codec_stream.cpp
+ifeq ($(LEA_CUSTOM_CODEC_DEMO),1)
+obj_cpp += custom_codec/src/gaf_codec_lc3_demo.cpp
+endif
+endif
+
 src_obj := $(obj_c:.c=.o) $(obj_s:.S=.o) $(obj_cpp:.cpp=.o)
 
 obj-y := $(src_obj)

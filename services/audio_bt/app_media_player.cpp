@@ -22,7 +22,6 @@
 #include "list.h"
 #include "adapter_service.h"
 #ifdef MEDIA_PLAYER_SUPPORT
-
 #include "hal_uart.h"
 #include "hal_timer.h"
 #include "audioflinger.h"
@@ -2638,7 +2637,7 @@ int app_play_audio_onoff(bool onoff, APP_AUDIO_STATUS* status)
             // TRACE(0,"!!!!!!!!!!#################");
         }
 #endif
-#if defined(VOICE_ASSIST_CUSTOM_LEAK_DETECT_ENABLED)
+#if defined(VOICE_ASSIST_CUSTOM_LEAK_DETECT)
         if(aud_id == AUD_ID_CUSTOM_LEAK_DETECT){
             app_voice_assist_custom_leak_detect_open();
         }
@@ -2881,7 +2880,7 @@ int app_play_audio_onoff(bool onoff, APP_AUDIO_STATUS* status)
 #if defined(VOICE_ASSIST_PROMPT_LEAK_DETECT_ENABLED)
         app_voice_assist_prompt_leak_detect_close();
 #endif
-#if defined(VOICE_ASSIST_CUSTOM_LEAK_DETECT_ENABLED)
+#if defined(VOICE_ASSIST_CUSTOM_LEAK_DETECT)
         app_voice_assist_custom_leak_detect_set_working_status(0);
 #endif
 #endif

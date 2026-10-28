@@ -198,8 +198,8 @@ echo "INPUT: $@"
 #bes lib dir
 LIB_DIR_CFG="BES_LIB_DIR=lib/bes/${CHIPID}/${PROJECT_LIB_ALIAS_NAME}"
 
-
-BUILD_JOBS=${BUILD_JOBS:-$(( $(nproc) > 16 ? 16 : $(nproc) ))}
+# parallel jobs for all make stages (all cores by default; cap via env if needed, e.g. BUILD_JOBS=16 ./this.sh ...)
+BUILD_JOBS=${BUILD_JOBS:-$(nproc)}
 
 if [ ! -z $RELEASE ] || [ ! -z $CFG_CLEAN ];then
     echo -e "rm old lib"

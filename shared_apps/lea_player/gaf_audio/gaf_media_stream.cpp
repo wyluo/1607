@@ -39,6 +39,9 @@
 #include "gaf_media_sync.h"
 #include "gaf_media_common.h"
 #include "gaf_codec_lc3.h"
+#ifdef LEA_CUSTOM_CODEC_ENABLE
+#include "gaf_custom_codec_stream.h"
+#endif
 #include "gaf_media_stream.h"
 #include "gaf_bis_media_stream.h"
 #include "gaf_stream_process.h"
@@ -193,19 +196,32 @@ static uint8_t* promptResamplerBuf = NULL;
 
 /****************************function defination****************************/
 #ifdef AF_DELAY_HANDLE_DMA_IRQ_SUPPORT
+#define GAF_STREAM_DELAY_GET_PCM_PADDING_US_DMA_MIN_INTERVAL_US  (5000)
+
+static uint32_t gaf_stream_delay_get_pcm_padding_us(uint32_t dma_interval_us)
+{
+    if (dma_interval_us > GAF_STREAM_DELAY_GET_PCM_PADDING_US_DMA_MIN_INTERVAL_US)
+    {
+        return dma_interval_us/5*4;
+    }
+
+    return GAF_STREAM_DELAY_GET_PCM_PADDING_US;
+}
+
 static uint32_t gaf_audio_stream_delay_get_pcm_ticks_get(uint32_t dummy)
 {
     GAF_AUDIO_STREAM_ENV_T* pStreamEnv = (GAF_AUDIO_STREAM_ENV_T *)dummy;
     uint32_t curr_dma_ts_us = gaf_stream_get_curr_dma_irq_happening_time(true);
     uint32_t curr_cis_ts_us = gaf_media_sync_get_curr_time();
     uint32_t dma_interval_us = pStreamEnv->stream_info.playbackInfo.dma_info.dmaChunkIntervalUs;
+    uint32_t pcm_padding_us = gaf_stream_delay_get_pcm_padding_us(dma_interval_us);
 
-    if (curr_dma_ts_us + dma_interval_us - curr_cis_ts_us <= GAF_STREAM_DELAY_GET_PCM_PADDING_US)
+    if (curr_dma_ts_us + dma_interval_us - curr_cis_ts_us <= pcm_padding_us)
     {
         return 0;
     }
 
-    return US_TO_TICKS((dma_interval_us - (curr_cis_ts_us - curr_dma_ts_us) - GAF_STREAM_DELAY_GET_PCM_PADDING_US));
+    return US_TO_TICKS((dma_interval_us - (curr_cis_ts_us - curr_dma_ts_us) - pcm_padding_us));
 }
 #endif
 static void gaf_audio_add_ase_into_playback_ase_list(uint8_t con_lid, uint8_t ase_lid)
@@ -2156,6 +2172,13 @@ POSSIBLY_UNUSED static GAF_AUDIO_STREAM_ENV_T* gaf_audio_refresh_stream_info_fro
         return NULL;
     }
     const bes_ble_bap_ascs_ase_t *p_bap_ase_info = bes_ble_get_ascs_ase_info(ase_lid);
+#ifdef LEA_CUSTOM_CODEC_ENABLE
+    // Validate ASE configuration before any common metadata access.
+    if (!p_bap_ase_info || !p_bap_ase_info->p_cfg) {
+        LOG_W("custom codec: ASE configuration is NULL");
+        return NULL;
+    }
+#endif
     GAF_AUDIO_STREAM_COMMON_INFO_T* pCommonInfo;
     uint8_t audio_alloc_l_r_cnt = 0;
     uint8_t aseChnInfoIdx = p_bap_ase_info->ase_lid % GAF_AUDIO_ASE_TOTAL_COUNT;
@@ -2193,13 +2216,18 @@ POSSIBLY_UNUSED static GAF_AUDIO_STREAM_ENV_T* gaf_audio_refresh_stream_info_fro
     pCommonInfo->bnS2M = p_bap_ase_info->bn_s2m;
     pCommonInfo->codec_info.bits_depth = GAF_AUDIO_STREAM_BIT_NUM;
 #if defined (AF_DELAY_HANDLE_DMA_IRQ_SUPPORT) && defined (AOB_LOW_LATENCY_MODE)
-    if (ble_audio_earphone_info_get_audido_cfg_select() < AOB_AUD_CFG_FREEMAN_STEREO_ONE_CIS)
     {
-        gaf_stream_common_set_custom_presdelay_us(GAF_STREAM_DELAY_GET_PCM_PADDING_US + GAF_AUDIO_DECODER_TIME + GAF_AUDIO_TWS_WAIT_DELAY_TIME);
-    }
-    else
-    {
-        gaf_stream_common_set_custom_presdelay_us(GAF_STREAM_DELAY_GET_PCM_PADDING_US + GAF_AUDIO_DECODER_TIME);
+        float frame_ms = gaf_stream_common_frame_duration_parse(p_bap_ase_info->p_cfg->param.frame_dur);
+        uint32_t dma_interval_us = (uint32_t)(frame_ms * 1000);
+        uint32_t pcm_padding_us = gaf_stream_delay_get_pcm_padding_us(dma_interval_us);
+        if (ble_audio_earphone_info_get_audido_cfg_select() < AOB_AUD_CFG_FREEMAN_STEREO_ONE_CIS)
+        {
+            gaf_stream_common_set_custom_presdelay_us(pcm_padding_us + GAF_AUDIO_DECODER_TIME + GAF_AUDIO_TWS_WAIT_DELAY_TIME);
+        }
+        else
+        {
+            gaf_stream_common_set_custom_presdelay_us(pcm_padding_us + GAF_AUDIO_DECODER_TIME);
+        }
     }
 #endif
     pCommonInfo->presDelayUs = gaf_stream_common_get_custom_presdelay_us();
@@ -2238,6 +2266,20 @@ POSSIBLY_UNUSED static GAF_AUDIO_STREAM_ENV_T* gaf_audio_refresh_stream_info_fro
         p_bap_ase_info->direction, p_bap_ase_info->codec_id.codec_id[0], pCommonInfo->presDelayUs,
         pCommonInfo->cigSyncDelayUs);
 
+#ifdef LEA_CUSTOM_CODEC_ENABLE
+    int custom_codec_result = 0;
+    if (BES_BLE_GAF_DIRECTION_SINK == p_bap_ase_info->direction) {
+        const AOB_BAP_CFG_T *custom_cfg = (const AOB_BAP_CFG_T *)p_bap_ase_info->p_cfg;
+        custom_codec_result = gaf_custom_codec_stream_configure(
+            p_bap_ase_info->codec_id.codec_id, custom_cfg->param.frame_dur,
+            custom_cfg->param.sampling_freq, custom_cfg->param.frame_octet,
+            pStreamEnv, pCommonInfo, false);
+        if (custom_codec_result < 0) {
+            return NULL;
+        }
+    }
+    if (custom_codec_result == 0) {
+#endif
     switch (p_bap_ase_info->codec_id.codec_id[0])
     {
         /// todo audio progress for row pcm: BES_BLE_GAF_CODEC_TYPE_PCM
@@ -2319,10 +2361,21 @@ POSSIBLY_UNUSED static GAF_AUDIO_STREAM_ENV_T* gaf_audio_refresh_stream_info_fro
             ASSERT(false, "unknown codec type!");
             return NULL;
     }
+#ifdef LEA_CUSTOM_CODEC_ENABLE
+    }
+#endif
 
     sample_bytes = (pCommonInfo->codec_info.bits_depth / 8);
 #ifdef __BLE_AUDIO_24BIT__
     sample_bytes = sizeof(int32_t);
+#endif
+#ifdef LEA_CUSTOM_CODEC_ENABLE
+#ifndef __BLE_AUDIO_24BIT__
+    if (custom_codec_result > 0) {
+        sample_bytes = pCommonInfo->codec_info.bits_depth == 24 ?
+            sizeof(int32_t) : pCommonInfo->codec_info.bits_depth / 8;
+    }
+#endif
 #endif
 
 #if (defined(GAF_CODEC_CROSS_CORE) || defined(AOB_CODEC_CP)) && defined(BLE_AUDIO_STEREO_CHAN_OVER_CIS_CNT)

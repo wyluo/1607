@@ -18,7 +18,7 @@
 #include "app_voice_assist_anc_assist.h"
 #include "app_voice_assist_custom_leak_detect.h"
 
-#ifdef VOICE_ASSIST_CUSTOM_LEAK_DETECT_ENABLED
+#ifdef VOICE_ASSIST_CUSTOM_LEAK_DETECT
 #include <string.h>
 #include "tgt_hardware.h"
 #include "arm_math.h"
@@ -53,34 +53,25 @@ extern void app_anc_assist_reset_pilot_state(void);
 
 void app_voice_assist_custom_leak_detect_set_working_status(int32_t status)
 {
+    TRACE(0, "[%s] status:%d", __func__, status);
     anc_assist_set_custom_leak_working_status(status);
-    if(status == 0){
-        if(running_flag){
-            app_anc_assist_ctrl_algo(_index, ASSIST_CTRL_CUSTOM_LEAK_CTRL_OFF, 0, NULL, 0);
-            running_flag = 0;
-        } else {
-        }
-
-    } else {
-        app_anc_assist_ctrl_algo(_index, ASSIST_CTRL_CUSTOM_LEAK_CTRL_ON, 0, NULL, 0);
-    }
 }
 
 int32_t app_voice_assist_custom_leak_detect_open(void)
 {
-    app_anc_assist_open(_index);
+    TRACE(0,"[%s] custom_leak_detect start!", __func__);
     assist_enable_algo(_index, ASSIST_ALGO_PILOT);
-    assist_enable_algo(_index, ASSIST_ALGO_NOISE);
     app_voice_assist_open_anc_assist(_index);
+    // reset_custom_leak_detect();
+    app_anc_assist_reset_pilot_state();
 
-    // should add a ctrl cmd to sync pilot_cfg;
+    app_anc_assist_open(_index);
+
     // AncAssistConfig *cfg = app_voice_assist_get_anc_cfg();
     // cfg->pilot_cfg.adaptive_anc_en = 0;
     // cfg->pilot_cfg.wd_en = 0;
     // cfg->pilot_cfg.custom_leak_detect_en = 1;
 
-    // reset_custom_leak_detect();
-    app_anc_assist_reset_pilot_state();
     leak_detect_flag = 0 ;
     stop_flag = 0;
     cnt=0;
@@ -94,9 +85,9 @@ int32_t app_voice_assist_custom_leak_detect_open(void)
 
 int32_t app_voice_assist_custom_leak_detect_close(void)
 {
+    TRACE(0,"[%s] custom_leak_detect end!", __func__);
     app_anc_assist_close(_index);
     assist_disable_algo(_index, ASSIST_ALGO_PILOT);
-    assist_disable_algo(_index, ASSIST_ALGO_NOISE);
     app_voice_assist_close_anc_assist(_index);
     TRACE(0, "[%s] close", __func__);
 
@@ -121,7 +112,7 @@ static int32_t _voice_assist_custom_leak_detect_callback(anc_assist_frame_data_t
     // int assist_standalone_wd_total_cnt = (int)res_lst[2];
     // TRACE(2,"!!!!!!!!!!!!!!!!!!!!!!!!!!!! %d ",(int)(100000* res));
     if(standalone_wd_working_status == CUSTOM_LEAK_DETECT_STATUS_UNKNOWN){
-        TRACE(2,"[%s] get unknown status", __func__);
+        //TRACE(2,"[%s] get unknown status", __func__);
     }
     if(standalone_wd_working_status == CUSTOM_LEAK_DETECT_STATUS_WAIT){
         return 0;

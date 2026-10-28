@@ -33,6 +33,9 @@ int32_t voice_assist_init()
 #ifdef VOICE_ASSIST_ANC_STREAM_ENABLED
     app_voice_assist_anc_init();
 #endif
+#ifdef VOICE_ASSIST_ECNS_STREAM_ENABLED
+    app_voice_assist_ecns_stream_init();
+#endif
 #ifdef VOICE_ASSIST_BES_LOCAL_KWS_STREAM_ENABLED
     app_voice_assist_bes_local_kws_stream_init();
 #endif
@@ -79,7 +82,7 @@ int32_t voice_assist_init()
 #if defined(AUDIO_ADJ_EQ_REV)
     app_voice_assist_adj_eq_rev_init();
 #endif
-#if defined(VOICE_ASSIST_CUSTOM_LEAK_DETECT_ENABLED)
+#if defined(VOICE_ASSIST_CUSTOM_LEAK_DETECT)
     app_voice_assist_custom_leak_detect_init();
 #endif
 #if defined(VOICE_ASSIST_PROMPT_LEAK_DETECT_ENABLED)
@@ -131,6 +134,10 @@ int32_t voice_assist_dsp_init()
 {
 #ifdef VOICE_ASSIST_ANC_DSP_ENABLED
     assist_algo_dsp_init();
+#endif
+
+#ifdef VOICE_ASSIST_ECNS_DSP_ENABLED
+    app_voice_assist_ecns_dsp_init();
 #endif
 
 #ifdef VOICE_ASSIST_BES_LOCAL_KWS_DSP_ENABLED

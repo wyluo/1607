@@ -35,6 +35,10 @@
 #define FRAMEWORK_ASC_BUF_SIZE  (1024 * 0)
 #endif
 
+#ifdef MEMMAP_CMD_01
+#define FRAMEWORK_CALL_FIR_LMS_SUM_BUF_SIZE (FRAMEWORK_CALL_BUF_SIZE + FRAMEWORK_AUDIO_BUF_SIZE + FRAMEWORK_VOICE_ASSIST_BUF_SIZE)
+#endif
+
 uint32_t get_mcpp_algo_heap_buffer_size(const char *name)
 {
     uint32_t heap_buf_size = FRAMEWORK_DEFAULT_BUF_SIZE;
@@ -56,6 +60,10 @@ uint32_t get_mcpp_algo_heap_buffer_size(const char *name)
     } else if (strcmp(name, "LEA_CALL") == 0) {
         heap_buf_size = FRAMEWORK_CALL_BUF_SIZE;
     }
+
+#ifdef MEMMAP_CMD_01
+    heap_buf_size = FRAMEWORK_CALL_FIR_LMS_SUM_BUF_SIZE;
+#endif
 
     TRACE(0, "[%s] name:%s, heap_size:%d", __func__, name, heap_buf_size);
     return heap_buf_size;

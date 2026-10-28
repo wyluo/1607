@@ -23,7 +23,6 @@ if ! echo "${PROJECT_LIB_ALIAS_NAME}" | grep -qE "${LIB_ALIAS_NAME_VALID_PATTERN
 fi
 fi
 
-
 help() {
     cat <<'EOF'
 USAGE:
@@ -45,7 +44,6 @@ u55_enable=[main|dsp]            - Enable u55 on ONE core only (main=M55C0,dsp=t
 EOF
 }
 
-
 clean() {
     echo "clean old build"
     rm -rf ./out ./hifi/out
@@ -66,6 +64,9 @@ CHIPID=${POSITIONAL[0]:-}
 TARGET_LIST=${POSITIONAL[1]:-}
 [ -z "$CHIPID" ] && { echo "The Chip is Null !!!"; help; exit 1; }
 [ -z "$TARGET_LIST" ] && { echo "The Target is Null !!!"; help; exit 1; }
+
+# Used by the release packing script to name the output tar.gz
+TARGET_NAME="$TARGET_LIST"
 
 for arg in "$@"; do
     case "$arg" in
@@ -130,6 +131,7 @@ if [[ "$MCPP_CFG" == "1" ]]; then
         hifi)  MCPP_MAIN_CFG="${MCPP_MAIN_CFG} APP_MCPP_M55_HIFI=1" ;;
     esac
 fi
+
 ################################### DSP core build commands (predefined) ################
 cp_subsys_cmd="T=cp_subsys CHIP=best1702 NOAPP=0 NOSTD=0 -j8 USE_MEM_CFG=1 M55C0_AS_MAIN_MCU=1 M55_PRIMARY_DSP_TEST=1 \
     TEST_DSP_CORE=M55C1 CHIP_SUBSYS_M55C1=1 MCX_ENABLE=1 CROSS_CORE_CP_SUBSYS=1 CP_SUBSYS_TRC_TO_MCU=1 \
@@ -179,6 +181,7 @@ ${MCPP_MAIN_CFG} \
 ${LIB_DIR_CFG} \
 -j8"
 
+
 if [ -n "$U55_CORE" ];then
     if [ "$U55_CORE" == "main" ];then
         U55_HOST_FLAG="U55_AXI_HOST=MAIN"
@@ -224,7 +227,6 @@ if [[ "$RELEASE" == "release" ]]; then
     hifi_build GEN_LIB=1
     make $ibrt_cmd GEN_LIB=1
 fi
-
 
 make $bootloader_build
 case "$DSP_CORE" in

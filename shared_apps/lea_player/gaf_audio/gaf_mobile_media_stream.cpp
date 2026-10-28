@@ -35,6 +35,9 @@
 #include "gaf_media_common.h"
 #include "gaf_media_stream.h"
 #include "gaf_codec_lc3.h"
+#ifdef LEA_CUSTOM_CODEC_ENABLE
+#include "gaf_custom_codec_stream.h"
+#endif
 #include "gaf_media_common.h"
 #include "gaf_mobile_media_stream.h"
 #include "app_gaf_custom_api.h"
@@ -1071,6 +1074,13 @@ static GAF_AUDIO_STREAM_ENV_T* gaf_mobile_audio_refresh_stream_info_from_ase(uin
         LOG_W("%s ASE info is NULL!!!", __func__);
         return pStreamEnv;
     }
+#ifdef LEA_CUSTOM_CODEC_ENABLE
+    // Validate ASE configuration before any common metadata access.
+    if (!p_ase_info->p_cfg) {
+        LOG_W("custom codec: ASE configuration is NULL");
+        return NULL;
+    }
+#endif
 
     /*
     * Direction is defined from the perspective of the ASE server.
@@ -1112,6 +1122,20 @@ static GAF_AUDIO_STREAM_ENV_T* gaf_mobile_audio_refresh_stream_info_from_ase(uin
     LOG_I("cig sync delay %d us - iso interval %d us - presDelayUs:%d - bnM2S %d - bnS2M %d",
         pCommonInfo->cigSyncDelayUs, pCommonInfo->isoIntervalUs, pCommonInfo->presDelayUs, pCommonInfo->bnM2S,
         pCommonInfo->bnS2M);
+#ifdef LEA_CUSTOM_CODEC_ENABLE
+    int custom_codec_result = 0;
+    if (BES_BLE_GAF_DIRECTION_SINK == p_ase_info->direction) {
+        const AOB_BAP_CFG_T *custom_cfg = (const AOB_BAP_CFG_T *)p_ase_info->p_cfg;
+        custom_codec_result = gaf_custom_codec_stream_configure(
+            p_ase_info->codec_id.codec_id, custom_cfg->param.frame_dur,
+            custom_cfg->param.sampling_freq, custom_cfg->param.frame_octet,
+            pStreamEnv, pCommonInfo, true);
+        if (custom_codec_result < 0) {
+            return NULL;
+        }
+    }
+    if (custom_codec_result == 0) {
+#endif
     switch (p_ase_info->codec_id.codec_id[0])
     {
         case BES_BLE_GAF_CODEC_TYPE_LC3:
@@ -1198,6 +1222,9 @@ static GAF_AUDIO_STREAM_ENV_T* gaf_mobile_audio_refresh_stream_info_from_ase(uin
             LOG_E("unknown codec type! 0x%x", p_ase_info->codec_id.codec_id[0]);
             return NULL;
     }
+#ifdef LEA_CUSTOM_CODEC_ENABLE
+    }
+#endif
 
     uint32_t sample_bytes = pCommonInfo->codec_info.bits_depth/8;
     if (24 == pCommonInfo->codec_info.bits_depth) {

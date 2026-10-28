@@ -217,6 +217,7 @@ void bt_drv_reg_op_dgb_link_gain_ctrl_init(void);
 void bt_drv_reg_op_rx_gain_fix(uint16_t connHandle, uint8_t bt_ble_mode, uint8_t gain_idx, uint8_t enable, uint8_t table_idx);
 void bt_drv_reg_op_afh_follow_en(bool enable, uint8_t be_followed_link_id, uint8_t follow_link_id);
 void bt_drv_reg_op_bt_high_prio_en(bool enable);
+void bt_drv_reg_op_get_rf_params(uint16_t connHandle, int8_t *rssi, uint8_t *tx_pwr_idx, uint8_t *snr);
 /// Index for DM1 packet type (used in both BR and EDR)
 #define DM1_IDX         0
 /// Enhanced Data Rate packet types indexes (classified by packet size)
