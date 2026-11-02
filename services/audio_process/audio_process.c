@@ -479,7 +479,7 @@ static AUDIO_PROCESS_T audio_process = {
             .psap_dac_gain_offset=0,
             .psap_adc_gain_offset=-24,
         }
-    }
+    },
 #endif
 
 #ifdef AUDIO_REVERB_UPDATE_CFG

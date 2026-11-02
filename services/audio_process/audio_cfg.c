@@ -17,7 +17,7 @@
 #include "iir_process.h"
 #include "drc.h"
 #include "limiter.h"
-// #include "dynamic_eq.h"
+#include "dynamic_eq.h"
 #include "hw_dac_drc.h"
 #include "hw_dac_iir_limiter.h"
 #include "aud_section.h"
