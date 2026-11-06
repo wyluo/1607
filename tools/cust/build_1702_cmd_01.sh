@@ -22,6 +22,7 @@
     echo [6]:"null" , with param , is the "default or include_findmy"
     echo [7]:"release "  , with param ,  is the "<anc open or not>"
     echo "lst=1",           build with all lst
+    echo "SKIP_PATCH=1",    "skip applying built-in patches (env: SKIP_PATCH=1 ./xxx, or arg: ./xxx ... SKIP_PATCH=1)"
 
     echo ""
     echo ""
@@ -113,6 +114,9 @@ for arg in $*
 do
     if [ $arg == "lst=1" ];then
         CFG_LST="all lst"
+    fi
+    if [ $arg == "SKIP_PATCH=1" ];then
+        PATCH_SKIP=1
     fi
     if [ $arg == "i2c_debug=1" ];then
         CFG_I2C_DEBUG="DEBUG_PORT=2 UART1_IOMUX_INDEX=20"
@@ -402,6 +406,67 @@ fi
 if [[ $AUTO_TEST == "auto_test" ]];
 then
 BTH_CUSTOMER_CFG="${BTH_CUSTOMER_CFG} GPIO_WAKEUP_ENABLE=1 BT_DEBUG_TPORTS=0xb1b1"
+fi
+
+##################################### built-in patches (apply before build) #####################################
+# Embedded-patch mechanism: before compiling, apply the diff(s) defined below as heredocs
+# to the local code, so local-only modifications are always restored before each build.
+# - If a patch is already applied, it is detected via `git apply --check --reverse` and skipped.
+# - If a patch cannot be applied (context mismatch/conflict), the build aborts.
+# - To skip all built-in patches: SKIP_PATCH=1 ./build_1702_cmd_01.sh ...
+# - To add another patch: copy one apply_builtin_patch "name" <<'PATCH_EOF' ... PATCH_EOF block.
+# NOTE: run this script from the repo root (same cwd as `make`), git apply paths are repo-relative.
+PATCH_SKIP=${PATCH_SKIP:-${SKIP_PATCH:-0}}
+
+apply_builtin_patch()
+{
+    local name="$1"
+    local patch_file
+    patch_file="$(mktemp "${TMPDIR:-/tmp}/bes_patch_XXXXXX.diff")"
+
+    # dump the heredoc (quoted delimiter: no variable expansion) into a temp file
+    cat > "${patch_file}" <<'PATCH_EOF'
+diff --git a/utils/build_info/build_info.c b/utils/build_info/build_info.c
+index 614ae65d4..4d27d3010 100644
+--- a/utils/build_info/build_info.c
++++ b/utils/build_info/build_info.c
+@@ -15,6 +15,8 @@
+  ****************************************************************************/
+ #include "plat_addr_map.h"
+
++/* [PATCH-DEMO] auto-applied by build_1702_cmd_01.sh - demo only, remove me */
++
+ #define BUILD_INFO_LOCATION             __attribute__((section(".build_info")))
+
+ #define TO_STR_A(s)                     # s
+PATCH_EOF
+
+    # already applied? (reverse check succeeds => patch is present in the tree)
+    if git apply --check --reverse "${patch_file}" >/dev/null 2>&1; then
+        echo "[patch] ${name}: already applied, skip"
+        rm -f "${patch_file}"
+        return 0
+    fi
+
+    # not applied yet, verify the patch still matches the current context
+    if ! git apply --check "${patch_file}" >/dev/null 2>&1; then
+        echo "[patch] ${name}: check FAILED (context mismatch or conflict), abort build"
+        rm -f "${patch_file}"
+        exit 1
+    fi
+
+    echo "[patch] ${name}: applying ..."
+    git apply "${patch_file}" || {
+        echo "[patch] ${name}: apply FAILED, abort build"
+        rm -f "${patch_file}"
+        exit 1
+    }
+    rm -f "${patch_file}"
+    echo "[patch] ${name}: applied"
+}
+
+if [[ "${PATCH_SKIP}" != "1" ]]; then
+    apply_builtin_patch "demo-build-info-comment"
 fi
 
 if ((CFG_HIFI == 1)); then
