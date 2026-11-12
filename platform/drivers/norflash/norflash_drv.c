@@ -406,6 +406,7 @@ static bool sec_reg_dual_chip[HAL_FLASH_ID_NUM];
 #ifdef FLASH_SUSPEND
 static uint32_t check_irq[HAL_FLASH_ID_NUM][(USER_IRQn_QTY + 31) / 32];
 static bool specific_irq_check[HAL_FLASH_ID_NUM];
+static uint32_t cur_erase_pgm_addr[HAL_FLASH_ID_NUM];
 #ifdef FLASH_MEM_READ_BUS_LOCK
 static bool flash_read_check[HAL_FLASH_ID_NUM];
 #endif
@@ -720,6 +721,7 @@ static void cache_set_burst_wrap(enum HAL_FLASH_ID_T id, uint8_t on)
 static int norflash_set_continuous_read(enum HAL_FLASH_ID_T id, uint8_t on)
 {
     uint8_t cmd;
+    uint32_t op_addr = 0;
 
     if (on) {
         norflaship_continuous_read_on(id);
@@ -753,7 +755,18 @@ static int norflash_set_continuous_read(enum HAL_FLASH_ID_T id, uint8_t on)
 #endif
             norflaship_clear_rxfifo(id);
             norflaship_blksize(id, len);
-            norflaship_cmd_addr(id, cmd, 0);
+
+#if defined(FLASH_SUSPEND)
+            if (flash_list[flash_idx[id]]->id[0] == NORFLASH_PUYA_ID_PREFIX) {
+                op_addr = cur_erase_pgm_addr[id];
+            }
+#endif
+
+#if (CHIP_FLASH_CTRL_VER >= 2)
+            norflaship_ext_addr(id, op_addr);
+#endif
+            norflaship_cmd_addr(id, cmd, op_addr);
+
             norflaship_clear_rxfifo(id);
         }
     }
@@ -1326,9 +1339,14 @@ int norflash_pre_operation_suspend(enum HAL_FLASH_ID_T id, int suspend)
 
     norflash_set_cfg_div(id);
 
-    if (norflash_op_mode[id] & HAL_NORFLASH_OP_MODE_CONTINUOUS_READ) {
+    if ((norflash_op_mode[id] & HAL_NORFLASH_OP_MODE_CONTINUOUS_READ)
+#ifdef FLASH_SUSPEND
+        || (flash_list[flash_idx[id]]->id[0] == NORFLASH_PUYA_ID_PREFIX)
+#endif
+    ) {
         norflash_set_continuous_read(id, 0);
     }
+
 #if (CHIP_FLASH_CTRL_VER >= 3) && defined(FLASH_DTR)
     if ((norflash_op_mode[id] & (HAL_NORFLASH_OP_MODE_QUAD_IO | HAL_NORFLASH_OP_MODE_DTR)) ==
             (HAL_NORFLASH_OP_MODE_QUAD_IO | HAL_NORFLASH_OP_MODE_DTR)) {
@@ -2585,6 +2603,10 @@ enum HAL_NORFLASH_RET_T norflash_erase(enum HAL_FLASH_ID_T id, uint32_t start_ad
     enum HAL_NORFLASH_RET_T ret;
     uint8_t cmd;
 
+#if defined(FLASH_SUSPEND)
+    cur_erase_pgm_addr[id] = start_address;
+#endif
+
     if (0) {
 #if (CHIP_FLASH_CTRL_VER >= 2) && defined(PUYA_FLASH_ERASE_PAGE_ENABLE)
     } else if (type == DRV_NORFLASH_ERASE_PAGE) {
@@ -2649,6 +2671,12 @@ enum HAL_NORFLASH_RET_T norflash_erase(enum HAL_FLASH_ID_T id, uint32_t start_ad
 
     norflaship_cmd_done(id);
 
+#if defined(FLASH_SUSPEND)
+    if (ret == HAL_NORFLASH_OK) {
+        cur_erase_pgm_addr[id] = 0;
+    }
+#endif
+
     return ret;
 }
 
@@ -2664,6 +2692,10 @@ enum HAL_NORFLASH_RET_T norflash_write(enum HAL_FLASH_ID_T id, uint32_t start_ad
     if (len > page_size) {
         return HAL_NORFLASH_ERR;
     }
+
+#if defined(FLASH_SUSPEND)
+    cur_erase_pgm_addr[id] = start_address;
+#endif
 
     if (norflash_op_mode[id] & HAL_NORFLASH_OP_MODE_QUAD_PAGE_PROGRAM) {
         cmd = GD25Q32C_CMD_QUAD_PAGE_PROGRAM;
@@ -2702,6 +2734,12 @@ enum HAL_NORFLASH_RET_T norflash_write(enum HAL_FLASH_ID_T id, uint32_t start_ad
 
     norflaship_cmd_done(id);
 
+#if defined(FLASH_SUSPEND)
+    if (ret == HAL_NORFLASH_OK) {
+        cur_erase_pgm_addr[id] = 0;
+    }
+#endif
+
     return ret;
 }
 
@@ -2724,6 +2762,11 @@ enum HAL_NORFLASH_RET_T norflash_erase_resume(enum HAL_FLASH_ID_T id, int suspen
 #if defined(CONFIG_SMP)
     nuttx_smp_end_protection(id);
 #endif
+
+    if (ret == HAL_NORFLASH_OK) {
+        cur_erase_pgm_addr[id] = 0;
+    }
+
     return ret;
 }
 
