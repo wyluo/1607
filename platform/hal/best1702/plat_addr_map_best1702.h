@@ -257,6 +257,10 @@ extern "C" {
 #define APSRAM_MC_BASE                          SYS_APSRAM0_MC_BASE
 #define APSRAM_SCAN_BASE                        SYS_APSRAM0_SCAN_BASE
 
+#ifndef DEFAULT_NORFLASH_MOD_CLK
+#define DEFAULT_NORFLASH_MOD_CLK                NORFLASH_CFG_MOD_CLK_52M
+#endif
+
 #define SYS_USB_BASE                            0x40100000
 #define SYS_EMMC0_BASE                          0x40150000
 #define SYS_SEDMA_BASE                          0x44160000

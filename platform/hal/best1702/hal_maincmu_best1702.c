@@ -1512,6 +1512,15 @@ void hal_cmu_sys_flash_io_disable(void)
         AON_CMU_FLASH0_IOEN_DR | AON_CMU_FLASH0_IOEN(0);
 }
 
+#ifndef ARM_CMNS
+BOOT_TEXT_SRAM_LOC NOINLINE
+static void hal_cmu_sys_flash_iodrv_init(void)
+{
+    aoncmu->FLASH_IODRV = SET_BITFIELD(aoncmu->FLASH_IODRV, AON_CMU_FLASH0_IODRV, 2);
+    aoncmu->FLASH_IODRV = SET_BITFIELD(aoncmu->FLASH_IODRV, AON_CMU_FLASH1_IODRV, 2);
+}
+#endif
+
 void BOOT_TEXT_FLASH_LOC hal_cmu_main_module_init(void)
 {
 #if !defined(ARM_CMNS)
@@ -1627,8 +1636,7 @@ void BOOT_TEXT_FLASH_LOC hal_cmu_main_module_init(void)
 
     aoncmu->ACLK_MODE = ~(AON_ACLK_CMU | AON_ACLK_PSC | AON_ACLK_IOMUX);
 
-    aoncmu->FLASH_IODRV = SET_BITFIELD(aoncmu->FLASH_IODRV, AON_CMU_FLASH0_IODRV, 2);
-    aoncmu->FLASH_IODRV = SET_BITFIELD(aoncmu->FLASH_IODRV, AON_CMU_FLASH1_IODRV, 2);
+    hal_cmu_sys_flash_iodrv_init();
     //aoncmu->FLASH2_IODRV = SET_BITFIELD(aoncmu->FLASH2_IODRV, AON_CMU_FLASH2_IODRV, 0) | AON_CMU_FLASH0_X8_SEL;
 #endif // !ARM_CMNS
 

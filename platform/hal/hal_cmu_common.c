@@ -586,7 +586,14 @@ void hal_cmu_programmer_setup(void)
 
     // Set system/flash/memory clocks to 26M before disabling faster clocks (X2/X4/PLL)
     // in hal_cmu_module_init_state() or hal_cmu_init_pll_selection()
+#ifndef NO_NORFLASH_DRV
+#ifdef PROGRAMMER_INFLASH
+    hal_norflash_set_boot_freq(HAL_CMU_FREQ_26M);
+#else
     hal_cmu_flash_all_set_freq(HAL_CMU_FREQ_26M);
+#endif
+#endif
+
 #ifdef CHIP_HAS_PSRAM
     hal_cmu_mem_set_freq(HAL_CMU_FREQ_26M);
 #endif
