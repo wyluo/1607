@@ -246,6 +246,9 @@ for arg in "$@"; do
         allclean=1)
         CFG_ALLCLEAN="allclean"
         ;;
+        SKIP_PATCH=1)
+        PATCH_SKIP=1
+        ;;
         # Unknown parameter error
         *)
         echo -e "\nInvalid Parameter!!! -> ${arg}\n"
@@ -392,7 +395,7 @@ function cp_decode_customer()
 {
 # Speech library standalone build
 # NOTE: LIB_DIR_CFG must be set here too, cp_subsys/bth fetch lib_speech/lib_psap from BES_LIB_DIR
-speech_lib_build="T=noapp_test CHIP=best1702 RTOS=0 COMPILE_ONLY=1 GEN_LIB=1 DSP_LIB=1 SPEECH_LIB=1 multimedia/algorithms/src/speech/src TOOLCHAIN=armclang -j AUDIO_ANC_FIR_HW=1 SPEECH_ARMCC_LIB=1 VOICE_ASSIST_FIR_LMS_ENABLED=0 ${LIB_DIR_CFG}"
+speech_lib_build="T=noapp_test CHIP=best1702 RTOS=0 COMPILE_ONLY=1 GEN_LIB=1 DSP_LIB=1 SPEECH_LIB=1 multimedia/algorithms/src/speech/src TOOLCHAIN=armclang -j AUDIO_ANC_FIR_HW=1 SPEECH_ARMCC_LIB=1 VOICE_ASSIST_FIR_LMS_ENABLED=1 ${LIB_DIR_CFG}"
 
 # CP subsystem decoder configuration
 CP_DECODE_DECODER_CFG="GAF_CODEC_CROSS_CORE=1 GAF_DECODER_CROSS_CORE_USE_M55=1 GAF_ENCODER_CROSS_CORE_USE_M55=1 \
@@ -458,8 +461,8 @@ fi
 if [[ $ANC_OPEN == "anc_open" ]]; then
 echo "Build Speech LIB"
 cp_subsys_build="${cp_subsys_build} VOICE_ASSIST_ANC=M55"
-cp_subsys_build="${cp_subsys_build} VOICE_ASSIST_FIR_LMS_ENABLED=0 FIR_ADAPT_ANC_DSP=CP_SUBSYS ${MCPP_CP_CFG} SPEECH_ARMCC_LIB=1 CMSIS_M55_LIB=1 DSP_LIB=0 FIR_LMS_AEC_ENABLED=1"
-bth_build_cmd="${bth_build_cmd} ${BTH_ANC_CFG} VOICE_ASSIST_ANC=M55 AUDIO_ANC_TT_HW=1 VOICE_ASSIST_FIR_LMS_ENABLED=0 FIR_ADAPT_ANC_DSP=CP_SUBSYS AUDIO_ANC_FIR_HW=1 AUDIO_DEBUG_CMD=1 \
+cp_subsys_build="${cp_subsys_build} VOICE_ASSIST_FIR_LMS_ENABLED=1 FIR_ADAPT_ANC_DSP=CP_SUBSYS ${MCPP_CP_CFG} SPEECH_ARMCC_LIB=1 CMSIS_M55_LIB=1 DSP_LIB=0 FIR_LMS_AEC_ENABLED=1"
+bth_build_cmd="${bth_build_cmd} ${BTH_ANC_CFG} VOICE_ASSIST_ANC=M55 AUDIO_ANC_TT_HW=1 VOICE_ASSIST_FIR_LMS_ENABLED=1 FIR_ADAPT_ANC_DSP=CP_SUBSYS AUDIO_ANC_FIR_HW=1 AUDIO_DEBUG_CMD=1 \
 ANC_FF1_ENABLED=1 ANC_FF2_ENABLED=1 ANC_FF3_ENABLED=1 ANC_FB1_ENABLED=1"
 fi
 
@@ -487,6 +490,82 @@ cp_decode_customer;
 # Auto test configuration
 if [[ $AUTO_TEST == "auto_test" ]]; then
 bth_build_cmd="${bth_build_cmd} GPIO_WAKEUP_ENABLE=1 BT_DEBUG_TPORTS=0xb1b1"
+fi
+
+##################################### built-in patches (apply before build) #####################################
+# Embedded-patch mechanism: before compiling, apply the diff(s) defined below as heredocs
+# to the local code, so local-only modifications are always restored before each build.
+# - If a patch is already applied, it is detected via `git apply --check --reverse` and skipped.
+# - If a patch cannot be applied (context mismatch/conflict), the build aborts.
+# - To skip all built-in patches: SKIP_PATCH=1 ./build_1702_cmd_06.sh ...
+# - To add another patch: copy one apply_builtin_patch "name" <<'PATCH_EOF' ... PATCH_EOF block.
+# NOTE: run this script from the repo root (same cwd as `make`), git apply paths are repo-relative.
+PATCH_SKIP=${PATCH_SKIP:-${SKIP_PATCH:-0}}
+
+apply_builtin_patch()
+{
+    local name="$1"
+    local patch_file
+    patch_file="$(mktemp "${TMPDIR:-/tmp}/bes_patch_XXXXXX.diff")"
+
+    # dump the heredoc (quoted delimiter: no variable expansion) into a temp file
+    cat > "${patch_file}" <<'PATCH_EOF'
+diff --git a/config/best1702/mem_cfg.mk b/config/best1702/mem_cfg.mk
+index c3b9740cb..23666e89a 100644
+--- a/config/best1702/mem_cfg.mk
++++ b/config/best1702/mem_cfg.mk
+@@ -270,6 +270,8 @@ KBUILD_CPPFLAGS += \
+                         -DSYS_M55C3_AXI_RAM_BASE=0x02700000 \
+                         -DSYS_M55C3_AXI_RAM_SIZE=0x00000000
+ else
++# C1 on-chip ANC: move C2's idle shared-TCM quota (256KB ITCM + 256KB DTCM)
++# to C1 DTCM (1MB -> 1.5MB). C2 must stay disabled (no cp_subsys2 in use).
+ KBUILD_CPPFLAGS += \
+                         -DSYS_M55C0_ITCM_BASE=0x01100000 \
+                         -DSYS_M55C0_ITCM_SIZE=0x000e0000 \
+@@ -278,11 +280,11 @@ KBUILD_CPPFLAGS += \
+                         -DSYS_M55C1_ITCM_BASE=0x01900000 \
+                         -DSYS_M55C1_ITCM_SIZE=0x00080000 \
+                         -DSYS_M55C1_DTCM_BASE=0x21800000 \
+-                        -DSYS_M55C1_DTCM_SIZE=0x00100000 \
++                        -DSYS_M55C1_DTCM_SIZE=0x00180000 \
+                         -DSYS_M55C2_ITCM_BASE=0x01D80000 \
+-                        -DSYS_M55C2_ITCM_SIZE=0x00040000 \
++                        -DSYS_M55C2_ITCM_SIZE=0x00000000 \
+                         -DSYS_M55C2_DTCM_BASE=0x21D00000 \
+-                        -DSYS_M55C2_DTCM_SIZE=0x00040000 \
++                        -DSYS_M55C2_DTCM_SIZE=0x00000000 \
+                         -DSYS_HIFI4C0_ITCM_SIZE=0x0 \
+                         -DSYS_HIFI4C0_DTCM_BASE=0x20b00000 \
+                         -DSYS_HIFI4C0_DTCM_SIZE=0x0 \
+PATCH_EOF
+
+    # already applied? (reverse check succeeds => patch is present in the tree)
+    if git apply --check --reverse "${patch_file}" >/dev/null 2>&1; then
+        echo "[patch] ${name}: already applied, skip"
+        rm -f "${patch_file}"
+        return 0
+    fi
+
+    # not applied yet, verify the patch still matches the current context
+    if ! git apply --check "${patch_file}" >/dev/null 2>&1; then
+        echo "[patch] ${name}: check FAILED (context mismatch or conflict), abort build"
+        rm -f "${patch_file}"
+        exit 1
+    fi
+
+    echo "[patch] ${name}: applying ..."
+    git apply "${patch_file}" || {
+        echo "[patch] ${name}: apply FAILED, abort build"
+        rm -f "${patch_file}"
+        exit 1
+    }
+    rm -f "${patch_file}"
+    echo "[patch] ${name}: applied"
+}
+
+if [[ "${PATCH_SKIP}" != "1" ]]; then
+    apply_builtin_patch "c2-tcm-to-c1"
 fi
 
 # Remove old output bins
