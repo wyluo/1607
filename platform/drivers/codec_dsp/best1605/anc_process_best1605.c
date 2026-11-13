@@ -119,7 +119,10 @@ static struct CODEC_T * const codec = (struct CODEC_T *)CODEC_BASE;
 #define IIR_PSAP_EQ_COUNTER (0)
 #endif
 
-//#define ANC_3FF_ENABLE
+//set ff_r to left channel
+// #define ANC_FF_R_TO_L
+// set tt_r to left channel
+// #define ANC_TT_R_TO_L
 
 #define ANC_AUD_OUTPUT_PATH_SPEAKER_DEV  (AUD_CHANNEL_MAP_CH0)
 // #define ANC_AUD_OUTPUT_PATH_SPEAKER_DEV  (AUD_CHANNEL_MAP_CH0 | AUD_CHANNEL_MAP_CH1)
@@ -133,8 +136,8 @@ static struct CODEC_T * const codec = (struct CODEC_T *)CODEC_BASE;
 #error "This AUD_SECTION_STRUCT_VERSION has not right ch!"
 #endif
 
-#if defined(ANC_3FF_ENABLE) && ((ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH0) == 0)
-#error "ANC_3FF_ENABLE need open ch0!"
+#if defined(ANC_FF_R_TO_L) && ((ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH0) == 0)
+#error "ANC_FF_R_TO_L need open ch0!"
 #endif
 
 
@@ -892,7 +895,7 @@ volatile static struct _anc_iir_coefs *anc_limiter_tt_iir_coefs1_l = (volatile s
 #endif
 #endif
 
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
 //IIR 2 .(right ff, gain and limiter iir coef)
 volatile static struct _anc_iir_coefs *anc_ff_iir_coefs0_r = (volatile struct _anc_iir_coefs *)(ANC_BASE+0x1000);
 volatile static struct _anc_iir_coefs *anc_ff_iir_coefs1_r = (volatile struct _anc_iir_coefs *)(ANC_BASE+0x1200);
@@ -904,7 +907,7 @@ volatile static struct _anc_iir_coefs *anc_limiter_ff_iir_coefs1_r = (volatile s
 #endif
 #endif
 
-#if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
+#if (defined(ANC_TT_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
 #if defined(AUDIO_ANC_TT_HW)
 //IIR 3 .(right tt, gain and limiter iir coef)
 volatile static struct _anc_iir_coefs *anc_tt_iir_coefs0_r = (volatile struct _anc_iir_coefs *)(ANC_BASE+0x1400);
@@ -999,7 +1002,7 @@ volatile static int tt_open_flag = 0;
 volatile static int mc_open_flag = 0;
 
 volatile static int fb_check_open_flag = 0;
-#if defined(ANC_3FF_ENABLE) || defined(AUDIO_PSAP_EQ_HW)
+#if defined(ANC_FF_R_TO_L) || defined(AUDIO_PSAP_EQ_HW) || defined(ANC_TT_R_TO_L)
 volatile static int anc_output_ch_map = AUD_CHANNEL_MAP_CH0;
 #else
 volatile static int anc_output_ch_map = AUD_CHANNEL_MAP_CH0|AUD_CHANNEL_MAP_CH1;
@@ -1022,23 +1025,26 @@ volatile static int tt_ramp_coef_l = 0;
 volatile static int mc_ramp_coef_l = 0;
 #endif
 
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
 volatile static int max_ff_gain_r = 0;
 volatile static int ff_ramp_gain_r = 0;
 volatile static int ff_ramp_coef_r = 0;
 #endif
 
+#if (defined(ANC_TT_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+volatile static int max_tt_gain_r = 0;
+volatile static int tt_ramp_gain_r = 0;
+volatile static int tt_ramp_coef_r = 0;
+#endif
+
 #if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
 volatile static int max_fb_gain_r = 0;
-volatile static int max_tt_gain_r = 0;
 volatile static int max_mc_gain_r = 0;
 
 volatile static int fb_ramp_gain_r = 0;
-volatile static int tt_ramp_gain_r = 0;
 volatile static int mc_ramp_gain_r = 0;
 
 volatile static int fb_ramp_coef_r = 0;
-volatile static int tt_ramp_coef_r = 0;
 volatile static int mc_ramp_coef_r = 0;
 #endif
 
@@ -1054,7 +1060,7 @@ static uint32_t howling_time_l = 0;
 #endif
 #endif
 
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1) || defined(ANC_TT_R_TO_L))
 #if defined(ANC_FB_CHECK) || defined(ANC_FF_CHECK)||defined(ANC_TT_CHECK)
 static HWTIMER_ID anc_howling_check_dev_timer_r = NULL;
 volatile static int ff_howling_gain_r = 0;
@@ -1109,6 +1115,7 @@ static HWTIMER_ID psap_eq_switching_timer = NULL;
 #define CALIB_GAIN_INVALID     (0xFFFF)
 
 static int32_t anc_3ff_enable_flag=0;
+static int32_t anc_4ff_enable_flag=0;
 
 #if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH0)
 static iir_parameter ff_filtes_l_old;
@@ -1148,7 +1155,7 @@ static int32_t g_calib_fb_gain_l = CALIB_GAIN_INVALID;
 static int32_t g_calib_tt_gain_l = CALIB_GAIN_INVALID;
 static int32_t g_calib_mc_gain_l = CALIB_GAIN_INVALID;
 #endif
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
 static iir_parameter ff_filtes_r_old;
 #if defined(ANC_LIMITER_FF)
 static anc_iir_coefs ff_limiter_att_r_old;
@@ -1158,19 +1165,23 @@ volatile static int32_t iir2_coef_using;
 static int32_t g_calib_ff_gain_r = CALIB_GAIN_INVALID;
 #endif
 
-
-#if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
-static iir_parameter fb_filtes_r_old;
-#if defined(ANC_LIMITER_FB)
-static anc_iir_coefs fb_limiter_att_r_old;
-static anc_iir_coefs fb_limiter_rls_r_old;
-#endif
+#if (defined(ANC_TT_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
 #if defined(AUDIO_ANC_TT_HW)
 static iir_parameter tt_filtes_r_old;
 #if defined(ANC_LIMITER_TT)
 static anc_iir_coefs tt_limiter_att_r_old;
 static anc_iir_coefs tt_limiter_rls_r_old;
 #endif
+#endif
+volatile static int32_t iir3_coef_using;
+static int32_t g_calib_tt_gain_r = CALIB_GAIN_INVALID;
+#endif
+
+#if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
+static iir_parameter fb_filtes_r_old;
+#if defined(ANC_LIMITER_FB)
+static anc_iir_coefs fb_limiter_att_r_old;
+static anc_iir_coefs fb_limiter_rls_r_old;
 #endif
 
 #if defined(AUDIO_ANC_FB_MC_HW)
@@ -1181,12 +1192,10 @@ static anc_iir_coefs mc_limiter_rls_r_old;
 #endif
 #endif
 
-volatile static int32_t iir3_coef_using;
 volatile static int32_t iir6_coef_using;
 volatile static int32_t iir7_coef_using;
 
 static int32_t g_calib_fb_gain_r = CALIB_GAIN_INVALID;
-static int32_t g_calib_tt_gain_r = CALIB_GAIN_INVALID;
 static int32_t g_calib_mc_gain_r = CALIB_GAIN_INVALID;
 #endif
 
@@ -1801,7 +1810,7 @@ int anc_set_fir_cfg(struct_anc_fir_cfg *cfg, enum ANC_TYPE_T anc_type)
     }
 
     if (anc_type == ANC_FEEDFORWARD) {
-#if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV == AUD_CHANNEL_MAP_CH0)
+#if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH0)
         if (anc_output_ch_map & AUD_CHANNEL_MAP_CH0) {
             int i;
             // setting the feedforward FIR filters;
@@ -2323,7 +2332,7 @@ static int iir5_gainb_cfg_gain(void)
 #endif
 #endif
 
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
 static int iir2_gaina_cfg_gain(void)
 {
     int32_t iir2_gaina;
@@ -2417,7 +2426,7 @@ static int iir2_gainb_cfg_gain(void)
     return 0;
 }
 #endif
-#if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
+#if (defined(ANC_TT_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
 #if defined(AUDIO_ANC_TT_HW)
 static int iir3_gaina_cfg_gain(void)
 {
@@ -2516,6 +2525,9 @@ static int iir3_gainb_cfg_gain(void)
     return 0;
 }
 #endif
+#endif
+
+#if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
 static int iir6_gaina_cfg_gain(void)
 {
     int32_t iir6_gaina;
@@ -3154,14 +3166,15 @@ static int anc_set_cfg_internal(const struct_anc_cfg * cfg, enum ANC_TYPE_T anc_
 #endif
 #endif
 
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
 const aud_item *ff_filtes_r;
 #endif
-#if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
-    const aud_item *fb_filtes_r;
-#if defined(AUDIO_ANC_TT_HW)
+#if (defined(AUDIO_ANC_TT_HW) && (defined(ANC_TT_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)))
     const aud_item *tt_filtes_r;
 #endif
+
+#if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
+    const aud_item *fb_filtes_r;
 #if defined(AUDIO_ANC_FB_MC_HW)
     const aud_item *mc_filtes_r;
 #endif
@@ -3200,9 +3213,14 @@ const aud_item *ff_filtes_r;
 #endif
 
 #endif
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
 ff_filtes_r = &(cfg->anc_cfg_ff_r);
 ff_offset_r = ff_filtes_r->adc_gain_offset;
+#endif
+
+#if (defined(AUDIO_ANC_TT_HW) && (defined(ANC_TT_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)))
+    tt_filtes_r = &(cfg->anc_cfg_tt_r);
+    tt_offset_r = tt_filtes_r->adc_gain_offset;
 #endif
 
 #if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
@@ -3210,10 +3228,6 @@ ff_offset_r = ff_filtes_r->adc_gain_offset;
 
     fb_offset_r = fb_filtes_r->adc_gain_offset;
 
-#if defined(AUDIO_ANC_TT_HW)
-    tt_filtes_r = &(cfg->anc_cfg_tt_r);
-    tt_offset_r = tt_filtes_r->adc_gain_offset;
-#endif
 #if defined(AUDIO_ANC_FB_MC_HW)
     mc_filtes_r = &(cfg->anc_cfg_mc_r);
 #endif
@@ -3258,7 +3272,7 @@ ff_offset_r = ff_filtes_r->adc_gain_offset;
                     ff_filtes_l->iir_coef[j].coef_a[2]);
         }
 #endif
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
         TRACE(1,"ff gain: %d, counter: %d iir_bypass_flag: %d ",ff_filtes_r->total_gain, ff_filtes_r->iir_counter,ff_filtes_r->iir_bypass_flag);
         TRACE(1,"ff dac_gain_offset %d, adc_gain_offset %d",ff_filtes_r->dac_gain_offset, ff_filtes_r->adc_gain_offset);
 
@@ -3404,7 +3418,7 @@ ff_offset_r = ff_filtes_r->adc_gain_offset;
                     tt_filtes_l->iir_coef[j].coef_a[2]);
         }
 #endif
-#if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
+#if (defined(ANC_TT_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
         TRACE(1,"tt gain: %d, counter: %d iir_bypass_flag: %d ",tt_filtes_r->total_gain, tt_filtes_r->iir_counter,tt_filtes_r->iir_bypass_flag);
         TRACE(1,"tt dac_gain_offset %d, adc_gain_offset %d",tt_filtes_r->dac_gain_offset, tt_filtes_r->adc_gain_offset);
 #if ((AUD_SECTION_STRUCT_VERSION & 0x1) == 0)
@@ -3638,7 +3652,7 @@ ff_offset_r = ff_filtes_r->adc_gain_offset;
     }
 #endif
 
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
     if (( anc_3ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
 #if defined(ANC_LIMITER_FF)
         if (ff_filtes_r->limiter_flag != 0) {
@@ -3667,8 +3681,8 @@ ff_offset_r = ff_filtes_r->adc_gain_offset;
     }
 #endif
 
-#if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
-    if (anc_output_ch_map & AUD_CHANNEL_MAP_CH1) {
+#if (defined(ANC_TT_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+    if ((anc_4ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
 #if defined(ANC_LIMITER_TT) && defined(AUDIO_ANC_TT_HW)
         if (tt_filtes_r->limiter_flag != 0) {
             if(tt_filtes_r->limiter_th>0) {
@@ -3693,6 +3707,11 @@ ff_offset_r = ff_filtes_r->adc_gain_offset;
             codec->REG_254 |= CODEC_CODEC_IIR3_LMT_BYPASS;
         }
 #endif
+    }
+#endif
+
+#if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
+    if (anc_output_ch_map & AUD_CHANNEL_MAP_CH1) {
 #if defined(ANC_LIMITER_FB)
         if (fb_filtes_r->limiter_flag != 0) {
             if(fb_filtes_r->limiter_th>0) {
@@ -3754,6 +3773,7 @@ ff_offset_r = ff_filtes_r->adc_gain_offset;
 #if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH0)
         if (anc_output_ch_map & AUD_CHANNEL_MAP_CH0)
         {
+            TRACE(1, "%s: ANC_FEEDFORWARD L", __func__);
             iir_filter_para_copy(&ff_filtes_l_old, ff_filtes_l, IIR_FF_COUNTER);
 
             if (ff_filtes_l_old.iir_bypass_flag == 1){
@@ -3834,8 +3854,9 @@ ff_offset_r = ff_filtes_r->adc_gain_offset;
         }
 #endif
 
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
         if (( anc_3ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
+            TRACE(1, "%s: ANC_FEEDFORWARD R", __func__);
             iir_filter_para_copy(&ff_filtes_r_old, ff_filtes_r, IIR_FF_COUNTER);
             if (ff_filtes_r_old.iir_bypass_flag == 1) {
                 max_ff_gain_r = ff_filtes_r_old.total_gain;
@@ -3922,9 +3943,9 @@ ff_offset_r = ff_filtes_r->adc_gain_offset;
     //talk thr settings
     if (anc_type & ANC_TALKTHRU)
     {
-        TRACE(1,"%s: ANC_TALKTHRU",__func__);
 #if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH0)
         if (anc_output_ch_map & AUD_CHANNEL_MAP_CH0) {
+            TRACE(1,"%s: ANC_TALKTHRU L",__func__);
             iir_filter_para_copy(&tt_filtes_l_old, tt_filtes_l, IIR_TT_COUNTER);
 
             if (tt_filtes_l_old.iir_bypass_flag == 1){
@@ -4003,8 +4024,9 @@ ff_offset_r = ff_filtes_r->adc_gain_offset;
         }
 #endif
 
-#if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
-        if (anc_output_ch_map & AUD_CHANNEL_MAP_CH1) {
+#if (defined(ANC_TT_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+        if ((anc_4ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
+            TRACE(1,"%s: ANC_TALKTHRU R",__func__);
             iir_filter_para_copy(&tt_filtes_r_old, tt_filtes_r, IIR_TT_COUNTER);
 
             if (tt_filtes_r_old.iir_bypass_flag == 1) {
@@ -4470,11 +4492,20 @@ int32_t anc_set_calib_gain(enum ANC_TYPE_T type, int32_t gain_l, int32_t gain_r)
         }
     }
 #endif
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
         if (( anc_3ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
             if (type == ANC_FEEDFORWARD) {
                 g_calib_ff_gain_r = gain_r;
             	return 0;
+            }
+        }
+#endif
+
+#if (defined(ANC_TT_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+        if ((anc_4ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
+            if (type == ANC_TALKTHRU) {
+                g_calib_tt_gain_r = gain_r;
+                return 0;
             }
         }
 #endif
@@ -4484,8 +4515,6 @@ int32_t anc_set_calib_gain(enum ANC_TYPE_T type, int32_t gain_l, int32_t gain_r)
         if (type == ANC_FEEDBACK) {
             g_calib_fb_gain_r = gain_r;
             g_calib_mc_gain_r = (512 * 512) / gain_r;
-        } else if (type == ANC_TALKTHRU) {
-            g_calib_tt_gain_r = gain_r;
         } else {
             ASSERT(0, "[%s] Invalid anc type: %d", __func__, type);
         }
@@ -4540,7 +4569,7 @@ int anc_set_cfg(const struct_anc_cfg * cfg, enum ANC_TYPE_T anc_type,ANC_GAIN_TI
         }
 #endif
 
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
         if (( anc_3ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
             anc_cfg_coef_new.anc_cfg_ff_r=cfg->anc_cfg_ff_r;
         }
@@ -4556,7 +4585,7 @@ int anc_set_cfg(const struct_anc_cfg * cfg, enum ANC_TYPE_T anc_type,ANC_GAIN_TI
                 anc_cfg_coef.anc_cfg_ff_l = anc_cfg_coef_new.anc_cfg_ff_l;
             }
 #endif
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
             if (( anc_3ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
                 anc_cfg_coef.anc_cfg_ff_r=anc_cfg_coef_new.anc_cfg_ff_r;
             }
@@ -4576,8 +4605,9 @@ int anc_set_cfg(const struct_anc_cfg * cfg, enum ANC_TYPE_T anc_type,ANC_GAIN_TI
             anc_cfg_coef_new.anc_cfg_tt_l.total_gain = g_calib_tt_gain_l;
         }
 #endif
-#if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
-        if (anc_output_ch_map & AUD_CHANNEL_MAP_CH1) {
+
+#if (defined(ANC_TT_R_TO_L) ||(ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+        if ((anc_4ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
             anc_cfg_coef_new.anc_cfg_tt_r = cfg->anc_cfg_tt_r;
         }
         if (g_calib_tt_gain_r != CALIB_GAIN_INVALID) {
@@ -4592,8 +4622,9 @@ int anc_set_cfg(const struct_anc_cfg * cfg, enum ANC_TYPE_T anc_type,ANC_GAIN_TI
                 anc_cfg_coef.anc_cfg_tt_l = anc_cfg_coef_new.anc_cfg_tt_l;
             }
 #endif
-#if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
-            if (anc_output_ch_map & AUD_CHANNEL_MAP_CH1) {
+
+#if (defined(ANC_TT_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+            if ((anc_4ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
                 anc_cfg_coef.anc_cfg_tt_r = anc_cfg_coef_new.anc_cfg_tt_r;
             }
 #endif
@@ -4875,7 +4906,7 @@ static void anc_fir_ctrl_reg_init(void)
 
     fir_max_order = (128/fir_sample_step) *(32/4) * 4 * fir_sample_step;
     real_fir_clk = (fir_max_order * 384000) / (4 * fir_sample_step);
-    TRACE(1, "%s: fir_max_order = %d, MAX_FIR_LEN = %d，real_fir_clk = %d ", __func__, fir_max_order, MAX_FIR_LEN, real_fir_clk);
+    TRACE(1, "%s: fir_max_order = %d, MAX_FIR_LEN = %d, real_fir_clk = %d ", __func__, fir_max_order, MAX_FIR_LEN, real_fir_clk);
 
     hal_codec_fir_enable(real_fir_clk);
     hal_codec_fir_select_own_clock();
@@ -4908,7 +4939,7 @@ static void anc_ctrl_reg_init(void)
     //disable  iir clock
     codec->REG_06C = SET_BITFIELD(codec->REG_06C, CODEC_EN_CLK_IIR_ANC, 0x0);
 
-#if defined(ANC_3FF_ENABLE)
+#if (defined(ANC_FF_R_TO_L) || defined(ANC_TT_R_TO_L))
     codec->REG_33C |= CODEC_CODEC_ANC_FF_TWSCH_EN;
     codec->REG_33C &= ~CODEC_CODEC_ANC_FB_TWSCH_EN;
 #else
@@ -4963,7 +4994,9 @@ static void anc_ctrl_reg_init(void)
         TRACE(0, "anc bf enable, tt pdu off ..");
         codec->REG_33C |= (CODEC_CODEC_TT_PDU_OFF_CH0|CODEC_CODEC_TT_PDU_OFF_CH1);
     } else {
-        codec->REG_33C &= ~(CODEC_CODEC_TT_PDU_OFF_CH0|CODEC_CODEC_TT_PDU_OFF_CH1);
+        if (!using_tt_as_ff_en) {
+            codec->REG_33C &= ~(CODEC_CODEC_TT_PDU_OFF_CH0|CODEC_CODEC_TT_PDU_OFF_CH1);
+        }
     }
 
     //set the FF calib gain;
@@ -5821,7 +5854,7 @@ static POSSIBLY_UNUSED void anc_iir5_init(void)
 #endif
 #endif
 
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
 static void anc_iir2_init(void)
 {
     uint32_t iir_clk_value;
@@ -5973,7 +6006,7 @@ static void anc_iir2_init(void)
 }
 #endif
 
-#if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
+#if (defined(ANC_TT_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
 #if (defined(AUDIO_ANC_TT_HW) || defined(AUDIO_PSAP_DEHOWLING_HW))
 static void anc_iir3_init(void)
 {
@@ -6129,7 +6162,9 @@ static void anc_iir3_init(void)
     iir3_coef_using = 0;
 }
 #endif
+#endif
 
+#if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
 static void anc_iir6_init(void)
 {
 #if defined(ANC_LIMITER_FB) || defined(PSAP_EQ_LIMITER)
@@ -6452,7 +6487,7 @@ static void anc_ctrl_reg_open(enum ANC_TYPE_T anc_type)
 #endif
         }
 #endif
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
         if (( anc_3ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
             //set the FF gain;
             codec->REG_0D4 &= ~CODEC_CODEC_ANC_MUTE_GAIN_UPDATE_FF_CH1;
@@ -6530,8 +6565,8 @@ static void anc_ctrl_reg_open(enum ANC_TYPE_T anc_type)
         }
 #endif
 
-#if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
-        if (anc_output_ch_map & AUD_CHANNEL_MAP_CH1) {
+#if (defined(ANC_TT_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+        if ((anc_4ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
             //set the TT gain;
             codec->REG_230 &= ~CODEC_CODEC_MUTE_GAIN_UPDATE_TT_CH1;
             codec->REG_230 = SET_BITFIELD(codec->REG_230, CODEC_CODEC_MUTE_GAIN_COEF_TT_CH1, 512);
@@ -6856,7 +6891,7 @@ static void anc_ctrl_reg_open(enum ANC_TYPE_T anc_type)
             codec->REG_0D0 |= CODEC_CODEC_DUAL_ANC_CH0;
         }
 #endif
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
         if (( anc_3ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
             codec->REG_0D0 |= CODEC_CODEC_FEEDBACK_CH1;
             codec->REG_0D0 |= CODEC_CODEC_DUAL_ANC_CH1;
@@ -6870,7 +6905,7 @@ static void anc_ctrl_reg_open(enum ANC_TYPE_T anc_type)
             codec->REG_0D0 &= ~CODEC_CODEC_DUAL_ANC_CH0;
         }
 #endif
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
         if (( anc_3ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
             codec->REG_0D0 |= CODEC_CODEC_FEEDBACK_CH1;
             codec->REG_0D0 &= ~CODEC_CODEC_DUAL_ANC_CH1;
@@ -6883,7 +6918,7 @@ static void anc_ctrl_reg_open(enum ANC_TYPE_T anc_type)
             codec->REG_0D0 &= ~CODEC_CODEC_DUAL_ANC_CH0;
         }
 #endif
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
         if (( anc_3ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
             codec->REG_0D0 &= ~CODEC_CODEC_FEEDBACK_CH1;
             codec->REG_0D0 &= ~CODEC_CODEC_DUAL_ANC_CH1;
@@ -6897,7 +6932,7 @@ static void anc_ctrl_reg_open(enum ANC_TYPE_T anc_type)
                 codec->REG_0D0 |= CODEC_CODEC_ANC_ENABLE_CH0;
             }
 #endif
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
         if (( anc_3ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
                 codec->REG_0D0 |= CODEC_CODEC_ANC_ENABLE_CH1;
             }
@@ -7008,7 +7043,7 @@ static void anc_ctrl_reg_close(enum ANC_TYPE_T anc_type)
         }
     }
 #endif
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
     if (( anc_3ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
         uint32_t iir_clk_value;
 
@@ -7029,10 +7064,8 @@ static void anc_ctrl_reg_close(enum ANC_TYPE_T anc_type)
     }
 #endif
 
-#if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
-    if (anc_output_ch_map & AUD_CHANNEL_MAP_CH1) {
-
-        uint32_t iir_clk_value;
+#if (defined(ANC_TT_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+    if ((anc_4ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
 #if defined(AUDIO_ANC_TT_HW)
         if (anc_type == ANC_TALKTHRU) {
             //set the TT gain;
@@ -7042,6 +7075,13 @@ static void anc_ctrl_reg_close(enum ANC_TYPE_T anc_type)
             codec->REG_230 |= CODEC_CODEC_MUTE_GAIN_UPDATE_TT_CH1;
         }
 #endif
+    }
+#endif
+
+#if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
+    if (anc_output_ch_map & AUD_CHANNEL_MAP_CH1) {
+
+        uint32_t iir_clk_value;
         if (anc_type == ANC_FEEDBACK) {
             //set the FB gain;
             codec->REG_0D8 &= ~CODEC_CODEC_ANC_MUTE_GAIN_UPDATE_FB_CH1;
@@ -7270,8 +7310,8 @@ static void anc_howling_check_irq_handler(uint32_t status)
     }
 #endif
 
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
-    if (( anc_3ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
+#if (defined(ANC_FF_R_TO_L) || defined(ANC_TT_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+    if ((anc_3ff_enable_flag == 1) || (anc_4ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
         if (status & CODEC_FB_CHECK_ERROR_TRIG_CH1) {
             TRACE(1,"howling_cnt_r:%d",howling_cnt_r);
             TRACE(1,"*Threshold:%10d,Data Energy :%10d",
@@ -7391,7 +7431,7 @@ static void anc_left_howling_check_timer_handler(void *param)
 }
 #endif
 
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || defined(ANC_TT_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
 static void anc_right_howling_check_timer_handler(void *param)
 {
     TRACE(1,"%s", __func__);
@@ -7468,7 +7508,7 @@ static void anc_ff_set_gain_timer_handler(void *param)
         }
     }
 #endif
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
     if (( anc_3ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
         if (iir2_coef_using == 0) {
             iir2_gaina_cfg_gain();
@@ -7497,8 +7537,9 @@ static void anc_tt_set_gain_timer_handler(void *param)
         }
     }
 #endif
-#if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
-    if (anc_output_ch_map & AUD_CHANNEL_MAP_CH1) {
+
+#if (defined(ANC_TT_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+    if ((anc_4ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
         if(iir3_coef_using == 0) {
             iir3_gaina_cfg_gain();
         } else {
@@ -7602,7 +7643,7 @@ static void anc_ff_switching_timer_handler(void *param)
             anc_cfg_coef.anc_cfg_ff_l = anc_cfg_coef_new.anc_cfg_ff_l;
         }
 #endif
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
     if (( anc_3ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
             anc_cfg_coef.anc_cfg_ff_r = anc_cfg_coef_new.anc_cfg_ff_r;
         }
@@ -7867,7 +7908,7 @@ static void anc_ff_fb_tt_check_init(void)
     howling_cnt_l = howling_set_gain_level;
     howling_time_l = 0;
 #endif
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
     codec->REG_134 &= ~CODEC_CODEC_FB_CHECK_ENABLE_CH1;
     codec->REG_00C = CODEC_FB_CHECK_ERROR_TRIG_CH1;
 
@@ -8001,7 +8042,7 @@ int anc_open(enum ANC_TYPE_T anc_type)
 #endif
 #endif
 
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || defined(ANC_TT_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
 #if defined(ANC_FB_CHECK) || defined(ANC_FF_CHECK) || defined(ANC_TT_CHECK)
     if( anc_howling_check_dev_timer_r == NULL) {
         anc_howling_check_dev_timer_r = hwtimer_alloc(anc_right_howling_check_timer_handler, NULL);
@@ -8057,10 +8098,16 @@ int anc_open(enum ANC_TYPE_T anc_type)
 
         anc_ctrl_reg_init();
 
-#if defined(ANC_3FF_ENABLE)
+#if defined(ANC_FF_R_TO_L)
         anc_3ff_enable_flag = 1;
 #else
         anc_3ff_enable_flag = 0;
+#endif
+
+#if defined(ANC_TT_R_TO_L)
+        anc_4ff_enable_flag = 1;
+#else
+        anc_4ff_enable_flag = 0;
 #endif
 
 #if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH0)
@@ -8072,14 +8119,17 @@ int anc_open(enum ANC_TYPE_T anc_type)
         iir5_coef_using = 0;
 #endif
 
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
         iir2_coef_using = 0;
 #endif
 
-#if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
+#if (defined(ANC_TT_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
 #ifdef AUDIO_ANC_TT_HW
         iir3_coef_using = 0;
 #endif
+#endif
+
+#if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
         iir6_coef_using = 0;
         iir7_coef_using = 0;
 #endif
@@ -8106,7 +8156,7 @@ int anc_open(enum ANC_TYPE_T anc_type)
             max_ff_gain_l = (1 << GAIN_Q);
         }
 #endif
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
     if (( anc_3ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
             max_ff_gain_r = (1 << GAIN_Q);
         }
@@ -8121,8 +8171,8 @@ int anc_open(enum ANC_TYPE_T anc_type)
             max_tt_gain_l = (1 << GAIN_Q);
         }
 #endif
-#if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
-        if (anc_output_ch_map & AUD_CHANNEL_MAP_CH1) {
+#if (defined(ANC_TT_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+        if ((anc_4ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
             max_tt_gain_r = (1 << GAIN_Q);
         }
 #endif
@@ -8226,7 +8276,7 @@ void anc_close(enum ANC_TYPE_T anc_type)
             }
         }
 #endif
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
         if (( anc_3ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
             max_ff_gain_r = 0;
             ff_ramp_gain_r = 0;
@@ -8266,8 +8316,8 @@ void anc_close(enum ANC_TYPE_T anc_type)
 #endif
         }
 #endif
-#if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
-        if (anc_output_ch_map & AUD_CHANNEL_MAP_CH1) {
+#if (defined(ANC_TT_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+        if ((anc_4ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
             max_tt_gain_r = 0;
             tt_ramp_gain_r = 0;
 
@@ -8431,8 +8481,8 @@ int anc_enable( void)
 #endif
     }
 #endif
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
-    if (( anc_3ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1) || defined(ANC_TT_R_TO_L))
+    if (( anc_3ff_enable_flag == 1) || ( anc_4ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
         codec->REG_0D0 |= CODEC_CODEC_ANC_ENABLE_CH1;
 
 #if defined(ANC_FB_CHECK) || defined(ANC_FF_CHECK) || defined(ANC_TT_CHECK)
@@ -8466,7 +8516,7 @@ int anc_disable(void)
     }
 #endif
 
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
     if (( anc_3ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
 #if defined(ANC_FB_CHECK) || defined(ANC_FF_CHECK) || defined(ANC_TT_CHECK)
         codec->REG_0D0 &= ~CODEC_CODEC_ANC_ENABLE_CH1;
@@ -8509,7 +8559,7 @@ int anc_set_ff_and_tt_gain(int32_t gain_ff_l, int32_t gain_ff_r,int32_t gain_tt_
 #endif
     }
 #endif
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
     if (( anc_3ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
         ff_ramp_gain_r = gain_ff_r;
 
@@ -8520,8 +8570,8 @@ int anc_set_ff_and_tt_gain(int32_t gain_ff_l, int32_t gain_ff_r,int32_t gain_tt_
         }
     }
 #endif
-#if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
-    if (anc_output_ch_map & AUD_CHANNEL_MAP_CH1) {
+#if (defined(ANC_TT_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+    if ((anc_4ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
 #if defined(AUDIO_ANC_TT_HW)
         tt_ramp_gain_r = gain_tt_r;
         if (iir3_coef_using == 0) {
@@ -8713,7 +8763,7 @@ int anc_set_gain(int32_t gain_ch_l, int32_t gain_ch_r,enum ANC_TYPE_T anc_type)
             }
         }
 #endif
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
         if (( anc_3ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
             ff_ramp_gain_r = gain_ch_r;
             if (iir2_coef_using == 0) {
@@ -8738,8 +8788,8 @@ int anc_set_gain(int32_t gain_ch_l, int32_t gain_ch_r,enum ANC_TYPE_T anc_type)
             }
         }
 #endif
-#if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
-        if (anc_output_ch_map & AUD_CHANNEL_MAP_CH1) {
+#if (defined(ANC_TT_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+        if ((anc_4ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
             tt_ramp_gain_r = gain_ch_r;
             if (iir3_coef_using == 0) {
                 iir3_gaina_cfg_gain();
@@ -8848,12 +8898,24 @@ int anc_get_gain(int32_t *gain_ch_l, int32_t *gain_ch_r,enum ANC_TYPE_T anc_type
 #endif
     }
 #endif
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
     if (( anc_3ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
         if (anc_type & ANC_FEEDFORWARD) {
             //Get the FF gain;
             *gain_ch_r = ff_ramp_gain_r;
         }
+    }
+#endif
+
+#if (defined(ANC_TT_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+    if ((anc_4ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
+#if defined(AUDIO_ANC_TT_HW)
+        if (anc_type & ANC_TALKTHRU)
+        {
+            //Set the TT gain;
+            *gain_ch_r = tt_ramp_gain_r;
+        }
+#endif
     }
 #endif
 
@@ -8863,13 +8925,6 @@ int anc_get_gain(int32_t *gain_ch_l, int32_t *gain_ch_r,enum ANC_TYPE_T anc_type
             //Get the FB gain;
             *gain_ch_r = fb_ramp_gain_r;
         }
-#if defined(AUDIO_ANC_TT_HW)
-        if (anc_type & ANC_TALKTHRU)
-        {
-            //Set the TT gain;
-            *gain_ch_r = tt_ramp_gain_r;
-        }
-#endif
 #if defined(AUDIO_ANC_FB_MC_HW)
         if (anc_type & ANC_MUSICCANCLE) {
             //Set the MC gain;
@@ -8917,7 +8972,7 @@ int anc_get_cfg_gain(int32_t *gain_ch_l, int32_t *gain_ch_r,enum ANC_TYPE_T anc_
     }
 #endif
 
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
     if (( anc_3ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
         if (anc_type & ANC_FEEDFORWARD) {
             //Get the max FF gain;
@@ -8926,18 +8981,23 @@ int anc_get_cfg_gain(int32_t *gain_ch_l, int32_t *gain_ch_r,enum ANC_TYPE_T anc_
     }
 #endif
 
+#if (defined(ANC_TT_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if defined(AUDIO_ANC_TT_HW)
+    if (( anc_4ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
+        if (anc_type & ANC_TALKTHRU) {
+            //Get the TT gain;
+            *gain_ch_r = max_tt_gain_r;
+        }
+    }
+#endif
+#endif
+
 #if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
     if (anc_output_ch_map & AUD_CHANNEL_MAP_CH1) {
         if (anc_type & ANC_FEEDBACK) {
             //Get the max FB gain;
             *gain_ch_r = max_fb_gain_r;
         }
-#if defined(AUDIO_ANC_TT_HW)
-        if (anc_type & ANC_TALKTHRU) {
-            //Get the TT gain;
-            *gain_ch_r = max_tt_gain_r;
-        }
-#endif
 #if defined(AUDIO_ANC_FB_MC_HW)
         if (anc_type & ANC_MUSICCANCLE) {
             //Get the MC gain;
@@ -8953,7 +9013,9 @@ int anc_get_cfg_gain(int32_t *gain_ch_l, int32_t *gain_ch_r,enum ANC_TYPE_T anc_
 
 void  anc_set_ch_map( int32_t ch_map )
 {
-#if defined(ANC_3FF_ENABLE) || defined(AUDIO_PSAP_EQ_HW)
+    TRACE(0, "%s: ch_map(0x%x)", __func__, ch_map);
+
+#if defined(AUDIO_PSAP_EQ_HW)
     anc_output_ch_map = AUD_CHANNEL_MAP_CH0;
 #else
     anc_output_ch_map = ch_map;
@@ -8993,7 +9055,7 @@ void  anc_howling_check_enable(int32_t flag )
     }
 #endif
 
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
     if (( anc_3ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
 #if defined(ANC_FF_CHECK) || defined(ANC_FB_CHECK) || defined(ANC_TT_CHECK)
         if (fb_check_open_flag == 1) {
@@ -9051,8 +9113,8 @@ void anc_howling_gain_reset(void)
     }
 #endif
 
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
-    if (( anc_3ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
+#if (defined(ANC_FF_R_TO_L) || defined(ANC_TT_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+    if ((anc_3ff_enable_flag == 1) || (anc_4ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
 #if defined(ANC_FF_CHECK)
         ff_howling_gain_r = HOWLING_GAIN_0dB;
         if (iir2_coef_using == 0) {
@@ -9188,7 +9250,7 @@ int anc_set_switching_delay(ANC_SWITCHING_DELAY  anc_switching_delay,enum ANC_TY
         codec->REG_248 |= CODEC_CODEC_IIR0_ENABLE;
 #endif
 
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
         codec->REG_250 &= ~CODEC_CODEC_IIR2_ENABLE;
         if (( anc_3ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
             anc_gain_ff_iir_coefs0_r[0].a1 = -iir_coef_gain_ramp.coef_a[1];
@@ -9229,9 +9291,9 @@ int anc_set_switching_delay(ANC_SWITCHING_DELAY  anc_switching_delay,enum ANC_TY
         codec->REG_24C |= CODEC_CODEC_IIR1_ENABLE;
 #endif
 
-#if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
+#if (defined(ANC_TT_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
         codec->REG_254 &= ~CODEC_CODEC_IIR3_ENABLE;
-        if (anc_output_ch_map & AUD_CHANNEL_MAP_CH1) {
+        if ((anc_4ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
             anc_gain_tt_iir_coefs0_r[0].a1 = -iir_coef_gain_ramp.coef_a[1];
             anc_gain_tt_iir_coefs0_r[0].a2 = -iir_coef_gain_ramp.coef_a[2];
             anc_gain_tt_iir_coefs0_r[0].b0 = iir_coef_gain_ramp.coef_b[0];
@@ -9420,7 +9482,7 @@ int anc_howling_set(ANC_HOWLING_WINDOW window, ANC_HOWLING_THRESHOLD threshold)
     }
 #endif
 
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
     if (( anc_3ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
         if (fb_check_open_flag) {
             codec->REG_134 &= ~CODEC_CODEC_FB_CHECK_ENABLE_CH1;
@@ -9586,7 +9648,7 @@ int anc_limiter_enable(enum ANC_TYPE_T anc_type)
     }
 #endif
 
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
     if (( anc_3ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
 #if defined(ANC_LIMITER_FF)
         if (anc_type & ANC_FEEDFORWARD) {
@@ -9597,14 +9659,19 @@ int anc_limiter_enable(enum ANC_TYPE_T anc_type)
     }
 #endif
 
-#if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
-    if (anc_output_ch_map & AUD_CHANNEL_MAP_CH1) {
+#if (defined(ANC_TT_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+    if ((anc_4ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
 #if defined(ANC_LIMITER_TT) && defined(AUDIO_ANC_TT_HW)
         if (anc_type & ANC_TALKTHRU) {
             //Enable the TT limiter;
             codec->REG_254 &= ~CODEC_CODEC_IIR3_LMT_BYPASS;
         }
 #endif
+    }
+#endif
+
+#if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
+    if (anc_output_ch_map & AUD_CHANNEL_MAP_CH1) {
 #if defined(ANC_LIMITER_FB)
         if (anc_type & ANC_FEEDBACK) {
             //Enable the FB limiter;
@@ -9655,7 +9722,7 @@ int anc_limiter_disable(enum ANC_TYPE_T anc_type)
 #endif
     }
 #endif
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
     if (( anc_3ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
 #if defined(ANC_LIMITER_FF)
         if (anc_type & ANC_FEEDFORWARD) {
@@ -9666,14 +9733,19 @@ int anc_limiter_disable(enum ANC_TYPE_T anc_type)
     }
 #endif
 
-#if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
-    if (anc_output_ch_map & AUD_CHANNEL_MAP_CH1) {
+#if (defined(ANC_TT_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+    if (( anc_4ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
 #if defined(ANC_LIMITER_TT) && defined(AUDIO_ANC_TT_HW)
         if (anc_type & ANC_TALKTHRU) {
             //Disable the TT limiter;
             codec->REG_254 |= CODEC_CODEC_IIR3_LMT_BYPASS;
         }
 #endif
+    }
+#endif
+
+#if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
+    if (anc_output_ch_map & AUD_CHANNEL_MAP_CH1) {
 #if defined(ANC_LIMITER_FB)
         if (anc_type & ANC_FEEDBACK) {
             //Disable the FB limiter;
@@ -9746,7 +9818,7 @@ int anc_limiter_threhold_set(enum ANC_TYPE_T anc_type,int32_t threhold_db)
     }
 #endif
 
-#if (defined(ANC_3FF_ENABLE) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
     if (( anc_3ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
 #if defined(ANC_LIMITER_FF)
                 if (anc_type & ANC_FEEDFORWARD) {
@@ -9760,8 +9832,8 @@ int anc_limiter_threhold_set(enum ANC_TYPE_T anc_type,int32_t threhold_db)
     }
 #endif
 
-#if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
-    if (anc_output_ch_map & AUD_CHANNEL_MAP_CH1) {
+#if (defined(ANC_TT_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+    if ((anc_4ff_enable_flag == 1) || (anc_output_ch_map & AUD_CHANNEL_MAP_CH1)) {
 #if defined(ANC_LIMITER_TT) && defined(AUDIO_ANC_TT_HW)
         if (anc_type & ANC_TALKTHRU) {
             //limiter threshold, 0dB: 0x7fffff
@@ -9771,7 +9843,11 @@ int anc_limiter_threhold_set(enum ANC_TYPE_T anc_type,int32_t threhold_db)
             codec->REG_25C |= CODEC_CODEC_IIR3_LMT_TH_UPDATE;
         }
 #endif
+    }
+#endif
 
+#if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
+    if (anc_output_ch_map & AUD_CHANNEL_MAP_CH1) {
 #if defined(ANC_LIMITER_FB)
         if (anc_type & ANC_FEEDBACK) {
             //limiter threshold, 0dB: 0x7fffff
@@ -9793,4 +9869,17 @@ int anc_limiter_threhold_set(enum ANC_TYPE_T anc_type,int32_t threhold_db)
     }
 #endif
     return 0;
+}
+
+void anc_tt_pass_mc_enable(bool en)
+{
+    TRACE(0, "%s: en(%d)..", __func__, en);
+
+    if (en) {
+        codec->REG_33C &= ~(CODEC_CODEC_TT_OUT_OFF_CH0|CODEC_CODEC_TT_OUT_OFF_CH1);
+        codec->REG_33C |= (CODEC_CODEC_TT_PDU_OFF_CH0|CODEC_CODEC_TT_PDU_OFF_CH1);
+    } else {
+        codec->REG_33C |= (CODEC_CODEC_TT_OUT_OFF_CH0|CODEC_CODEC_TT_OUT_OFF_CH1);
+        codec->REG_33C &= ~(CODEC_CODEC_TT_PDU_OFF_CH0|CODEC_CODEC_TT_PDU_OFF_CH1);
+    }
 }
