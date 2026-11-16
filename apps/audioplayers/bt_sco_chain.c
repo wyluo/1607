@@ -24,6 +24,8 @@
 #include "bt_sco_chain_cfg.h"
 #include "bt_sco_chain_tuning.h"
 #include "adaptive_volume.h"
+#include "app_bt_media_manager.h"
+
 #if defined(SPEECH_TX_2MIC_NS4) || defined(SPEECH_TX_3MIC_NS)
 #include "app_anc.h"
 #endif
@@ -114,6 +116,7 @@ extern const SpeechConfig speech_msbc_cfg_default;
 extern const SpeechConfig speech_le_cfg_default;
 #endif
 static SpeechConfig *speech_cfg = NULL;
+static POSSIBLY_UNUSED bool g_bt_call_flag = false;
 
 FrameResizeState *speech_frame_resize_st = NULL;
 
@@ -325,7 +328,6 @@ static int speech_sco_frame_len = 240;
 static bool speech_tx_frame_resizer_enable = false;
 static bool speech_rx_frame_resizer_enable = false;
 
-extern bool is_le_call_mode(void);
 extern bool bt_sco_codec_is_cvsd(void);
 
 static int32_t _speech_tx_process_(void *pcm_buf, void *ref_buf, int32_t *pcm_len);
@@ -666,13 +668,12 @@ int speech_rx_init(int sample_rate, int frame_len)
 
 #if defined(SPEECH_RX_NS2FLOAT)
 #ifdef BT_SCO_LOW_RAM
-#if BLE_AUDIO_ENABLED
-    if (is_le_call_mode()) {
-        speech_rx_ns2float_st = speech_ns2float_create_with_custom_allocator(sample_rate, frame_len, SPEECH_RX_NS2FLOAT_CORE, &speech_cfg->rx_ns2float, default_allocator());
-    } else
-#endif
-    {
+    if (bt_media_is_media_active_by_type(BT_STREAM_VOICE)) {
+        g_bt_call_flag = true;
         speech_rx_ns2float_st = speech_ns2float_create_with_custom_allocator(sample_rate, frame_len/2, SPEECH_RX_NS2FLOAT_CORE, &speech_cfg->rx_ns2float, default_allocator());
+    } else {
+        g_bt_call_flag = false;
+        speech_rx_ns2float_st = speech_ns2float_create_with_custom_allocator(sample_rate, frame_len, SPEECH_RX_NS2FLOAT_CORE, &speech_cfg->rx_ns2float, default_allocator());
     }
 #else
     speech_rx_ns2float_st = speech_ns2float_create_with_custom_allocator(sample_rate, frame_len, SPEECH_RX_NS2FLOAT_CORE, &speech_cfg->rx_ns2float, default_allocator());
@@ -1850,14 +1851,11 @@ int32_t _speech_rx_process_(void *pcm_buf, int32_t *_pcm_len)
 #if defined(SPEECH_RX_NS2FLOAT)
     int32_t POSSIBLY_UNUSED *pcm_buf32 = (int32_t *)pcm_buf;
 #ifdef BT_SCO_LOW_RAM
-#if BLE_AUDIO_ENABLED
-    if (is_le_call_mode()) {
-        speech_ns2float_process_int24(speech_rx_ns2float_st, pcm_buf, pcm_len);
-    } else
-#endif
-    {
+    if (g_bt_call_flag) {
         speech_ns2float_process_int24(speech_rx_ns2float_st, pcm_buf32, pcm_len/2);
         speech_ns2float_process_int24(speech_rx_ns2float_st, pcm_buf32+pcm_len/2, pcm_len/2);
+    } else {
+        speech_ns2float_process_int24(speech_rx_ns2float_st, pcm_buf, pcm_len);
     }
 #else
     speech_ns2float_process_int24(speech_rx_ns2float_st, pcm_buf, pcm_len);
@@ -1888,14 +1886,11 @@ int32_t _speech_rx_process_(void *pcm_buf, int32_t *_pcm_len)
         pcm_buf16[i] = (int16_t)(pcm_buf16[i] * 0.94);
     }
 #ifdef BT_SCO_LOW_RAM
-#if BLE_AUDIO_ENABLED
-    if (is_le_call_mode()) {
-        speech_ns2float_process(speech_rx_ns2float_st, pcm_buf, pcm_len);
-    } else
-#endif
-    {
+    if (g_bt_call_flag) {
         speech_ns2float_process(speech_rx_ns2float_st, pcm_buf16, pcm_len/2);
         speech_ns2float_process(speech_rx_ns2float_st, pcm_buf16+pcm_len/2, pcm_len/2);
+    } else {
+        speech_ns2float_process(speech_rx_ns2float_st, pcm_buf, pcm_len);
     }
 #else
     speech_ns2float_process(speech_rx_ns2float_st, pcm_buf, pcm_len);

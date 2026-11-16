@@ -164,6 +164,9 @@ bool app_bt_is_a2dp_disconnected(uint8_t device_id);
 void app_a2dp_force_disconnect(uint8_t device_id,uint8_t reason);
 
 bool app_a2dp_curr_data_need_receive(uint8_t device_id);
+
+void app_avrcp_stop_recv_abs_vol_timer(uint8_t device_id);
+
 #ifdef A2DP_STREAM_DETECT_NO_DECODE
 typedef enum {
     MUTE_TIME,

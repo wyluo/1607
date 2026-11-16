@@ -748,6 +748,26 @@ struct aac_codec_cap {
 #define FLEN_SELECT_10MS              0x80
 #define FLEN_SELECT_MASK              0xc0
 
+#define LHDCV5_LOSSLESS_MODE          0x80
+#define LHDCV5_LOSSLESS_96K           0x10
+#define LHDCV5_LOSSLESS_24BIT         0x20
+
+#define LHDCV5_LOSSLESS_RAW           0x80
+#define LHDCV5_LOSSLESS_NEW_NBR       0x40
+
+#define LHDCV5_LOSSLESS_EXT_MBR_20    0x20
+
+#define LHDCV5_NEW_MMBR               0x40
+#define LDHCV5_EX_MBR                 0x0e
+
+#define LHDCV5_FLEN_5MS               0x10
+#define LHDCV5_FLEN_10MS              0x40
+#define LHDCV5_FLEN_2P5MS             0x80
+
+#define FLEN_SELECT_2P5MS             0x40
+#define FLEN_SELECT_10MS              0x80
+#define FLEN_SELECT_MASK              0xc0
+
 #define LHDCV5_CODEC_AR_EN            0x01
 #define LHDCV5_CODEC_JAS_EN           0x02
 #define LHDCV5_CODEC_MATE_EN          0x04

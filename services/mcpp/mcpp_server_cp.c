@@ -26,9 +26,13 @@
 #ifdef APP_MCPP_BTH_CP
 #include "cp_accel.h"
 
-#define MCPP_CP_DETECTION_RESULT_MAX_LEN  MCPP_RPC_DATA_CMD_PACKAGE_MAX_SIZE
-#define MCPP_CP_CTL_TO_CLIENT_MAX_LEN      MCPP_RPC_DATA_CMD_PACKAGE_MAX_SIZE
-#define MCPP_CP_WAIT_IDLE_TIMEOUT_MS       (3000)
+/* Fixed-size staging buffers in the CP BSS section for cp_accel events. This
+ * CP-only hop does not go through mcx, so it keeps a compile-time bound of its
+ * own, independent of the variable-length mcx RPC data path. */
+#define MCPP_CP_STAGING_BUF_MAX_LEN       (400)
+#define MCPP_CP_DETECTION_RESULT_MAX_LEN  MCPP_CP_STAGING_BUF_MAX_LEN
+#define MCPP_CP_CTL_TO_CLIENT_MAX_LEN     MCPP_CP_STAGING_BUF_MAX_LEN
+#define MCPP_CP_WAIT_IDLE_TIMEOUT_MS      (3000)
 
 static MCPP_CP_BSS_LOC struct {
     bool valid;

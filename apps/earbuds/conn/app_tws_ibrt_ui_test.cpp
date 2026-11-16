@@ -135,170 +135,120 @@ SRAM_TEXT_LOC int get_ibrt_ch(void){
 }
 #endif
 
-void print_bd_addr(const uint8_t *bd_addr, const char *string)
-{
-    if (bd_addr == NULL)
-    {
-        TRACE(1, "Error: BD_ADDR pointer is NULL!\n");
-        return;
-    }
-
-    const char *addr_label = "unknown";
-    if (string != NULL && strlen(string) > 0)
-    {
-        addr_label = string;
-    }
-
-    TRACE(1, "%s power_on_bt_addr: %02X:%02X:%02X:%02X:%02X:%02X\n",
-           addr_label,
-           bd_addr[0], bd_addr[1], bd_addr[2],
-           bd_addr[3], bd_addr[4], bd_addr[5]);
-}
-
-static int bd_addr_compare(const uint8_t *addr1, const uint8_t *addr2)
-{
-    if (addr1 == NULL || addr2 == NULL)
-    {
-        return 0;
-    }
-
-    print_bd_addr(addr1,"local_addr_compare");
-    print_bd_addr(addr2,"peer_addr_compare");
-
-    for (int i = 0; i < BD_ADDR_LEN; i++)
-    {
-        if (addr1[i] > addr2[i])
-        {
-            return 1;
-        }
-        else if (addr1[i] < addr2[i])
-        {
-            return -1;
-        }
-        else if (addr1[i] == addr2[i])
-        {
-            continue;
-        }
-    }
-
-    return 0;
-}
-
 WEAK void app_ibrt_initialize_nv_role_callback(void *config, void *record_env)
 {
-    if (config == NULL || record_env == NULL) {
-        TRACE(1, "Error: config/record_env pointer is NULL!\n");
-        return;
-    }
-
-    TRACE(1,"%s",__func__);
+    TRACE(1, "%s", __func__);
     ibrt_config_t *ibrt_config = (ibrt_config_t *)config;
     nvrecord_env_t *nvrecord_env = (struct nvrecord_env_t *)record_env;
 
-    uint8_t local_bt_addr[BD_ADDR_LEN] = {0};
-    if (memcmp(ibrt_config->local_addr.address, local_bt_addr, BD_ADDR_LEN) == 0)
+    for (uint8_t index = 0; index < BT_BD_ADDR_LEN; ++index)
     {
-        factory_section_original_btaddr_get(local_bt_addr);
-        memcpy(ibrt_config->local_addr.address, local_bt_addr, BD_ADDR_LEN);
-    }
-    else
-    {
-        memcpy(local_bt_addr, ibrt_config->local_addr.address, BD_ADDR_LEN);
+        if (ibrt_config->local_addr.address[index] < ibrt_config->peer_addr.address[index])
+        {
+            ibrt_config->nv_role = BT_IBRT_MASTER;
+            break;
+        }
+        else
+        {
+            ibrt_config->nv_role = BT_IBRT_SLAVE;
+            break;
+        }
     }
 
-    uint8_t peer_bt_addr[BD_ADDR_LEN] = {0};
-    memcpy(peer_bt_addr, nvrecord_env->ibrt_mode.record.bdAddr.address, BD_ADDR_LEN);
-
-    int cmp_result = bd_addr_compare(local_bt_addr, peer_bt_addr);
-    if (cmp_result == 0)
+#ifdef BESUI_TWS_EN
+    static const uint8_t zero_bd[BT_BD_ADDR_LEN] = {0};
+    if(memcmp(nvrecord_env->another_addr, zero_bd, BT_BD_ADDR_LEN))
     {
-        ibrt_config->nv_role = BT_IBRT_MASTER;
-        TRACE(2, "Local addr equals peer addr, set as NV_MASTER\n");
+        if(besui_get_lr_sta() == LEFT_SIDE)
+        {
+            ibrt_config->nv_role = BT_IBRT_SLAVE;
+        }
+        else if(besui_get_lr_sta() == RIGHT_SIDE)
+        {
+            ibrt_config->nv_role = BT_IBRT_MASTER;
+        }
     }
-    else
-    {
-        ibrt_config->nv_role = BT_IBRT_SLAVE;
-        TRACE(2, "Local addr not equal to peer addr, set as NV_SLAVE\n");
-    }
+#endif
 
     nvrecord_env->ibrt_mode.mode = ibrt_config->nv_role;
 }
 
-static void generate_default_peer_addr(const uint8_t *local_addr, uint8_t *peer_addr)
-{
-    if (local_addr == NULL || peer_addr == NULL)
-    {
-        TRACE(1, "Error: local/peer addr pointer is NULL!\n");
-        memset(peer_addr, 0, BD_ADDR_LEN);
-        return;
-    }
-
-    struct nvrecord_env_t *nvrecord_env;
-
-    nv_record_env_get(&nvrecord_env);
-
-    if (nvrecord_env)
-    {
-        memcpy(peer_addr, nvrecord_env->ibrt_mode.record.bdAddr.address, BD_ADDR_LEN);
-    }
-}
-
 int app_ibrt_ui_v2_test_config_load(void *config)
 {
-
     ibrt_config_t *ibrt_config = (ibrt_config_t *)config;
-    struct nvrecord_env_t *nvrecord_env;
-
+    struct nvrecord_env_t *nvrecord_env = NULL;
     nv_record_env_get(&nvrecord_env);
+
     factory_section_original_btaddr_get(ibrt_config->local_addr.address);
-
-    print_bd_addr(ibrt_config->local_addr.address,"local");
-
-    app_ibrt_initialize_nv_role_callback(ibrt_config, nvrecord_env);
-    TRACE(1,"mode:%d",nvrecord_env->ibrt_mode.mode);
-#ifdef IBRT_RIGHT_MASTER
-    if (BT_IBRT_MASTER == nvrecord_env->ibrt_mode.mode)
+    const uint8_t *peer_addr = nv_record_get_ibrt_peer_addr();
+    memcpy(ibrt_config->peer_addr.address, peer_addr, BT_BD_ADDR_LEN);
+#ifdef BESUI_TWS_EN
+    BESUI_TRACE(0,"[UIADDR]%s, peer_addr1:", __func__);
+    DUMP8("0x%02X ", ibrt_config->peer_addr.address, BT_BD_ADDR_LEN);
+    BESUI_TRACE(0,"[UIADDR]%s, another_addr1:", __func__);
+    DUMP8("0x%02X ", nvrecord_env->another_addr, BT_BD_ADDR_LEN);
+    uint8_t btAddr[6] = {0};
+    if(memcmp(nvrecord_env->another_addr, btAddr, BT_BD_ADDR_LEN))
     {
-        ibrt_config->audio_chnl_sel = A2DP_AUDIO_CHANNEL_SELECT_RCHNL;
-        bts_tws_if_set_local_side(BT_LOCATION_RIGHT);
-        generate_default_peer_addr(ibrt_config->local_addr.address,ibrt_config->peer_addr.address);
-    }
-    else if (BT_IBRT_SLAVE == nvrecord_env->ibrt_mode.mode)
-    {
-        ibrt_config->audio_chnl_sel = A2DP_AUDIO_CHANNEL_SELECT_LCHNL;
-        bts_tws_if_set_local_side(BT_LOCATION_LEFT);
-        generate_default_peer_addr(ibrt_config->local_addr.address,ibrt_config->peer_addr.address);
-    }
-    else
-    {
-        ibrt_config->nv_role = BT_IBRT_UNKNOWN;
-        ibrt_config->audio_chnl_sel = A2DP_AUDIO_CHANNEL_SELECT_STEREO;
-    }
-#else
-    if (BT_IBRT_SLAVE == nvrecord_env->ibrt_mode.mode)
-    {
-        ibrt_config->audio_chnl_sel = A2DP_AUDIO_CHANNEL_SELECT_RCHNL;
-        bts_tws_if_set_local_side(BT_LOCATION_RIGHT);
-        generate_default_peer_addr(ibrt_config->local_addr.address,ibrt_config->peer_addr.address);
-    }
-    else if (BT_IBRT_MASTER == nvrecord_env->ibrt_mode.mode)
-    {
-        ibrt_config->audio_chnl_sel = A2DP_AUDIO_CHANNEL_SELECT_LCHNL;
-        bts_tws_if_set_local_side(BT_LOCATION_LEFT);
-        generate_default_peer_addr(ibrt_config->local_addr.address,ibrt_config->peer_addr.address);
-    }
-    else
-    {
-        ibrt_config->nv_role = BT_IBRT_UNKNOWN;
-        ibrt_config->audio_chnl_sel = A2DP_AUDIO_CHANNEL_SELECT_STEREO;
+    // #ifdef EVB_DEMO_EN
+    //     memcpy(btAddr, ibrt_config->local_addr.address, BT_BD_ADDR_LEN);
+    //     btAddr[0] ^= 0x01;
+    // #else
+        memcpy(btAddr, nvrecord_env->another_addr, sizeof(nvrecord_env->another_addr));   
+    // #endif
+        memcpy(ibrt_config->peer_addr.address, btAddr, BT_BD_ADDR_LEN);
+        BESUI_TRACE(0,"[UIADDR]%s, peer_addr2:", __func__);
+        DUMP8("0x%02X ", ibrt_config->peer_addr.address, BT_BD_ADDR_LEN);
     }
 #endif
-    print_bd_addr(ibrt_config->peer_addr.address,"peer_addr");
-    print_bd_addr(nvrecord_env->ibrt_mode.record.bdAddr.address,"nv_peer_addr");
+
+    app_ibrt_initialize_nv_role_callback(ibrt_config, nvrecord_env);
+
+    TRACE(1, "mode: %d", nvrecord_env->ibrt_mode.mode);
+
+    bt_location_t location = BT_LOCATION_UNKNOWN;
+    ibrt_config->audio_chnl_sel = A2DP_AUDIO_CHANNEL_SELECT_STEREO;
+    switch (nvrecord_env->ibrt_mode.mode)
+    {
+#ifdef IBRT_RIGHT_MASTER
+        case BT_IBRT_MASTER:
+            location = BT_LOCATION_RIGHT;
+            ibrt_config->audio_chnl_sel = A2DP_AUDIO_CHANNEL_SELECT_RCHNL;
+        break;
+        case BT_IBRT_SLAVE:
+            location = BT_LOCATION_LEFT;
+            ibrt_config->audio_chnl_sel = A2DP_AUDIO_CHANNEL_SELECT_LCHNL;
+        break;
+#else
+        case BT_IBRT_MASTER:
+            location = BT_LOCATION_LEFT;
+            ibrt_config->audio_chnl_sel = A2DP_AUDIO_CHANNEL_SELECT_LCHNL;
+        break;
+        case BT_IBRT_SLAVE:
+            location = BT_LOCATION_RIGHT;
+            ibrt_config->audio_chnl_sel = A2DP_AUDIO_CHANNEL_SELECT_RCHNL;
+        break;
+#endif
+    }
+
+#ifdef BESUI_TWS_EN
+    if(besui_get_lr_sta() == LEFT_SIDE)
+    {
+        ibrt_config->audio_chnl_sel = A2DP_AUDIO_CHANNEL_SELECT_LCHNL;
+        location = BT_LOCATION_LEFT;
+    }
+    else if(besui_get_lr_sta() == RIGHT_SIDE)
+    {
+        ibrt_config->audio_chnl_sel = A2DP_AUDIO_CHANNEL_SELECT_RCHNL;
+        location = BT_LOCATION_RIGHT;
+    }
+#endif
+
+    bta_tws_set_location(location);
+
 #if defined(A2DP_SBC_PLC_ENABLED)
     ch_select = ibrt_config->audio_chnl_sel;
 #endif
-    bts_core_set_ui_role(nvrecord_env->ibrt_mode.mode);
 
     return 0;
 }

@@ -490,7 +490,7 @@ int8 l2cap_proto_register(uint8_t proto_id, uint16_t struct_size, bt_proto_conn_
 int8 l2cap_channel_close(uint8 device_id, l2cap_channel_t *channel, uint8 reason);
 void l2cap_ble_datarecv_callback(uint16_t connhdl, struct pp_buff *ppb);
 void l2cap_send_frame_done(uint16_t connhdl, struct pp_buff *ppb);
-void l2cap_create_besaud_extra_channel(void* remote, bt_l2cap_callback_t l2cap_callback);
+void l2cap_create_besaud_channel(void* remote, bt_l2cap_callback_t l2cap_callback, uint16 psm, uint16 cid);
 void l2cap_find_and_free_pending_avdtp_channel(struct bdaddr_t* remote);
 uint16 l2cap_get_converted_psm_from_handle(uint32 l2cap_handle);
 uint16_t l2cap_get_tx_mtu(uint32 l2cap_handle);

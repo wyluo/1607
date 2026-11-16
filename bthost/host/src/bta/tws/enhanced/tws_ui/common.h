@@ -25,6 +25,7 @@ struct ui_attribute_t
     bool ibrt_whitelist;
     // bool standalone_hfp_streaming_master_expected;
     bool dedicated_activity_for_scan;
+    bool disable_scan_when_all_record_connected;
     bool sync_nvrec_minimal;
 
     bool enter_pairing_mode_when_all_disconnected;
@@ -45,6 +46,8 @@ struct ui_attribute_t
     uint16_t lea_reconnect_duration_when_device_supervision_timeout;
 
     uint16_t delay_page_after_page_timeout;
+
+    bool preserve_record_when_auth_failed;
 };
 
 enum box_state_t : uint8_t
@@ -131,7 +134,8 @@ struct ui_summary_t
     struct cod_pair_t local_latest_cods;
     struct cod_pair_t peer_latest_cods;
 
-    struct bdaddr_t lowest_priority;
+    struct bdaddr_t devices_by_priority[DEVICE_TARGET_CONTEXT_NUM_MAX];
+    uint8_t devices_count;
 };
 
 enum page_executor_t : uint8_t

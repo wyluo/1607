@@ -667,6 +667,8 @@ static void fill_tws_attributes(bta_tws_attributes_t *attributes)
 
     attributes->always_interlaced_scan                         = true;
 
+    attributes->disable_scan_when_all_record_connected         = false;
+
     attributes->disallow_reconnect_bt_device_in_streaming_state = true;
 
     attributes->disallow_reconnect_tws_in_streaming_state      = false;
@@ -697,6 +699,8 @@ static void fill_tws_attributes(bta_tws_attributes_t *attributes)
     attributes->nv_merge_scope                                 = BTA_TWS_NV_MERGE_SCOPE_MINIMAL;
 
     attributes->afh_assess_policy                              = BTA_TWS_AFH_ASSESS_POLICY_ON_STREAMING;
+
+    attributes->preserve_record_when_auth_failed               = false;
 }
 
 void app_bta_init(void)

@@ -517,6 +517,16 @@ int audio_eq_set_cfg_full(const FIR_CFG_T *fir_cfg,
 #else
                     hw_iir_cfg_dac = hw_codec_iir_get_cfg(sample_rate_hw_dac_iir, &iir_cfg_mix);
 #endif
+#else
+#if defined(__IIR_EQ_PROCESS_LR_2CH__)
+                    hw_iir_cfg_dac = hw_codec_iir_get_cfg(sample_rate_hw_dac_iir,iir_cfg);
+                    memcpy(&(hw_iir_cfg_dac_total.iir_filtes_l),&(hw_iir_cfg_dac->iir_filtes_l),sizeof(HW_CODEC_IIR_FILTERS_T));
+
+                    hw_iir_cfg_dac = hw_codec_iir_get_cfg(sample_rate_hw_dac_iir,iir_cfg_2);
+                    memcpy(&(hw_iir_cfg_dac_total.iir_filtes_r),&(hw_iir_cfg_dac->iir_filtes_l),sizeof(HW_CODEC_IIR_FILTERS_T));
+#else
+                    hw_iir_cfg_dac = hw_codec_iir_get_cfg(sample_rate_hw_dac_iir,iir_cfg);
+#endif
 #endif
                 }
 #if defined(__IIR_EQ_PROCESS_LR_2CH__)

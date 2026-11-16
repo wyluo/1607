@@ -606,9 +606,44 @@ static const char * const gaf_playback_stream_str[] =
     "TRIGGERED",
 };
 
+static GAF_AUDIO_STAREM_STATE_CB gaf_audio_status_changed_cb = NULL;
+int32_t gaf_audio_status_changed_callback_register(GAF_AUDIO_STAREM_STATE_CB cb)
+{
+    gaf_audio_status_changed_cb = cb;
+    return 0;
+}
+
+static void gaf_audio_status_updated_callback(bool on)
+{
+    if (gaf_audio_status_changed_cb)
+    {
+        if (on)
+        {
+            TRACE(0, "gaf audio is started.");
+            gaf_audio_status_changed_cb(GAF_AUDIO_STARTED);
+        }
+        else
+        {
+            TRACE(0, "gaf audio is stopped.");
+            gaf_audio_status_changed_cb(GAF_AUDIO_STOPED);
+        }
+    }
+}
+
 void gaf_stream_common_update_playback_stream_state(GAF_AUDIO_STREAM_ENV_T* pStreamEnv,
     GAF_PLAYBACK_STREAM_STATE_E newState)
 {
+    if(newState != GAF_PLAYBACK_STREAM_IDLE &&
+       pStreamEnv->stream_context.playback_stream_state == GAF_PLAYBACK_STREAM_IDLE)
+    {
+        gaf_audio_status_updated_callback(true);
+    }
+    else if(newState == GAF_PLAYBACK_STREAM_IDLE &&
+            pStreamEnv->stream_context.capture_stream_state == GAF_CAPTURE_STREAM_IDLE)
+    {
+        gaf_audio_status_updated_callback(false);
+    }
+
     GAF_PLAYBACK_STREAM_STATE_E curState = pStreamEnv->stream_context.playback_stream_state;
 
     if (newState == curState)
@@ -665,6 +700,17 @@ static const char * const gaf_capture_stream_str[] =
 void gaf_stream_common_update_capture_stream_state(GAF_AUDIO_STREAM_ENV_T* pStreamEnv,
     GAF_CAPTURE_STREAM_STATE_E newState)
 {
+    if(newState != GAF_CAPTURE_STREAM_IDLE &&
+       pStreamEnv->stream_context.capture_stream_state == GAF_CAPTURE_STREAM_IDLE)
+    {
+        gaf_audio_status_updated_callback(true);
+    }
+    else if(newState == GAF_CAPTURE_STREAM_IDLE &&
+            pStreamEnv->stream_context.playback_stream_state == GAF_PLAYBACK_STREAM_IDLE)
+    {
+        gaf_audio_status_updated_callback(false);
+    }
+
     GAF_CAPTURE_STREAM_STATE_E curState = pStreamEnv->stream_context.capture_stream_state;
 
     if (newState == curState)
@@ -1283,6 +1329,7 @@ static const char * const gaf_stream_context_type_str[] =
     "Notification",
     "Alerts",
     "Emergency alarm",
+    "Dongle",
     "Unknown context",
 };
 
@@ -1310,8 +1357,10 @@ const char* gaf_stream_common_print_context(uint16_t context_bf)
             return gaf_stream_context_type_str[8];
         case BES_BLE_GAF_CONTEXT_TYPE_EMERGENCY_ALERT_BIT:
             return gaf_stream_context_type_str[9];
+        case BES_BLE_GAF_CONTEXT_TYPE_DONGLE_BIT:
+            return gaf_stream_context_type_str[10];
         default:
-            return gaf_stream_context_type_str[10];//BES intentional code.The size of gaf_stream_context_type_str is 10
+            return gaf_stream_context_type_str[11];//BES intentional code.The size of gaf_stream_context_type_str is 11
     }
 }
 

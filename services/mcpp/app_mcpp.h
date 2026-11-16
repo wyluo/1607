@@ -159,7 +159,27 @@ int32_t app_mcpp_broadcast_set_cfg(APP_MCPP_CONFIG_T *st,
  * @param ctl The control command to send.
  * @param ptr A pointer to load data. Sending data to or getting data from the server core
  * @param ptr_len The length of ptr.
- * @param sync_type Synchronous and asynchronous return control.
+ * @param sync_type Synchronous and asynchronous return control:
+ *                  APP_MCPP_SYNC: the request is dispatched to the mcpp server
+ *                      thread and the call blocks until that thread has executed
+ *                      the algo ctl, so ptr only needs to stay valid for the
+ *                      duration of this call. No async completion echo is
+ *                      delivered, so no ctl_async_handler is required.
+ *                  APP_MCPP_SYNC_IMMED: same blocking contract as APP_MCPP_SYNC,
+ *                      but the algo ctl is executed immediately in the
+ *                      dispatching context (caller context for a same-core
+ *                      server, receive context for a cross-core server) instead
+ *                      of the server thread. This is the legacy APP_MCPP_SYNC
+ *                      behaviour.
+ *                  APP_MCPP_ASYNC: returns after the request is acknowledged while the
+ *                      server still reads ptr afterwards from the server thread (algo
+ *                      ctl and completion echo). The caller must keep the buffer behind
+ *                      ptr unchanged and valid until the async handler registered via
+ *                      app_mcpp_ctl_async_cb_register() has been invoked. This applies
+ *                      to both cross-core and same-core servers.
+ *                  APP_MCPP_NOTIFY: fire-and-forget; the payload is copied when the
+ *                      request is dispatched, so ptr only needs to stay valid for the
+ *                      duration of this call.
  * @return
  */
 int32_t app_mcpp_send_ctl(APP_MCPP_CONFIG_T *st,
@@ -177,7 +197,27 @@ int32_t app_mcpp_send_ctl(APP_MCPP_CONFIG_T *st,
  * @param ctl The control command to send.
  * @param ptr A pointer to load data. Sending data to or getting data from the server core
  * @param ptr_len The length of ptr.
- * @param sync_type Synchronous and asynchronous return control.
+ * @param sync_type Synchronous and asynchronous return control:
+ *                  APP_MCPP_SYNC: the request is dispatched to the mcpp server
+ *                      thread and the call blocks until that thread has executed
+ *                      the algo ctl, so ptr only needs to stay valid for the
+ *                      duration of this call. No async completion echo is
+ *                      delivered, so no ctl_async_handler is required.
+ *                  APP_MCPP_SYNC_IMMED: same blocking contract as APP_MCPP_SYNC,
+ *                      but the algo ctl is executed immediately in the
+ *                      dispatching context (caller context for a same-core
+ *                      server, receive context for a cross-core server) instead
+ *                      of the server thread. This is the legacy APP_MCPP_SYNC
+ *                      behaviour.
+ *                  APP_MCPP_ASYNC: returns after the request is acknowledged while the
+ *                      server still reads ptr afterwards from the server thread (algo
+ *                      ctl and completion echo). The caller must keep the buffer behind
+ *                      ptr unchanged and valid until the async handler registered via
+ *                      app_mcpp_ctl_async_cb_register() has been invoked. This applies
+ *                      to both cross-core and same-core servers.
+ *                  APP_MCPP_NOTIFY: fire-and-forget; the payload is copied when the
+ *                      request is dispatched, so ptr only needs to stay valid for the
+ *                      duration of this call.
  * @return
  */
 int32_t app_mcpp_broadcast_send_ctl(APP_MCPP_CONFIG_T *st,

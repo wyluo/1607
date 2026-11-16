@@ -188,6 +188,10 @@ static void app_bt_sync_refresh_supervison_list(bool is_add, uint32_t opCode, ui
             continue;
         }
 
+        if (!(bt_sync_env.supervisorMask & (1u << idx))) {
+            continue;
+        }
+
         if (passedMs + 10 >= p_work->msTillTimeout)
         {
             uint32_t pre_idx = bt_sync_env.nearest_idx;

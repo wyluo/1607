@@ -94,11 +94,12 @@ endif
 
 ccflags-y += \
     -Iapps/audioplayers \
-	-Imultimedia/smf/demo/libs/sco \
+    -Imultimedia/smf/demo/libs/sco \
     -Imultimedia/algorithms/src/speech/src/process/common/inc \
     -Iservices/nv_section/aud_section \
     -Iservices/nv_section/include \
     -Iplatform/drivers/codec_dsp \
+    -Iservices/mcpp \
     $(AUDIO_ALGORITHMS_INCLUDES)
 
 ifeq ($(SPEECH_HIFI_V1),1)

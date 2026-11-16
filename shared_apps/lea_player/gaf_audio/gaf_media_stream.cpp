@@ -531,7 +531,7 @@ static int gaf_audio_flexible_playback_stream_start_handler(void* _pStreamEnv)
         pStreamEnv->stream_info.rx_algo_cfg.frame_len = (uint32_t)(pCommonInfo->codec_info.sample_rate * pCommonInfo->dma_info.frame_ms / 1000);
         pStreamEnv->stream_info.rx_algo_cfg.bits = pCommonInfo->dma_info.bits_depth;
 
-        if (gaf_stream_process_context_is_media(pStreamEnv->stream_info.bap_contextType)) {
+        if (gaf_stream_process_playback_is_media(pStreamEnv->stream_info.bap_contextType)) {
             pStreamEnv->stream_info.rx_algo_cfg.bypass = false;
         } else {
             pStreamEnv->stream_info.rx_algo_cfg.bypass = true;
@@ -551,7 +551,7 @@ static int gaf_audio_flexible_playback_stream_start_handler(void* _pStreamEnv)
         af_set_priority(AF_USER_AOB_PLAYBACK, af_ply_priority);
 
 #ifdef CODEC_DAC_MULTI_VOLUME_TABLE
-        if (gaf_stream_process_context_is_call(pStreamEnv->stream_info.bap_contextType)) {
+        if (gaf_stream_process_playback_is_call(pStreamEnv->stream_info.bap_contextType)) {
             hal_codec_set_dac_volume_table(codec_dac_hfp_vol, ARRAY_SIZE(codec_dac_hfp_vol));
         } else {
             hal_codec_set_dac_volume_table(codec_dac_a2dp_vol, ARRAY_SIZE(codec_dac_a2dp_vol));
@@ -826,7 +826,7 @@ static void gaf_audio_flexible_common_buf_init(GAF_AUDIO_STREAM_ENV_T * pStreamE
         gaf_stream_process_capture_buf_init(pStreamEnv->stream_info.bap_contextType);
 #endif
 
-        if (gaf_stream_process_context_is_live(pStreamEnv->stream_info.bap_contextType)) {
+        if (gaf_stream_process_capture_is_live(pStreamEnv->stream_info.bap_contextType)) {
             g_capture_ch_num = 1;
             g_speech_algo_ch_num = 1;
         } else {
@@ -970,10 +970,10 @@ GAF_STREAM_PLAYBACK_STATUS_E gaf_stream_get_playback_status(uint8_t con_lid)
 
 void gaf_stream_dump_dma_trigger_status()
 {
-    uint8_t context_id = 0;
+    uint8_t con_lid = 0;
+    uint16_t context_id = 0;
     uint8_t len = 0;
     char state_str[60];
-    uint8_t con_lid = 0;
     for (con_lid = 0; con_lid < AOB_COMMON_MOBILE_CONNECTION_MAX; con_lid++)
     {
         GAF_PLAYBACK_STREAM_STATE_E trigger_status = gaf_audio_stream_env[con_lid].stream_context.playback_stream_state;
@@ -1383,13 +1383,14 @@ static int gaf_audio_flexible_capture_stream_start_handler(void* _pStreamEnv)
 
 #if defined (VOICE_ASSIST_FIR_LMS_ENABLED) || defined (VOICE_ASSIST_FF_FIR_LMS)
         app_voice_assist_fir_lms_enable_fir(false);
+        app_voice_assist_fir_lms_destroy_fir_state();
 #endif
 #if defined(VOICE_ASSIST_FF_IIR_LMS)
         app_voice_assist_iir_lms_enable_iir(false);
 #endif
 
 #ifdef SPEECH_BONE_SENSOR
-        if (gaf_stream_process_context_is_call(pStreamEnv->stream_info.bap_contextType) && (g_capture_sample_rate == AUD_SAMPRATE_16000)) {
+        if (gaf_stream_process_capture_is_call(pStreamEnv->stream_info.bap_contextType) && (g_capture_sample_rate == AUD_SAMPRATE_16000)) {
             LOG_I("[%s] Enable VPU", __func__);
             g_capture_vpu_enabled = true;
         } else {
@@ -1447,7 +1448,7 @@ static int gaf_audio_flexible_capture_stream_start_handler(void* _pStreamEnv)
         pStreamEnv->stream_info.tx_algo_cfg.sample_rate = g_capture_sample_rate;
         pStreamEnv->stream_info.tx_algo_cfg.bits = pStreamEnv->stream_info.captureInfo.dma_info.bits_depth;
 
-        if (gaf_stream_process_context_is_call(pStreamEnv->stream_info.bap_contextType) &&
+        if (gaf_stream_process_capture_is_call(pStreamEnv->stream_info.bap_contextType) &&
         ((g_capture_sample_rate == 16000) || (g_capture_sample_rate == 32000)) &&
         (pStreamEnv->stream_info.tx_algo_cfg.bits == 24)) {
             pStreamEnv->stream_info.tx_algo_cfg.bypass = false;
@@ -1478,7 +1479,7 @@ static int gaf_audio_flexible_capture_stream_start_handler(void* _pStreamEnv)
         stream_cfg.device       = AUD_STREAM_USE_INT_CODEC;
         stream_cfg.io_path      = AUD_INPUT_PATH_MAINMIC;
 
-        if (gaf_stream_process_context_is_live(pStreamEnv->stream_info.bap_contextType)) {
+        if (gaf_stream_process_capture_is_live(pStreamEnv->stream_info.bap_contextType)) {
             stream_cfg.channel_map  = (enum AUD_CHANNEL_MAP_T)(AUD_CHANNEL_MAP_CH0);
         } else {
 #ifdef ANC_ASSIST_LE_AUDIO_SUPPORT
@@ -1563,7 +1564,7 @@ static int gaf_audio_flexible_capture_stream_start_handler(void* _pStreamEnv)
             capture_freq = pStreamEnv->func_list->encoder_func_list->encoder_set_freq(
                 &(pStreamEnv->stream_info.captureInfo.codec_info), APP_SYSFREQ_78M, M33_CORE);
         }
-        if (gaf_stream_process_context_is_live(pStreamEnv->stream_info.bap_contextType))
+        if (gaf_stream_process_capture_is_live(pStreamEnv->stream_info.bap_contextType))
         {
 #ifdef BINAURAL_RECORD_PROCESS
             capture_freq = APP_SYSFREQ_104M;
@@ -1575,7 +1576,7 @@ static int gaf_audio_flexible_capture_stream_start_handler(void* _pStreamEnv)
         LOG_I("flexible freq %d.", capture_freq);
 
         // FIXME: It's a workaround method
-        if (gaf_stream_process_context_is_call(pStreamEnv->stream_info.bap_contextType)) {
+        if (gaf_stream_process_capture_is_call(pStreamEnv->stream_info.bap_contextType)) {
             // Set sysfreq depend on algos
 #ifdef GAF_CODEC_CROSS_CORE
             app_sysfreq_req(APP_SYSFREQ_USER_SPEECH_ALGO, APP_SYSFREQ_32K);
@@ -1693,6 +1694,7 @@ static int gaf_audio_flexible_capture_stream_stop_handler(void* _pStreamEnv)
 #endif
 
 #if defined (VOICE_ASSIST_FIR_LMS_ENABLED) || defined (VOICE_ASSIST_FF_FIR_LMS)
+        app_voice_assist_fir_lms_create_fir_state();
         app_voice_assist_fir_lms_enable_fir(true);
 #endif
 #if defined(VOICE_ASSIST_FF_IIR_LMS)
@@ -1771,7 +1773,7 @@ static uint8_t *gaf_stream_captured_data_pre_processing_handler(GAF_AUDIO_STREAM
     uint32_t POSSIBLY_UNUSED frame_len = pcm_len / g_capture_ch_num;
 
 #ifdef ANC_ASSIST_LE_AUDIO_SUPPORT
-    if (!gaf_stream_process_context_is_live(pStreamEnv->stream_info.bap_contextType)) {
+    if (!gaf_stream_process_capture_is_live(pStreamEnv->stream_info.bap_contextType)) {
 #if defined (VOICE_ASSIST_FIR_LMS_ENABLED) || defined (VOICE_ASSIST_FF_FIR_LMS)
         uint32_t anc_assist_len = length * (AUD_SAMPRATE_32000 / g_capture_sample_rate);
         uint32_t data_len = length / sizeof(float);
@@ -2625,7 +2627,8 @@ static void _gaf_audio_stream_start(uint8_t con_lid, uint8_t ase_lid)
         {
             // bt_adapter_write_sleep_enable(0);
             gaf_stream_register_running_stream_ref(con_lid, pStreamEnv);
-            if (gaf_stream_process_context_is_call(pStreamEnv->stream_info.bap_contextType)) {
+            if (gaf_stream_process_capture_is_call(pStreamEnv->stream_info.bap_contextType) ||
+                gaf_stream_process_playback_is_call(pStreamEnv->stream_info.bap_contextType)) {
                 app_overlay_select(APP_OVERLAY_SPEECH_ALGO);
             }
         }

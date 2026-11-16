@@ -2230,6 +2230,12 @@ void hal_trace_print_backtrace(uint32_t addr, uint32_t search_cnt, uint32_t prin
         }
         call_addr = hal_trace_get_backtrace_addr(stack[i]);
         if (call_addr) {
+            if (g_crash_info_report_cb) {
+                g_crash_info_report_cb(HAL_TRACE_STATE_CRASH_BACKTRACE_INFO,
+                                       0,
+                                       0,
+                                       (uint8_t *)&call_addr, sizeof(uint32_t));
+            }
 #if defined(__NuttX__)
             len = format_string(crash_buf, sizeof(crash_buf), "%8X ", (unsigned)call_addr);
 #else
@@ -2816,7 +2822,12 @@ void NORETURN hal_trace_assert_dump_internal(ASSERT_DUMP_ARGS)
         hal_trace_output((unsigned char *)crash_buf, len);
     }
     len = format_string(&crash_buf[0], sizeof(crash_buf), NEW_LINE_STR "### ASSERT @ 0x%08X ###" NEW_LINE_STR, (unsigned)info.R[14]);
+
     hal_trace_output((unsigned char *)crash_buf, len);
+
+    if (g_crash_info_report_cb) {
+        g_crash_info_report_cb(HAL_TRACE_STATE_CRASH_ASSERT_INFO, 0, info.R[14], (uint8_t *)crash_buf, len);
+    }
 
 #if defined(ASSERT_SHOW_FILE_FUNC) || defined(ASSERT_SHOW_FILE) || defined(ASSERT_SHOW_FUNC)
     const char separate_line[] = "----------------------------------------" NEW_LINE_STR;
@@ -2875,6 +2886,10 @@ void NORETURN hal_trace_assert_dump_internal(ASSERT_DUMP_ARGS)
 
     hal_trace_flush_buffer();
 #endif
+
+    if (g_crash_info_report_cb) {
+        g_crash_info_report_cb(HAL_TRACE_STATE_CRASH_END_INFO, 0, 0, NULL, 0);
+    }
 
 #ifdef CRASH_DUMP_ENABLE
     if (full_dump) {
@@ -3090,6 +3105,10 @@ static void hal_trace_print_fault_info_ca(const struct EXCEPTION_INFO_T *info)
     len += format_string(&crash_buf[len], sizeof(crash_buf) - len, ", ExceptionNumber=%d" NEW_LINE_STR, id);
     hal_trace_output((unsigned char *)crash_buf, len);
 
+    if (g_crash_info_report_cb) {
+        g_crash_info_report_cb(HAL_TRACE_STATE_CRASH_FAULT_INFO, fregs->r[15], fregs->r[14], (uint8_t *)crash_buf, len);
+    }
+
     hal_trace_print_common_registers(fregs->r);
 
     len = format_string(crash_buf, sizeof(crash_buf), "SPSR=%08X", (unsigned)fregs->spsr);
@@ -3161,6 +3180,10 @@ static void hal_trace_print_fault_info_cm(const struct EXCEPTION_INFO_T *info)
     }
     len += format_string(&crash_buf[len], sizeof(crash_buf) - len, ", EXC_RETURN=%08X" NEW_LINE_STR, regs[19]);
     hal_trace_output((unsigned char *)crash_buf, len);
+
+    if (g_crash_info_report_cb) {
+        g_crash_info_report_cb(HAL_TRACE_STATE_CRASH_FAULT_INFO, regs[15], regs[14], (uint8_t *)crash_buf, len);
+    }
 
     hal_trace_print_common_registers(regs);
     hal_trace_print_special_stack_registers(info->MSP, info->PSP);
@@ -3504,6 +3527,10 @@ void hal_trace_fault_dump(const uint32_t *regs, const uint32_t *extra, uint32_t 
     hal_trace_output_linefeed();
 
     hal_trace_flush_buffer();
+
+    if (g_crash_info_report_cb) {
+        g_crash_info_report_cb(HAL_TRACE_STATE_CRASH_END_INFO, 0, 0, NULL, 0);
+    }
 
 #ifdef CPU_PC_DUMP
     hal_cpudump_dump_pc(HAL_CPUDUMP_ID_0);

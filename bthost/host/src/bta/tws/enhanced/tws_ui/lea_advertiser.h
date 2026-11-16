@@ -40,3 +40,5 @@ void lea_advertiser_run();
 void lea_advertiser_compensate_all_duration_by_box_state();
 
 void lea_advertiser_set_preempt(bool value);
+
+void lea_advertiser_set_access_enable(bool value);

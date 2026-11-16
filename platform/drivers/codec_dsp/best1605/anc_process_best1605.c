@@ -120,9 +120,9 @@ static struct CODEC_T * const codec = (struct CODEC_T *)CODEC_BASE;
 #endif
 
 //set ff_r to left channel
-// #define ANC_FF_R_TO_L
+#define ANC_FF_R_TO_L
 // set tt_r to left channel
-// #define ANC_TT_R_TO_L
+#define ANC_TT_R_TO_L
 
 #define ANC_AUD_OUTPUT_PATH_SPEAKER_DEV  (AUD_CHANNEL_MAP_CH0)
 // #define ANC_AUD_OUTPUT_PATH_SPEAKER_DEV  (AUD_CHANNEL_MAP_CH0 | AUD_CHANNEL_MAP_CH1)
@@ -1108,7 +1108,11 @@ static HWTIMER_ID psap_dehowling_switching_timer = NULL;
 static HWTIMER_ID psap_eq_switching_timer = NULL;
 #endif
 
-#define ANC_SET_GAIN_DELAY_LONG  ((MS_TO_TICKS(200)))
+#ifndef ANC_SET_GAIN_DELAY_LONG_MS
+#define ANC_SET_GAIN_DELAY_LONG_MS  (200)
+#endif
+
+#define ANC_SET_GAIN_DELAY_LONG  ((MS_TO_TICKS(ANC_SET_GAIN_DELAY_LONG_MS)))
 
 #define ANC_SET_GAIN_DELAY_SHORT  ((MS_TO_TICKS(2)))
 
@@ -1452,7 +1456,7 @@ static void anc_ramp_set_timer(enum ANC_IIR_ID_T iir_id)
     return;
 }
 
-static bool anc_iir_switch_coeff_is_ramping(void)
+bool anc_iir_switch_coeff_is_ramping(void)
 {
     bool is_ramping = (g_ff_coef_gain_ramping
                     || g_fb_coef_gain_ramping
@@ -8634,8 +8638,8 @@ int anc_set_ch_gain(int32_t gain_ch_l, int32_t gain_ch_r, enum ANC_TYPE_T anc_ty
             }
         }
 #endif
-#if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
-        if (ch_map & AUD_CHANNEL_MAP_CH1) {
+#if (defined(ANC_FF_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+        if (( anc_3ff_enable_flag == 1) || (ch_map & AUD_CHANNEL_MAP_CH1)) {
             ff_ramp_gain_r = gain_ch_r;
             if (iir2_coef_using == 0) {
                 iir2_gaina_cfg_gain();
@@ -8659,8 +8663,8 @@ int anc_set_ch_gain(int32_t gain_ch_l, int32_t gain_ch_r, enum ANC_TYPE_T anc_ty
             }
         }
 #endif
-#if (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1)
-        if (ch_map & AUD_CHANNEL_MAP_CH1) {
+#if (defined(ANC_TT_R_TO_L) || (ANC_AUD_OUTPUT_PATH_SPEAKER_DEV & AUD_CHANNEL_MAP_CH1))
+        if ((anc_4ff_enable_flag == 1) || (ch_map & AUD_CHANNEL_MAP_CH1)) {
             tt_ramp_gain_r = gain_ch_r;
             if (iir3_coef_using == 0) {
                 iir3_gaina_cfg_gain();
@@ -9876,10 +9880,113 @@ void anc_tt_pass_mc_enable(bool en)
     TRACE(0, "%s: en(%d)..", __func__, en);
 
     if (en) {
-        codec->REG_33C &= ~(CODEC_CODEC_TT_OUT_OFF_CH0|CODEC_CODEC_TT_OUT_OFF_CH1);
-        codec->REG_33C |= (CODEC_CODEC_TT_PDU_OFF_CH0|CODEC_CODEC_TT_PDU_OFF_CH1);
+        codec->REG_33C &= ~(CODEC_CODEC_TT_OUT_OFF_CH0);
+        codec->REG_33C |= (CODEC_CODEC_TT_PDU_OFF_CH0);
     } else {
-        codec->REG_33C |= (CODEC_CODEC_TT_OUT_OFF_CH0|CODEC_CODEC_TT_OUT_OFF_CH1);
-        codec->REG_33C &= ~(CODEC_CODEC_TT_PDU_OFF_CH0|CODEC_CODEC_TT_PDU_OFF_CH1);
+        codec->REG_33C |= (CODEC_CODEC_TT_OUT_OFF_CH0);
+        codec->REG_33C &= ~(CODEC_CODEC_TT_PDU_OFF_CH0);
     }
+}
+
+static int32_t anc_limiter_get_gain(enum ANC_TYPE_T anc_type, int32_t ch_map)
+{
+    TRACE(1,"%s anc_type:%d, ch_map:0x%x", __func__, anc_type, ch_map);
+    uint32_t iir_id = 0;
+
+#if defined(ANC_LIMITER_FF)
+    if (anc_type & ANC_FEEDFORWARD) {
+        if (ch_map == AUD_CHANNEL_MAP_CH0) {
+            if ((codec->REG_248 & CODEC_CODEC_IIR0_LMT_BYPASS) == 0) {
+                iir_id = ANC_IIR_ID_0;
+            } else {
+                TRACE(0, "FF L limiter bypass !!!");
+            }
+        }
+
+        if (ch_map == AUD_CHANNEL_MAP_CH1) {
+            if ((codec->REG_250 & CODEC_CODEC_IIR2_LMT_BYPASS) == 0) {
+                iir_id = ANC_IIR_ID_2;
+            } else {
+                TRACE(0, "FF R limiter bypass !!!");
+            }
+        }
+
+    }
+#endif
+
+#if defined(ANC_LIMITER_TT) && defined(AUDIO_ANC_TT_HW)
+    if (anc_type & ANC_TALKTHRU) {
+        if (ch_map == AUD_CHANNEL_MAP_CH0) {
+            if ((codec->REG_24C & CODEC_CODEC_IIR1_LMT_BYPASS) == 0) {
+                iir_id = ANC_IIR_ID_1;
+            } else {
+                TRACE(0, "TT L limiter bypass !!!");
+            }
+        }
+
+        if (ch_map == AUD_CHANNEL_MAP_CH1) {
+            if ((codec->REG_254 & CODEC_CODEC_IIR3_LMT_BYPASS) == 0) {
+                iir_id = ANC_IIR_ID_3;
+            } else {
+                TRACE(0, "TT R limiter bypass !!!");
+            }
+        }
+    }
+#endif
+
+#if defined(ANC_LIMITER_FB)
+    if (anc_type & ANC_FEEDBACK) {
+        if (ch_map == AUD_CHANNEL_MAP_CH0) {
+            if ((codec->REG_680 & CODEC_CODEC_IIR4_LMT_BYPASS) == 0) {
+                iir_id = ANC_IIR_ID_4;
+            } else {
+                TRACE(0, "FB L limiter bypass !!!");
+            }
+        }
+
+        if (ch_map == AUD_CHANNEL_MAP_CH1) {
+            if ((codec->REG_688 & CODEC_CODEC_IIR6_LMT_BYPASS) == 0) {
+                iir_id = ANC_IIR_ID_6;
+            } else {
+                TRACE(0, "FB R limiter bypass !!!");
+            }
+        }
+    }
+#endif
+
+#if defined(ANC_LIMITER_MC) && defined(AUDIO_ANC_FB_MC_HW)
+    if (anc_type & ANC_MUSICCANCLE) {
+        if (ch_map == AUD_CHANNEL_MAP_CH0) {
+            if ((codec->REG_684 & CODEC_CODEC_IIR5_LMT_BYPASS) == 0) {
+                iir_id = ANC_IIR_ID_5;
+            } else {
+                TRACE(0, "MC L limiter bypass !!!");
+            }
+        }
+
+        if (ch_map == AUD_CHANNEL_MAP_CH1) {
+            if ((codec->REG_68C & CODEC_CODEC_IIR7_LMT_BYPASS) == 0) {
+            iir_id = ANC_IIR_ID_7;
+            } else {
+                TRACE(0, "MC R limiter bypass !!!");
+            }
+        }
+    }
+#endif
+
+    codec->REG_224 = SET_BITFIELD(codec->REG_224, CODEC_CODEC_IIR_LMT_DBG_SEL, iir_id);
+    int32_t gs_gain = GET_BITFIELD(codec->REG_170, CODEC_CODEC_IIR_GS_DBG_OUT_SYNC);
+
+    return gs_gain;
+}
+
+int32_t anc_limiter_get_gain_f32(enum ANC_TYPE_T anc_type, int32_t ch_map, float *gain)
+{
+    if (gain == NULL) {
+        return -1;
+    }
+
+    *gain = (float)anc_limiter_get_gain(anc_type, ch_map) / (float)FIXED_GAIN_RAMP_Q;
+
+    return 0;
 }

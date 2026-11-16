@@ -1901,6 +1901,9 @@ const uint32_t reg_array[] ={
     BESMDM_DCG_G_ADDR,
     BESMDM_LTS_SYNC_EN_REAL_MODE_ADDR,
 #endif
+    BESMDM_CS_TX_DATA_SWITCH_ADDR,
+    BT_BES_CNTL_190_ADDR,
+    BT_BES_CNTL10_ADDR,
 };
 
 /*

@@ -65,6 +65,9 @@
 // #define GAF_STREAM_CAPTURE_1K_TONE
 // #define DISABLE_ALL_STREAM_PROCESS
 
+/* Currently the BES dongle context use TV context. If need to change it, just change this macro. */
+#define GAF_STREAM_CONTEXT_TYPE_DONGLE_BIT  (BES_BLE_GAF_CONTEXT_TYPE_DONGLE_BIT)
+
 #ifdef BINAURAL_RECORD_PROCESS
 #define GAF_STREAM_LIVE_ENABLED
 #endif
@@ -76,8 +79,7 @@
     BES_BLE_GAF_CONTEXT_TYPE_CONVERSATIONAL_BIT | \
     BES_BLE_GAF_CONTEXT_TYPE_INSTRUCTIONAL_BIT | \
     BES_BLE_GAF_CONTEXT_TYPE_MAN_MACHINE_BIT | \
-    BES_BLE_GAF_CONTEXT_TYPE_RINGTONE_BIT | \
-    BES_BLE_GAF_CONTEXT_TYPE_TV_BIT )
+    BES_BLE_GAF_CONTEXT_TYPE_RINGTONE_BIT )
 
 #define GAF_STREAM_LIVE_CONTEXT ( \
     BES_BLE_GAF_CONTEXT_TYPE_LIVE_BIT )
@@ -85,11 +87,15 @@
 #define GAF_STREAM_MEDIA_CONTEXT ( \
     BES_BLE_GAF_CONTEXT_TYPE_MEDIA_BIT )
 
+#define GAF_STREAM_DONGLE_CONTEXT ( \
+    GAF_STREAM_CONTEXT_TYPE_DONGLE_BIT )
+
 typedef enum {
     GAF_STREAM_SCENE_NONE = 0,
     GAF_STREAM_SCENE_CALL,
     GAF_STREAM_SCENE_LIVE,
     GAF_STREAM_SCENE_MEDIA,
+    GAF_STREAM_SCENE_DONGLE,
     GAF_STREAM_SCENE_MAX
 } gaf_stream_scene_t;
 
@@ -149,37 +155,48 @@ gaf_stream_scene_t gaf_stream_get_scene(uint16_t context)
         return GAF_STREAM_SCENE_MEDIA;
     }
 
+    if (context & GAF_STREAM_DONGLE_CONTEXT) {
+        return GAF_STREAM_SCENE_DONGLE;
+    }
+
     return GAF_STREAM_SCENE_NONE;
 }
 
-bool gaf_stream_process_context_is_call(uint16_t context)
+bool gaf_stream_process_capture_is_call(uint16_t context)
 {
-    return gaf_stream_get_scene(context) == GAF_STREAM_SCENE_CALL;
+    gaf_stream_scene_t scene = gaf_stream_get_scene(context);
+    return (scene == GAF_STREAM_SCENE_CALL) || (scene == GAF_STREAM_SCENE_DONGLE);
 }
 
-bool gaf_stream_process_context_is_live(uint16_t context)
+bool gaf_stream_process_capture_is_live(uint16_t context)
 {
     return gaf_stream_get_scene(context) == GAF_STREAM_SCENE_LIVE;
 }
 
-bool gaf_stream_process_context_is_media(uint16_t context)
+bool gaf_stream_process_playback_is_call(uint16_t context)
 {
-    return gaf_stream_get_scene(context) == GAF_STREAM_SCENE_MEDIA;
+    return gaf_stream_get_scene(context) == GAF_STREAM_SCENE_CALL;
+}
+
+/* Note: All non-call scene is media under playback stream */
+bool gaf_stream_process_playback_is_media(uint16_t context)
+{
+    return !(gaf_stream_get_scene(context) == GAF_STREAM_SCENE_CALL);
 }
 
 extern "C" bool is_le_call_mode(void)
 {
 #ifdef STREAM_PROCESS_ENABLE_USE_CC_CAPTURE
     // NOTE: Capture algo is running on M55, so don't need to to do any algo on M33.
-    return gaf_stream_process_context_is_call(g_playback_stream);
+    return gaf_stream_process_playback_is_call(g_playback_stream);
 #else
-    return gaf_stream_process_context_is_call(g_capture_stream);
+    return gaf_stream_process_capture_is_call(g_capture_stream);
 #endif
 }
 
 extern "C" bool is_le_media_mode(void)
 {
-    return gaf_stream_process_context_is_media(g_playback_stream);
+    return gaf_stream_process_playback_is_media(g_playback_stream);
 }
 
 /************************************************************
@@ -232,6 +249,7 @@ uint32_t gaf_stream_process_capture_buf_init(uint16_t stream)
 
     switch (gaf_stream_get_scene(stream)) {
     case GAF_STREAM_SCENE_CALL:
+    case GAF_STREAM_SCENE_DONGLE:
         size = gaf_stream_capture_call_get_size();
         break;
     case GAF_STREAM_SCENE_LIVE:
@@ -267,6 +285,7 @@ uint32_t get_gaf_stream_capture_sample_rate(uint16_t stream, uint32_t sample_rat
     switch (gaf_stream_get_scene(stream)) {
 #ifdef LEA_CALL_FIX_ADC_SAMPLE_RATE
     case GAF_STREAM_SCENE_CALL:
+    case GAF_STREAM_SCENE_DONGLE:
         if (sample_rate % 16000 == 0) {
             cap_sample_rate = 16000;
         }
@@ -299,6 +318,10 @@ int32_t gaf_stream_process_capture_open(uint16_t stream, struct AF_STREAM_CONFIG
     switch (gaf_stream_get_scene(g_capture_stream)) {
     case GAF_STREAM_SCENE_CALL:
         g_capture_stream = BES_BLE_GAF_CONTEXT_TYPE_CONVERSATIONAL_BIT;
+        gaf_stream_capture_call_open(stream_cfg);
+        break;
+    case GAF_STREAM_SCENE_DONGLE:
+        g_capture_stream = GAF_STREAM_CONTEXT_TYPE_DONGLE_BIT;
         gaf_stream_capture_call_open(stream_cfg);
         break;
     case GAF_STREAM_SCENE_LIVE:
@@ -353,6 +376,7 @@ int32_t gaf_stream_process_capture_close(void)
 
     switch (gaf_stream_get_scene(g_capture_stream)) {
     case GAF_STREAM_SCENE_CALL:
+    case GAF_STREAM_SCENE_DONGLE:
         gaf_stream_capture_call_close();
         break;
     case GAF_STREAM_SCENE_LIVE:
@@ -388,6 +412,7 @@ uint32_t gaf_stream_process_capture_run(uint8_t *buf, uint32_t len)
 
     switch (gaf_stream_get_scene(g_capture_stream)) {
     case GAF_STREAM_SCENE_CALL:
+    case GAF_STREAM_SCENE_DONGLE:
         len = gaf_stream_capture_call_process(buf, len);
         break;
     case GAF_STREAM_SCENE_LIVE:
@@ -439,6 +464,7 @@ uint32_t gaf_stream_process_playback_buf_init(uint16_t stream)
         size = gaf_stream_playback_call_get_size();
         break;
     case GAF_STREAM_SCENE_MEDIA:
+    case GAF_STREAM_SCENE_DONGLE:
         size = gaf_stream_playback_media_get_size();
         break;
     default:
@@ -499,6 +525,10 @@ int32_t gaf_stream_process_playback_open(uint16_t stream, struct AF_STREAM_CONFI
         g_playback_stream = BES_BLE_GAF_CONTEXT_TYPE_CONVERSATIONAL_BIT;
         gaf_stream_playback_call_open(stream_cfg);
         break;
+    case GAF_STREAM_SCENE_DONGLE:
+        g_playback_stream = GAF_STREAM_CONTEXT_TYPE_DONGLE_BIT;
+        gaf_stream_playback_media_open(stream_cfg);
+        break;
     case GAF_STREAM_SCENE_MEDIA:
     default:
         g_playback_stream = BES_BLE_GAF_CONTEXT_TYPE_MEDIA_BIT;
@@ -518,6 +548,7 @@ int32_t gaf_stream_process_playback_close(void)
         gaf_stream_playback_call_close();
         break;
     case GAF_STREAM_SCENE_MEDIA:
+    case GAF_STREAM_SCENE_DONGLE:
     default:
         gaf_stream_playback_media_close();
         break;
@@ -537,6 +568,7 @@ uint32_t gaf_stream_process_playback_run(uint8_t *buf, uint32_t len)
         len = gaf_stream_playback_call_process(buf, len);
         break;
     case GAF_STREAM_SCENE_MEDIA:
+    case GAF_STREAM_SCENE_DONGLE:
     default:
         len = gaf_stream_playback_media_process(buf, len);
         break;

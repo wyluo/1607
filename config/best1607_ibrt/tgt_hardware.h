@@ -33,6 +33,7 @@ extern "C" {
 #define EQ_SW_IIR_LIST_NUM                  1
 #define EQ_HW_FIR_LIST_NUM                  3
 #define HW_DAC_DRC_PARA_LIST_NUM            (1)
+#define HW_DAC_DRC_CHANNEL 2
 
 #ifdef __TENCENT_VOICE__
 extern const char *BT_FIRMWARE_VERSION;

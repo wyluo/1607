@@ -44,15 +44,25 @@ bool bt_apply_peek_entry_exist(const struct bdaddr_t *addr);
 
 void bt_apply_set_preempt(bool value);
 void bt_apply_set_preempt_when_streaming(bool value4hfp, bool value4a2dp);
-void bt_apply_set_pscan_interval_default(uint16_t value);
-void bt_apply_set_pscan_interval_during_tws_syncing(uint16_t value);
-void bt_apply_set_pscan_interval_during_reconnecting(uint16_t value);
-void bt_apply_set_pscan_interval_during_a2dp_streaming(uint16_t value);
-void bt_apply_set_pscan_interval_during_sco(uint16_t value);
-void bt_apply_set_pscan_interval_during_lea_streaming(uint16_t value);
+
+void bt_apply_set_access_enable(bool value);
+bool bt_apply_get_access_enable();
+
+void bt_apply_set_pscan_interval_default(bool tws_connected, uint16_t interval, uint16_t window);
+void bt_apply_set_pscan_interval_during_pairing_mode(bool tws_connected, uint16_t interval, uint16_t window);
+void bt_apply_set_pscan_interval_during_paging_device(bool tws_connected, uint16_t interval, uint16_t window);
+void bt_apply_set_pscan_interval_during_starting_ibrt(bool tws_connected, uint16_t interval, uint16_t window);
+void bt_apply_set_pscan_interval_during_a2dp_streaming(bool tws_connected, uint16_t interval, uint16_t window);
+void bt_apply_set_pscan_interval_during_hfp_streaming(bool tws_connected, uint16_t interval, uint16_t window);
+void bt_apply_set_pscan_interval_during_lea_streaming(bool tws_connected, uint16_t interval, uint16_t window);
+
+void bt_apply_set_pscan_interval_user_defined(uint16_t interval, uint16_t window);
 
 bool bt_apply_get_preempt();
 bool bt_apply_get_preempt_when_hfp_streaming();
 bool bt_apply_get_preempt_when_a2dp_streaming();
 
 void bt_apply_remove_bond(const struct bdaddr_t *addr);
+
+bool bt_apply_any_streaming_predicted();
+void bt_apply_set_streaming_predicted(const struct bdaddr_t *addr, bool value);

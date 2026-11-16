@@ -490,7 +490,7 @@ static enum AUD_CHANNEL_MAP_T anc_adc_gain_offset_map;
 static bool codec_nr_enabled;
 static CODEC_DAC_VOL_T digdac_gain_offset_nr;
 #endif
-#ifdef AUDIO_OUTPUT_DC_CALIB
+#if defined(AUDIO_OUTPUT_DC_CALIB) || defined(AUDIO_OUTPUT_DC_CALIB_ANA)
 static int32_t dac_dc_l;
 static int32_t dac_dc_r;
 static float dac_dc_gain_attn;
@@ -822,7 +822,7 @@ struct CODEC_DAC_DRE_CFG_T dac_dre_cfg = {
 };
 #endif
 
-#if defined(DAC_DRE_ENABLE) || (defined(AUDIO_OUTPUT_DC_CALIB) && defined(AUDIO_OUTPUT_DC_AUTO_CALIB))
+#if defined(DAC_DRE_ENABLE) || (defined(AUDIO_OUTPUT_DC_AUTO_CALIB))
 static struct HAL_CODEC_DAC_DRE_CALIB_CFG_T dac_dre_calib_cfg[] = {
     {
         .valid = 0,
@@ -2090,7 +2090,7 @@ int hal_codec_open(enum HAL_CODEC_ID_T id)
 #endif
 #endif
 
-#ifdef AUDIO_OUTPUT_DC_CALIB
+#if defined(AUDIO_OUTPUT_DC_CALIB) || defined(AUDIO_OUTPUT_DC_CALIB_ANA)
 #ifdef AUDIO_OUTPUT_DC_AUTO_CALIB
         if (hal_codec_set_ana_dc_calib_value()) {
             hal_codec_get_dig_dc_calib_value(&dac_dc_l, &dac_dc_r);
@@ -2141,12 +2141,6 @@ int hal_codec_open(enum HAL_CODEC_ID_T id)
 #else
         // FIXME: Complete hardware tuning voulme
 #endif /* AUDIO_OUTPUT_DAC3_SW_GAIN */
-
-#ifdef AUDIO_OUTPUT_DC_CALIB_ANA
-        // Reset SDM
-        hal_codec_set_dac_gain_value((enum AUD_CHANNEL_MAP_T)VALID_DAC_MAP, 0);
-        codec->REG_0BC |= CODEC_CODEC_DAC_SDM_CLOSE;
-#endif
 
         codec->REG_0B0 = SET_BITFIELD(codec->REG_0B0, CODEC_CODEC_DAC_SDM_GAIN, 3);
 #ifdef SDM_MUTE_NOISE_SUPPRESSION
@@ -2509,7 +2503,7 @@ static bool hal_codec_set_ana_dc_calib_value(void)
 {
     bool success = false;
     uint16_t ana_dc_l = 0, ana_dc_r = 0;
-    uint32_t i, ini_gain, gain_offs, ana_gain;
+    uint32_t ini_gain, gain_offs, ana_gain;
     struct HAL_CODEC_DAC_DRE_CALIB_CFG_T *cfg = dac_dre_calib_cfg;
 
     ini_gain = GET_BITFIELD(codec->REG_350, CODEC_CODEC_DRE_INI_ANA_GAIN_CH0);
@@ -2523,7 +2517,21 @@ static bool hal_codec_set_ana_dc_calib_value(void)
     } else { //-16
         ASSERT(false, "[%s]: invalid gain_offs=%d, ini_gain=%d", __func__, gain_offs, ini_gain);
     }
-    for (i = 0; i < ARRAY_SIZE(dac_dre_calib_cfg); i++, cfg++) {
+
+#ifdef AUDIO_OUTPUT_DC_CALIB_ANA
+    for (uint32_t i = 0; i < ARRAY_SIZE(dac_dre_calib_cfg); i++, cfg++) {
+        if (cfg->valid & (1 << 0)) {
+            ana_dc_l = cfg->ana_dc_l;
+        }
+        if (cfg->valid & (1 << 1)) {
+            ana_dc_r = cfg->ana_dc_r;
+        }
+        analog_aud_dc_calib_set_dre_ana_dc(i, ana_dc_l, ana_dc_r);
+        TRACE(1, "CALIB_ANA_DC: L=0x%x, R=0x%x, gain=0x%x", ana_dc_l, ana_dc_r, ana_gain);
+        success = true;
+    }
+#else
+    for (uint32_t i = 0; i < ARRAY_SIZE(dac_dre_calib_cfg); i++, cfg++) {
         if (ana_gain == cfg->ana_gain) {
             if (cfg->valid & (1<<0)) {
                 ana_dc_l = cfg->ana_dc_l;
@@ -2536,8 +2544,10 @@ static bool hal_codec_set_ana_dc_calib_value(void)
         }
     }
     analog_aud_dc_calib_set_value(ana_dc_l, ana_dc_r);
-    analog_aud_dc_calib_enable(true);
     TRACE(1, "CALIB_ANA_DC: L=0x%x, R=0x%x, gain=0x%x",ana_dc_l, ana_dc_r, ana_gain);
+#endif
+    analog_aud_dc_calib_enable(true);
+
     return success;
 }
 #endif /* AUDIO_OUTPUT_DC_AUTO_CALIB */
@@ -4919,6 +4929,8 @@ static void hal_codec_anc_chan_config(
     if (ANC_TT_MIC_CH_L && (FORCE_TT_ADC_ALLOC || anc_tt_adc_ch_l == 0)) {
         if (ANC_TT_MIC_CH_L == ANC_FF_MIC_CH_L) {
             anc_tt_adc_ch_l = AUD_CHANNEL_MAP_CH0;
+        } else if (ANC_TT_MIC_CH_L == ANC_FF_MIC_CH_R) {
+            anc_tt_adc_ch_l = AUD_CHANNEL_MAP_CH1;
         } else {
             anc_tt_adc_ch_l = NORMAL_ADC_MAP & ~reserv_map;
             ASSERT(anc_tt_adc_ch_l, "%s: Cannot alloc TT CH L adc: reserv_map=0x%X", __func__, reserv_map);
@@ -4930,6 +4942,12 @@ static void hal_codec_anc_chan_config(
     if (ANC_TT_MIC_CH_R && (FORCE_TT_ADC_ALLOC || anc_tt_adc_ch_r == 0)) {
         if (ANC_TT_MIC_CH_R == ANC_FF_MIC_CH_R) {
             anc_tt_adc_ch_r = AUD_CHANNEL_MAP_CH1;
+        } else if (ANC_TT_MIC_CH_R == ANC_FF_MIC_CH_L) {
+            anc_tt_adc_ch_r = AUD_CHANNEL_MAP_CH0;
+#if defined(ANC_TT_MIC_CH_L)
+        } else if (ANC_TT_MIC_CH_L && (ANC_TT_MIC_CH_R == ANC_TT_MIC_CH_L) && anc_tt_adc_ch_l) {
+            anc_tt_adc_ch_r = anc_tt_adc_ch_l;
+#endif
         } else {
             anc_tt_adc_ch_r = NORMAL_ADC_MAP & ~reserv_map;
             ASSERT(anc_tt_adc_ch_r, "%s: Cannot alloc TT CH R adc: reserv_map=0x%X", __func__, reserv_map);
@@ -7141,7 +7159,7 @@ int hal_codec_setup_stream(enum HAL_CODEC_ID_T id, enum AUD_STREAM_T stream, con
 #endif
 
         if ( 0
-#if defined(AUDIO_OUTPUT_DC_CALIB) && defined(AUDIO_OUTPUT_DC_AUTO_CALIB)
+#ifdef AUDIO_OUTPUT_DC_AUTO_CALIB
             || dac_dc_calib_status
 #endif
 #if defined(AUDIO_ADC_DC_AUTO_CALIB)
@@ -7267,7 +7285,7 @@ int hal_codec_setup_stream(enum HAL_CODEC_ID_T id, enum AUD_STREAM_T stream, con
             mic_map = codec_mic_ch_map;
             TRACE(1, "codec_mic_ch_map=%x", codec_mic_ch_map);
             while (mic_map && i < MAX_ADC_CH_NUM) {
-#if defined(AUDIO_OUTPUT_DC_CALIB) && defined(AUDIO_OUTPUT_DC_AUTO_CALIB)
+#ifdef AUDIO_OUTPUT_DC_AUTO_CALIB
                 if (dac_dc_calib_status) {
                     // change adc ch sel in order to conferm dac_calib logic
                     if (dac_dc_calib_resp_map == AUD_CHANNEL_MAP_CH0) {
@@ -7888,11 +7906,19 @@ int hal_codec_anc_adc_enable(enum ANC_TYPE_T type)
             map |= AUD_CHANNEL_MAP_CH1;
             mic_map |= ANC_FF_MIC_CH_R;
         }
-#if defined(ANC_TT_MIC_CH_L) || defined(ANC_TT_MIC_CH_R)
-        if (ANC_FF_MIC_CH_L && (ANC_FF_MIC_CH_L == ANC_TT_MIC_CH_L)) {
+#if defined(ANC_TT_MIC_CH_L)
+        if (ANC_FF_MIC_CH_L && anc_tt_adc_ch_l == AUD_CHANNEL_MAP_CH0) {
             anc_tt_mic_l_map |= ANC_FEEDFORWARD;
         }
-        if (ANC_FF_MIC_CH_R && (ANC_FF_MIC_CH_R == ANC_TT_MIC_CH_R)) {
+        if (ANC_FF_MIC_CH_R && anc_tt_adc_ch_l == AUD_CHANNEL_MAP_CH1) {
+            anc_tt_mic_l_map |= ANC_FEEDFORWARD;
+        }
+#endif
+#if defined(ANC_TT_MIC_CH_R)
+        if (ANC_FF_MIC_CH_L && anc_tt_adc_ch_r == AUD_CHANNEL_MAP_CH0) {
+            anc_tt_mic_r_map |= ANC_FEEDFORWARD;
+        }
+        if (ANC_FF_MIC_CH_R && anc_tt_adc_ch_r == AUD_CHANNEL_MAP_CH1) {
             anc_tt_mic_r_map |= ANC_FEEDFORWARD;
         }
 #endif
@@ -7995,14 +8021,12 @@ int hal_codec_anc_adc_enable(enum ANC_TYPE_T type)
             mic_map |= ANC_TT_MIC_CH_R;
         }
 
-#if defined(ANC_FF_MIC_CH_L) || defined(ANC_FF_MIC_CH_R)
-        if (ANC_TT_MIC_CH_L && (ANC_TT_MIC_CH_L == ANC_FF_MIC_CH_L)) {
+        if (ANC_TT_MIC_CH_L) {
             anc_tt_mic_l_map |= ANC_TALKTHRU;
         }
-        if (ANC_TT_MIC_CH_R && (ANC_TT_MIC_CH_R == ANC_FF_MIC_CH_R)) {
+        if (ANC_TT_MIC_CH_R) {
             anc_tt_mic_r_map |= ANC_TALKTHRU;
         }
-#endif
 #endif
     }
 #endif
@@ -8071,29 +8095,26 @@ int hal_codec_anc_adc_disable(enum ANC_TYPE_T type)
     mic_map = 0;
     if (type & ANC_FEEDFORWARD) {
 #if defined(ANC_FF_MIC_CH_L) || defined(ANC_FF_MIC_CH_R)
-        if (ANC_FF_MIC_CH_L) {
+        POSSIBLY_UNUSED bool keep_ch0 = false;
+        POSSIBLY_UNUSED bool keep_ch1 = false;
 #if defined(ANC_TT_MIC_CH_L)
-            if (ANC_FF_MIC_CH_L && (ANC_FF_MIC_CH_L == ANC_TT_MIC_CH_L)) {
-                anc_tt_mic_l_map &= ~ANC_FEEDFORWARD;
-            }
-            if (anc_tt_mic_l_map == 0)
+        anc_tt_mic_l_map &= ~ANC_FEEDFORWARD;
+        keep_ch0 = keep_ch0 || (anc_tt_adc_ch_l == AUD_CHANNEL_MAP_CH0 && anc_tt_mic_l_map);
+        keep_ch1 = keep_ch1 || (anc_tt_adc_ch_l == AUD_CHANNEL_MAP_CH1 && anc_tt_mic_l_map);
 #endif
-            {
-                map |= AUD_CHANNEL_MAP_CH0;
-                mic_map |= ANC_FF_MIC_CH_L;
-            }
-        }
-        if (ANC_FF_MIC_CH_R) {
 #if defined(ANC_TT_MIC_CH_R)
-            if (ANC_FF_MIC_CH_R && (ANC_FF_MIC_CH_R == ANC_TT_MIC_CH_R)) {
-                anc_tt_mic_r_map &= ~ANC_FEEDFORWARD;
-            }
-            if (anc_tt_mic_r_map == 0)
+        anc_tt_mic_r_map &= ~ANC_FEEDFORWARD;
+        keep_ch0 = keep_ch0 || (anc_tt_adc_ch_r == AUD_CHANNEL_MAP_CH0 && anc_tt_mic_r_map);
+        keep_ch1 = keep_ch1 || (anc_tt_adc_ch_r == AUD_CHANNEL_MAP_CH1 && anc_tt_mic_r_map);
 #endif
-            {
-                map |= AUD_CHANNEL_MAP_CH1;
-                mic_map |= ANC_FF_MIC_CH_R;
-            }
+
+        if (ANC_FF_MIC_CH_L && !keep_ch0) {
+            map |= AUD_CHANNEL_MAP_CH0;
+            mic_map |= ANC_FF_MIC_CH_L;
+        }
+        if (ANC_FF_MIC_CH_R && !keep_ch1) {
+            map |= AUD_CHANNEL_MAP_CH1;
+            mic_map |= ANC_FF_MIC_CH_R;
         }
 #endif
     }
@@ -8112,32 +8133,20 @@ int hal_codec_anc_adc_disable(enum ANC_TYPE_T type)
 
 #if defined(AUDIO_ANC_TT_HW) || defined(PSAP_APP)
     if (type & ANC_TALKTHRU) {
-#if defined(ANC_TT_MIC_CH_L) || defined(ANC_TT_MIC_CH_R)
-        if (ANC_TT_MIC_CH_L) {
-#if defined(ANC_FF_MIC_CH_L)
-            if (ANC_TT_MIC_CH_L && (ANC_TT_MIC_CH_L == ANC_FF_MIC_CH_L)) {
-                anc_tt_mic_l_map &= ~ANC_TALKTHRU;
-            }
-            if (anc_tt_mic_l_map == 0)
-#endif
-            {
-                map |= anc_tt_adc_ch_l;
-                mic_map |= ANC_TT_MIC_CH_L;
-            }
+#if defined(ANC_TT_MIC_CH_L)
+        anc_tt_mic_l_map &= ~ANC_TALKTHRU;
+        if (ANC_TT_MIC_CH_L && anc_tt_mic_l_map == 0) {
+            map |= anc_tt_adc_ch_l;
+            mic_map |= ANC_TT_MIC_CH_L;
         }
-        if (ANC_TT_MIC_CH_R) {
-#if defined(ANC_FF_MIC_CH_R)
-            if (ANC_TT_MIC_CH_R && (ANC_TT_MIC_CH_R == ANC_FF_MIC_CH_R)) {
-                anc_tt_mic_r_map &= ~ANC_TALKTHRU;
-            }
-            if (anc_tt_mic_r_map == 0)
 #endif
-            {
-                map |= anc_tt_adc_ch_r;
-                mic_map |= ANC_TT_MIC_CH_R;
-            }
+#if defined(ANC_TT_MIC_CH_R)
+        anc_tt_mic_r_map &= ~ANC_TALKTHRU;
+        if (ANC_TT_MIC_CH_R && anc_tt_mic_r_map == 0) {
+            map |= anc_tt_adc_ch_r;
+            mic_map |= ANC_TT_MIC_CH_R;
         }
-#endif /* defined(ANC_TT_MIC_CH_L) || defined(ANC_TT_MIC_CH_R) */
+#endif
     }
 #endif
 
@@ -8418,7 +8427,7 @@ void hal_codec_apply_anc_adc_gain_offset(enum ANC_TYPE_T type, int8_t offset_l, 
 }
 #endif
 
-#ifdef AUDIO_OUTPUT_DC_CALIB
+#if defined(AUDIO_OUTPUT_DC_CALIB) || defined(AUDIO_OUTPUT_DC_CALIB_ANA)
 void hal_codec_set_dac_dc_gain_attn(float attn)
 {
     dac_dc_gain_attn = attn;
@@ -9509,6 +9518,28 @@ int hal_codec_adc_dc_auto_calib_disable(enum AUD_CHANNEL_MAP_T ch_map)
     return 0;
 }
 
+#ifdef MEMMAP_CMD_01
+#define SET_ADC_DC_CALIB_OFFSET     (3000) //1280 = 1.2mv
+POSSIBLY_UNUSED static uint16_t hal_codec_adc_dc_calib_set_fixed_bias(uint16_t calib_step, int32_t adc_dc_original)
+{
+    int32_t adc_dc_val = 0;
+    int32_t adc_dc_wight = 0;
+    if (adc_dc_original >= 0) {
+        adc_dc_val = SET_ADC_DC_CALIB_OFFSET - adc_dc_original;
+    } else {
+        adc_dc_val = -SET_ADC_DC_CALIB_OFFSET - adc_dc_original;
+    }
+    if (calib_step == 0x4) {
+        adc_dc_wight = adc_dc_val * 10/ 7;
+    } else if (calib_step == 0x8) {
+        adc_dc_wight = adc_dc_val * 10 / 15;
+    } else if (calib_step == 0xf) {
+        adc_dc_wight = adc_dc_val / 3;
+    }
+    TRACE(0,"[%s] adc_dc_original = %d, adc_dc_wight = %d", __func__, adc_dc_original,  adc_dc_wight);
+    return analog_aud_dac_dc_diff_to_val(adc_dc_wight);
+}
+#else
 #ifdef ADC_DC_CALIB_USE_FIXED_DC
 #define SET_ADC_DC_CALIB_OFFSET     (1280) //1280 = 1.2mv
 static uint16_t hal_codec_adc_dc_calib_set_fixed_bias(uint16_t calib_step, int32_t adc_dc_original)
@@ -9530,6 +9561,7 @@ static uint16_t hal_codec_adc_dc_calib_set_fixed_bias(uint16_t calib_step, int32
     TRACE(0,"[%s] adc_dc_original = %d, adc_dc_wight = %d", __func__, adc_dc_original,  adc_dc_wight);
     return analog_aud_dac_dc_diff_to_val(adc_dc_wight);
 }
+#endif
 #endif
 
 //********************BT trigger functions: START********************

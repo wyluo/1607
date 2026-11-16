@@ -56,9 +56,8 @@ static int32_t mcpp_cli_received_cmd_handler(uint8_t *ptr, uint16_t ptr_len, voi
     {
     case MCPP_RPC_CMD_DATA:
         if (mcpp_cli_ctl_process_handler) {
-            MCPP_RPC_DATA_T *rpc_data = (MCPP_RPC_DATA_T *)ptr;
-            rpc_ptr->params[0] = (uint32_t)rpc_data->data;
-            rpc_ptr->params[1] = rpc_data->data_len;
+            rpc_ptr->params[0] = (uint32_t)mcpp_rpc_data_buf(ptr);
+            rpc_ptr->params[1] = mcpp_rpc_data_len(ptr_len);
             mcpp_cli_ctl_process_handler(rpc_ptr->name, rpc_ptr->core_server, rpc_ptr->stream_index,
                             rpc_ptr->server_index, rpc_ptr->params);
         }
@@ -242,20 +241,19 @@ int32_t mcpp_cli_stream_ctl(const char *name, APP_MCPP_CORE_T core,
     }
 
 #ifndef MCPP_CMD_SIMPLE_COMPILATION
-    MCPP_RPC_DATA_T rpc_data = {0};
-    MCPP_RPC_T *rpc_cfg = (MCPP_RPC_T *)&rpc_data;
-    mcpp_package_rpc_cmd(rpc_cfg, name, stream_index, server_index, g_mcpp_core, core);
-    rpc_cfg->params[0] = (uint32_t)ADDR_CPU_TO_DEV(ptr);
-    rpc_cfg->params[1] = ptr_len;
-    rpc_cfg->params[2] = ctl;
-    rpc_cfg->params[3] = sync_type;
+    MCPP_RPC_T rpc_cfg = {0};
+    mcpp_package_rpc_cmd(&rpc_cfg, name, stream_index, server_index, g_mcpp_core, core);
+    rpc_cfg.params[0] = (uint32_t)ADDR_CPU_TO_DEV(ptr);
+    rpc_cfg.params[1] = ptr_len;
+    rpc_cfg.params[2] = ctl;
+    rpc_cfg.params[3] = sync_type;
 
     if (sync_type == APP_MCPP_NOTIFY) {
-        rpc_cfg->cmd = MCPP_RPC_CMD_DATA;
-        mcpp_cmd_send_rpc_data(&rpc_data, ptr, ptr_len, core);
+        rpc_cfg.cmd = MCPP_RPC_CMD_DATA;
+        mcpp_cmd_send_rpc_data(&rpc_cfg, ptr, ptr_len, core);
     } else {
-        rpc_cfg->cmd = MCPP_RPC_CMD_CTRL;
-        mcpp_send_rsp_cmd((uint8_t *)rpc_cfg, sizeof(MCPP_RPC_T), core);
+        rpc_cfg.cmd = MCPP_RPC_CMD_CTRL;
+        mcpp_send_rsp_cmd((uint8_t *)&rpc_cfg, sizeof(MCPP_RPC_T), core);
     }
 #endif
 

@@ -1,0 +1,136 @@
+# For BT CONFIG start #
+export MCU_WAKEUP_BT_V2 ?= 1
+
+export BT_LOG_POWEROFF ?= 1
+
+export RF_APB_RESTORE ?= 0
+
+export RF_INIT_XTAL_CAP_FROM_NV ?= 0
+
+export BLE_EXT_ADV_TX_PWR_INDEPEND ?= 0
+
+export AFH_ASSESS ?= 1
+
+export HW_AGC ?= 1
+
+export BT_RF_I2V_BYPASS ?= 1
+
+export NEW_SWAGC_MODE ?= 0
+
+export BLE_NEW_SWAGC_MODE ?= 0
+
+export BT_INFO_CHECKER ?= 1
+
+export BES_FA_MODE ?= 0
+
+export ACL_DATA_CRC_TEST ?= 0
+
+export BT_FAST_ACK ?= 1
+
+#NO ECC module
+
+export CONTROLLER_DUMP_ENABLE ?= 1
+
+export BT_DEBUG_TPORTS ?= 0
+
+export BT_SIGNALTEST_SLEEP_EN ?= 0
+
+export TX_PULLING_CAL ?= 0
+
+export PCM_FAST_MODE ?= 1
+
+export PCM_PRIVATE_DATA_FLAG ?= 0
+
+export BT_RF_PREFER ?= 2M
+
+export SW_TRIG ?= 1
+
+export RX_IQ_CAL ?= 0
+
+export RX_DC_CAL ?= 0
+
+export TX_IQ_CAL ?= 1
+
+export TX_IQ_CAL_5G ?= 1
+
+export APB_RF_ACCESS ?= 1
+
+export BT_XTAL_SYNC ?= 0
+
+export BT_EXT_LNA_PA ?=0
+export BT_EXT_LNA ?=0
+export BT_EXT_PA ?=0
+
+export TX_PWR_USE_0P8_PA  ?= 0
+
+export REDUCE_EDGE_CHL_TXPWR ?= 0
+
+export BTCLK_MODE ?= 0
+
+export ENABLE_ISO_TIME_CHECK ?= 0
+
+export AOB_LOW_LATENCY_2_5_MODE ?= 0
+
+export BTCLK_TIMER ?= 0
+ifeq ($(BTCLK_TIMER),1)
+KBUILD_CPPFLAGS += -DBTCLK_TIMER
+endif
+
+ifeq ($(SW_TRIG),1)
+KBUILD_CPPFLAGS += -D__SW_TRIG__
+endif
+
+export BT_RAMRUN_NEW ?= 0
+ifeq ($(BT_RAMRUN_NEW),1)
+KBUILD_CPPFLAGS += -D__BT_RAMRUN_NEW__
+endif
+
+ifeq ($(ENABLE_ISO_TIME_CHECK),1)
+KBUILD_CPPFLAGS += -D__ENABLE_ISO_TIME_CHECK__
+endif
+
+ifeq ($(AOB_LOW_LATENCY_2_5_MODE),1)
+KBUILD_CPPFLAGS += -D_AOB_LOW_LATENCY_2_5_MODE_
+endif
+
+export BT_PATCH_USE_SRAM ?= 0
+ifeq ($(BT_PATCH_USE_SRAM),1)
+KBUILD_CPPFLAGS += -D__BT_PATCH_USE_SRAM__
+KBUILD_CPPFLAGS += -DBTC_ROM_RAM_BASE=0xC04E0000 \
+                   -DBTC_ROM_RAM_SIZE=0x00020000*1
+endif
+
+export BT_RAMRUN_NEW ?= 0
+ifeq ($(BT_RAMRUN_NEW),1)
+KBUILD_CPPFLAGS += -D__BT_RAMRUN_NEW__
+KBUILD_CPPFLAGS += -DBTC_ROM_RAM_BASE=0xC0400000 \
+                   -DBTC_ROM_RAM_SIZE=0x00020000*5
+endif
+
+ifeq ($(FORCE_SIGNALINGMODE),1)
+ifeq ($(BT_LOG_POWEROFF),1)
+KBUILD_CPPFLAGS += -DBT_SIGNALTEST_SLEEP_EN
+endif
+endif
+
+export EXT_FEM_CTRL ?= OFF
+
+# OFF=0, No external FEM
+# AUTO=1, Auto switch between FEM and bypass
+# FORCE_BYPASS=2, Force bypass
+# FORCE_FEM=3, Force FEM
+VALID_EXT_FEM_CTRL_VALUES := OFF AUTO FORCE_BYPASS FORCE_FEM
+ifneq ($(filter $(EXT_FEM_CTRL),$(VALID_EXT_FEM_CTRL_VALUES)),)
+ifeq ($(EXT_FEM_CTRL),OFF)
+KBUILD_CPPFLAGS += -DEXT_FEM_CTRL=FEM_CTRL_MODE_OFF
+else ifeq ($(EXT_FEM_CTRL),AUTO)
+KBUILD_CPPFLAGS += -DEXT_FEM_CTRL=FEM_CTRL_MODE_AUTO
+else ifeq ($(EXT_FEM_CTRL),FORCE_BYPASS)
+KBUILD_CPPFLAGS += -DEXT_FEM_CTRL=FEM_CTRL_MODE_BYPASS
+else ifeq ($(EXT_FEM_CTRL),FORCE_FEM)
+KBUILD_CPPFLAGS += -DEXT_FEM_CTRL=FEM_CTRL_MODE_FEM
+endif
+else
+$(error EXT_FEM_CTRL must be one of OFF AUTO FORCE_BYPASS FORCE_FEM, but got $(EXT_FEM_CTRL))
+endif
+# For BT CONFIG end #

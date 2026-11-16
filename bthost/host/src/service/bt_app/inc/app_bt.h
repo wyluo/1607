@@ -549,6 +549,8 @@ uint32_t app_bt_get_class_of_device_watch(void);
 
 uint32_t app_bt_get_class_of_device_glasses(void);
 
+uint32_t app_bt_get_class_of_device_speaker(void);
+
 /**
  * @brief bt sink core event callback structure define
 */

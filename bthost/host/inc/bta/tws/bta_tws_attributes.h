@@ -142,6 +142,7 @@ typedef struct
     bool support_steal_connection_in_a2dp_steaming;
     bool allow_sniff_in_sco;
     bool always_interlaced_scan;
+    bool disable_scan_when_all_record_connected;
     uint8_t llmonitor_report_format;
     uint32_t llmonitor_report_count;
 
@@ -157,4 +158,6 @@ typedef struct
 
     bta_tws_nv_merge_scope_t nv_merge_scope;
     bta_tws_afh_assess_policy_t afh_assess_policy;
+
+    bool preserve_record_when_auth_failed;
 } bta_tws_attributes_t;

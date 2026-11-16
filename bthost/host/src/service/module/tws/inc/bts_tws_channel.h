@@ -40,15 +40,16 @@ typedef enum
     BTS_TWS_CHANNEL_EVENT_MAX,
 } BTS_TWS_CHANNEL_EVENT_E;
 
+#define BTS_PSM_BESAUD               0x0033
+#define BTS_PSM_EXTRA_BESAUD         0x0034
+#define BTS_L2CAP_BESAUD_SCID        0x0050
+#define BTS_L2CAP_BESAUD_EXTRA_SCID  0xbbee
+
 /***************************** function declaration ****************************/
 bool bts_tws_channel_init(void);
-bool bts_tws_channel_deinit(void);
-bool bts_tws_channel_sending(void);
-void bts_tws_channel_clear_sending(void);
-void bts_tws_channel_client_create(uint16_t conn_handle);
+void bts_tws_channel_client_create(void);
 void bts_tws_channel_server_create(void (*callback)(uint16_t event));
 void bts_tws_channel_data_received_register(void (*callback)(uint8_t*, uint16_t));
-void bts_tws_channel_send_cmd(uint8_t* cmd, uint16_t len);
 bool bts_tws_channel_send_cmd_no_wait(uint8_t* cmd, uint16_t len);
 bool bts_tws_channel_is_connected(void);
 

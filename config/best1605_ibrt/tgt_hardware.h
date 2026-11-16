@@ -36,6 +36,7 @@ extern "C" {
 #define EQ_SW_IIR_LIST_NUM                  1
 #define EQ_HW_FIR_LIST_NUM                  3
 #define HW_DAC_DRC_PARA_LIST_NUM            (1)
+#define HW_DAC_DRC_CHANNEL 1
 
 #define VOL_CTRL_EQ_LIST_NUM                17
 

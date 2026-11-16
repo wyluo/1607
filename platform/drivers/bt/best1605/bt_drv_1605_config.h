@@ -64,6 +64,15 @@
 #define BTC_HW_AGC_ENABLE_FLAG 0x00
 #endif
 
+/***************************************************************************
+ *BT FEC error detect function
+ ****************************************************************************/
+#ifndef __BT_FEC_DETECT__
+#define __BT_FEC_DETECT__
+#endif
+
+#define BT_FEC_DETECT_THR (4)
+
 #define GAIN_TBL_SIZE           0x0F
 
 //#define __DEBUG_FIX_RX_GAIN_CNTL__

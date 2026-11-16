@@ -53,8 +53,10 @@ extern "C" {
 #define M55CX_SYS_RAM1_BASE                     M55C1_SYS_RAM1_BASE
 #define M55CX_SYS_RAM1_SIZE                     M55C1_SYS_RAM1_SIZE
 #endif
-#define M55CX_MAILBOX_BASE                      SYS_M55C1_MAILBOX_BASE
-#define M55CX_MAILBOX_SIZE                      SYS_M55C1_MAILBOX_SIZE
+#define M55CX_MAILBOX_BASE                      SYS_M55C1_ALL_MAILBOX_BASE
+#define M55CX_MAILBOX_SIZE                      SYS_M55C1_ALL_MAILBOX_SIZE
+#define TEE_MAILBOX_BASE                        SYS_M55C1_TEE_MBX_BASE
+#define TEE_MAILBOX_SIZE                        SYS_M55C1_TEE_MBX_SIZE
 #elif defined(CHIP_SUBSYS_M55C2)
 #define M55CX_ITCM_BASE                         M55C2_ITCM_BASE
 #define M55CX_ITCM_SIZE                         M55C2_ITCM_SIZE

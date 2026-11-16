@@ -1195,6 +1195,10 @@ void WEAK bt_drv_reg_op_set_page_gap_slot_in_a2dp(uint8_t page_gap_slot)
 WEAK void btdrv_reg_op_set_under_lea_private_tws_poll_interval(uint16_t poll_interval_in_cis,uint16_t poll_interval_in_bis)
 {
 }
+
+WEAK void bt_drv_reg_op_set_le_rx_mic_workaround_en(bool en)
+{
+}
 void bt_drv_ctrl_tports(bool en)
 {
     if(en)

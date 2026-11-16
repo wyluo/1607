@@ -2180,7 +2180,7 @@ static bool g_tt_coef_gain_ramping = false;
 static bool g_mc_coef_gain_ramping = false;
 static bool g_mc1_coef_gain_ramping = false;
 
-static bool anc_iir_switch_coeff_is_ramping()
+bool anc_iir_switch_coeff_is_ramping()
 {
     bool is_ramping = true;
 

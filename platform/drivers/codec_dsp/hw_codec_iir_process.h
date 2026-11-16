@@ -65,7 +65,7 @@ extern "C" {
 #define AUD_DAC_IIR_NUM_EQ                        (20)
 #elif defined(CHIP_BEST1501) || defined(CHIP_BEST1501P) || defined(CHIP_BEST1502X) \
 || defined(CHIP_BEST1503) || defined(CHIP_BEST1600) || defined(CHIP_BEST1603) \
-|| defined(CHIP_BEST1700) || defined(CHIP_BEST1702)
+|| defined(CHIP_BEST1605) || defined(CHIP_BEST1700) || defined(CHIP_BEST1702)
 #define AUD_DAC_IIR_NUM_EQ                        (40)
 #elif defined(CHIP_BEST1607) || defined(CHIP_BEST1505)
 #define AUD_DAC_IIR_NUM_EQ                        (58)

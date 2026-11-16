@@ -32,3 +32,5 @@ void le_apply_set_all_adv(uint8_t duration, uint8_t reason);
 void le_apply_compensate_all_adv_by_box_state();
 
 void le_apply_set_preempt(bool value);
+
+void le_apply_set_access_enable(bool value);

@@ -146,10 +146,6 @@ endif
 
 GEN_LIB_NAME := $(CHIP)_libmultimedia
 
-ifeq ($(AUDIO_SECTION_ENABLE), 1)
-GEN_LIB_NAME := $(GEN_LIB_NAME)_eq
-endif
-
 ifeq ($(CHIP_SUBSYS),sensor_hub)
 GEN_LIB_NAME := $(GEN_LIB_NAME)_$(CHIP_SUBSYS)
 endif
@@ -216,3 +212,15 @@ export HIFI_NN_INCLUDE := -Inn/hifi-nn/include \
 endif
 subdir-ccflags-y += $(HIFI_DSP_INCLUDE) $(HIFI_NN_INCLUDE) -Wno-implicit-function-declaration
 endif
+
+# C++ targets of this library only: -fno-rtti/-fno-threadsafe-statics are C++-only
+# options, so they must go to C++_ONLY_FLAGS and not to subdir-ccflags-y (the latter
+# is also passed to the C/asm compilers, which reject them under -Werror).
+# Effect is still limited to the C++ objects of this subtree: C++_ONLY_FLAGS is
+# appended here and inherited by all sub directories of multimedia/algorithms.
+# -fno-threadsafe-statics: libc++ <__threading_support> emits weak copies of
+#   __external_threading_tls_get (non-trivial local static) into any C++ TU that pulls
+#   <mutex> in; its __cxa_guard_acquire reference drags the whole libstdc++ EH runtime
+#   (guard.o/eh_*/unwind-dw2*/vterminate/cp-demangle, ~48KB) into the DSP image.
+# -fno-rtti: also drop typeinfo (tinfo.o) for the polymorphic layer classes.
+C++_ONLY_FLAGS += -fno-threadsafe-statics -fno-rtti

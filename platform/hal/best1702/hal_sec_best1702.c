@@ -65,7 +65,12 @@ void BOOT_TEXT_FLASH_LOC hal_sec_init(void)
     val |= AON_SEC_CFG_NONSEC_BTC;
     aon_sec->NONSEC_I2C = val;
     // Allow secured access to non-secured SYS M55 TCM
-    aon_sec->NONSEC_SEC_ENG |= AON_SEC_SYS_CFG_SEC2NSEC_M55_CORE0;
+    aon_sec->NONSEC_SEC_ENG |=
+#if defined(CHIP_SUBSYS_M55C1) && defined(M55C1_AS_MAIN_MCU)
+        AON_SEC_SYS_CFG_SEC2NSEC_M55_CORE1;
+#else
+        AON_SEC_SYS_CFG_SEC2NSEC_M55_CORE0;
+#endif
 
     // Access to AON APB0 modules (CMU/PSC/TIMER/GPIO/...) will not check security,
     // except for AON_SEC_CTRL, which is always secured and not configurable
@@ -106,15 +111,25 @@ void BOOT_TEXT_FLASH_LOC hal_sec_init(void)
     // Core0: Enable IDAU and IDAU_CAL_ADDR
     // Core0/1/2: Enable non-secure debug access
     // Core3: Enable all debug access
-    aon_sec->IDAU_EN = AON_SEC_SYS_IDAU_EN_CORE0 | AON_SEC_SYS_IDAU_CALL_EN_CORE0;
+    aon_sec->IDAU_EN =
+#if defined(CHIP_SUBSYS_M55C1) && defined(M55C1_AS_MAIN_MCU)
+        AON_SEC_SYS_IDAU_EN_CORE1 | AON_SEC_SYS_IDAU_CALL_EN_CORE1;
+#else
+        AON_SEC_SYS_IDAU_EN_CORE0 | AON_SEC_SYS_IDAU_CALL_EN_CORE0;
+#endif
 
     aon_sec->SYS_M55_DEBUG = AON_SEC_SYS_M55_DBGEN | AON_SEC_SYS_M55_DAPEN;
 
     aon_sec->HP_M55_DEBUG = AON_SEC_HP_M55_DBGEN | AON_SEC_HP_M55_SPIDEN | AON_SEC_HP_M55_DAPEN;
 
     // DR cfg for SYS
-    aon_sec->CORE_VTOR_SEL |= AON_SEC_SYS_CORE1_SEC_SEL | AON_SEC_SYS_CORE2_SEC_SEL |
-        AON_SEC_HP_CORE3_SEC_SEL;
+    aon_sec->CORE_VTOR_SEL |=
+#if defined(CHIP_SUBSYS_M55C1) && defined(M55C1_AS_MAIN_MCU)
+        AON_SEC_SYS_CORE0_SEC_SEL |
+#else
+        AON_SEC_SYS_CORE1_SEC_SEL |
+#endif
+        AON_SEC_SYS_CORE2_SEC_SEL | AON_SEC_HP_CORE3_SEC_SEL;
 
 #if 0
     // Enable BTH MPC

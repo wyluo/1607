@@ -67,10 +67,8 @@ int32_t app_voice_assist_custom_leak_detect_open(void)
 
     app_anc_assist_open(_index);
 
-    // AncAssistConfig *cfg = app_voice_assist_get_anc_cfg();
-    // cfg->pilot_cfg.adaptive_anc_en = 0;
-    // cfg->pilot_cfg.wd_en = 0;
-    // cfg->pilot_cfg.custom_leak_detect_en = 1;
+    /* Sync pilot configuration using control command */
+    app_voice_assist_set_pilot_cfg();
 
     leak_detect_flag = 0 ;
     stop_flag = 0;

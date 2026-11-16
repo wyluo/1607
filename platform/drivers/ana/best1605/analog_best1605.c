@@ -87,6 +87,9 @@
 #define CODEC_COMP_DIV                      12 * 8
 #define COMP_VAL_GET_SUM_CNT                101
 
+#define ANA_DC_SIGN_BIT                     (13)
+#define ANA_DC_REG_MSB_POS                  (12)
+
 struct ANALOG_PLL_CFG_T {
     uint32_t freq;
     uint8_t div;
@@ -631,19 +634,7 @@ static void analog_aud_enable_dac_pa_internal(uint32_t dac)
 
 static void analog_aud_enable_dac_pa(uint32_t dac)
 {
-    if (dac & (AUD_CHANNEL_MAP_CH0 | AUD_CHANNEL_MAP_CH1)) {
-        analog_aud_enable_dac_pa_internal(dac);
-
-#ifdef AUDIO_OUTPUT_DC_CALIB_ANA
-        hal_codec_dac_sdm_reset_clear();
-#endif
-    } else {
-#ifdef AUDIO_OUTPUT_DC_CALIB_ANA
-        hal_codec_dac_sdm_reset_set();
-#endif
-
-        analog_aud_enable_dac_pa_internal(dac);
-    }
+    analog_aud_enable_dac_pa_internal(dac);
 }
 
 void analog_codec_enable_vcm_buffer(bool en)
@@ -1169,6 +1160,27 @@ uint16_t analog_aud_dac_dc_diff_to_val(int32_t diff)
     return val;
 }
 
+uint16_t analog_aud_dc_diff_to_val(int32_t val, int32_t val_offset[])
+{
+    int32_t i = 0;
+    uint16_t reg_val = 0;
+    int32_t val_tgt = val;
+
+    if (val > 0) {
+        reg_val |= (1 << ANA_DC_SIGN_BIT);
+    }
+
+    for (i = ANA_DC_REG_MSB_POS; i >= 0; i--) {
+        if (ABS(val) >= ABS(val_offset[i])) {
+            val = val + val_offset[i];
+            reg_val |= (1 << i);
+        }
+    }
+    ANALOG_INFO_TRACE(0, "val_tgt=%d offset:0x%04x result:%d", val_tgt, reg_val, val);
+
+    return reg_val;
+}
+
 uint16_t analog_aud_dc_calib_val_to_efuse(uint16_t val)
 {
     int i;
@@ -1271,7 +1283,7 @@ static void analog_aud_dc_calib_ana_dc_range_sel(void)
     analog_write(ANA_REG_39, val);
 
     analog_read(ANA_REG_41, &val);
-    val |= REG_CODEC_TX_OC_PATH_R;
+    val |= REG_CODEC_TX_OC_PATH_R | REG_CODEC_TX_OFF_RANGE_X2_R | REG_CODEC_TX_OFF_RANGE_X2_L;
     analog_write(ANA_REG_41, val);
 }
 #endif
@@ -1878,6 +1890,10 @@ void analog_open(void)
     analog_aud_dc_calib_ana_dc_range_sel();
 #endif
 
+#ifdef AUDIO_OUTPUT_DC_CALIB_ANA
+    analog_aud_dre_dc_sel(true);
+#endif
+
 #ifdef VCM_ON
     analog_aud_enable_common_internal(ANA_CODEC_USER_DAC, true);
 #endif
@@ -2449,17 +2465,16 @@ void analog_aud_dre_dc_sel(bool en)
 void analog_aud_dc_calib_set_dre_ana_dc(uint32_t offs, uint16_t dc_offs_l, uint16_t dc_offs_r)
 {
     uint16_t val;
-    uint16_t chip_val = 0;
 
     TRACE(0, "set_dre_ana_dc offs = %d, dc_offs_l = 0x%x, dc_offs_r = 0x%x", offs, dc_offs_l, dc_offs_r);
-    if(codec_dac_dev & MCU_CODEC_DAC_R) {
-        chip_val = dc_offs_r;
-    } else if(codec_dac_dev & MCU_CODEC_DAC_L) {
-        chip_val = dc_offs_l;
-    }
+
     analog_read(ANA_REG_46 + (uint16_t)offs, &val);
-    val = SET_BITFIELD(val, REG_CODEC_TX_EAR_OFF_BITL_1, chip_val);
+    val = SET_BITFIELD(val, REG_CODEC_TX_EAR_OFF_BITL_1, dc_offs_l);
     analog_write(ANA_REG_46 + (uint16_t)offs, val);
+
+    analog_read(ANA_REG_43 + (uint16_t)offs, &val);
+    val = SET_BITFIELD(val, REG_CODEC_TX_EAR_OFF_BITR_1, dc_offs_r);
+    analog_write(ANA_REG_43 + (uint16_t)offs, val);
 }
 
 void analog_aud_codec_set_dre_gain(uint16_t gain_val_l)

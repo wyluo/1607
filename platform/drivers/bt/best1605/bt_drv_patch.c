@@ -21,7 +21,11 @@
 //CHIP related
 #include "bt_drv_1605_internal.h"
 #include "bt_1605_reg_map.h"
+#ifdef mHDT_SUPPORT
+#include "bt_patch_1605_t0_mhdt.h"
+#else
 #include "bt_patch_1605_t0.h"
+#endif
 
 //MAX patch number
 #define BT_PATCH_ENTRY_NUM  (64)

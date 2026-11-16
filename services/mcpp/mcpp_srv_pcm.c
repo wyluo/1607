@@ -487,18 +487,15 @@ void mcpp_srv_pcm_forward_ctl_to_client(const MCPP_SRV_PCM_CTX_T *ctx,
     }
 
 #ifndef MCPP_CMD_SIMPLE_COMPILATION
-    MCPP_RPC_DATA_T *rpc_data = (MCPP_RPC_DATA_T *)mcpp_srv_heap_calloc(sizeof(MCPP_RPC_DATA_T), 1, 0);
-    MCPP_RPC_T *rpc_cfg = (MCPP_RPC_T *)rpc_data;
+    MCPP_RPC_T rpc_cfg = {0};
+    mcpp_package_rpc_cmd(&rpc_cfg, name, stream_index, server_index, msg->client_core, g_mcpp_core);
 
-    mcpp_package_rpc_cmd(rpc_cfg, name, stream_index, server_index, msg->client_core, g_mcpp_core);
-
-    rpc_cfg->cmd = MCPP_RPC_CMD_DATA;
-    rpc_cfg->params[0] = (uint32_t)algo_ctl->ptr;
-    rpc_cfg->params[1] = algo_ctl->ptr_len;
-    rpc_cfg->params[2] = algo_ctl->ctl;
-    rpc_cfg->params[3] = algo_ctl->sync_type;
-    mcpp_cmd_send_rpc_data(rpc_data, algo_ctl->ptr, algo_ctl->ptr_len, msg->client_core);
-    mcpp_srv_heap_free(rpc_data, 0);
+    rpc_cfg.cmd = MCPP_RPC_CMD_DATA;
+    rpc_cfg.params[0] = (uint32_t)algo_ctl->ptr;
+    rpc_cfg.params[1] = algo_ctl->ptr_len;
+    rpc_cfg.params[2] = algo_ctl->ctl;
+    rpc_cfg.params[3] = algo_ctl->sync_type;
+    mcpp_cmd_send_rpc_data(&rpc_cfg, algo_ctl->ptr, algo_ctl->ptr_len, msg->client_core);
 #endif
 }
 

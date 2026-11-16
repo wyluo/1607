@@ -14,7 +14,13 @@
 #endif
 #endif
 
-static ALIGNED(4) uint8_t event_ext_heap[HEAP_BUFF_SIZE];
+#if defined(EVENT_DETECTION_VPU_AEC)
+#define VPU_AEC_BUFF_SIZE (12 * 1024)
+#else
+#define VPU_AEC_BUFF_SIZE (0 * 1024)
+#endif
+
+static ALIGNED(4) uint8_t event_ext_heap[HEAP_BUFF_SIZE + VPU_AEC_BUFF_SIZE];
 
 #define EXT_HEAP_ENABLE_MULTI_HEAP
 #include "ext_heap.h"

@@ -44,12 +44,22 @@ extern "C" {
 #define MCPP_SRV_THREAD_PRIORITY_STEP        (1)
 #define MCPP_SRV_THREAD_MIN_PRIORITY         (osPriorityNormal1)
 #define MCPP_SRV_THREAD_BOOST_PRIORITY1      (osPriorityHigh)
-#define MCPP_SRV_THREAD_BOOST_PRIORITY2      (osPriorityRealtime)
+#define MCPP_SRV_THREAD_BOOST_PRIORITY2      (osPriorityHigh)
 
 /* Maximum number of concurrently created server threads in the pool. */
 #ifndef MCPP_MAX_SRV_THREAD_NUMBER
 #define MCPP_MAX_SRV_THREAD_NUMBER           (3)
 #endif
+
+#define MCPP_SRV_COMPLETION_MAGIC            (0x4D435043U)   /* "MCPC" */
+#define MCPP_SRV_COMPLETION_TIMEOUT_MS       (1000U)
+#define MCPP_SRV_COMPLETION_MAX_NUM          (4U)
+
+typedef struct {
+    uint32_t        magic;
+    osSemaphoreId_t sem;
+    bool            used;
+} mcpp_srv_completion_t;
 #endif
 
 /**

@@ -1224,6 +1224,39 @@ static __INLINE void ble_mtk_hdtbw_pack(uint8_t blerate4cfg, uint8_t egblerxpath
     REG_BT_WR(BLE_MTK_HDTBW_ADDR,  ((uint32_t)blerate4cfg << 24) | ((uint32_t)egblerxpathdelay4m << 16) | ((uint32_t)regblerxpwrup4m << 8) | ((uint32_t)regblesyncposition4m << 0));
 }
 
+
+/**
+ * @brief BES_CNTL_190 register definition
+ * <pre>
+ *   Bits           Field Name   Reset Value
+ *  -----   ------------------   -----------
+ *     31    reg_bt_active_sel   0
+ *     30   reg_bt_active_mask   0
+ *     29     reg_bt_prio_mask   0
+ *  28:21   reg_iot_preabt_time   0x0
+ *     20   reg_ltaddr_err_dsb   0
+ *     19     reg_fec_error_en   0
+ *  18:14    reg_fec_error_thr   0x0
+ *     13   reg_txrxtst_enhanced_type_en   0
+ *  12:08   reg_txrxtst_enhanced_type   0x0
+ *  07:04   reg_ble_txadvance_time   0x0
+ *  03:00   reg_bt_txadvance_time   0x0
+ * </pre>
+ */
+#define BT_BES_CNTL_190_ADDR   (BT_CORE_BASE_ADDR + 0xD90)
+
+__STATIC_FORCEINLINE void bt_bes_cntl_190_reg_fec_error_en_setf(uint8_t regfecerroren)
+{
+    ASSERT_ERR((((uint32_t)regfecerroren << 19) & ~((uint32_t)0x00080000)) == 0);
+    REG_BT_WR(BT_BES_CNTL_190_ADDR, (REG_BT_RD(BT_BES_CNTL_190_ADDR) & ~((uint32_t)0x00080000)) | ((uint32_t)regfecerroren << 19));
+}
+
+__STATIC_FORCEINLINE void bt_bes_cntl_190_reg_fec_error_thr_setf(uint8_t regfecerrorthr)
+{
+    ASSERT_ERR((((uint32_t)regfecerrorthr << 14) & ~((uint32_t)0x0007C000)) == 0);
+    REG_BT_WR(BT_BES_CNTL_190_ADDR, (REG_BT_RD(BT_BES_CNTL_190_ADDR) & ~((uint32_t)0x0007C000)) | ((uint32_t)regfecerrorthr << 14));
+}
+
 /**
  * @brief ISOCNT_FREERUN register definition
  * <pre>
@@ -3529,4 +3562,6 @@ static __INLINE  void bt_bes_fa_tx_advance_value_setf(uint8_t value)
     ASSERT_ERR((((uint32_t)value << 4) & ~((uint32_t)0x000000f0)) == 0);
     REG_BT_WR(BT_FA_TX_ADVANCE_ADDR, (REG_BT_RD(BT_FA_TX_ADVANCE_ADDR) & ~((uint32_t)0x000000f0)) | ((uint32_t)value << 4));
 }
+
 #endif//__BT_1605_REG_MAP_H__
+

@@ -70,11 +70,15 @@
 #define ANC_SMOOTH_SWITCH_GAIN_MS   (500)
 
 #if !defined(ANC_OPEN_DELAY_MS)
-#if defined(VOICE_ASSIST_FIR_LMS_ENABLED) && !defined(NO_OPTIMAL_TF)
+#if defined(VOICE_ASSIST_FIR_LMS_ENABLED) && !defined(DISABLE_OPTIMAL_TF)
 #define ANC_OPEN_DELAY_MS           (1200)
 #else
 #define ANC_OPEN_DELAY_MS           (600)
 #endif
+#endif
+
+#if defined(ANC_IIR_DYNAMIC_RAMP_TIME) && !defined(ANC_LINEAR_SMOOTH_MS)
+#define ANC_LINEAR_SMOOTH_MS        (80)
 #endif
 
 typedef struct {
@@ -671,6 +675,7 @@ static void app_anc_switch_coef(app_anc_mode_t mode_old, app_anc_mode_t mode_new
         if (index_cfg_old.tt == ANC_INVALID_COEF_INDEX) {
             // open
             app_anc_open_items(ANC_TALKTHRU);
+            anc_tt_pass_mc_enable(true);
             app_anc_select_coef(ANC_TALKTHRU, index_cfg_new.tt);
             if (opt_with_gain) {
                 app_anc_enable_gain(ANC_TALKTHRU);
@@ -1076,6 +1081,15 @@ static anc_status_t app_anc_switch_mode_impl(anc_status_t status, app_anc_mode_t
                 app_voice_assist_asc_close();
             }
 #endif
+#ifdef ANC_IIR_DYNAMIC_RAMP_TIME
+            if ((custom_mode_old == ANC_CUSTOM_MODE_FIR_ANC)) {
+                while (anc_iir_switch_coeff_is_ramping()) {
+                    TRACE(0,"is_ramping...");
+                    osDelay(10);
+                }
+                anc_ramp_set_time(ANC_SMOOTH_SWITCH_GAIN_MS); // long fade time for normal anc
+            }
+#endif
         }
 #endif
         if (g_app_anc_mode == APP_ANC_MODE_OFF) {
@@ -1172,6 +1186,15 @@ static anc_status_t app_anc_switch_mode_impl(anc_status_t status, app_anc_mode_t
             if (custom_mode_new == ANC_CUSTOM_MODE_FIR_TT) {
                 app_voice_assist_fir_lms_set_tt_algo_status(1);
             }
+#ifdef ANC_IIR_DYNAMIC_RAMP_TIME
+            if ((custom_mode_new == ANC_CUSTOM_MODE_FIR_ANC)) {
+                while (anc_iir_switch_coeff_is_ramping()) {
+                    TRACE(0,"is_ramping...");
+                    osDelay(10);
+                }
+                anc_ramp_set_time(ANC_LINEAR_SMOOTH_MS); // short fade time for ada iir anc
+            }
+#endif
         }
 #endif
         g_app_anc_mode = mode;

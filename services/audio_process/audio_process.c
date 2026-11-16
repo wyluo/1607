@@ -1256,9 +1256,12 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
     if(curr_surround_status == 1 && next_surround_status == 1) {
         curr_surround_status = 0xff;
     }
+#ifndef FREEMAN_ENABLED_STERO
     if (bts_tws_if_get_nv_role() == BT_IBRT_SLAVE){
         nv_role = 0;
-    } else{
+    } else
+#endif
+    {
         nv_role = 1;
     }
     stereo_surround_st = stereo_surround_init(sample_rate,frame_size,sample_bits,nv_role,

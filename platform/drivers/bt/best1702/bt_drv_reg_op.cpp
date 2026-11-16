@@ -129,6 +129,7 @@ struct patch_address
 #ifdef IBRT_RELAY_ENABLED
     uint32_t dbg_tws_relay_setting_addr;
 #endif
+    uint32_t le_rx_mic_workaround_addr;
 };
 
 // define the struct_offset structure
@@ -253,6 +254,7 @@ void bt_drv_reg_op_global_symbols_init(void)
         btc_symbol_addr.sco_con_evt_sync_addr = SCO_CON_EVT_SYNC_1702_T0_ADDR;
         btc_symbol_addr.llm_local_le_feats_addr = LLM_LOCAL_LE_FEATS_T0_ADDR;
         btc_symbol_addr.bt_sass_support_addr = BT_SASS_SUPPORT_1702_T0_ADDR;
+        btc_symbol_addr.le_rx_mic_workaround_addr = LE_RX_MIC_WORKAROUND_1702_T0_ADDR;
         //BT ROM T0 struct offset
         btc_symbol_offset.off_rr_in_laet_ld_val = OFF_RR_IN_LAET_LD_T0;
         btc_symbol_offset.off_lsbo_in_laet_ld_val = OFF_LSBO_IN_LAET_LD_T0;
@@ -4192,6 +4194,19 @@ void bt_drv_reg_op_sco_relay_enable(uint8_t enable)
 #endif
 #endif /// IBRT_RELAY_ENABLED
 
+void bt_drv_reg_op_set_le_rx_mic_workaround_en(bool en)
+{
+    BT_DRV_REG_OP_ENTER();
+    BT_DRV_REG_OP_CLK_ENB();
+    if (btc_symbol_addr.le_rx_mic_workaround_addr)
+    {
+        BT_DRV_TRACE(1,"BT_REG_OP: le rx mic workaround en %d", en);
+        *(volatile uint32_t *)(btc_symbol_addr.le_rx_mic_workaround_addr) = en;
+    }
+    BT_DRV_REG_OP_CLK_DIB();
+    BT_DRV_REG_OP_EXIT();
+}
+
 void bt_drv_reg_op_init(void)
 {
     BT_DRV_TRACE(1,"%s", __func__);
@@ -4207,6 +4222,8 @@ void bt_drv_reg_op_init(void)
     bt_drv_reg_op_set_gap_music_link_slot(0);
 
     bt_drv_reg_op_sco_evt_sync_en(0);
+
+    bt_drv_reg_op_set_le_rx_mic_workaround_en(true);
 
 #ifdef __NEW_SWAGC_MODE__
     btdrv_regop_rx_gain_ths_3m_init();

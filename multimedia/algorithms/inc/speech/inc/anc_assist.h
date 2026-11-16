@@ -163,6 +163,11 @@ typedef struct {
 	float		power_thd;
 } assist_howling_cfg_t;
 
+typedef struct {
+    anc_assist_algo_status_t wind_changed;
+    float                    wind_indictor_tmp;
+} assist_wind_res_t;
+
 typedef enum {
     PSAP_NS_DELEVEL_CLOSE = 0,
     PSAP_NS_DELEVEL_LOWEST,
@@ -303,8 +308,11 @@ typedef struct {
 #define NOISE_DETECT_BAND_NUM   (3)
 typedef struct {
     uint32_t    period_ms;
+    uint32_t    history_wind_len;
+    float       no_wind_thd;
     float       smooth_factor;
     float       inited_noise_db;
+    float       alphaPSD;
     float       band_freq[NOISE_DETECT_BAND_NUM+1];
     float       band_weight[NOISE_DETECT_BAND_NUM];
     float       speech_detect_prod_th;
@@ -314,6 +322,8 @@ typedef struct {
 typedef struct {
     float   smooth_factor;
     float   gain_db_update_min_diff;
+    float   max_gain_up_db;
+    float   max_gain_down_db;
     uint32_t noise_gain_mapping_num;
     float noise_db[NOISE_GAIN_MAPPING_MAX_NUM_NUM];
     float gain_db[NOISE_GAIN_MAPPING_MAX_NUM_NUM];

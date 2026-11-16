@@ -56,8 +56,8 @@ static const APP_MCPP_CONFIG_T app_mcpp_asc_cfg = {
             .out_data_mode = {
                 DATA_PROCESS_MODE_ASYNC_CMD,
             },
-            .is_low_priority_task = {
-                true,
+            .priority = {
+                2,
             }
         },
     },

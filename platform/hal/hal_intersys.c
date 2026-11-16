@@ -887,13 +887,13 @@ int hal_intersys_send(enum HAL_INTERSYS_ID_T id, enum HAL_INTERSYS_MSG_TYPE_T ty
             __DSB();
             hal_intersys_peer_irq_set(id, HAL_INTERSYS_IRQ_DATA_IND);
         } else if (send_pending_list_p[id] == NULL) {
-            send_pending_list_p[id] = &record->msg;
+            send_pending_list_p[id] = ADDR_CPU_TO_DEV(&record->msg);
         } else {
             next = send_pending_list_p[id];
             while (next->next) {
                 next = next->next;
             }
-            next->next = &record->msg;
+            next->next = ADDR_CPU_TO_DEV(&record->msg);
         }
         ret = 0;
         // Prohibit sleep here

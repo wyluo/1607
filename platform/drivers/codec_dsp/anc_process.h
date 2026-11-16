@@ -120,6 +120,12 @@ typedef struct _aud_fir_item
     int32_t    fir_step;
 } aud_fir_item;
 
+#if defined(CHIP_BEST1605)
+typedef struct _struct_anc_fir_cfg
+{
+    aud_fir_item anc_fir_cfg_ff_l;
+} struct_anc_fir_cfg;
+#else
 typedef struct _struct_anc_fir_cfg
 {
     aud_fir_item anc_fir_cfg_ff_l;
@@ -133,6 +139,7 @@ typedef struct _struct_anc_fir_cfg
     aud_fir_item anc_fir_cfg_ff1_l;
     aud_fir_item anc_fir_cfg_ff1_r;
 } struct_anc_fir_cfg;
+#endif
 
 typedef struct _anc_howling_check_cfg {
     int32_t howling_recover_time;
@@ -270,7 +277,7 @@ int32_t anc_process_set_cfg(const anc_process_cfg * anc_cfg);
 int32_t anc_enable_iir_fade(enum ANC_TYPE_T type, enum AUD_CHANNEL_MAP_T map, bool en);
 int32_t anc_set_iir_cfg_without_fade(enum ANC_TYPE_T anc_type, const struct_anc_cfg *cfg);
 bool anc_iir_fade_mode_is_ready_to_switch(enum ANC_TYPE_T anc_type, enum AUD_CHANNEL_MAP_T map);
-
+bool anc_iir_switch_coeff_is_ramping(void);
 void anc_ff_pass_mc_enable(bool en);
 void anc_tt_pass_mc_enable(bool en);
 

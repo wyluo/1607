@@ -64,6 +64,8 @@ uint32_t analog_aud_get_max_ana_mic_num(void);
 
 void analog_aud_pll_set_dig_div(uint32_t div);
 
+uint16_t analog_aud_dc_diff_to_val(int32_t val, int32_t val_offset[]);
+
 uint32_t analog_aud_get_max_dre_gain(void);
 
 void analog_aud_codec_anc_boost(bool en);

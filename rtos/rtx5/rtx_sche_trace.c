@@ -45,7 +45,7 @@ void osRtxSchedulerHook(os_thread_t *thread) {
 }
 
 void print_thread_history(void) {
-    app_sysfreq_req(APP_SYSFREQ_USER_RTX_INFO, APP_SYSFREQ_208M);
+    // app_sysfreq_req(APP_SYSFREQ_USER_RTX_INFO, APP_SYSFREQ_208M);
 
     uint32_t lock = int_lock();
     REL_TRACE_NOTS(0,"Last %d Thread Execution History:", MAX_THREAD_HISTORY);
@@ -118,6 +118,6 @@ void print_thread_history(void) {
     REL_TRACE_NOTS(0,"------------------------------------------------------------------");
     int_unlock(lock);
 
-    app_sysfreq_req(APP_SYSFREQ_USER_RTX_INFO, APP_SYSFREQ_32K);
+    // app_sysfreq_req(APP_SYSFREQ_USER_RTX_INFO, APP_SYSFREQ_32K);
 }
 #endif

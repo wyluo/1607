@@ -179,7 +179,7 @@ void app_ibrt_ui_debug_controller_timer_cb(void const *current_evt);
 void app_ibrt_recieve_bt_controller_profile_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length);
 void app_ibrt_send_bt_controller_profile(uint8_t *p_buff, uint16_t input_length);
 void app_ibrt_sync_volume_info_send(uint8_t *p_buff, uint16_t length);
-void app_ibrt_get_volume_info_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length);
+void app_ibrt_set_volume_info_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length);
 void app_ibrt_share_common_info(uint8_t *p_buff, uint16_t length);
 void app_ibrt_share_common_info_hanlder(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length);
 void app_ibrt_share_common_info_rsp_timeout_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length);

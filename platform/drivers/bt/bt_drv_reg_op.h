@@ -377,6 +377,7 @@ void bt_drv_reg_op_set_pscan_gap_slot_in_a2dp(uint8_t pscan_gap_slot);
 void bt_drv_reg_op_set_page_gap_slot_in_a2dp(uint8_t page_gap_slot);
 void bt_drv_reg_op_fa_newfarx_mode_bt_en(uint8_t en);
 void bt_drv_reg_op_turning_cig_anchor(int32_t shift);
+void bt_drv_reg_op_set_le_rx_mic_workaround_en(bool en);
 
 #ifdef BTCLK_TIMER
 struct hci_dbg_piconet_sync_en_cmd

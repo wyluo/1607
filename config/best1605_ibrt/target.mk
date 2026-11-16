@@ -53,11 +53,7 @@ export ANC_APP ?= 0
 
 export ANC_ASSIST_ENABLED ?= 0
 ifeq ($(ANC_ASSIST_ENABLED),1)
-ifeq ($(ANC_TARGET_CMD_01),1)
-include config/$(CHIP)/anc_assist_cfg_01.mk
-else
 include config/$(CHIP)/anc_assist_cfg.mk
-endif
 endif
 
 ifeq ($(CAPSENSOR_ENABLE),1)
@@ -392,14 +388,16 @@ export USE_OVERLAY_TXT_GAP ?= 0
 
 export AUDIO_OUTPUT_DC_AUTO_CALIB ?= 1
 ifeq ($(AUDIO_OUTPUT_DC_AUTO_CALIB), 1)
-export AUDIO_OUTPUT_DC_CALIB := 1
-export AUDIO_OUTPUT_DC_CALIB_ANA := 0
+export AUDIO_OUTPUT_DC_CALIB := 0
+export AUDIO_OUTPUT_DC_CALIB_ANA := 1
 export AUDIO_OUTPUT_DC_CALIB_DUAL_CHAN ?= 1
 ifeq ($(AUDIO_OUTPUT_DC_CALIB_DUAL_CHAN),1)
 export AUDIO_OUTPUT_DC_CALIB_DUAL_CHAN_RESPECTIVE ?= 1
 endif
+export AUDIO_OUTPUT_SET_LARGE_DIG_DC ?= 1
 export AUDIO_OUTPUT_SET_LARGE_ANA_DC ?= 0
-export AUDIO_OUTPUT_DIG_DC_DEEP_CALIB ?= 1
+export AUDIO_OUTPUT_DIG_DC_DEEP_CALIB ?= 0
+export AUDIO_OUTPUT_ANA_DC_DEEP_CALIB ?= 1
 export AUDIO_OUTPUT_USE_FIXED_DC ?= 0
 export DAC_DRE_ENABLE ?= 1
 export CODEC_DAC_DC_NV_DATA ?= 1
@@ -686,11 +684,7 @@ endif
 # endif
 
 ifeq ($(ANC_APP),1)
-ifeq ($(ANC_TARGET_CMD_01),1)
-include $(srctree)/config/$(CHIP)/anc_cfg_01.mk
-else
 include $(srctree)/config/$(CHIP)/anc_cfg.mk
-endif
 endif
 
 ifeq ($(BLE_AUDIO_ENABLED),1)

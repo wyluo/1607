@@ -27,7 +27,11 @@
 #include "bt_drv_ramrun_symbol_1605.h"
 #else
 #include "bt_drv_symbol_1605_t0.h"
+#ifdef mHDT_SUPPORT
+#include "bt_patch_1605_t0_mhdt.h"
+#else
 #include "bt_patch_1605_t0.h"
+#endif
 #endif // __BT_RAMRUN_NEW__
 
 //CHIP related

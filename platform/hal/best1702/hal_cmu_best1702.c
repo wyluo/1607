@@ -3943,8 +3943,13 @@ int hal_cmu_address_cacheable(uint32_t addr)
 void BOOT_TEXT_FLASH_LOC hal_cmu_set_wakeup_vector(uint32_t vector)
 {
 #ifdef CHIP_SUBSYS_M55C1
+#ifdef ARM_CMSE
+    aonsec->CORE1_VTOR = (aonsec->CORE1_VTOR & ~AON_SEC_VTOR_M55_CORE1_SEC_MASK) |
+        (vector & AON_SEC_VTOR_M55_CORE1_SEC_MASK);
+#else
     aoncmu->M55C1_VTOR = (aoncmu->M55C1_VTOR & ~AON_CMU_VTOR_M55_CORE1_MASK) |
         (vector & AON_CMU_VTOR_M55_CORE1_MASK);
+#endif
 #elif defined(CHIP_SUBSYS_M55C2)
     aoncmu->M55C2_VTOR = (aoncmu->M55C2_VTOR & ~AON_CMU_VTOR_M55_CORE2_MASK) |
         (vector & AON_CMU_VTOR_M55_CORE2_MASK);
@@ -4016,6 +4021,7 @@ void BOOT_TEXT_FLASH_LOC NORETURN hal_cmu_boot_start_m55c1_cpu(uint32_t sp, uint
     volatile uint32_t *vector_base;
 
     // Use (sp - 128) as the default vector. The Address must aligned to 128-byte boundary.
+    sp &= ~RAM_SECURITY_FLAG;
     cfg_addr = (sp - (1 << 7)) & ~((1 << 7) - 1);
 
 #ifdef DSP_M55C1_ADDR_CPU_TO_DEV

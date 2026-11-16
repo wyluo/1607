@@ -145,14 +145,14 @@ static InfoEntry info_table[] = {
 extern void app_debug_tool_printf(const char *fmt, ...);
 extern void hal_cmd_set_res_playload(uint8_t* data, int len);
 
-#ifdef AUDIO_EQ_TUNING
-#define SEND_TUNING_RESP(PTR, LEN) \
-    hal_cmd_set_res_playload((uint8_t*)(PTR), (uint32_t)(LEN))
-#elif defined(APP_DEBUG_TOOL_TOTA)
-#define SEND_TUNING_RESP(PTR, LEN) \
-    app_debug_tool_printf("[CMD] %s;", (const char*)(PTR))
+#if defined(APP_DEBUG_TOOL_TOTA)
+#define SEND_TUNING_RESP(ptr, len) \
+    app_debug_tool_printf("[CMD] %s;", (const char *)(ptr))
+#elif defined(AUDIO_EQ_TUNING)
+#define SEND_TUNING_RESP(ptr, len) \
+    hal_cmd_set_res_playload((uint8_t *)(ptr), (uint32_t)(len))
 #else
-#  error "Please define either AUDIO_EQ_TUNING or APP_DEBUG_TOOL_TOTA"
+#error "Define AUDIO_EQ_TUNING or APP_DEBUG_TOOL_TOTA"
 #endif
 
 static const int g_tuning_info_table_size = sizeof(info_table) / sizeof(info_table[0]);
@@ -381,7 +381,7 @@ int audio_hw_drc_callback(uint8_t *buf, uint32_t  len)
     }
 
 	memcpy(&audio_process.hw_dac_drc_cfg, buf, hw_drc_cfg_len);
-    // audio_process.hw_dac_drc_update = true;
+    psap_set_cfg_coef(&audio_process.hw_dac_drc_cfg);
 
     return 0;
 }

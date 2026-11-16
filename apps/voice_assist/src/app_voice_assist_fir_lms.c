@@ -220,11 +220,13 @@ void app_voice_assist_fir_lms_set_fir_HW_work_mode(int mode)
         arm_fill_q31(0, &fir_stream_cfg.anc_fir_cfg_ff_l.fir_coef[0], AUD_COEF_LEN);
         fir_stream_cfg.anc_fir_cfg_ff_l.fir_coef[0] = 0 * 32768 * 256;
 
+#if !defined(CHIP_BEST1605)
         fir_stream_cfg.anc_fir_cfg_tt_l.fir_bypass_flag = 0;
         fir_stream_cfg.anc_fir_cfg_tt_l.fir_len = 0;
         fir_stream_cfg.anc_fir_cfg_tt_l.fir_step = 12;
         arm_fill_q31(0, &fir_stream_cfg.anc_fir_cfg_tt_l.fir_coef[0], AUD_COEF_LEN);
         fir_stream_cfg.anc_fir_cfg_tt_l.fir_coef[0] = 0 * 32768 * 256;
+#endif
 
 #if (FIR_CHANNEL_NUM == 2)
         fir_stream_cfg.anc_fir_cfg_ff_r.fir_bypass_flag = 0;
@@ -347,11 +349,13 @@ void app_voice_assist_fir_lms_set_fir_HW_work_mode(int mode)
         arm_fill_q31(0, &fir_stream_cfg.anc_fir_cfg_ff_l.fir_coef[0], AUD_COEF_LEN);
         fir_stream_cfg.anc_fir_cfg_ff_l.fir_coef[0] = 0 * 32768 * 256;
 
+#if !defined(CHIP_BEST1605)
         fir_stream_cfg.anc_fir_cfg_tt_l.fir_bypass_flag = 0;
         fir_stream_cfg.anc_fir_cfg_tt_l.fir_len = 0;
         fir_stream_cfg.anc_fir_cfg_tt_l.fir_step = 12;
         arm_fill_q31(0, &fir_stream_cfg.anc_fir_cfg_tt_l.fir_coef[0], AUD_COEF_LEN);
         fir_stream_cfg.anc_fir_cfg_tt_l.fir_coef[0] = 0 * 32768 * 256;
+#endif
 
         anc_fir_open(&fir_stream_cfg, ANC_FEEDFORWARD);
         anc_fir_open(&fir_stream_cfg, ANC_TALKTHRU);
@@ -438,48 +442,6 @@ lixiaojuan2       -8.845212
 wangqinsheng2     -8.763390
 zhuzhihao2        -9.058938     -8.9
 */
-#define FIR_LMS_CTRL_QUEUE_SIZE 16
-
-typedef struct {
-    uint32_t buf[FIR_LMS_CTRL_QUEUE_SIZE];
-    volatile uint32_t head;
-    volatile uint32_t tail;
-    volatile uint32_t count;
-} fir_lms_ctrl_queue_t;
-
-static void fir_lms_ctrl_queue_init(fir_lms_ctrl_queue_t *q)
-{
-    q->head = 0;
-    q->tail = 0;
-    q->count = 0;
-}
-
-static bool fir_lms_ctrl_queue_push(fir_lms_ctrl_queue_t *q, uint32_t ctrl)
-{
-    bool ok = false;
-    if (q->count < FIR_LMS_CTRL_QUEUE_SIZE) {
-        q->buf[q->head] = ctrl;
-        q->head = (q->head + 1) % FIR_LMS_CTRL_QUEUE_SIZE;
-        q->count++;
-        ok = true;
-    }
-    if (!ok) {
-        TRACE(1, "[%s] ctrl queue full, dropping ctrl %d", __func__, ctrl);
-    }
-    return ok;
-}
-
-static bool fir_lms_ctrl_queue_pop(fir_lms_ctrl_queue_t *q, uint32_t *ctrl)
-{
-    bool ok = false;
-    if (q->count > 0) {
-        *ctrl = q->buf[q->tail];
-        q->tail = (q->tail + 1) % FIR_LMS_CTRL_QUEUE_SIZE;
-        q->count--;
-        ok = true;
-    }
-    return ok;
-}
 
 static EventDetectionRes event_res;
 typedef struct
@@ -495,19 +457,15 @@ typedef struct
     uint32_t adapt_iir_frame;
     int32_t mips_needed;
     app_anc_mode_t mode;
-    fir_lms_ctrl_queue_t ctrl_queue;
     FIR_LMS_CALIB_GAIN calib_gain[FIR_CHANNEL_NUM];
     FIR_LMS_CALIB_GAIN adc_gain[FIR_CHANNEL_NUM];
     bool fir_enable;
     bool fir_status;
-    float fb_gain;
     int32_t tt_algo_status;
     uint32_t ff_iir_ind;
     float choose_mode_feat;
-    noise_status_t noise_status;
     fir_adapt_mode_t fir_adapt_mode;
     int32_t fir_adapt_mode_change;
-    uint32_t adapt_control_mode;
     float adapt_ctrl_HT_gain;
     float Dscale;
     FIR_LMS_FILTER_CACHE_T cache_cfg[FIR_CHANNEL_NUM];
@@ -721,6 +679,12 @@ static POSSIBLY_UNUSED const int32_t iir_10db_100hz_peak_coeff[78] = {
        
 static void app_voice_assist_set_iir_coeffs(enum ANC_TYPE_T anc_type, uint32_t index, int32_t *coeffs, int32_t len, enum AUD_CHANNEL_MAP_T map)
 {
+#ifdef ANC_TARGET_CMD_01
+    // ada_iir update coeff on tt_r
+    map = AUD_CHANNEL_MAP_CH1;
+    anc_type = ANC_TALKTHRU;
+#endif
+
 #ifdef ADAPT_ANC_TEST_MODE
     memcpy(coeffs, &iir_10db_100hz_peak_coeff[0], len * sizeof(int32_t));
 #endif
@@ -916,6 +880,12 @@ int32_t voice_assist_fir_lms_set_echo_cfg(void)
     hal_codec_set_echo_ch1(HAL_CODEC_ECHO_CHAN_DAC_DATA_DBG_OUT_L); //on the one channel mode, need to use another echo ch
     hal_codec_set_echo_ch1_rate(HAL_CODEC_ECHO_RATE_384K);
     hal_codec_set_echo1_path(HAL_CODEC_ECHO_PATH_HBF4_DATA_IN);
+
+#ifdef ANC_TARGET_CMD_01
+    hal_codec_set_echo_rate(HAL_CODEC_ECHO_RATE_384K);
+    hal_codec_set_echo_ch(HAL_CODEC_ECHO_CHAN_DAC_DATA_OUT_L);
+    hal_codec_set_echo_path(HAL_CODEC_ECHO_PATH_DAC_2_6_UP_OUT);  //default chan L: EQ+DAC2
+#endif
 #else
     //ref_l:music+anc data;ref_r:music
     hal_codec_set_echo_path(HAL_CODEC_ECHO_PATH_ALL);
@@ -1183,10 +1153,12 @@ int32_t dsp_set_anc_fir_cfg(struct_anc_fir_cfg *cfg, enum ANC_TYPE_T anc_type, e
             fir_coef[i] = (int32_t)(fir_10db_800hz_notch_coeff[i] * 32767 * 256 * FIR_COEF_SCALE);
         }
         memcpy(cfg->anc_fir_cfg_ff_l.fir_coef, &fir_coef[0], cfg->anc_fir_cfg_ff_l.fir_len*sizeof(int32_t));
+#if !defined(CHIP_BEST1605)
         memcpy(cfg->anc_fir_cfg_ff_r.fir_coef, &fir_coef[0], cfg->anc_fir_cfg_ff_r.fir_len*sizeof(int32_t));
         memcpy(cfg->anc_fir_cfg_ff1_l.fir_coef, &fir_coef[0], cfg->anc_fir_cfg_ff1_l.fir_len*sizeof(int32_t));
         memcpy(cfg->anc_fir_cfg_tt_l.fir_coef, &fir_coef[0], cfg->anc_fir_cfg_tt_l.fir_len*sizeof(int32_t));
         memcpy(cfg->anc_fir_cfg_tt_r.fir_coef, &fir_coef[0], cfg->anc_fir_cfg_tt_r.fir_len*sizeof(int32_t));
+#endif
 #endif
 
 #if defined(FIR_ADAPT_ANC_DSP)
@@ -1194,25 +1166,37 @@ int32_t dsp_set_anc_fir_cfg(struct_anc_fir_cfg *cfg, enum ANC_TYPE_T anc_type, e
         if (map == AUD_CHANNEL_MAP_CH0) {
             anc_fir_set_coeff_q23(ANC_FIR_CHANNEL_FF_L, cfg->anc_fir_cfg_ff_l.fir_coef, cfg->anc_fir_cfg_ff_l.fir_len);
         } else if (map == AUD_CHANNEL_MAP_CH1) {
+#if !defined(CHIP_BEST1605)
             anc_fir_set_coeff_q23(ANC_FIR_CHANNEL_FF_R, cfg->anc_fir_cfg_ff_r.fir_coef, cfg->anc_fir_cfg_ff_r.fir_len);
+#endif
         } else {
             ASSERT(0, "[%s] invalid channel map %d", __FUNCTION__, map);
         }
     } else if (ANC_FEEDFORWARD1 == anc_type){
         if (map == AUD_CHANNEL_MAP_CH0) {
+#if !defined(CHIP_BEST1605)
             anc_fir_set_coeff_q23(ANC_FIR_CHANNEL_FF1_L, cfg->anc_fir_cfg_ff1_l.fir_coef, cfg->anc_fir_cfg_ff1_l.fir_len);
+#endif
         } else if (map == AUD_CHANNEL_MAP_CH1) {
+#if !defined(CHIP_BEST1605)
             anc_fir_set_coeff_q23(ANC_FIR_CHANNEL_FF1_R, cfg->anc_fir_cfg_ff1_r.fir_coef, cfg->anc_fir_cfg_ff1_r.fir_len);
+#endif
         } else {
             ASSERT(0, "[%s] invalid channel map %d", __FUNCTION__, map);
         }
     } else if (ANC_MUSICCANCLE == anc_type){
+#if !defined(CHIP_BEST1605)
         anc_fir_set_coeff_q23(ANC_FIR_CHANNEL_MC_L, cfg->anc_fir_cfg_mc_l.fir_coef, cfg->anc_fir_cfg_mc_l.fir_len);
+#endif
     } else if (ANC_TALKTHRU == anc_type){
         if (map == AUD_CHANNEL_MAP_CH0) {
+#if !defined(CHIP_BEST1605)
             anc_fir_set_coeff_q23(ANC_FIR_CHANNEL_TT_L, cfg->anc_fir_cfg_tt_l.fir_coef, cfg->anc_fir_cfg_tt_l.fir_len);
+#endif
         } else if (map == AUD_CHANNEL_MAP_CH1) {
+#if !defined(CHIP_BEST1605)
             anc_fir_set_coeff_q23(ANC_FIR_CHANNEL_TT_R, cfg->anc_fir_cfg_tt_r.fir_coef, cfg->anc_fir_cfg_tt_r.fir_len);
+#endif
         } else {
             ASSERT(0, "[%s] invalid channel map %d", __FUNCTION__, map);
         }        
@@ -1313,9 +1297,8 @@ int32_t app_voice_assist_fir_lms_open(app_anc_mode_t mode)
 #endif
 
     if (ctx->fir_enable) {
+        app_voice_assist_fir_lms_ctrl(ANC_ASSIST_USER_FIR_LMS, ANC_FF_FIR_LMS_CTRL_RECREATE_FIR_STATE, NULL, 0);
         app_voice_assist_fir_lms_ctrl(ANC_ASSIST_USER_FIR_LMS, ANC_FF_FIR_LMS_CTRL_SET_FF_FIR_ON, NULL, 0);
-    } else {
-        app_voice_assist_fir_lms_ctrl(ANC_ASSIST_USER_FIR_LMS, ANC_FF_FIR_LMS_CTRL_SET_FF_FIR_OFF, NULL, 0);
     }
     app_voice_assist_fir_lms_set_anc_mode(mode);
 #endif
@@ -1377,6 +1360,13 @@ int32_t app_voice_assist_fir_lms_close(void)
 #endif
 
 #if defined(FIR_ADAPT_ANC_DSP)
+    voice_assist_fir_lms_inst *ctx = voice_assist_get_ctx();
+
+    if (ctx->fir_enable) {
+        app_voice_assist_fir_lms_ctrl(ANC_ASSIST_USER_FIR_LMS, ANC_FF_FIR_LMS_CTRL_SET_FF_FIR_OFF, NULL, 0);
+        app_voice_assist_fir_lms_ctrl(ANC_ASSIST_USER_FIR_LMS, ANC_FF_FIR_LMS_CTRL_DESTROY_FIR_STATE, NULL, 0);
+    }
+
     fir_lms_mcpp_capture_close();
 #elif defined(FIR_ADAPT_ANC_M55)
 #else
@@ -1403,7 +1393,6 @@ static POSSIBLY_UNUSED inline bool any_of_lms_state(ANCFFFirLmsSt **status, uint
 	return false;
 }
 
-int voice_assist_fir_lms_update_cfg(voice_assist_fir_lms_inst *ctx);
 int32_t _voice_assist_fir_lms_return_res_handler(EventDetectionRes *res);
 
 int32_t voice_assist_event_detection_process(process_frame_data_t *buf, EventController* event_control)
@@ -1465,7 +1454,6 @@ FIR_LMS_TEXT_LOCATION
 int32_t voice_assist_anc_ff_fir_lms_process(process_frame_data_t *buf, EventController* event_control)
 {
     voice_assist_fir_lms_inst *ctx = voice_assist_get_ctx();
-    voice_assist_fir_lms_update_cfg(ctx);
 
     if (any_of_lms_state(fir_st, FIR_CHANNEL_NUM, NULL))
         return 0;
@@ -2143,6 +2131,13 @@ static void _voice_assist_set_freq_legacy(int freq, int line);
 
 static void voice_assist_fir_lms_create_fir_state(void)
 {
+    for (uint32_t i = 0; i < FIR_CHANNEL_NUM; i++) {
+        if (fir_st[i] != NULL) {
+            TRACE(0, "%s, fir_st = %p", __func__, fir_st[i]);
+            return;
+        }
+    }
+
     ff_fir_heap_init();
     voice_assist_fir_lms_inst *ctx = voice_assist_get_ctx();
 
@@ -2181,6 +2176,9 @@ static void voice_assist_fir_lms_create_fir_state(void)
 
 static void voice_assist_fir_lms_destroy_fir_state(void)
 {
+    if (any_of_lms_state(fir_st, FIR_CHANNEL_NUM, NULL))
+        return;
+
     voice_assist_fir_lms_inst *ctx = voice_assist_get_ctx();
 
     for (uint32_t i = 0; i < FIR_CHANNEL_NUM; i++) {
@@ -2217,7 +2215,6 @@ int voice_assist_fir_lms_open(void *share_list_buf)
     ctx->switch_mode_frame = 50 * 2 / 15;
     ctx->adapt_iir_frame = 1; // 1000 * 2 / 15;
     ctx->mips_needed = 40;
-    fir_lms_ctrl_queue_init(&ctx->ctrl_queue);
 
 #if defined(RTOS)
     _set_freq_state = SET_FREQ_NONE;
@@ -2276,8 +2273,6 @@ int voice_assist_fir_lms_open(void *share_list_buf)
     }
 #endif
 
-    voice_assist_fir_lms_create_fir_state();
-
 #if defined(FIR_ADAPT_ANC_DSP) && defined(VOICE_ASSIST_FF_FIR_LMS_MULTI_THREAD)
     event_detection_thread_init();
     fir_lms_thread_init();
@@ -2294,8 +2289,13 @@ int voice_assist_fir_lms_open(void *share_list_buf)
 void voice_assist_ff_fir_lms_close(void)
 {
     TRACE(0,"[%s]...",__func__);
-    voice_assist_fir_lms_destroy_fir_state();
     app_voice_assist_fir_lms_reset_adapt_ctrl_gain();
+
+    // reset cached flag of ctx->cache_cfg to 0
+    voice_assist_fir_lms_inst *ctx = voice_assist_get_ctx();
+    for (uint32_t i = 0; i < FIR_CHANNEL_NUM; i++) {
+        anc_ff_fir_lms_cache_clean(fir_st[i], &ctx->cache_cfg[i]);
+    }
 }
 
 #ifdef MC_FIR_LMS_ENABLED
@@ -2507,10 +2507,31 @@ int voice_assist_fir_lms_set_cfg(uint32_t ctrl, uint8_t *tgt_cfg, uint32_t ptr_l
 {
     TRACE(0, "[%s] ctrl %d", __func__, ctrl);
 
+    voice_assist_fir_lms_inst *ctx = voice_assist_get_ctx();
+
     switch (ctrl) {
+        case ANC_FF_FIR_LMS_CTRL_SET_FF_FIR_OFF:
+        {
+            for (uint32_t i = 0; i < FIR_CHANNEL_NUM; i++) {
+                anc_ff_fir_lms_set_ff_fir_status(fir_st[i], event_st, false);
+#ifdef MC_FIR_LMS_ENABLED
+                anc_ff_fir_lms_set_mc_fir_status(mc_fir_st[i], false);
+#endif
+            }
+            break;
+        }
+        case ANC_FF_FIR_LMS_CTRL_SET_FF_FIR_ON:
+        {
+            for (uint32_t i = 0; i < FIR_CHANNEL_NUM; i++) {
+                anc_ff_fir_lms_set_ff_fir_status(fir_st[i], event_st, true);
+#ifdef MC_FIR_LMS_ENABLED
+                anc_ff_fir_lms_set_mc_fir_status(mc_fir_st[i], true);
+#endif
+            }
+            break;
+        }
         case ANC_FF_FIR_LMS_CTRL_SET_ANC_MODE:
         {
-            voice_assist_fir_lms_inst *ctx = voice_assist_get_ctx();
             app_anc_mode_t *mode = (app_anc_mode_t *)tgt_cfg;
             ctx->mode = *mode;
             TRACE(0, "[%s] mode = %d", __FUNCTION__, ctx->mode);
@@ -2531,6 +2552,30 @@ int voice_assist_fir_lms_set_cfg(uint32_t ctrl, uint8_t *tgt_cfg, uint32_t ptr_l
             }
             break;
         }
+        case ANC_FF_FIR_LMS_CTRL_START_FIR:
+        {
+            for (uint32_t i = 0; i < FIR_CHANNEL_NUM; i++) {
+                anc_ff_fir_lms_reset_ff_FIR(fir_st[i], AUD_CHANNEL_MAP_CH0 << i);
+#ifdef MC_FIR_LMS_ENABLED
+                anc_ff_fir_lms_reset_mc_FIR(mc_fir_st[i], AUD_CHANNEL_MAP_CH0 << i);
+#endif
+            }
+            ctx->stage = ANC_FF_FIR_LMS_STAGE_WAITING_ADAPTIVE_ANC_ON;
+            ctx->frame_count = 0;
+            break;
+        }
+        case ANC_FF_FIR_LMS_CTRL_STOP_FIR:
+        {
+            // if reset ANC_FEEDFORWARD which will cause pop noise (fir coeff change abruptly)
+#ifdef MC_FIR_LMS_ENABLED
+            for (uint32_t i = 0; i < FIR_CHANNEL_NUM; i++) {
+                anc_ff_fir_lms_reset_mc_FIR(mc_fir_st, AUD_CHANNEL_MAP_CH0 << i);
+            }
+#endif
+            ctx->stage = ANC_FF_FIR_LMS_STAGE_NORMAL_ANC;
+            ctx->frame_count = 0;
+            break;
+        }
         case ANC_FF_FIR_LMS_CTRL_SET_FIR_FLAG:
         {
             uint32_t *flag = (uint32_t *)tgt_cfg;
@@ -2539,32 +2584,29 @@ int voice_assist_fir_lms_set_cfg(uint32_t ctrl, uint8_t *tgt_cfg, uint32_t ptr_l
         }
         case ANC_FF_FIR_LMS_CTRL_SET_CALIB_GAIN:
         {
-            voice_assist_fir_lms_inst *ctx = voice_assist_get_ctx();
             memcpy(&ctx->calib_gain, tgt_cfg, sizeof(FIR_LMS_CALIB_GAIN) * FIR_CHANNEL_NUM);
-            fir_lms_ctrl_queue_push(&ctx->ctrl_queue, ctrl);
+            for (uint32_t i = 0; i < FIR_CHANNEL_NUM; i++) {
+                anc_ff_fir_lms_set_ff_fir_calib_gain(fir_st[i], &ctx->calib_gain[i]);
+#ifdef MC_FIR_LMS_ENABLED
+                anc_ff_fir_lms_set_mc_fir_calib_gain(mc_fir_st[i], &ctx->calib_gain[i]);
+#endif
+            }
             break;
         }
         case ANC_FF_FIR_LMS_CTRL_SET_ADC_GAIN:
         {
-            voice_assist_fir_lms_inst *ctx = voice_assist_get_ctx();
             memcpy(&ctx->adc_gain, tgt_cfg, sizeof(FIR_LMS_CALIB_GAIN) * FIR_CHANNEL_NUM);
-            fir_lms_ctrl_queue_push(&ctx->ctrl_queue, ctrl);
+            for (uint32_t i = 0; i < FIR_CHANNEL_NUM; i++) {
+                anc_ff_fir_lms_set_adc_gain(fir_st[i], &ctx->adc_gain[i]);
+            }
             break;
         }
         case ANC_FF_FIR_LMS_CTRL_SET_FB_GAIN:
         {
-            voice_assist_fir_lms_inst *ctx = voice_assist_get_ctx();
             float *gain = (float *)tgt_cfg;
-            ctx->fb_gain = *gain;
-            fir_lms_ctrl_queue_push(&ctx->ctrl_queue, ctrl);
-            break;
-        }
-        case ANC_FF_FIR_LMS_CTRL_SET_NOISE_STATUS:
-        {
-            voice_assist_fir_lms_inst *ctx = voice_assist_get_ctx();
-            noise_status_t *noise_status = (noise_status_t *)tgt_cfg;
-            ctx->noise_status = *noise_status;
-            fir_lms_ctrl_queue_push(&ctx->ctrl_queue, ctrl);
+            for (uint32_t i = 0; i < FIR_CHANNEL_NUM; i++) {
+                anc_ff_fir_lms_update_FB_gain(fir_st[i], *gain);
+            }
             break;
         }
         case ANC_FF_FIR_LMS_CTRL_SET_TT_NS_CFG:
@@ -2579,7 +2621,6 @@ int voice_assist_fir_lms_set_cfg(uint32_t ctrl, uint8_t *tgt_cfg, uint32_t ptr_l
         case ANC_FF_FIR_LMS_CTRL_SET_TT_ALGO_STATUS:
         {
 #if defined(TT_NOISE_REDUCTION)
-            voice_assist_fir_lms_inst *ctx = voice_assist_get_ctx();
             ctx->tt_algo_status = *((int32_t *)tgt_cfg);
 #endif
             break;
@@ -2591,25 +2632,37 @@ int voice_assist_fir_lms_set_cfg(uint32_t ctrl, uint8_t *tgt_cfg, uint32_t ptr_l
             }
             break;
         }
+        case ANC_FF_FIR_LMS_CTRL_SET_NOISE_STATUS:
+        {
+            noise_status_t *noise_status = (noise_status_t *)tgt_cfg;
+            event_detection_set_noise_status(event_st, *noise_status);
+            break;
+        }
+        case ANC_FF_FIR_LMS_CTRL_SET_ADAPT_CONTROL_MODE:
+        {
+#ifdef FIR_LMS_ADAPT_HT_ENABLED
+            event_detection_set_noise_adapt_control_mode(event_st, *((uint32_t *)tgt_cfg));
+#endif
+            break;
+        }
         case ANC_FF_FIR_LMS_CTRL_SET_D:
         {
 #ifdef FIR_LMS_ADAPT_HT_ENABLED
-            voice_assist_fir_lms_inst *ctx = voice_assist_get_ctx();
             float *scale = (float *)tgt_cfg;
             if (((ctx->Dscale > EPS) && (*scale <= EPS)) ||
                 ((ctx->Dscale <= EPS) && (*scale > EPS))){
                 ctx->fir_adapt_mode_change = true;
             }
             ctx->Dscale = *scale;
-            fir_lms_ctrl_queue_push(&ctx->ctrl_queue, ctrl);
+            for (uint32_t i = 0; i < FIR_CHANNEL_NUM; i++) {
+                anc_ff_fir_lms_set_D_scale(fir_st[i], *scale);
+            }
+            if (ctx->fir_adapt_mode_change) {
+                voice_assist_fir_lms_destroy_fir_state();
+                voice_assist_fir_lms_create_fir_state();
+                ctx->fir_adapt_mode_change = false;
+            }
 #endif
-            break;
-        }
-        case ANC_FF_FIR_LMS_CTRL_SET_ADAPT_CONTROL_MODE:
-        {
-            voice_assist_fir_lms_inst *ctx = voice_assist_get_ctx();
-            ctx->adapt_control_mode = *((uint32_t *)tgt_cfg);
-            fir_lms_ctrl_queue_push(&ctx->ctrl_queue, ctrl);
             break;
         }
         case ANC_FF_FIR_LMS_CTRL_GET_ADAPT_CONTROL_GAIN:
@@ -2624,129 +2677,20 @@ int voice_assist_fir_lms_set_cfg(uint32_t ctrl, uint8_t *tgt_cfg, uint32_t ptr_l
             }
             break;
         }
-        default:
+        case ANC_FF_FIR_LMS_CTRL_DESTROY_FIR_STATE:
         {
-            voice_assist_fir_lms_inst *ctx = voice_assist_get_ctx();
-            fir_lms_ctrl_queue_push(&ctx->ctrl_queue, ctrl);
-            TRACE(0, "[%s] receive ctrl %d", __FUNCTION__, ctrl);
+            voice_assist_fir_lms_destroy_fir_state();
             break;
         }
-    }
-
-    return 0;
-}
-
-FIR_LMS_TEXT_LOCATION
-int voice_assist_fir_lms_update_cfg(voice_assist_fir_lms_inst *ctx)
-{
-    uint32_t ctrl;
-    while (fir_lms_ctrl_queue_pop(&ctx->ctrl_queue, &ctrl)) {
-        TRACE(0, "[%s] process ctrl %d", __FUNCTION__, ctrl);
-
-        switch (ctrl) {
-            case ANC_FF_FIR_LMS_CTRL_SET_FF_FIR_ON:
-                for (uint32_t i = 0; i < FIR_CHANNEL_NUM; i++) {
-                    anc_ff_fir_lms_set_ff_fir_status(fir_st[i], event_st,true);
-#ifdef MC_FIR_LMS_ENABLED
-                    anc_ff_fir_lms_set_mc_fir_status(mc_fir_st[i], true);
-#endif
-                }
-                break;
-            case ANC_FF_FIR_LMS_CTRL_SET_FF_FIR_OFF:
-                for (uint32_t i = 0; i < FIR_CHANNEL_NUM; i++) {
-                    anc_ff_fir_lms_set_ff_fir_status(fir_st[i], event_st, false);
-#ifdef MC_FIR_LMS_ENABLED
-                    anc_ff_fir_lms_set_mc_fir_status(mc_fir_st[i], false);
-#endif
-                }
-                break;
-            case ANC_FF_FIR_LMS_CTRL_START_FIR:
-            {
-                for (uint32_t i = 0; i < FIR_CHANNEL_NUM; i++) {
-                    anc_ff_fir_lms_reset_ff_FIR(fir_st[i], AUD_CHANNEL_MAP_CH0 << i);
-#ifdef MC_FIR_LMS_ENABLED
-                    anc_ff_fir_lms_reset_mc_FIR(mc_fir_st[i], AUD_CHANNEL_MAP_CH0 << i);
-#endif
-                }
-                ctx->stage = ANC_FF_FIR_LMS_STAGE_WAITING_ADAPTIVE_ANC_ON;
-                ctx->frame_count = 0;
-                break;
-            }
-            case ANC_FF_FIR_LMS_CTRL_SET_CALIB_GAIN:
-            {
-                for (uint32_t i = 0; i < FIR_CHANNEL_NUM; i++) {
-                    anc_ff_fir_lms_set_ff_fir_calib_gain(fir_st[i], &ctx->calib_gain[i]);
-#ifdef MC_FIR_LMS_ENABLED
-                    anc_ff_fir_lms_set_mc_fir_calib_gain(mc_fir_st[i], &ctx->calib_gain[i]);
-#endif
-                 }
-                break;
-            }
-            case ANC_FF_FIR_LMS_CTRL_SET_ADC_GAIN:
-            {
-                for (uint32_t i = 0; i < FIR_CHANNEL_NUM; i++) {
-                    anc_ff_fir_lms_set_adc_gain(fir_st[i], &ctx->adc_gain[i]);
-                }
-                break;
-            }
-            case ANC_FF_FIR_LMS_CTRL_SET_FB_GAIN:
-            {
-                for (uint32_t i = 0; i < FIR_CHANNEL_NUM; i++) {
-                    anc_ff_fir_lms_update_FB_gain(fir_st[i], ctx->fb_gain);
-                }
-                break;
-            }
-            case ANC_FF_FIR_LMS_CTRL_SET_NOISE_STATUS:
-            {
-                event_detection_set_noise_status(event_st, ctx->noise_status);
-                break;
-            }
-            case ANC_FF_FIR_LMS_CTRL_STOP_FIR:
-            {
-                // if reset ANC_FEEDFORWARD which will cause pop noise (fir coeff change abruptly)
-#ifdef MC_FIR_LMS_ENABLED
-                for(uint32_t i = 0; i < FIR_CHANNEL_NUM; i++){
-                    anc_ff_fir_lms_reset_mc_FIR(mc_fir_st, AUD_CHANNEL_MAP_CH0 << i);
-                }
-#endif
-                ctx->stage = ANC_FF_FIR_LMS_STAGE_NORMAL_ANC;
-                ctx->frame_count = 0;
-                break;
-            }
-            case ANC_FF_FIR_LMS_CTRL_SET_D:
-            {
-#if defined(FIR_LMS_ADAPT_HT_ENABLED)
-                for (uint32_t i = 0; i < FIR_CHANNEL_NUM; i++) {
-                    anc_ff_fir_lms_set_D_scale(fir_st[i], ctx->Dscale);
-                }
-                if (ctx->fir_adapt_mode_change) {
-                    voice_assist_fir_lms_destroy_fir_state();
-                    voice_assist_fir_lms_create_fir_state();
-                    ctx->fir_adapt_mode_change = false;
-                }
-#endif
-                break;
-            }
-            case ANC_FF_FIR_LMS_CTRL_SET_ADAPT_CONTROL_MODE:
-            {
-#ifdef FIR_LMS_ADAPT_HT_ENABLED
-            event_detection_set_noise_adapt_control_mode(event_st, ctx->adapt_control_mode);
-#endif
-                break;
-            }
-            case ANC_FF_FIR_LMS_CTRL_DESTROY_FIR_STATE:
-            {
-                voice_assist_fir_lms_destroy_fir_state();
-                break;
-            }
-            case ANC_FF_FIR_LMS_CTRL_RECREATE_FIR_STATE:
-            {
-                voice_assist_fir_lms_create_fir_state();
-                break;
-            }
-            default:
-                TRACE(0, "[%s] invalid ctrl %d", __FUNCTION__, ctrl);
-                break;
+        case ANC_FF_FIR_LMS_CTRL_RECREATE_FIR_STATE:
+        {
+            voice_assist_fir_lms_create_fir_state();
+            break;
+        }
+        default:
+        {
+            TRACE(0, "[%s] invalid ctrl %d", __FUNCTION__, ctrl);
+            break;
         }
     }
 

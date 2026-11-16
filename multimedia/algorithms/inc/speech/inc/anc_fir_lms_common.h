@@ -81,6 +81,10 @@ typedef struct _struct_anc_fir_cfg
 #define NO_OPTIMAL_TF   // disabled by default
 #endif
 
+#ifdef ENABLE_EVENT_DETECTION_VPU_AEC
+#define EVENT_DETECTION_VPU_AEC   // disabled by default
+#endif
+
 #ifdef SERIES_FIR
 #define FIR_COEF_0 0.5
 #else

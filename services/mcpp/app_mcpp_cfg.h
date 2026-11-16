@@ -54,9 +54,9 @@ extern "C" {
 #define MCPP_COPROCESSOR_MAX_USER_NUMBER     (1)
 #define MCPP_PCM_PARAMS_NUMBER               (3)
 #define MCPP_MAX_CHANNEL_NUMBER              (14)
-#define MCPP_RPC_DATA_CMD_PACKAGE_MAX_SIZE   (400)
 #define MCPP_RPC_CMD_PARAMS_NUMBER           (4)
 #define MCPP_RPC_CMD_FLAG                    (0x01)
+#define MCPP_IMMED_TYPE_FLAG                 (0x10)
 
 /**
  * Default server process time ratio (T_calc / frame period) used by

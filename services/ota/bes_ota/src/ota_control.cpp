@@ -113,6 +113,7 @@ OTA_IBRT_TWS_CMD_EXECUTED_RESULT_FROM_SLAVE_T receivedResultAlreadyProcessedBySl
 static CQueue otaCmdQueue;
 static uint8_t accumulatedOtaBuf[BES_OTA_BT_DATA_PACKET_MAX_SIZE * 2];    //use BufSPP to store otaBuf_Data
 static uint8_t isInBesOtaState = false;
+static uint8_t stop_receive = 0;
 extern "C" void system_get_info(uint8_t *fw_rev_0, uint8_t *fw_rev_1,  uint8_t *fw_rev_2, uint8_t *fw_rev_3);
 void ota_status_change(bool status);
 OTA_CONTROL_ENV_T ota_control_env __attribute__((aligned(4)));
@@ -489,6 +490,7 @@ void ota_control_reset_env(bool resetUser)
     LOG_D("%s resetUser %d", __func__, resetUser);
 
     InitCQueue(&otaCmdQueue, sizeof(accumulatedOtaBuf), accumulatedOtaBuf);
+    stop_receive = 0;
     ota_control_env.configuration.isToClearUserData = true;
     ota_control_env.configuration.isToRenameBLE = false;
     ota_control_env.configuration.isToRenameBT = false;
@@ -2882,6 +2884,7 @@ static void _handle_received_data(uint8_t *otaBuf, bool isViaBle,uint16_t dataLe
         }
         case OTA_COMMAND_IMAGE_APPLY:
         {
+            stop_receive = 1;
 #ifdef TOTA_CROSS_CHIP_OTA
             FLASH_OTA_BOOT_INFO_T flash_ota_boot_info;
             if (app_tota_get_pending_for_reboot_flag(&flash_ota_boot_info))
@@ -2956,11 +2959,11 @@ static void _handle_received_data(uint8_t *otaBuf, bool isViaBle,uint16_t dataLe
             {
                 TRACE(0,"[%s] UNKNOWN CMD, EXIT OTA", __func__);
 
-                if (_tws_is_master())
-                {
-                    ota_control_send_result_response(OTA_RESULT_ERR_RECV_SIZE);
-                }
-                Bes_exit_ota_state();
+                // if (_tws_is_master())
+                // {
+                //     ota_control_send_result_response(OTA_RESULT_ERR_RECV_SIZE);
+                // }
+                // Bes_exit_ota_state();
             }
     }
 }
@@ -3008,6 +3011,11 @@ static void _packet_structure_convert(uint8_t *otaBuf, bool isViaBle, uint16_t l
                 //LOG_D("received len:%d, data:", cmdLength);
                 //DUMP8("0x%02x ", extractedOtaRequestBuf, (cmdLength > 20 ? 20: cmdLength));
                 _handle_received_data(&extractedOtaRequestBuf[OTA_PACKET_LENGTH_FIELD_LEN], isViaBle, cmdLength);
+                if (stop_receive)
+                {
+                    InitCQueue(&otaCmdQueue, sizeof(accumulatedOtaBuf), accumulatedOtaBuf);
+                    break;
+                }
             }
             else
             {
@@ -3031,12 +3039,7 @@ void ota_control_handle_received_data(uint8_t *otaBuf, bool isViaBle, uint16_t l
     uint16_t length = len;
     LOG_D("[%s]type:0x%x, len:%d", __func__, otaBuf[0], length);
 
-    static uint8_t stop_receive = 0;
-    if(OTA_COMMAND_IMAGE_APPLY == otaBuf[0])
-    {
-        stop_receive = 1;
-    }
-    else if(stop_receive == 1)
+    if (stop_receive == 1)
     {
         stop_receive = 0;
         return;

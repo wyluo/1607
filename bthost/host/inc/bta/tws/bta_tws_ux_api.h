@@ -655,6 +655,17 @@ void bta_tws_get_device_with_lowest_priority(bt_bdaddr_t *addr);
 
 /**
  ****************************************************************************************
+ * @brief       Retrieves the addresses of all devices ordered by priority
+ *              in ascending order, i.e. the first address has the lowest priority
+ *              and the last address has the highest priority.
+ * @param[out]  out_addrs: Array to store the addresses in ascending priority order.
+ * @return      Number of addresses in the out_addrs.
+ ****************************************************************************************
+ */
+uint8_t bta_tws_find_all_device_by_priority(bt_bdaddr_t *out_addrs);
+
+/**
+ ****************************************************************************************
  * @brief       Forces the specified device to be marked as the most recently connected device,
  *              overriding normal recency tracking.
  * @param[in]   addr: Bluetooth address of the device to mark as latest connected.

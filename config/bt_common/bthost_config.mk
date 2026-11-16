@@ -421,7 +421,7 @@ KBUILD_CPPFLAGS += -DROM_UTILS_VER=$(CHIP_ROM_UTILS_VER)
 
 export BTHOST_ENABLE ?= 1
 
-ifneq ($(wildcard $(CURDIR)/../../bthost/config.mk),)
+ifneq ($(wildcard $(srctree)/bthost/config.mk),)
 include bthost/config.mk
 endif
 

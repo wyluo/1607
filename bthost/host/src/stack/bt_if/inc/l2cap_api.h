@@ -58,7 +58,7 @@ void btif_l2cap_register_get_ui_role_callback(uint8_t (*cb)(void));
 void btif_l2cap_register_get_tss_state_callback(uint8_t (*cb)(const bt_bdaddr_t* addr));
 
 uint16_t btif_l2cap_get_tx_mtu(uint32_t l2cap_handle);
-void btif_create_besaud_extra_channel(void* remote_addr, bt_l2cap_callback_t l2cap_callback);
+void btif_create_besaud_channel(void* remote_addr, bt_l2cap_callback_t l2cap_callback, uint16 psm, uint16 cid);
 void btif_besaud_extra_channel_send_data(uint32_t l2cap_handle, const uint8_t *data, uint16_t len, void *context);
 void btif_l2cap_reset_conn_sigid(const bt_bdaddr_t *addr);
 bool btif_l2cap_is_profile_channel_connected(const bt_bdaddr_t *remote, uint8_t psm_context_mask);

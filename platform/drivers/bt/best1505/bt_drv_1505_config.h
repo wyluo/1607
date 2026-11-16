@@ -55,6 +55,16 @@
 
 #define GAIN_TBL_SIZE           0x0F
 
+/***************************************************************************
+ *BT FEC error detect function
+ ****************************************************************************/
+#ifndef __BT_FEC_DETECT__
+#define __BT_FEC_DETECT__
+#endif
+
+#define BT_FEC_DETECT_THR (4)
+
+
 //#define __DEBUG_FIX_RX_GAIN_CNTL__
 /***************************************************************************
  *BT phy configration

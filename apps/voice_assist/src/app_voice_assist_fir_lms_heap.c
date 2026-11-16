@@ -13,7 +13,11 @@
 #endif
 #else
 #if defined(VOICE_ASSIST_FF_FIR_LMS_M55)
+#if defined(ADAPTIVE_FF_IIR) && !defined(NO_OPTIMAL_TF)
+#define HEAP_BUFF_SIZE (280 * 1024) // fir_lms heap:157K for 2048 ,used:142k
+#else
 #define HEAP_BUFF_SIZE (225 * 1024) // fir_lms heap:157K for 2048 ,used:142k
+#endif
 #else
 #define HEAP_BUFF_SIZE (179 * 1024) // fir_lms heap:157K for 2048 ,used:142k
 #endif

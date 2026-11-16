@@ -20,6 +20,7 @@
 #include "app_voice_assist_ecns.h"
 
 //#define VOICE_ASSIST_ECNS_TEST_ENABLED
+//#define KWS_FONT_END_ALGO
 
 #define ECNS_SAMPLE_RATE_16K    (16000)
 #define ECNS_FRAME_LEN          (120)   // 7.5ms @ 16k
@@ -27,7 +28,7 @@
 
 // Algo PCM sample bytes: 2 = int16, 4 = int32(24bit)
 #ifndef VOICE_ASSIST_ECNS_SAMPLE_BYTES
-#define VOICE_ASSIST_ECNS_SAMPLE_BYTES   (4)
+#define VOICE_ASSIST_ECNS_SAMPLE_BYTES   (2)
 #endif
 
 // Algo MCPS requirement for DVFS, override per actual algo
@@ -56,10 +57,14 @@ static voice_assist_ecns_msg_t *g_ecns_msg = NULL;
 #if (VOICE_ASSIST_ECNS_SAMPLE_BYTES == 2)
 static int16_t ecns_in_buf[ECNS_IN_CH_NUM * ECNS_FRAME_LEN];
 static int16_t ecns_out_buf[ECNS_FRAME_LEN];
+static int16_t ecns_ref_buf[ECNS_FRAME_LEN];
 #else
 static int32_t ecns_in_buf[ECNS_IN_CH_NUM * ECNS_FRAME_LEN];
 static int32_t ecns_out_buf[ECNS_FRAME_LEN];
+static int32_t ecns_ref_buf[ECNS_FRAME_LEN];
 #endif
+
+static POSSIBLY_UNUSED uint8_t speech_buf[150 * 1024] = {0};
 
 int32_t app_voice_assist_ecns_algo_register(const algo_process_stream_t *algo)
 {
@@ -150,12 +155,17 @@ static int32_t voice_assist_ecns_test_open(APP_MCPP_STREAM_PCM_INFO_T *cfg)
     TRACE(4, "[%s] sr=%d bytes=%d ch=%d frame_len=%d", __func__,
           cfg->in.sample_rate, cfg->in.sample_bytes, cfg->in.channel_num, cfg->in.algo_frame_len);
 
+    speech_heap_init(speech_buf, sizeof(speech_buf));
+    kws_font_end_algo_open(cfg, default_allocator());
+
     return 0;
 }
 
 static int32_t voice_assist_ecns_test_close(void)
 {
     TRACE(1, "[%s]", __func__);
+
+    kws_font_end_algo_close();
 
     return 0;
 }
@@ -165,9 +175,13 @@ static int32_t voice_assist_ecns_test_process(uint8_t *in, uint8_t *out, uint32_
 #if (VOICE_ASSIST_ECNS_SAMPLE_BYTES == 2)
     int16_t *in16 = (int16_t *)in;
     int16_t *out16 = (int16_t *)out;
+#ifdef KWS_FONT_END_ALGO
+    kws_font_end_algo_process(in16, ecns_ref_buf, frame_len, out16);
+#else
     for (uint32_t i = 0; i < frame_len; i++) {
         out16[i] = in16[2 * i + 1];
     }
+#endif
 #else
     int32_t *in32 = (int32_t *)in;
     int32_t *out32 = (int32_t *)out;
@@ -210,21 +224,26 @@ static int32_t voice_assist_ecns_process(anc_assist_frame_data_t *process_frame_
     // mic channel map is delivered by BTH via stream register user_mic_cfg
     uint32_t fb_ch = 0;
     uint32_t talk_ch = 0;
+    uint32_t ref_ch = 0;
     uint32_t *mic_cfg = voice_assist_get_user_mic_cfg(user_name);
     ASSERT(mic_cfg != NULL, "[%s] user mic cfg is NULL", __func__);
     memcpy(&fb_ch, &mic_cfg[0], sizeof(uint32_t));
     memcpy(&talk_ch, &mic_cfg[1], sizeof(uint32_t));
+    memcpy(&ref_ch, &mic_cfg[2], sizeof(uint32_t));
 
     uint32_t fb_mic_buf_index = 0;
     uint32_t talk_mic_buf_index = 0;
+    uint32_t ref_mic_buf_index = 0;
     if ((app_anc_assist_get_mic_buf_index(fb_ch, &fb_mic_buf_index) != 0) ||
-        (app_anc_assist_get_mic_buf_index(talk_ch, &talk_mic_buf_index) != 0)) {
-        TRACE(0, "[%s] WARNING:fb/talk mic not in opened mic cfg", __func__);
+        (app_anc_assist_get_mic_buf_index(talk_ch, &talk_mic_buf_index) != 0) ||
+        (app_anc_assist_get_mic_buf_index(ref_ch, &ref_mic_buf_index) != 0)) {
+        TRACE(0, "[%s] WARNING:fb/talk/ref mic not in opened mic cfg", __func__);
         return -1;
     }
 
     float *fb_mic_buf = process_frame_data->adc_ch_buf[fb_mic_buf_index];
     float *talk_mic_buf = process_frame_data->adc_ch_buf[talk_mic_buf_index];
+    float *ref_mic_buf = process_frame_data->adc_ch_buf[ref_mic_buf_index];
     float *output_buf = g_ecns_msg->output_buf;
 
     for (uint32_t offset = 0; offset < frame_len; offset += ECNS_FRAME_LEN) {
@@ -233,6 +252,7 @@ static int32_t voice_assist_ecns_process(anc_assist_frame_data_t *process_frame_
         for (uint32_t i = 0; i < ECNS_FRAME_LEN; i++) {
             ecns_in_buf[2 * i]      = (int16_t)(fb_mic_buf[offset + i] * (1.f / (1 << 8)));
             ecns_in_buf[2 * i + 1]  = (int16_t)(talk_mic_buf[offset + i] * (1.f / (1 << 8)));
+            ecns_ref_buf[i]         = (int16_t)(ref_mic_buf[offset + i] * (1.f / (1 << 8)));
         }
 
         g_ecns_algo->process((uint8_t *)ecns_in_buf, (uint8_t *)ecns_out_buf, ECNS_FRAME_LEN);
@@ -246,6 +266,7 @@ static int32_t voice_assist_ecns_process(anc_assist_frame_data_t *process_frame_
         for (uint32_t i = 0; i < ECNS_FRAME_LEN; i++) {
             ecns_in_buf[2 * i]      = (int32_t)fb_mic_buf[offset + i];
             ecns_in_buf[2 * i + 1]  = (int32_t)talk_mic_buf[offset + i];
+            ecns_ref_buf[i]         = (int32_t)ref_mic_buf[offset + i];
         }
 
         g_ecns_algo->process((uint8_t *)ecns_in_buf, (uint8_t *)ecns_out_buf, ECNS_FRAME_LEN);
@@ -314,8 +335,8 @@ static uint32_t g_output_frame_len = 0;
 
 // Shared info delivered to DSP
 static voice_assist_ecns_msg_t dsp_ecns_core_msg;
-// fb/talk mic channel map, delivered on register, read by DSP via voice_assist_get_user_mic_cfg
-static uint32_t g_mic_index_buf[2];
+// fb/talk/ref mic channel map, delivered on register, read by DSP via voice_assist_get_user_mic_cfg
+static uint32_t g_mic_index_buf[3];
 
 static uint32_t g_ecns_ref_cnt = 0;
 
@@ -359,7 +380,7 @@ static int32_t voice_assist_ecns_result_handler(void *buf, uint32_t len, void *o
 static anc_assist_user_mic_cfg_t voice_assist_ecns_get_mic_cfg(void)
 {
     anc_assist_user_mic_cfg_t mic_cfg;
-    mic_cfg.mic_ch_map = ANC_FB_MIC_CH_L | ANC_TALK_MIC_CH_L;
+    mic_cfg.mic_ch_map = ANC_FB_MIC_CH_L | ANC_TALK_MIC_CH_L | ANC_REF_MIC_CH_L;
     mic_cfg.fs = ECNS_SAMPLE_RATE_16K;
 
     return mic_cfg;
@@ -387,6 +408,7 @@ int32_t app_voice_assist_ecns_stream_init(void)
 
     g_mic_index_buf[0] = ANC_FB_MIC_CH_L;
     g_mic_index_buf[1] = ANC_TALK_MIC_CH_L;
+    g_mic_index_buf[2] = ANC_REF_MIC_CH_L;
 
     TRACE(0, "[%s].. cli core = %d srv core = %d", __func__,
           voice_assist_ecns_stream_cfg.user_cli_core, voice_assist_ecns_stream_cfg.user_srv_core);

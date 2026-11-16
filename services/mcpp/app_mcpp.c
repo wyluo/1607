@@ -1221,7 +1221,7 @@ int32_t app_mcpp_send_ctl(APP_MCPP_CONFIG_T *st,
         return -1;
     }
 
-    if ((sync_type == false) &&
+    if ((sync_type == APP_MCPP_ASYNC) &&
         (struct_cfg->ctl_async_handler[stream_index][server_index] == NULL)) {
         MCPP_LOG_D("%s: WARNING, ctrl async handler is NULL %d, %d",
             __func__, stream_index, server_index);
@@ -1270,7 +1270,7 @@ int32_t app_mcpp_broadcast_send_ctl(APP_MCPP_CONFIG_T *st,
             if (stream_cfg->server_core[server_index] == APP_MCPP_CORE_NULL) {
                 break;
             }
-            if ((sync_type == false) && (struct_cfg->ctl_async_handler[stream_index][server_index] == NULL)) {
+            if ((sync_type == APP_MCPP_ASYNC) && (struct_cfg->ctl_async_handler[stream_index][server_index] == NULL)) {
                 MCPP_LOG_I("%s: WARNING, ctrl async handler is NULL, %d, %d", __func__,
                     stream_index, server_index);
                 continue;

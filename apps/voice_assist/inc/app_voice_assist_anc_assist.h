@@ -34,6 +34,7 @@ typedef enum {
     ASSIST_CTRL_CUSTOM_LEAK_CTRL_OFF,
     ASSIST_CTRL_CUSTOM_LEAK_CTRL_RESET,
     ASSIST_CTRL_RESET_ST_CFG,
+    ASSIST_CTRL_PILOT_CFG_SYNC,
 
     ASSIST_CTRL_M55_CFG_QTY
 } assist_ctrl_m55_t;
@@ -50,6 +51,7 @@ AncAssistConfig *app_voice_assist_get_anc_cfg(void);
 void assist_enable_algo(uint32_t user_id, assist_algo_t algo);
 void assist_disable_algo(uint32_t user_id, assist_algo_t algo);
 bool assist_is_algo_enabled(assist_algo_t algo);
+int32_t app_voice_assist_set_pilot_cfg(void);
 
 #ifdef __cplusplus
 }

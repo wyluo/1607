@@ -23,6 +23,7 @@
 #include "reverb.h"
 #include "bass_enhancer.h"
 #include "dynamic_eq.h"
+#include "stereo_process.h"
 
 #if !defined(__NuttX__)
 

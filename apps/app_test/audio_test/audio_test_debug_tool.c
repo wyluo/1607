@@ -237,25 +237,15 @@ static void audio_test_get_aud_section_version(const char *cmd)
 
 #ifdef __HW_DAC_DRC__
 #include "psap_process.h"
-static struct_psap_cfg hw_dac_drc;
+extern int audio_hw_drc_callback(uint8_t *buf, uint32_t  len);
+#ifndef HW_DAC_DRC_CHANNEL
+#define HW_DAC_DRC_CHANNEL 2
+#endif
 #endif
 static void audio_test_hw_dac_drc(const char *cmd)
 {
 #ifdef __HW_DAC_DRC__
     uint32_t len = *((uint32_t *)cmd);
-
-    if (len != sizeof(aud_item_psap)) {
-        app_debug_tool_printf("[CMD] res: 1; info: EQ len is invalid: %d, %d;", len, sizeof(aud_item_psap));
-        TRACE(0, "[%s] len is invalid: %d, %d", __func__, len, sizeof(aud_item_psap));
-        return;
-    }
-
-    memcpy(&hw_dac_drc.psap_cfg_l, cmd + sizeof(uint32_t), len);
-
-    TRACE(0, "[%s] hw_dac_drc: %d, %d, %d", __func__,
-        hw_dac_drc.psap_cfg_l.psap_total_gain,
-        hw_dac_drc.psap_cfg_l.psap_band_num,
-        hw_dac_drc.psap_cfg_l.psap_type);
 
     if (audio_process_is_opened() == false) {
         TRACE(0, "[%s] Failed: audio_process is closed", __func__);
@@ -263,9 +253,12 @@ static void audio_test_hw_dac_drc(const char *cmd)
         return;
     }
 
-    psap_set_cfg_coef(&hw_dac_drc);
-
-    app_debug_tool_printf("[CMD] res: 0; info: HW DRC applied!");
+    int ret = audio_hw_drc_callback((uint8_t *)(cmd + sizeof(uint32_t)), len);
+    if (ret == 0) {
+        app_debug_tool_printf("[CMD] res: 0; info: HW DRC applied!");
+    } else {
+        app_debug_tool_printf("[CMD] res: 1; HW DRC Apply error! ret = %d", ret);
+    }
 #else
     app_debug_tool_printf("[CMD] res: 1; info: Need to enable HW_DAC_DRC!");
     TRACE(0, "[%s] Need to enable __HW_DAC_DRC__", __func__);
@@ -833,11 +826,12 @@ static void audio_test_burn_hw_drc_cfg(const char *cmd)
 {
 #ifdef __HW_DAC_DRC__
     uint32_t len = *((uint32_t *)cmd);
+    uint32_t hw_drc_cfg_len = sizeof(struct_psap_cfg) / 2 * HW_DAC_DRC_CHANNEL;
     static struct_psap_cfg hw_drc_cfg;
 
-    if (len != sizeof(struct_psap_cfg)) {
-        TRACE(0, "[%s] len is invalid: %d, %d", __func__, len, sizeof(struct_psap_cfg));
-        app_debug_tool_printf("[CMD] res: 1; info: hw drc len is invalid: %d, %d;", len, sizeof(struct_psap_cfg));
+    if (len != hw_drc_cfg_len) {
+        TRACE(0, "[%s] len is invalid: %d, %d", __func__, len, hw_drc_cfg_len);
+        app_debug_tool_printf("[CMD] res: 1; info: hw drc len is invalid: %d, %d;", len, hw_drc_cfg_len);
         return;
     }
 

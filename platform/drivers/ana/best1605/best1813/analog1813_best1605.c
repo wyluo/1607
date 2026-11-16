@@ -2519,6 +2519,32 @@ static void analogext_capsensor_open(void) //0x52, 0x7779 \ 0x53, 0x1081
 {
 }
 
+static void analogext_capsensor_reset_set(void)
+{
+    uint16_t val;
+
+    pmu_ana_read(ANA_REG_12, &val);
+    val &= ~(SOFT_RESETN_CAPSENSOR | SOFT_RESETN_CAPSENSOR_REG);
+    pmu_ana_write(ANA_REG_12, val);
+}
+
+static void analogext_capsensor_reset_clear(void)
+{
+    uint16_t val;
+
+    pmu_ana_read(ANA_REG_12, &val);
+    val |= SOFT_RESETN_CAPSENSOR | SOFT_RESETN_CAPSENSOR_REG;
+    pmu_ana_write(ANA_REG_12, val);
+}
+
+static void analogext_capsensor_clk_gate_on(void)
+{
+}
+
+static void analogext_capsensor_clk_gate_off(void)
+{
+}
+
 static void analogext_aud_adc_force_precharge(void)
 {
     uint16_t val;
@@ -2684,6 +2710,10 @@ const EXT_ANA_IF_T analog1813_driver = {
     .rpcsvr_vad_enable = analogext_rpcsvr_vad_enable,
     .rpcsvr_vad_adc_enable = analogext_rpcsvr_vad_adc_enable,
     .capsensor_open = analogext_capsensor_open,
+    .capsensor_reset_set = analogext_capsensor_reset_set,
+    .capsensor_reset_clear = analogext_capsensor_reset_clear,
+    .capsensor_clk_gate_on = analogext_capsensor_clk_gate_on,
+    .capsensor_clk_gate_off = analogext_capsensor_clk_gate_off,
     .aud_dac_dc_offset_enable = analogext_aud_dac_dc_offset_enable,
     .aud_set_dac_ana_gain = analogext_aud_set_dac_ana_gain,
     .aud_get_dre_cfg = analogext_aud_get_dre_cfg,

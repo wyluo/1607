@@ -75,13 +75,21 @@ void preivew_ui_set_block_page_when_streaming(bool value4tws, bool value4device)
 void preivew_ui_set_preempt_for_bt(bool value);
 void preivew_ui_set_preempt_when_streaming_for_bt(bool value4hfp, bool value4a2dp);
 
+void preivew_ui_set_access_enable(bool value);
+bool preview_ui_get_access_enable();
+
 void preivew_ui_set_preempt_for_lea(bool value);
 
-void preivew_ui_set_pscan_interval_default(uint16_t value);
-void preivew_ui_set_pscan_interval_during_tws_syncing(uint16_t value);
-void preivew_ui_set_pscan_interval_during_reconnecting(uint16_t value);
-void preivew_ui_set_pscan_interval_during_a2dp_streaming(uint16_t value);
-void preivew_ui_set_pscan_interval_during_sco(uint16_t value);
-void preivew_ui_set_pscan_interval_during_lea_streaming(uint16_t value);
+void preivew_ui_set_pscan_interval_default(bool tws_connected, uint16_t interval, uint16_t window);
+void preivew_ui_set_pscan_interval_during_pairing_mode(bool tws_connected, uint16_t interval, uint16_t window);
+void preivew_ui_set_pscan_interval_during_paging_device(bool tws_connected, uint16_t interval, uint16_t window);
+void preivew_ui_set_pscan_interval_during_starting_ibrt(bool tws_connected, uint16_t interval, uint16_t window);
+void preivew_ui_set_pscan_interval_during_a2dp_streaming(bool tws_connected, uint16_t interval, uint16_t window);
+void preivew_ui_set_pscan_interval_during_hfp_streaming(bool tws_connected, uint16_t interval, uint16_t window);
+void preivew_ui_set_pscan_interval_during_lea_streaming(bool tws_connected, uint16_t interval, uint16_t window);
+
+void preivew_ui_set_pscan_interval_user_defined(uint16_t interval, uint16_t window);
 
 void app_ui_register_ui_secure_request_callback(bool (*cb)(void *bdaddr, uint8_t local_initiate, bool is_bt_acl, bool conn_req));
+
+void preview_ui_set_streaming_predicted(const struct bdaddr_t *addr, bool value);

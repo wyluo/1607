@@ -51,14 +51,20 @@ typedef struct {
     uint32_t                     params[MCPP_RPC_CMD_PARAMS_NUMBER];
 } MCPP_RPC_T;
 
-typedef struct {
-    MCPP_RPC_T rpc_info;
-    uint32_t   data_pack_num;
-    uint32_t   data_pack_index;
-    uint32_t   data_pack_len;
-    uint32_t   data_len;
-    uint8_t    data[MCPP_RPC_DATA_CMD_PACKAGE_MAX_SIZE];
-} MCPP_RPC_DATA_T;
+/* Variable-length DATA wire format: [MCPP_RPC_T header][data bytes]. The data
+ * length is the total message length minus sizeof(MCPP_RPC_T), so the payload
+ * size is bounded at runtime by the mcx heap and transport limits instead of a
+ * compile-time fixed array. mcpp_cmd_send_rpc_data() builds this layout; use
+ * these helpers to locate the data in a received DATA message. */
+static inline uint8_t *mcpp_rpc_data_buf(uint8_t *ptr)
+{
+    return ptr + sizeof(MCPP_RPC_T);
+}
+
+static inline uint32_t mcpp_rpc_data_len(uint32_t len)
+{
+    return len - sizeof(MCPP_RPC_T);
+}
 
 typedef int32_t(*mcpp_rpc_cmd_handler_t)(uint8_t *ptr, uint16_t len, void *response_ctx);
 
@@ -76,7 +82,7 @@ void mcpp_package_rpc_cmd(MCPP_RPC_T *rpc_ptr, const char *name,
                         APP_MCPP_CORE_T core_client,
                         APP_MCPP_CORE_T core_server);
 
-int32_t mcpp_cmd_send_rpc_data(MCPP_RPC_DATA_T *rpc_data, uint8_t *ptr, uint16_t info_len, APP_MCPP_CORE_T core);
+int32_t mcpp_cmd_send_rpc_data(MCPP_RPC_T *rpc_cfg, uint8_t *ptr, uint16_t info_len, APP_MCPP_CORE_T core);
 
 void mcpp_send_rsp_cmd(uint8_t *param, uint16_t length, APP_MCPP_CORE_T target_core);
 void mcpp_send_no_rsp_cmd(uint8_t *param, uint16_t length, APP_MCPP_CORE_T target_core);
@@ -85,9 +91,23 @@ void mcpp_send_no_rsp_cmd(uint8_t *param, uint16_t length, APP_MCPP_CORE_T targe
  * for main cores (before mcx_open), and by mcpp_cmd_dsp_recv_setup for DSP cores. */
 void mcpp_cmd_register_recv(mcx_endpoint_t ep);
 
+/* DSP-only, idempotent: hook the mcpp channel to the system master (open the
+ * reply channel, then register recv callbacks). Must run as the LAST step of
+ * DSP-side init (mcpp_srv_open tail): recv registration sends REG_NOTIFY,
+ * which releases the master-side presence gate, so requests dispatched
+ * afterwards find the server fully ready instead of being echoed back as a
+ * fake success while init is still running. */
+#ifdef MCPP_DSP_CORE
+void mcpp_cmd_dsp_recv_setup(void);
+#endif
+
 /* Send asynchronous response to the requesting peer after the server has
  * finished processing a claimed request (ret >= 0 in mcpp_mcx_request_cb).
- * For same-core requests (response_ctx == NULL) this is a no-op. */
+ * For cross-core requests, response_ctx is an opaque mcx handle and this calls
+ * mcx_respond(). For same-core OPEN/CLOSE/SET_CFG requests, response_ctx is a
+ * pool-backed mcpp_srv_completion_t whose semaphore is released here to unblock
+ * the caller waiting in _put_os_message_to_srv_thread(). NULL is a no-op (e.g.
+ * same-core CTRL which stays async). */
 void mcpp_cmd_respond_async(void *response_ctx);
 #else
 static inline void mcpp_cmd_received_client_cb_register(mcpp_rpc_cmd_handler_t handler) { };

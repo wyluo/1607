@@ -18,6 +18,9 @@
 #include "anc_assist.h"
 #include "app_anc_assist.h"
 #include "app_voice_assist_anc_assist.h"
+#include <string.h>
+#include "anc_assist_anc.h"
+#include "anc_assist_mic.h"
 
 #define _SAMPLE_BITS 24
 POSSIBLY_UNUSED static uint32_t user_index;
@@ -41,21 +44,29 @@ POSSIBLY_UNUSED static uint32_t g_ref_r_ch = 0;
 POSSIBLY_UNUSED static uint32_t g_vpu_ch = 0;
 POSSIBLY_UNUSED static uint32_t g_mic_index_buf[13];
 
-#ifdef VOICE_ASSIST_ANC_DSP_ENABLED
-#include <string.h>
-#include "anc_assist_anc.h"
-#include "anc_assist_mic.h"
+static AncAssistState *anc_assist_st;
+extern AncAssistConfig anc_assist_cfg;
+
+POSSIBLY_UNUSED voice_anc_msg_t dsp_core_msg;
+// static bool anc_dsp_flag = false;
+POSSIBLY_UNUSED static uint32_t assist_bit_map = 0;
+AncAssistConfig *app_voice_assist_get_anc_cfg(void)
+{
+    return &anc_assist_cfg;
+}
 
 #define ALGO_CHANNEL_NUM    (3)
 #define ALGO_SAMPLE_RATE    (16000)
 #define ALGO_FRAME_LEN      (120)
 
-static AncAssistState *anc_assist_st;
-static int32_t g_sample_bits = _SAMPLE_BITS;
-static anc_assist_mode_t g_sys_stream_mode = ANC_ASSIST_MODE_NONE;
+POSSIBLY_UNUSED static AncAssistState *anc_assist_st;
+POSSIBLY_UNUSED static int32_t g_sample_bits = _SAMPLE_BITS;
+POSSIBLY_UNUSED static anc_assist_mode_t g_sys_stream_mode = ANC_ASSIST_MODE_NONE;
 extern AncAssistConfig anc_assist_cfg;
 voice_anc_msg_t *anc_msg;
-static float temp_buf[ALGO_FRAME_LEN] = {0};
+POSSIBLY_UNUSED static float temp_buf[ALGO_FRAME_LEN] = {0};
+
+#ifdef VOICE_ASSIST_ANC_DSP_ENABLED
 
 uint8_t is_sco_mode(void)
 {
@@ -366,6 +377,22 @@ int32_t assist_algo_dsp_process(anc_assist_frame_data_t *process_frame_data)
     return 0;
 }
 
+static void assist_algo_dsp_sync_pilot_cfg(uint8_t *ptr, uint32_t ptr_len)
+{
+    AncAssistConfig *cfg = app_voice_assist_get_anc_cfg();
+    if (cfg == NULL) {
+        TRACE(1, "[%s] cfg is NULL", __func__);
+        return;
+    }
+
+    /* Configure pilot settings for custom leak detection mode */
+    cfg->pilot_cfg.adaptive_anc_en = 0;
+    cfg->pilot_cfg.wd_en = 0;
+    cfg->pilot_cfg.custom_leak_detect_en = 1;
+
+    anc_assist_set_cfg_sync(anc_assist_st, cfg);
+}
+
 int32_t assist_algo_dsp_ctrl(uint32_t ctrl, uint8_t *ptr, uint32_t ptr_len)
 {
     TRACE(3, "[%s] ctrl: %d, len: %d", __func__, ctrl, ptr_len);
@@ -386,6 +413,10 @@ int32_t assist_algo_dsp_ctrl(uint32_t ctrl, uint8_t *ptr, uint32_t ptr_len)
             break;
         case ASSIST_CTRL_RESET_ST_CFG:
             anc_assist_algo_reset_impl(anc_assist_st, &anc_assist_cfg);
+            break;
+
+        case ASSIST_CTRL_PILOT_CFG_SYNC:
+            assist_algo_dsp_sync_pilot_cfg(ptr, ptr_len);
             break;
 
         default:
@@ -509,18 +540,6 @@ int32_t assist_algo_dsp_init(void)
 #define ALGO_FRAME_LEN      (120)
 #define ALGO_FRAME_MS       (1000.0 * ALGO_FRAME_LEN / ALGO_SAMPLE_RATE)
 
-static AncAssistState *anc_assist_st;
-extern AncAssistConfig anc_assist_cfg;
-
-voice_anc_msg_t dsp_core_msg;
-static bool anc_dsp_flag = false;
-static uint32_t assist_bit_map = 0;
-
-AncAssistConfig *app_voice_assist_get_anc_cfg(void)
-{
-    return &anc_assist_cfg;
-}
-
 static int32_t _assist_anc_dsp_result_callback(void *buf, uint32_t len, void *other, uint32_t sub_cmd)
 {
     memcpy(&anc_assist_res, buf, sizeof(AncAssistRes));
@@ -628,9 +647,9 @@ anc_assist_user_mic_cfg_t app_voice_assist_get_anc_mic_cfg()
 int32_t app_voice_assist_get_spk_ch()
 {
     uint32_t anc_spk_ch = 0;
-    if (anc_dsp_flag) {
+    // if (anc_dsp_flag) {
 
-    }
+    // }
 
     return anc_spk_ch;
 }
@@ -674,6 +693,14 @@ int32_t app_voice_assist_close_anc_assist(uint32_t user)
     }
 
     assist_bit_map = new_bit_map;
+    return 0;
+}
+
+int32_t app_voice_assist_set_pilot_cfg(void)
+{
+    TRACE(0, "[%s] ctrl", __func__);
+
+    app_anc_assist_ctrl_algo(user_index, ASSIST_CTRL_PILOT_CFG_SYNC, 0, NULL, 0);
     return 0;
 }
 

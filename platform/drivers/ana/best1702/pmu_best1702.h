@@ -303,7 +303,7 @@ union SECURITY_VALUE_T {
         unsigned short security_en      :1;
         unsigned short mode             :1;
         unsigned short sig_type         :1;
-        unsigned short skip_romkey      :1;
+        unsigned short no_key_check     :1;
         unsigned short key_id           :2;
         unsigned short reg_base         :2;
         unsigned short reg_size         :2;

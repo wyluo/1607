@@ -72,7 +72,7 @@
 // lld_cig_env/iso_interval
 #define OFF_II_IN_LCE_LLD                                             0XA6
 // lld_bis_env/grp_hdl
-#define OFF_GH_IN_LBE_LLD                                             0X24
+#define OFF_GH_IN_LBE_LLD                                             0X2C
 // lld_big_env/anchor/hs
 #define OFF_H_IN_LBE_LLD_0                                            0XD8
 // lld_big_env/anchor/hus
@@ -92,19 +92,19 @@
 // dbg_bt_common_setting_t2/esco_reject_6slots_enable
 #define OFF_ER6E_IN_DBCST_DBG                                         0X77
 // ld_acl_env_tag/cur_txpwr_idx
-#define OFF_CTI_IN_LAET_LD                                            0X1C4
+#define OFF_CTI_IN_LAET_LD                                            0X1E5
 // rwip_rf_api/ble_txpwr_max
 #define OFF_BTM_IN_RRA_RWIP                                           0X62
 // lld_con_env/next_ts
-#define OFF_NT_IN_LCE_LLD                                             0X100
+#define OFF_NT_IN_LCE_LLD                                             0X108
 // lld_con_env/interval
-#define OFF_I_IN_LCE_LLD                                              0X128
+#define OFF_I_IN_LCE_LLD                                              0X130
 // lld_con_env/evt_cnt
-#define OFF_EC_IN_LCE_LLD                                             0X13A
+#define OFF_EC_IN_LCE_LLD                                             0X142
 // lld_con_env/evt_inc
-#define OFF_EI_IN_LCE_LLD                                             0X13C
+#define OFF_EI_IN_LCE_LLD                                             0X144
 // lld_con_env_tag/tx_pwr_lvl
-#define OFF_TPL_IN_LCET_LLD                                           0X169
+#define OFF_TPL_IN_LCET_LLD                                           0X171
 // lc_env/link/Role
 #define OFF_R_IN_LE_LC                                                0X3A
 // dbg_bt_common_setting_t2/en_sec_con_base_on_le_aud_sup
@@ -163,16 +163,6 @@
 #define OFF_AIICM_IN_DBSSCC_DBG                                       0X4
 // dbg_bt_sche_setting_coex_bis/acl_interv_in_bis_mode
 #define OFF_AIIBM_IN_DBSSCB_DBG                                       0X4
-// ld_acl_env_tag/rssi_avg_cnt_thr
-#define OFF_RACT_IN_LAET_LD                                           0X1C0
-// ld_acl_env_tag/he_tx_pwr_ctrl_en
-#define OFF_HTPCE_IN_LAET_LD                                          0X1C1
-// ld_acl_env_tag/fake_txpwr_idx
-#define OFF_FTI_IN_LAET_LD                                            0X1C3
-// ld_acl_env_tag/he_tx_pwr_ctrl_high_thr
-#define OFF_HTPCHT_IN_LAET_LD                                         0X1C5
-// ld_acl_env_tag/he_tx_pwr_ctrl_low_thr
-#define OFF_HTPCLT_IN_LAET_LD                                         0X1C6
 // dbg_bt_common_setting_t2/one_musiclink_gap
 #define OFF_OMG_IN_DBCST_DBG                                          0X5C
 // dbg_bt_common_setting_t2/page_no_prio_inc
@@ -204,102 +194,102 @@
 // dbg_bt_common_setting_t2/multi_cis_iso_interval
 #define OFF_MCII_IN_DBCST_DBG                                         0X38
 // ld_acl_env_tag/bttx_3m_type_disable
-#define OFF_B3TD_IN_LAET_LD                                           0X29A
+#define OFF_B3TD_IN_LAET_LD                                           0X2B6
 // dbg_bt_common_setting_t2/le_acl_sch_duration
 #define OFF_LASD_IN_DBCST_DBG                                         0X84
 
 
-#define HCI_FC_ENV_ADDR                                               0XC000AAC4
-#define LD_ACL_ENV_ADDR                                               0XC0005260
-#define BT_UTIL_BUF_ENV_ADDR                                          0XC0004C50
-#define BLE_UTIL_BUF_ENV_ADDR                                         0XC0006208
-#define LD_BES_BT_ENV_ADDR                                            0XC0005D10
-#define DBG_STATE_ADDR                                                0XC000AFD0
-#define LC_STATE_ADDR                                                 0XC0005170
-#define LD_SCO_ENV_ADDR                                               0XC0005B84
-#define RX_MONITOR_ADDR                                               0XC000BAFB
-#define LC_ENV_ADDR                                                   0XC00050C8
-#define LM_ENV_ADDR                                                   0XC0004E20
-#define HCI_ENV_ADDR                                                  0XC000A99C
-#define LC_SCO_ENV_ADDR                                               0XC00050A4
-#define LLM_ENV_ADDR                                                  0XC00067CC
-#define LD_ENV_ADDR                                                   0XC00051E4
-#define RWIP_ENV_ADDR                                                 0XC000BBEC
-#define BLE_RX_MONITOR_ADDR                                           0XC000BA75
-#define LLC_ENV_ADDR                                                  0XC000988C
-#define RWIP_RF_ADDR                                                  0XC000BB48
-#define RF_RX_GAIN_FIXED_TBL_ADDR                                     0XC000B98E
-#define HCI_DBG_EBQ_TEST_MODE_ADDR                                    0XC000AFFC
-#define DBG_BT_COMMON_SETTING_ADDR                                    0XC000AD70
-#define DBG_BT_SCHE_SETTING_ADDR                                      0XC000AE6C
-#define DBG_BT_IBRT_SETTING_ADDR                                      0XC000AE50
-#define DBG_BT_HW_FEAT_SETTING_ADDR                                   0XC000AE28
-#define HCI_DBG_SET_SW_RSSI_ADDR                                      0XC000B034
-#define SCH_MULTI_IBRT_ADJUST_ENV_ADDR                                0XC000A8D8
+#define HCI_FC_ENV_ADDR                                               0XC000ABCC
+#define LD_ACL_ENV_ADDR                                               0XC00052D4
+#define BT_UTIL_BUF_ENV_ADDR                                          0XC0004C60
+#define BLE_UTIL_BUF_ENV_ADDR                                         0XC0006308
+#define LD_BES_BT_ENV_ADDR                                            0XC0005D88
+#define DBG_STATE_ADDR                                                0XC000B0D8
+#define LC_STATE_ADDR                                                 0XC00051E4
+#define LD_SCO_ENV_ADDR                                               0XC0005BF8
+#define RX_MONITOR_ADDR                                               0XC000BC14
+#define LC_ENV_ADDR                                                   0XC00050D8
+#define LM_ENV_ADDR                                                   0XC0004E30
+#define HCI_ENV_ADDR                                                  0XC000AAA4
+#define LC_SCO_ENV_ADDR                                               0XC00050B4
+#define LLM_ENV_ADDR                                                  0XC00068CC
+#define LD_ENV_ADDR                                                   0XC0005258
+#define RWIP_ENV_ADDR                                                 0XC000BD0C
+#define BLE_RX_MONITOR_ADDR                                           0XC000BB7F
+#define LLC_ENV_ADDR                                                  0XC000998C
+#define RWIP_RF_ADDR                                                  0XC000BC68
+#define RF_RX_GAIN_FIXED_TBL_ADDR                                     0XC000BA96
+#define HCI_DBG_EBQ_TEST_MODE_ADDR                                    0XC000B104
+#define DBG_BT_COMMON_SETTING_ADDR                                    0XC000AE78
+#define DBG_BT_SCHE_SETTING_ADDR                                      0XC000AF74
+#define DBG_BT_IBRT_SETTING_ADDR                                      0XC000AF58
+#define DBG_BT_HW_FEAT_SETTING_ADDR                                   0XC000AF30
+#define HCI_DBG_SET_SW_RSSI_ADDR                                      0XC000B13C
+#define SCH_MULTI_IBRT_ADJUST_ENV_ADDR                                0XC000A9E0
 #define RF_RX_GAIN_THS_TBL_LE_ADDR                                    0XC0004996
 #define RF_RX_GAIN_THS_TBL_LE_2M_ADDR                                 0XC00049B4
-#define REPLACE_MOBILE_ADDR_ADDR                                      0XC000517C
-#define REPLACE_ADDR_VALID_ADDR                                       0XC0005178
+#define REPLACE_MOBILE_ADDR_ADDR                                      0XC00051F0
+#define REPLACE_ADDR_VALID_ADDR                                       0XC00051EC
 #define PCM_NEED_START_FLAG_ADDR                                      0XC00042E0
-#define RF_RX_GAIN_THS_TBL_BT_3M_ADDR                                 0XC000B99A
-#define LD_IBRT_ENV_ADDR                                              0XC0005F7C
+#define RF_RX_GAIN_THS_TBL_BT_3M_ADDR                                 0XC000BAA2
+#define LD_IBRT_ENV_ADDR                                              0XC000607C
 #define LLM_LOCAL_LE_FEATS_ADDR                                       0XC00043DD
 #define RF_RX_GAIN_THS_TBL_BT_ADDR                                    0XC000493C
-#define DBG_BT_COMMON_SETTING_T2_ADDR                                 0XC000ADA0
-#define LLD_CON_ENV_ADDR                                              0XC0009E44
-#define LLD_ISO_ENV_ADDR                                              0XC0009EE4
-#define ECC_RX_MONITOR_ADDR                                           0XC000BAA9
-#define __STACKLIMIT_ADDR                                             0XC000CB10
-#define MASTER_CON_SUPPORT_LE_AUDIO_ADDR                              0XC00050DC
-#define RX_RECORD_ADDR                                                0XC0005BF9
-#define SCH_PROG_DBG_ENV_ADDR                                         0XC000A710
+#define DBG_BT_COMMON_SETTING_T2_ADDR                                 0XC000AEA8
+#define LLD_CON_ENV_ADDR                                              0XC0009F50
+#define LLD_ISO_ENV_ADDR                                              0XC0009FF0
+#define ECC_RX_MONITOR_ADDR                                           0XC000BBB3
+#define __STACKLIMIT_ADDR                                             0XC000CC48
+#define MASTER_CON_SUPPORT_LE_AUDIO_ADDR                              0XC00050EC
+#define RX_RECORD_ADDR                                                0XC0005C71
+#define SCH_PROG_DBG_ENV_ADDR                                         0XC000A81C
 #define RF_RX_GAIN_THS_TBL_ECC_ADDR                                   0XC0004978
 #define RX_MONITOR_3M_RXGAIN_ADDR                                     0XC00042E4
-#define LLD_PER_ADV_ENV_ADDR                                          0XC0009D90
-#define MHDT_SWAGC_EN_ADDR                                            0XC000BAC4
-#define RF_RX_GAIN_THS_TBL_MHDT_BT2M_2M_ADDR                          0XC000B9B8
-#define RF_RX_GAIN_THS_TBL_MHDT_BT2M_3M_ADDR                          0XC000B9D6
-#define RF_RX_GAIN_THS_TBL_MHDT_BT4M_2M_ADDR                          0XC000B9F4
-#define LE_CON_SKIP_3_INTERVAL_ADDR                                   0XC0009E40
-#define LLD_BIS_ENV_ADDR                                              0XC000A2F4
-#define LLD_BIG_ENV_ADDR                                              0XC000A2E4
-#define LLD_CIS_ENV_ADDR                                              0XC000A290
-#define LLD_CIG_ENV_ADDR                                              0XC000A280
+#define LLD_PER_ADV_ENV_ADDR                                          0XC0009E9C
+#define MHDT_SWAGC_EN_ADDR                                            0XC000BBD4
+#define RF_RX_GAIN_THS_TBL_MHDT_BT2M_2M_ADDR                          0XC000BAC0
+#define RF_RX_GAIN_THS_TBL_MHDT_BT2M_3M_ADDR                          0XC000BADE
+#define RF_RX_GAIN_THS_TBL_MHDT_BT4M_2M_ADDR                          0XC000BAFC
+#define LE_CON_SKIP_3_INTERVAL_ADDR                                   0XC0009F4C
+#define LLD_BIS_ENV_ADDR                                              0XC000A400
+#define LLD_BIG_ENV_ADDR                                              0XC000A3F0
+#define LLD_CIS_ENV_ADDR                                              0XC000A39C
+#define LLD_CIG_ENV_ADDR                                              0XC000A38C
 #define SENS2BT_EN_ADDR                                               0XC0004090
-#define DBG_BT_SCHE_SETTING_COEX_CIS_ADDR                             0XC000AE92
-#define DBG_BT_SCHE_SETTING_COEX_BIS_ADDR                             0XC000AE84
+#define DBG_BT_SCHE_SETTING_COEX_CIS_ADDR                             0XC000AF9A
+#define DBG_BT_SCHE_SETTING_COEX_BIS_ADDR                             0XC000AF8C
 #define REPLACE_MOBILE_LE_LINK_ID_ADDR                                0XC0004784
-#define REPLACE_MOBILE_LE_LINK_ID_VALID_ADDR                          0XC0009930
-#define LLI_ENV_ADDR                                                  0XC00097AC
-#define LLI_CIS_ENV_ADDR                                              0XC000983C
+#define REPLACE_MOBILE_LE_LINK_ID_VALID_ADDR                          0XC0009A30
+#define LLI_ENV_ADDR                                                  0XC00098AC
+#define LLI_CIS_ENV_ADDR                                              0XC000993C
 #define CONTROLLER_VERISON_ADDR                                       0XC00040A0
 #define LE_CON_CHECK_ADDR_EN_ADDR                                     0XC00043EC
-#define TUNING_OFFSET_ADDR                                            0XC000A2E0
-#define DBG_TWS_RELAY_SETTING_ADDR                                    0XC000AFD2
-#define DBG_BT_TXRX_GAIN_SETTING_ADDR                                 0XC000AEA0
-#define RF_PARAMS_MONITOR_ENV_ADDR                                    0XC0005BEA
+#define TUNING_OFFSET_ADDR                                            0XC000A3EC
+#define DBG_TWS_RELAY_SETTING_ADDR                                    0XC000B0DA
+#define DBG_BT_TXRX_GAIN_SETTING_ADDR                                 0XC000AFA8
+#define RF_PARAMS_MONITOR_ENV_ADDR                                    0XC0005C62
 
-//commit 6ff7bd6597a20259209c57857634e4d7139fe414
-//Author: qianlima <qianlima@bestechnic.com>
-//Date:   Thu Sep 17 18:08:05 2026 +0800
-//    add pscan page fix channel feature
+//commit b7300e079b646fc10f980c3178b70b7dc68ae3b0
+//Author: yongzhang <yongzhang@bestechnic.com>
+//Date:   Tue Oct 27 15:43:44 2026 +0800
+//    CHORE(ACL): Replace magic numbers of bt_master_tx_silence_en with enum
 //    
-//    Change-Id: I63cd1fcb173274ceb16d05ff963c649b975e4f01
+//    Change-Id: Ic14538144efe10b80f99cbaed6f759625854a303
 
 #ifndef  BT_CONTROLLER_COMMIT_ID
-#define  BT_CONTROLLER_COMMIT_ID                            "commit 6ff7bd6597a20259209c57857634e4d7139fe414"
+#define  BT_CONTROLLER_COMMIT_ID                            "commit b7300e079b646fc10f980c3178b70b7dc68ae3b0"
 #endif
 #ifndef  BT_CONTROLLER_COMMIT_AUTHOR
-#define  BT_CONTROLLER_COMMIT_AUTHOR                        "Author: qianlima <qianlima@bestechnic.com>"
+#define  BT_CONTROLLER_COMMIT_AUTHOR                        "Author: yongzhang <yongzhang@bestechnic.com>"
 #endif
 #ifndef  BT_CONTROLLER_COMMIT_DATE
-#define  BT_CONTROLLER_COMMIT_DATE                          "Date:   Thu Sep 17 18:08:05 2026 +0800"
+#define  BT_CONTROLLER_COMMIT_DATE                          "Date:   Tue Oct 27 15:43:44 2026 +0800"
 #endif
 #ifndef  BT_CONTROLLER_COMMIT_MESSAGE
-#define  BT_CONTROLLER_COMMIT_MESSAGE                       "add pscan page fix channel feature  Change-Id: I63cd1fcb173274ceb16d05ff963c649b975e4f01 "
+#define  BT_CONTROLLER_COMMIT_MESSAGE                       "CHORE(ACL): Replace magic numbers of bt_master_tx_silence_en with enum  Change-Id: Ic14538144efe10b80f99cbaed6f759625854a303 "
 #endif
 #ifndef  BT_CONTROLLER_BUILD_TIME
-#define  BT_CONTROLLER_BUILD_TIME                           "2026-09-18 13:43:22"
+#define  BT_CONTROLLER_BUILD_TIME                           "2026-10-30 10:33:19"
 #endif
 #ifndef  BT_CONTROLLER_BUILD_OWNER
 #define  BT_CONTROLLER_BUILD_OWNER                          "qianlima"

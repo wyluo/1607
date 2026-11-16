@@ -18,6 +18,7 @@
 #include "plat_types.h"
 #include "mcpp_cmd.h"
 #include "mcpp_core.h"
+#include "mcpp_common.h"
 
 #define MCPP_CMD_SIGNAL_TIMEOUT_MS (1000)
 
@@ -54,15 +55,13 @@ void mcpp_cmd_received_server_cb_register(mcpp_rpc_cmd_handler_t handler)
 
 bool mcpp_check_rpc_cmd(const void *data, uint16_t len)
 {
-    if (len == sizeof(MCPP_RPC_T) || len == sizeof(MCPP_RPC_DATA_T)) {
-        if (data != NULL && ((const MCPP_RPC_T *)data)->cmd_flag == MCPP_RPC_CMD_FLAG) {
-            return true;
-        } else {
-            return false;
-        }
-    } else {
-        return false;
+    /* Fixed-size commands are exactly sizeof(MCPP_RPC_T) long; DATA commands
+     * append a variable-length payload after the header. */
+    if (len >= sizeof(MCPP_RPC_T) && data != NULL &&
+        ((const MCPP_RPC_T *)data)->cmd_flag == MCPP_RPC_CMD_FLAG) {
+        return true;
     }
+    return false;
 }
 
 void mcpp_package_rpc_cmd(MCPP_RPC_T *rpc_ptr, const char *name,
@@ -125,18 +124,10 @@ static int32_t mcpp_cmd_lock_init(void) { return 0; }
 static int32_t mcpp_cmd_lock_deinit(void) { return 0; }
 #endif
 
-#ifdef MCPP_DSP_CORE
-/* Forward declaration: used by mcpp_cmd_init before its definition below. */
-static void mcpp_cmd_dsp_recv_setup(void);
-#endif
-
 int32_t mcpp_cmd_init(void)
 {
     mcpp_cmd_lock_init();
     mcpp_mcx_setup();
-#ifdef MCPP_DSP_CORE
-    mcpp_cmd_dsp_recv_setup();
-#endif
     return 0;
 }
 
@@ -157,12 +148,23 @@ static POSSIBLY_UNUSED void mcpp_no_rsp_cmd_received_handler(uint8_t *data, uint
 
 /* Send asynchronous response to the requesting peer after the server has
  * finished processing a claimed request (ret >= 0 in mcpp_mcx_request_cb).
- * For same-core requests (response_ctx == NULL) this is a no-op. */
+ * For cross-core requests, response_ctx is an opaque mcx handle and this calls
+ * mcx_respond(). For same-core OPEN/CLOSE/SET_CFG requests, response_ctx is a
+ * pool-backed mcpp_srv_completion_t whose semaphore is released here to unblock
+ * the caller waiting in _put_os_message_to_srv_thread(). NULL is a no-op (e.g.
+ * same-core CTRL which stays async). */
 void mcpp_cmd_respond_async(void *response_ctx)
 {
     if (response_ctx == NULL) {
         return;
     }
+#ifdef RTOS
+    mcpp_srv_completion_t *comp = (mcpp_srv_completion_t *)response_ctx;
+    if (comp->magic == MCPP_SRV_COMPLETION_MAGIC) {
+        osSemaphoreRelease(comp->sem);
+        return;
+    }
+#endif
     mcx_status_t st = MCX_OK;
     mcx_respond(response_ctx, NULL, 0, &st);
     if (st != MCX_OK) {
@@ -216,28 +218,47 @@ void mcpp_cmd_register_recv(mcx_endpoint_t ep)
 /* DSP cores are passive servers: they never call mcpp_core_open_peer and only
  * ever talk to the single system master core. Resolve that master node via mcx
  * (mcx_get_master_node) and register recv callbacks against it, instead of
- * scanning every possible peer. */
-static void mcpp_cmd_dsp_recv_setup(void)
+ * scanning every possible peer.
+ *
+ * This is the last readiness step of DSP-side mcpp init (called at the end of
+ * mcpp_srv_open): mcpp_cmd_register_recv sends REG_NOTIFY to the master, which
+ * is what the master-side presence gate waits on before sending any request.
+ * Until REG_NOTIFY fires the master holds back every mcpp request, so hooking
+ * up here guarantees a dispatched request finds both mcpp handlers registered
+ * and the reply channel open, instead of being echoed back as a fake success
+ * while init is still running. Idempotent; hooked is only set after full
+ * success so a failed attempt can be retried. */
+void mcpp_cmd_dsp_recv_setup(void)
 {
-    mcx_node_id_t  master = mcx_get_master_node();
-    mcx_status_t   st     = MCX_OK;
-    mcx_endpoint_t ep     = mcx_endpoint_get(master, mcpp_get_mcx_type(), &st);
+    static bool hooked = false;
+    mcx_node_id_t  master;
+    mcx_status_t   st = MCX_OK;
+    mcx_endpoint_t ep;
+
+    if (hooked) {
+        return;
+    }
+
+    master = mcx_get_master_node();
+    ep = mcx_endpoint_get(master, mcpp_get_mcx_type(), &st);
     if (st != MCX_OK) {
         MCPP_LOG_I("[%s] endpoint_get master node:%d fail st:%d", __func__, master, st);
         return;
     }
 
-    mcpp_cmd_register_recv(ep);
-
-    /* DSP is a passive server but still has to respond to the master. On a DSP
-     * node mcx_open only marks the reply channel inited (it does not call
-     * mcx_node_open), so without this the very first mcx_respond towards the
-     * master is dropped as NOT_INIT. */
+    /* Open the reply channel BEFORE registering: once REG_NOTIFY goes out the
+     * master may dispatch a request immediately, and every response then needs
+     * the channel already inited. On a DSP node mcx_open only marks the reply
+     * channel inited (it does not call mcx_node_open), so this also keeps the
+     * first mcx_respond towards the master from being dropped as NOT_INIT. */
     mcx_open(ep, &st);
     if (st != MCX_OK) {
         MCPP_LOG_I("[%s] open master node:%d fail st:%d", __func__, master, st);
         return;
     }
+
+    mcpp_cmd_register_recv(ep);
+    hooked = true;
 }
 #endif
 
@@ -294,18 +315,57 @@ void mcpp_send_no_rsp_cmd(uint8_t *data, uint16_t len, APP_MCPP_CORE_T target_co
     }
 }
 
-int32_t mcpp_cmd_send_rpc_data(MCPP_RPC_DATA_T *rpc_data, uint8_t *ptr, uint16_t info_len, APP_MCPP_CORE_T core)
+int32_t mcpp_cmd_send_rpc_data(MCPP_RPC_T *rpc_cfg, uint8_t *ptr, uint16_t info_len, APP_MCPP_CORE_T core)
 {
-    rpc_data->data_pack_len = info_len;
-    if (rpc_data->data_pack_len > MCPP_RPC_DATA_CMD_PACKAGE_MAX_SIZE) {
+    if (mcpp_target_core_is_coprocessor(core)) {
         return -1;
-    } else {
-        rpc_data->data_pack_num = 1;
-        rpc_data->data_pack_index = 0;
-        rpc_data->data_len = rpc_data->data_pack_len;
-        memcpy(rpc_data->data, ptr, rpc_data->data_len);
-        mcpp_send_no_rsp_cmd((uint8_t *)rpc_data, sizeof(MCPP_RPC_DATA_T), core);
     }
 
-    return 0;
+    uint32_t msg_len = sizeof(MCPP_RPC_T) + info_len;
+
+    if (core == g_mcpp_core) {
+        /* Same-core: build the same [header][data] layout from the mcx heap and
+         * dispatch directly; the buffer only has to outlive the handler call. */
+        uint8_t *msg_buf = mcx_heap_malloc(msg_len);
+        if (msg_buf == NULL) {
+            MCPP_LOG_I("[%s] alloc %d fail, mcx heap free:%d", __func__, msg_len, mcx_heap_get_free_size());
+            return -1;
+        }
+
+        memcpy(msg_buf, rpc_cfg, sizeof(MCPP_RPC_T));
+        if (info_len > 0) {
+            memcpy(msg_buf + sizeof(MCPP_RPC_T), ptr, info_len);
+        }
+        mcpp_no_rsp_cmd_received_handler(msg_buf, (uint16_t)msg_len);
+        mcx_heap_free(msg_buf);
+        return 0;
+    }
+
+    /* Cross-core: allocate an exact-size mcx message (zero-copy payload) and
+     * send it. mcpp owns the buffer, so free it after mcx_msg_send returns. */
+    mcx_node_id_t node = mcpp_core_to_mcx_node(core);
+    if (node == MCX_NODE_NULL) {
+        MCPP_LOG_I("[%s] invalid core:%d", __func__, core);
+        return -1;
+    }
+
+    mcx_status_t st = MCX_OK;
+    mcx_message_t *msg = mcx_msg_alloc(mcpp_get_mcx_type(), node, msg_len, 0);
+    if (msg == NULL) {
+        MCPP_LOG_I("[%s] msg alloc %d fail, mcx heap free:%d", __func__, msg_len, mcx_heap_get_free_size());
+        return -1;
+    }
+
+    uint8_t *payload = mcx_msg_payload_ptr(msg);
+    memcpy(payload, rpc_cfg, sizeof(MCPP_RPC_T));
+    if (info_len > 0) {
+        memcpy(payload + sizeof(MCPP_RPC_T), ptr, info_len);
+    }
+    mcx_msg_send(msg, &st);
+    if (st != MCX_OK) {
+        MCPP_LOG_I("[%s] send fail cmd:%d, st:%d", __func__, rpc_cfg->cmd, st);
+    }
+    mcx_msg_free(msg);
+
+    return (st == MCX_OK) ? 0 : -1;
 }

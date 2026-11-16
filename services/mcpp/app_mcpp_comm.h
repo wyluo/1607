@@ -17,13 +17,14 @@
 #define __APP_MCPP_COMM_H__
 
 #include <stdint.h>
+#include <stdbool.h>
 #include "app_mcpp_cfg.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-#define MCPP_VERSION_STRING                  ("V2.0.5.003_rc07_20261014")
+#define MCPP_VERSION_STRING                  ("V2.0.5.006_rc07_20261110")
 
 typedef void(*app_mcpp_ctl_async_handler_t)(int32_t ctl, void *ptr, uint16_t ptr_len);
 typedef void(*app_mcpp_result_async_handler_t)(unsigned char *ptr, short ptr_len);
@@ -68,10 +69,23 @@ typedef enum {
 } APP_MCPP_FIFO_CORE_T;
 
 typedef enum {
-    APP_MCPP_ASYNC,
-    APP_MCPP_SYNC,
-    APP_MCPP_NOTIFY,
+    APP_MCPP_ASYNC = 0x0,
+    APP_MCPP_SYNC = 0x1,
+    APP_MCPP_NOTIFY = 0x2,
+    APP_MCPP_SYNC_IMMED = 0x11,
 } APP_MCPP_SYNC_TYPE_T;
+
+/*
+ * Sync types carrying MCPP_IMMED_TYPE_FLAG are executed immediately in the
+ * dispatching context instead of being deferred to the mcpp server thread
+ * (APP_MCPP_SYNC_IMMED keeps the legacy inline APP_MCPP_SYNC behaviour).
+ * The flag is an attribute bit, so the same "immediate" semantics can be
+ * attached to further request types.
+ */
+static inline bool mcpp_sync_type_is_immed(APP_MCPP_SYNC_TYPE_T sync_type)
+{
+    return (sync_type & MCPP_IMMED_TYPE_FLAG) != 0;
+}
 
 typedef struct {
     const char *algo_name;

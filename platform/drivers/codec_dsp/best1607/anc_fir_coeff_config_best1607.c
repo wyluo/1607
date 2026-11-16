@@ -88,6 +88,7 @@ static uint32_t g_fir_ramp_interval;
 static bool g_fir0_ramp_enabled = false;
 static bool g_fir1_ramp_enabled = false;
 static bool g_fir2_ramp_enabled = false;
+static bool g_fir3_ramp_enabled = false;
 
 static int32_t g_fir_item[ANC_FIR_MAX_ORDER];
 
@@ -479,15 +480,28 @@ int32_t anc_fir_set_coeff_q23(ANC_FIR_CHANNEL_T ch, const int32_t *coeff, uint32
     } else if (ch == ANC_FIR_CHANNEL_FF_R) {
         ASSERT(g_ch3_fir_len > 0, "[%s] ch3 fir len %d should greater than 0", __func__, g_ch3_fir_len);
 #ifdef ANC_FIR_WITH_FADE
-        anc_fir_set_coeff_ch_q23_with_fade(coeff,
-                                           anc_fir3_coefs_swap,
-                                           anc_fir3_coefs,
-                                           CODEC_PDU_FS_SWAP,
-                                           FIR3_COEF_MSK,
-                                           CODEC_ANC_COEF_SEL_FIR_CH3_NEW_SYNC_1,
-                                           CODEC_FIR_FINE_GAIN_UPDATE_CH3_SWAP,
-                                           CODEC_FIR_FINE_GAIN_UPDATE_CH3,
-                                           g_ch3_fir_len);
+        static uint32_t ff_r_pre_time = 0;
+        static uint32_t ff_r_cur_time = 0;
+        ff_r_cur_time = hal_fast_sys_timer_get();
+        if (FAST_TICKS_TO_US(ff_r_cur_time - ff_r_pre_time) >= CODEC_FIR_UPDATE_INTERVAL_US) {
+            if (!g_fir3_ramp_enabled) {
+                anc_fir_ramp_cfg(ANC_FIR_CH3);
+                g_fir3_ramp_enabled = true;
+            }
+            anc_fir_set_coeff_ch_q23_with_fade(coeff,
+                                            anc_fir3_coefs_swap,
+                                            anc_fir3_coefs,
+                                            CODEC_PDU_FS_SWAP,
+                                            FIR3_COEF_MSK,
+                                            CODEC_ANC_COEF_SEL_FIR_CH3_NEW_SYNC_1,
+                                            CODEC_FIR_FINE_GAIN_UPDATE_CH3_SWAP,
+                                            CODEC_FIR_FINE_GAIN_UPDATE_CH3,
+                                            g_ch3_fir_len);
+            ff_r_pre_time = ff_r_cur_time;
+        } else {
+            TRACE(0, "Too short interval FF_R !!!");
+            return 0;
+        }
 #else
         anc_fir_set_coeff_ch_q23(coeff,
                                  anc_fir3_coefs_swap,
@@ -654,15 +668,28 @@ int32_t anc_fir_set_coeff(ANC_FIR_CHANNEL_T ch, const float *coeff, uint32_t num
     } else if (ch == ANC_FIR_CHANNEL_FF_R) {
         ASSERT(g_ch3_fir_len > 0, "[%s] ch3 fir len %d should greater than 0", __func__, g_ch3_fir_len);
 #ifdef ANC_FIR_WITH_FADE
-        anc_fir_set_coeff_ch_with_fade(coeff,
-                                       anc_fir3_coefs_swap,
-                                       anc_fir3_coefs,
-                                       CODEC_PDU_FS_SWAP,
-                                       FIR3_COEF_MSK,
-                                       CODEC_ANC_COEF_SEL_FIR_CH3_NEW_SYNC_1,
-                                       CODEC_FIR_FINE_GAIN_UPDATE_CH3_SWAP,
-                                       CODEC_FIR_FINE_GAIN_UPDATE_CH3,
-                                       g_ch3_fir_len);
+        static uint32_t ff_r_pre_time = 0;
+        static uint32_t ff_r_cur_time = 0;
+        ff_r_cur_time = hal_fast_sys_timer_get();
+        if (FAST_TICKS_TO_US(ff_r_cur_time - ff_r_pre_time) >= CODEC_FIR_UPDATE_INTERVAL_US) {
+            if (!g_fir3_ramp_enabled) {
+                anc_fir_ramp_cfg(ANC_FIR_CH3);
+                g_fir3_ramp_enabled = true;
+            }
+            anc_fir_set_coeff_ch_with_fade(coeff,
+                                        anc_fir3_coefs_swap,
+                                        anc_fir3_coefs,
+                                        CODEC_PDU_FS_SWAP,
+                                        FIR3_COEF_MSK,
+                                        CODEC_ANC_COEF_SEL_FIR_CH3_NEW_SYNC_1,
+                                        CODEC_FIR_FINE_GAIN_UPDATE_CH3_SWAP,
+                                        CODEC_FIR_FINE_GAIN_UPDATE_CH3,
+                                        g_ch3_fir_len);
+            ff_r_pre_time = ff_r_cur_time;
+        } else {
+            TRACE(0, "Too short interval FF_R !!!");
+            return 0;
+        }
 #else
         anc_fir_set_coeff_ch(coeff,
                              anc_fir3_coefs_swap,

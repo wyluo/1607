@@ -73,6 +73,7 @@ static int32_t voice_assist_anc_sync_process(anc_assist_frame_data_t *buf)
 static anc_assist_user_mic_cfg_t voice_assist_anc_sync_get_mic_cfg(void)
 {
     anc_assist_user_mic_cfg_t anc_sync_mic_cfg = {0};
+    anc_sync_mic_cfg.fs = 16000;
 
     return anc_sync_mic_cfg;
 }

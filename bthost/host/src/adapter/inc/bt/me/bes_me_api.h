@@ -271,8 +271,6 @@ uint8_t bes_bt_get_active_cons(void);
 
 int8 bes_bt_l2cap_send_data( uint32 l2cap_handle, uint8 *data, uint32 datalen, void *context);
 
-void bes_bt_l2cap_create_besaud_extra_channel(void* remote_addr, bt_l2cap_callback_t l2cap_callback);
-
 void bes_bt_l2cap_reset_sigid(const bt_bdaddr_t *addr);
 
 btif_remote_device_t* bes_bt_get_remote_dev_by_address(const bt_bdaddr_t *bdaddr);

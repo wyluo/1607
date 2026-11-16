@@ -34,6 +34,13 @@
 #define MCPP_SRV_SIGNAL_CTRL         (0x5)
 #define MCPP_SRV_SIGNAL_CTRL_DATA    (0x6)
 
+/* Return value of mcpp_srv_stream_ctl_with_ctx() when the request was
+ * dispatched to the mcpp server thread (APP_MCPP_SYNC): the thread sends the
+ * response itself after the algo ctl has been executed, so the receive
+ * handler must not respond. Any other value: the response follows from the
+ * calling context. */
+#define MCPP_SRV_CTL_RESPONSE_DEFERRED  (1)
+
 #define MCPP_SERVER_MAILBOX_MSG_MAX_NUMBER  (16)
 
 extern const algo_descriptor_t __mcpp_algo_descriptor_table_start[];
@@ -88,6 +95,7 @@ static const osMutexAttr_t MCPP_Pool_MutexAttr = {
 static osMutexId_t g_mcpp_pool_mutex_id = NULL;
 
 static MCPP_DATA_LOC mcpp_srv_thread_entry_t g_mcpp_srv_thread_pool[MCPP_MAX_SRV_THREAD_NUMBER] = {0};
+static MCPP_DATA_LOC mcpp_srv_completion_t g_mcpp_srv_completion_pool[MCPP_SRV_COMPLETION_MAX_NUM] = {0};
 #endif
 
 void mcpp_srv_lock_init(void)
@@ -100,6 +108,13 @@ void mcpp_srv_lock_init(void)
     if (g_mcpp_pool_mutex_id == NULL) {
         g_mcpp_pool_mutex_id = osMutexNew(&MCPP_Pool_MutexAttr);
         ASSERT(g_mcpp_pool_mutex_id, "[%s]:pool mutex init error", __func__);
+    }
+    for (int i = 0; i < MCPP_SRV_COMPLETION_MAX_NUM; i++) {
+        if (g_mcpp_srv_completion_pool[i].sem == NULL) {
+            g_mcpp_srv_completion_pool[i].sem = osSemaphoreNew(1, 0, NULL);
+            ASSERT(g_mcpp_srv_completion_pool[i].sem,
+                   "[%s]:completion sem init error", __func__);
+        }
     }
 #endif
 }
@@ -223,13 +238,20 @@ static int32_t mcpp_srv_stream_set_cfg_with_ctx(const char *name, APP_MCPP_CORE_
                             APP_MCPP_STREAM_INDEX_T stream_index,
                             APP_MCPP_SERVER_CORE_INDEX_T server_index,
                             void *info, uint16_t info_len, void *response_ctx);
+static int32_t mcpp_srv_stream_ctl_with_ctx(const char *name, APP_MCPP_CORE_T core,
+                            APP_MCPP_STREAM_INDEX_T stream_index,
+                            APP_MCPP_SERVER_CORE_INDEX_T server_index,
+                            int32_t ctl,
+                            void *ptr,
+                            uint16_t ptr_len,
+                            APP_MCPP_SYNC_TYPE_T sync_type,
+                            void *response_ctx);
 
 int32_t mcpp_srv_received_cmd_handler(uint8_t *ptr, uint16_t len, void *response_ctx)
 {
     ASSERT(mcpp_check_rpc_cmd(ptr, len), "[%s] cmd len error:%d", __func__, len);
 
     MCPP_RPC_T *rpc_ptr = (MCPP_RPC_T *)ptr;
-    MCPP_RPC_DATA_T *data_ptr = (MCPP_RPC_DATA_T *)ptr;
     if (rpc_ptr->core_client == g_mcpp_core) {
         return -1;
     }
@@ -261,21 +283,27 @@ int32_t mcpp_srv_received_cmd_handler(uint8_t *ptr, uint16_t len, void *response
                             response_ctx);
         ret = 1;
         break;
-    case MCPP_RPC_CMD_CTRL:
-        mcpp_srv_stream_ctl(rpc_ptr->name, rpc_ptr->core_server, rpc_ptr->stream_index,
-                            rpc_ptr->server_index, rpc_ptr->params[2], (void *)rpc_ptr->params[0],
-                             rpc_ptr->params[1], rpc_ptr->params[3]);
-        /* CTRL completion is notified to the client via a reverse
-         * MCPP_RPC_CMD_DATA command (pcm_process_send_ctl_done). The forward
-         * mcx_request only needs an immediate ack so the caller is not blocked
-         * until timeout. Respond now and mark the message as claimed. */
-        mcpp_cmd_respond_async(response_ctx);
+    case MCPP_RPC_CMD_CTRL: {
+        int32_t ctl_ret = mcpp_srv_stream_ctl_with_ctx(rpc_ptr->name, rpc_ptr->core_server,
+                            rpc_ptr->stream_index, rpc_ptr->server_index, rpc_ptr->params[2],
+                            (void *)rpc_ptr->params[0], rpc_ptr->params[1], rpc_ptr->params[3],
+                            response_ctx);
+        /* Non-deferred ctls (APP_MCPP_SYNC_IMMED inline execution, APP_MCPP_ASYNC
+         * ack, APP_MCPP_NOTIFY payload copy, and APP_MCPP_SYNC on streams without
+         * a server thread) respond now so the requesting peer is not blocked
+         * until timeout. Deferred APP_MCPP_SYNC is responded by the server
+         * thread after the algo ctl has run, so the blocked requester wakes up
+         * with the execution done. Mark the message as claimed either way. */
+        if (ctl_ret != MCPP_SRV_CTL_RESPONSE_DEFERRED) {
+            mcpp_cmd_respond_async(response_ctx);
+        }
         ret = 1;
         break;
+    }
     case MCPP_RPC_CMD_DATA:
         mcpp_srv_stream_ctl(rpc_ptr->name, rpc_ptr->core_server, rpc_ptr->stream_index,
-                            rpc_ptr->server_index, rpc_ptr->params[2], (void *)data_ptr->data,
-                            data_ptr->data_len, rpc_ptr->params[3]);
+                            rpc_ptr->server_index, rpc_ptr->params[2], mcpp_rpc_data_buf(ptr),
+                            (uint16_t)mcpp_rpc_data_len(len), rpc_ptr->params[3]);
         break;
     case MCPP_RPC_CMD_PROCESS:
         mcpp_srv_stream_process(rpc_ptr->name, rpc_ptr->core_server, rpc_ptr->stream_index,
@@ -445,6 +473,34 @@ static void mcpp_srv_pool_lock(void)
 static void mcpp_srv_pool_unlock(void)
 {
     osMutexRelease(g_mcpp_pool_mutex_id);
+}
+
+/* ===== Same-core completion pool ===== */
+
+static mcpp_srv_completion_t *mcpp_srv_completion_alloc(void)
+{
+    mcpp_srv_pool_lock();
+    mcpp_srv_completion_t *c = NULL;
+    for (int i = 0; i < MCPP_SRV_COMPLETION_MAX_NUM; i++) {
+        if (!g_mcpp_srv_completion_pool[i].used) {
+            g_mcpp_srv_completion_pool[i].used = true;
+            g_mcpp_srv_completion_pool[i].magic = MCPP_SRV_COMPLETION_MAGIC;
+            /* Drain a stale release left by a previous timed-out request. */
+            (void)osSemaphoreAcquire(g_mcpp_srv_completion_pool[i].sem, 0);
+            c = &g_mcpp_srv_completion_pool[i];
+            break;
+        }
+    }
+    mcpp_srv_pool_unlock();
+    ASSERT(c, "%s: completion pool exhausted", __func__);
+    return c;
+}
+
+static void mcpp_srv_completion_free(mcpp_srv_completion_t *c)
+{
+    mcpp_srv_pool_lock();
+    c->used = false;
+    mcpp_srv_pool_unlock();
 }
 
 /* Forward declaration: thread body is referenced by mcpp_srv_thread_acquire
@@ -626,12 +682,21 @@ MCPP_TEXT_LOC static void mcpp_srv_thread_entry(void *argument)
                         mcpp_cmd_respond_async(msg.response_ctx);
                         osThreadSetPriority(entry->thread_tid, entry->os_priority);
                         break;
-                    case MCPP_SRV_SIGNAL_CTRL:
+                    case MCPP_SRV_SIGNAL_CTRL: {
+                        APP_MCPP_ALGO_CTL_T *algo_ctl = (APP_MCPP_ALGO_CTL_T *)msg.ptr;
                         pcm_process_ctl(&msg);
-                        pcm_process_send_ctl_done(&msg);
+                        if (algo_ctl->sync_type != APP_MCPP_SYNC) {
+                            /* ASYNC completion echo via the reverse DATA path.
+                             * APP_MCPP_SYNC delivers no echo: the blocked
+                             * requester is released by the response below,
+                             * sent only after the algo ctl has run. */
+                            pcm_process_send_ctl_done(&msg);
+                        }
                         mcpp_srv_heap_free(msg.ptr, 0);
+                        mcpp_cmd_respond_async(msg.response_ctx);
                         osThreadSetPriority(entry->thread_tid, entry->os_priority);
                         break;
+                    }
                     case MCPP_SRV_SIGNAL_CTRL_DATA:
                         pcm_process_ctl(&msg);
                         pcm_process_send_ctl_data_done(&msg);
@@ -689,26 +754,86 @@ MCPP_TEXT_LOC void mcpp_srv_open(void)
     mcpp_srv_lock_init();
     mcpp_cmd_received_server_cb_register(mcpp_srv_received_cmd_handler);
 
+#if defined(MCPP_DSP_CORE) && !defined(MCPP_CMD_SIMPLE_COMPILATION)
+    mcpp_cmd_dsp_recv_setup();
+#endif
+
     /* Thread pool is zero-initialized; threads are created on demand. */
 }
 
 /* ===== Message dispatch to thread by priority ===== */
 
-static void _put_os_message_to_srv_thread(MCPP_SERVER_MAILBOX_MSG_T *msg,
+static bool _put_os_message_to_srv_thread(MCPP_SERVER_MAILBOX_MSG_T *msg,
                                           osPriority_t boost_priority)
 {
     mcpp_srv_thread_entry_t *entry = mcpp_srv_thread_find(msg->priority);
     if (entry == NULL) {
         MCPP_LOG_I("%s: can't find thread for priority:%d", __func__, msg->priority);
-        return;
+        return false;
     }
-    osMessageQueuePut(entry->msg_tid, msg, 0U, 0U);
+
+    /* A local APP_MCPP_SYNC ctrl (dispatched without an mcx response
+     * handle) must not return to the caller before the server thread has
+     * executed the algo ctl, so it waits for the completion like the
+     * same-core OPEN/CLOSE/SET_CFG requests do. The SYNC wait must not
+     * depend on the stream's client core: a locally dispatched SYNC ctrl on
+     * a remote-client stream has no response handle either, and without the
+     * wait it would degrade to fire-and-forget. */
+    bool sync_ctl_wait = msg->thread_signal == MCPP_SRV_SIGNAL_CTRL &&
+        ((APP_MCPP_ALGO_CTL_T *)msg->ptr)->sync_type == APP_MCPP_SYNC;
+
+    mcpp_srv_completion_t *comp = NULL;
+    bool wait_completion = false;
+    if (msg->response_ctx == NULL &&
+        (sync_ctl_wait ||
+         (msg->client_core == g_mcpp_core &&
+          (msg->thread_signal == MCPP_SRV_SIGNAL_OPEN ||
+           msg->thread_signal == MCPP_SRV_SIGNAL_CLOSE ||
+           msg->thread_signal == MCPP_SRV_SIGNAL_SET_CFG)))) {
+        comp = mcpp_srv_completion_alloc();
+        msg->response_ctx = comp;
+        wait_completion = true;
+    }
+
+    if (osMessageQueuePut(entry->msg_tid, msg, 0U, 0U) != osOK) {
+        MCPP_LOG_I("%s: msg queue put fail, signal:%d, name:%s",
+                   __func__, msg->thread_signal, msg->name);
+        if (wait_completion) {
+            mcpp_srv_completion_free(comp);
+            msg->response_ctx = NULL;
+        }
+        return false;
+    }
     osThreadSetPriority(entry->thread_tid, boost_priority);
     osThreadFlagsSet(entry->thread_tid, 1 << msg->thread_signal);
 
-    if (msg->client_core == g_mcpp_core) {
+    if (wait_completion) {
+#ifdef MCPP_FRAMEWORK_DEBUG
+        uint32_t wait_pre = hal_fast_sys_timer_get();
+#endif
+        osStatus_t st = osSemaphoreAcquire(comp->sem, MCPP_SRV_COMPLETION_TIMEOUT_MS);
+#ifdef MCPP_FRAMEWORK_DEBUG
+        uint32_t wait_us = FAST_TICKS_TO_US(hal_fast_sys_timer_get() - wait_pre);
+        MCPP_LOG_I("%s: same-core completion signal:%d(%s) name:%s acquire:%dus %s",
+                   __func__, msg->thread_signal,
+                   msg->thread_signal == MCPP_SRV_SIGNAL_OPEN  ? "OPEN"  :
+                   msg->thread_signal == MCPP_SRV_SIGNAL_CLOSE ? "CLOSE" :
+                   msg->thread_signal == MCPP_SRV_SIGNAL_CTRL  ? "CTRL"  : "SET_CFG",
+                   msg->name, (int)wait_us,
+                   st == osOK ? "ok" : "timeout");
+#endif
+        if (st != osOK) {
+            MCPP_LOG_I("%s: same-core completion timeout, signal:%d, name:%s",
+                       __func__, msg->thread_signal, msg->name);
+        }
+
+        mcpp_srv_completion_free(comp);
+        msg->response_ctx = NULL;
+    } else if (msg->client_core == g_mcpp_core) {
         osDelay(1);
     }
+
+    return true;
 }
 
 static void mcpp_srv_single_thread_stream_open(const char *name,
@@ -996,6 +1121,22 @@ int32_t mcpp_srv_stream_ctl(const char *name, APP_MCPP_CORE_T core,
                             uint16_t ptr_len,
                             APP_MCPP_SYNC_TYPE_T sync_type)
 {
+    int32_t ret = mcpp_srv_stream_ctl_with_ctx(name, core, stream_index, server_index,
+                                        ctl, ptr, ptr_len, sync_type, NULL);
+    /* MCPP_SRV_CTL_RESPONSE_DEFERRED is an internal hand-off to the receive
+     * dispatcher, not a public status; the public API reports plain success. */
+    return (ret == MCPP_SRV_CTL_RESPONSE_DEFERRED) ? 0 : ret;
+}
+
+static int32_t mcpp_srv_stream_ctl_with_ctx(const char *name, APP_MCPP_CORE_T core,
+                            APP_MCPP_STREAM_INDEX_T stream_index,
+                            APP_MCPP_SERVER_CORE_INDEX_T server_index,
+                            int32_t ctl,
+                            void *ptr,
+                            uint16_t ptr_len,
+                            APP_MCPP_SYNC_TYPE_T sync_type,
+                            void *response_ctx)
+{
     _MCPP_SRV_CFG_T *srv_cfg = use_name_find_srv_cfg(name);
     if (srv_cfg == NULL) {
         MCPP_LOG_I("%s name:%s, srv_cfg is NULL", __func__, name);
@@ -1005,38 +1146,77 @@ int32_t mcpp_srv_stream_ctl(const char *name, APP_MCPP_CORE_T core,
     const algo_process_stream_t *algo_ptr = srv_cfg->algo_ptr[stream_index][server_index];
     uint32_t stream_fifo_cfg = srv_cfg->struct_cfg->stream_fifo_cfg[stream_index];
     if ((stream_fifo_cfg & (1 << (server_index + 1))) == 0) {
+        /* No dedicated server thread runs the algo of this stream:
+         * execute inline, so the caller returns (and the mcx requester is
+         * unblocked) after the execution, which keeps the SYNC contract. */
         algo_ptr->ctl(ctl, ptr, ptr_len);
-    } else {
-        APP_MCPP_ALGO_CTL_T *algo_ctl = (APP_MCPP_ALGO_CTL_T *)mcpp_srv_heap_calloc(sizeof(APP_MCPP_ALGO_CTL_T), 1, 0);
+        return 0;
+    }
 
-        uint32_t priority = srv_cfg->struct_cfg->stream[stream_index].priority[server_index];
-        MCPP_SERVER_MAILBOX_MSG_T msg;
-        msg.name = name;
-        msg.thread_signal = MCPP_SRV_SIGNAL_CTRL;
-        msg.client_core = srv_cfg->struct_cfg->client_core;
-        msg.stream_index = stream_index;
-        msg.server_index = server_index;
-        msg.ptr = (void *)algo_ctl;
-        msg.ptr_len = sizeof(APP_MCPP_ALGO_CTL_T);
-        msg.priority = priority;
-        msg.response_ctx = NULL;
+    APP_MCPP_ALGO_CTL_T *algo_ctl = (APP_MCPP_ALGO_CTL_T *)mcpp_srv_heap_calloc(sizeof(APP_MCPP_ALGO_CTL_T), 1, 0);
 
-        algo_ctl->ctl = ctl;
-        algo_ctl->ptr = ptr;
-        algo_ctl->ptr_len = ptr_len;
-        algo_ctl->sync_type = sync_type;
+    uint32_t priority = srv_cfg->struct_cfg->stream[stream_index].priority[server_index];
+    MCPP_SERVER_MAILBOX_MSG_T msg;
+    msg.name = name;
+    msg.thread_signal = MCPP_SRV_SIGNAL_CTRL;
+    msg.client_core = srv_cfg->struct_cfg->client_core;
+    msg.stream_index = stream_index;
+    msg.server_index = server_index;
+    msg.ptr = (void *)algo_ctl;
+    msg.ptr_len = sizeof(APP_MCPP_ALGO_CTL_T);
+    msg.priority = priority;
+    msg.response_ctx = NULL;
 
-        if (sync_type == APP_MCPP_SYNC) {
+    algo_ctl->ctl = ctl;
+    algo_ctl->ptr = ptr;
+    algo_ctl->ptr_len = ptr_len;
+    algo_ctl->sync_type = sync_type;
+
+    if (sync_type == APP_MCPP_SYNC) {
+        /* Execute in the server thread: the response (same-core completion
+         * released inside _put_os_message_to_srv_thread, cross-core mcx
+         * respond sent by the thread) follows the algo ctl. The requester
+         * stays blocked until then. */
+        msg.response_ctx = response_ctx;
+        if (!_put_os_message_to_srv_thread(&msg, MCPP_SRV_THREAD_BOOST_PRIORITY1)) {
+            /* No server thread available: fall back to inline execution so the
+             * response still follows the execution. */
             pcm_process_ctl(&msg);
             mcpp_srv_heap_free(algo_ctl, 0);
-        } else if (sync_type == APP_MCPP_ASYNC) {
-            _put_os_message_to_srv_thread(&msg, MCPP_SRV_THREAD_BOOST_PRIORITY1);
-        } else if (sync_type == APP_MCPP_NOTIFY) {
-            msg.thread_signal = MCPP_SRV_SIGNAL_CTRL_DATA;
-            algo_ctl->ptr = mcpp_srv_heap_calloc(ptr_len, 1, 1);
-            memcpy(algo_ctl->ptr, ptr, ptr_len);
-            _put_os_message_to_srv_thread(&msg, MCPP_SRV_THREAD_BOOST_PRIORITY1);
+            return 0;
         }
+        return MCPP_SRV_CTL_RESPONSE_DEFERRED;
+    } else if (mcpp_sync_type_is_immed(sync_type)) {
+        /* SYNC_IMMEDIATE: legacy SYNC behaviour — the algo ctl is executed
+         * in the dispatching context (caller / receive handler) and the
+         * response follows after the call returns. */
+        pcm_process_ctl(&msg);
+        mcpp_srv_heap_free(algo_ctl, 0);
+    } else if (sync_type == APP_MCPP_ASYNC) {
+        if (!_put_os_message_to_srv_thread(&msg, MCPP_SRV_THREAD_BOOST_PRIORITY1)) {
+            /* Dispatch failure: the worker never takes ownership of the
+             * algo ctl, so free it here; the ctl is dropped without echo. */
+            MCPP_LOG_I("%s: dispatch fail, drop async ctl:%d name:%s",
+                       __func__, ctl, name);
+            mcpp_srv_heap_free(algo_ctl, 0);
+        }
+    } else if (sync_type == APP_MCPP_NOTIFY) {
+        msg.thread_signal = MCPP_SRV_SIGNAL_CTRL_DATA;
+        algo_ctl->ptr = mcpp_srv_heap_calloc(ptr_len, 1, 1);
+        memcpy(algo_ctl->ptr, ptr, ptr_len);
+        if (!_put_os_message_to_srv_thread(&msg, MCPP_SRV_THREAD_BOOST_PRIORITY1)) {
+            /* Dispatch failure: free the copied payload and the algo ctl
+             * instead of leaking both; the ctl is dropped. */
+            MCPP_LOG_I("%s: dispatch fail, drop notify ctl:%d name:%s",
+                       __func__, ctl, name);
+            mcpp_srv_heap_free(algo_ctl->ptr, 1);
+            mcpp_srv_heap_free(algo_ctl, 0);
+        }
+    } else {
+        /* Unknown sync type: drop the request instead of leaking the algo ctl. */
+        MCPP_LOG_I("%s: unknown sync type:%d, drop ctl:%d name:%s",
+                   __func__, sync_type, ctl, name);
+        mcpp_srv_heap_free(algo_ctl, 0);
     }
 
     return 0;
@@ -1131,19 +1311,24 @@ MCPP_TEXT_LOC void mcpp_srv_open(void)
     g_mcpp_server_baremetal_timer_id = hwtimer_alloc(_mcpp_server_baremetal_timer_cb, NULL);
     ASSERT(g_mcpp_server_baremetal_timer_id, "%s: Failed to alloc timer id", __func__);
     hwtimer_start(g_mcpp_server_baremetal_timer_id, BAREMETAL_SLEEP_TIME);
+
+#if defined(MCPP_DSP_CORE) && !defined(MCPP_CMD_SIMPLE_COMPILATION)
+    mcpp_cmd_dsp_recv_setup();
+#endif
 }
 
-static void mcpp_server_baremetal_mailbox_put(MCPP_SERVER_MAILBOX_MSG_T *msg)
+static bool mcpp_server_baremetal_mailbox_put(MCPP_SERVER_MAILBOX_MSG_T *msg)
 {
     if (mailbox_msg_number == MCPP_SERVER_MAILBOX_MSG_MAX_NUMBER) {
         MCPP_LOG_I("%s, warning: msg mailbox is full, mailbox's size is %d", __func__,
             MCPP_SERVER_MAILBOX_MSG_MAX_NUMBER);
-        return;
+        return false;
     }
 
     mailbox_msg_number += 1;
     memcpy((mailbox_msg_buffer + (mailbox_msg_number - 1) * sizeof(MCPP_SERVER_MAILBOX_MSG_T)), msg,
         sizeof(MCPP_SERVER_MAILBOX_MSG_T));
+    return true;
 }
 
 static void mcpp_server_baremetal_mailbox_process(MCPP_SERVER_MAILBOX_MSG_T *msg)
@@ -1162,11 +1347,20 @@ static void mcpp_server_baremetal_mailbox_process(MCPP_SERVER_MAILBOX_MSG_T *msg
             pcm_process_set_cfg(msg);
             mcpp_cmd_respond_async(msg->response_ctx);
             break;
-        case MCPP_SRV_SIGNAL_CTRL:
+        case MCPP_SRV_SIGNAL_CTRL: {
+            APP_MCPP_ALGO_CTL_T *algo_ctl = (APP_MCPP_ALGO_CTL_T *)msg->ptr;
             pcm_process_ctl(msg);
-            pcm_process_send_ctl_done(msg);
+            if (algo_ctl->sync_type != APP_MCPP_SYNC) {
+                /* ASYNC completion echo via the reverse DATA path.
+                 * APP_MCPP_SYNC delivers no echo: the blocked requester is
+                 * released by the response below, sent only after the algo
+                 * ctl has run. */
+                pcm_process_send_ctl_done(msg);
+            }
             mcpp_srv_heap_free(msg->ptr, 0);
+            mcpp_cmd_respond_async(msg->response_ctx);
             break;
+        }
         case MCPP_SRV_SIGNAL_CTRL_DATA:
             pcm_process_ctl(msg);
             pcm_process_send_ctl_data_done(msg);
@@ -1333,6 +1527,22 @@ int32_t mcpp_srv_stream_ctl(const char *name, APP_MCPP_CORE_T core,
                             uint16_t ptr_len,
                             APP_MCPP_SYNC_TYPE_T sync_type)
 {
+    int32_t ret = mcpp_srv_stream_ctl_with_ctx(name, core, stream_index, server_index,
+                                        ctl, ptr, ptr_len, sync_type, NULL);
+    /* MCPP_SRV_CTL_RESPONSE_DEFERRED is an internal hand-off to the receive
+     * dispatcher, not a public status; the public API reports plain success. */
+    return (ret == MCPP_SRV_CTL_RESPONSE_DEFERRED) ? 0 : ret;
+}
+
+static int32_t mcpp_srv_stream_ctl_with_ctx(const char *name, APP_MCPP_CORE_T core,
+                            APP_MCPP_STREAM_INDEX_T stream_index,
+                            APP_MCPP_SERVER_CORE_INDEX_T server_index,
+                            int32_t ctl,
+                            void *ptr,
+                            uint16_t ptr_len,
+                            APP_MCPP_SYNC_TYPE_T sync_type,
+                            void *response_ctx)
+{
     _MCPP_SRV_CFG_T *srv_cfg = use_name_find_srv_cfg(name);
     if (srv_cfg == NULL) {
         MCPP_LOG_I("%s name:%s, srv_cfg is NULL", __func__, name);
@@ -1356,15 +1566,54 @@ int32_t mcpp_srv_stream_ctl(const char *name, APP_MCPP_CORE_T core,
     algo_ctl->sync_type = sync_type;
 
     if (sync_type == APP_MCPP_SYNC) {
+        if (response_ctx != NULL) {
+            /* Cross-core: defer to the baremetal main loop instead of
+             * executing in the receive context. The response is sent by
+             * mcpp_server_baremetal_mailbox_process() after the algo ctl
+             * has run, so the blocked requester wakes up with the
+             * execution done. */
+            msg.response_ctx = response_ctx;
+            if (mcpp_server_baremetal_mailbox_put(&msg)) {
+                return MCPP_SRV_CTL_RESPONSE_DEFERRED;
+            }
+            /* Mailbox full: fall back to inline execution so the response
+             * still follows the execution. */
+        }
+        /* Same-core caller, which cannot block on this bare-metal server:
+         * execute inline so the call returns after the execution. */
+        pcm_process_ctl(&msg);
+        mcpp_srv_heap_free(algo_ctl, 0);
+    } else if (mcpp_sync_type_is_immed(sync_type)) {
+        /* SYNC_IMMEDIATE: legacy SYNC behaviour — the algo ctl is executed
+         * in the dispatching context (caller / receive handler) and the
+         * response follows after the call returns. */
         pcm_process_ctl(&msg);
         mcpp_srv_heap_free(algo_ctl, 0);
     } else if (sync_type == APP_MCPP_ASYNC) {
-        mcpp_server_baremetal_mailbox_put(&msg);
+        if (!mcpp_server_baremetal_mailbox_put(&msg)) {
+            /* Dispatch failure: the main loop never takes ownership of the
+             * algo ctl, so free it here; the ctl is dropped. */
+            MCPP_LOG_I("%s: dispatch fail, drop async ctl:%d name:%s",
+                       __func__, ctl, name);
+            mcpp_srv_heap_free(algo_ctl, 0);
+        }
     } else if (sync_type == APP_MCPP_NOTIFY) {
         msg.thread_signal = MCPP_SRV_SIGNAL_CTRL_DATA;
         algo_ctl->ptr = mcpp_srv_heap_calloc(ptr_len, 1, 1);
         memcpy(algo_ctl->ptr, ptr, ptr_len);
-        mcpp_server_baremetal_mailbox_put(&msg);
+        if (!mcpp_server_baremetal_mailbox_put(&msg)) {
+            /* Dispatch failure: free the copied payload and the algo ctl
+             * instead of leaking both; the ctl is dropped. */
+            MCPP_LOG_I("%s: dispatch fail, drop notify ctl:%d name:%s",
+                       __func__, ctl, name);
+            mcpp_srv_heap_free(algo_ctl->ptr, 1);
+            mcpp_srv_heap_free(algo_ctl, 0);
+        }
+    } else {
+        /* Unknown sync type: drop the request instead of leaking the algo ctl. */
+        MCPP_LOG_I("%s: unknown sync type:%d, drop ctl:%d name:%s",
+                   __func__, sync_type, ctl, name);
+        mcpp_srv_heap_free(algo_ctl, 0);
     }
 
     return 0;

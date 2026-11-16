@@ -41,7 +41,8 @@ extern "C" {
 
 #else
 #if defined(CHIP_BEST1501) || defined(CHIP_BEST1501P) || defined(CHIP_BEST1502X) \
-|| defined(CHIP_BEST1502P) || defined(CHIP_BEST1503) || defined(CHIP_BEST1306P)
+|| defined(CHIP_BEST1502P) || defined(CHIP_BEST1503) || defined(CHIP_BEST1306P) \
+|| defined(CHIP_BEST1605)
 #define IIR_PARAM_NUM           (40)
 #else
 #define IIR_PARAM_NUM           (20)

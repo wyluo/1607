@@ -68,4 +68,13 @@ typedef struct {
 #endif
 } SpeechAlgoConfig;
 
+typedef struct {
+#if defined(SPEECH_TX_2MIC_PREAF)
+    Speech2MicPreafConfig tx_2mic_preaf_cfg;
+#endif
+#if defined(SPEECH_TX_2MIC_NS8)
+    Speech2MicNs8Config tx_2mic_ns8_cfg;
+#endif
+} KwsFontEndAlgoConfig;
+
 #endif

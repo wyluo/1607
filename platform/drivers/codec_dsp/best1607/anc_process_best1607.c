@@ -1711,9 +1711,10 @@ struct _anc_fir_ctrl
     uint32_t reserved : 12;
 };
 
-static bool g_fir0_ramp_enabled = false;
-static bool g_fir1_ramp_enabled = false;
-static bool g_fir2_ramp_enabled = false;
+POSSIBLY_UNUSED static bool g_fir0_ramp_enabled = false;
+POSSIBLY_UNUSED static bool g_fir1_ramp_enabled = false;
+POSSIBLY_UNUSED static bool g_fir2_ramp_enabled = false;
+POSSIBLY_UNUSED static bool g_fir3_ramp_enabled = false;
 static uint32_t g_anc_fir_ramp_ms_new = 10;
 static uint32_t g_anc_fir_ramp_step_curr = 279;
 
@@ -1938,6 +1939,34 @@ int anc_set_fir_cfg(struct_anc_fir_cfg *cfg, enum ANC_TYPE_T anc_type)
                 if (ff_filtes_r->fir_len > 0) {
                     //NOTE: IF set coef for fir0/1, need to pull down; IF set coef for fir2/3, need to pull up;
                     codec->REG_104 |= CODEC_PDU_FS_SWAP;
+#ifdef ANC_FIR_WITH_FADE
+                    if (!g_fir3_ramp_enabled) {
+                        anc_fir_ramp_cfg(ANC_FIR_CH3);
+                        g_fir3_ramp_enabled = true;
+                    }
+
+                    if (anc_fir_ctrl->fir3_coef_using & FIR_COEF_USING) {
+                        for (i = 0; i < ff_filtes_r->fir_len; i++) {
+                            anc_fir3_coefs_swap[i] = (int32_t)ff_filtes_r->fir_coef[i];
+                        }
+                        for (; i < MAX_FIR_LEN; i++) {
+                            anc_fir3_coefs_swap[i] = 0;
+                        }
+                        anc_fir_swap_gain_update(ANC_FIR_CH3);
+                        anc_fir_ctrl->fir3_coef_using = FIR_SWAP_COEF_USING;
+                    } else if (anc_fir_ctrl->fir3_coef_using & FIR_SWAP_COEF_USING) {
+                        for (i = 0; i < ff_filtes_r->fir_len; i++) {
+                            anc_fir3_coefs[i] = (int32_t)ff_filtes_r->fir_coef[i];
+                        }
+                        for (; i < MAX_FIR_LEN; i++) {
+                            anc_fir3_coefs[i] = 0;
+                        }
+                        anc_fir_gain_update(ANC_FIR_CH3);
+                        anc_fir_ctrl->fir3_coef_using = FIR_COEF_USING;
+                    } else {
+                        TRACE(0, "FIR3 switching ERROR !!");
+                    }
+#else
                     if ((codec->REG_104 & CODEC_ANC_COEF_SEL_FIR_CH3_NEW_SYNC_1) == 0) {
                         for (i = 0; i < ff_filtes_r->fir_len; i++) {
                             anc_fir3_coefs_swap[i] = (int32_t)ff_filtes_r->fir_coef[i];
@@ -1961,6 +1990,7 @@ int anc_set_fir_cfg(struct_anc_fir_cfg *cfg, enum ANC_TYPE_T anc_type)
                     } else {
                         codec->REG_104 &= ~CODEC_ANC_COEF_SEL_FIR_CH3;
                     }
+#endif
                     codec->REG_0D0 |= CODEC_CODEC_FF_CH1_FIR_EN;
                     TRACE(1, "FIR switching right!");
                 }
@@ -6832,9 +6862,17 @@ static void anc_fir_ctrl_reg_open(enum ANC_TYPE_T anc_type, int32_t ch_map)
             }
             anc_fir3_coefs[0] = 32767 * 256;
             codec->REG_124 = SET_BITFIELD(codec->REG_124, CODEC_FIR_GAIN_SEL_CH3, 6);
+#ifdef ANC_FIR_WITH_FADE
+            anc_fir_gain_cfg(ANC_FIR_CH3);
+            anc_fir_ctrl->fir3_coef_using = FIR_COEF_USING;
+            g_fir3_ramp_enabled = false;
+#endif
+            codec->REG_904 |= CODEC_CODEC_FF_FIR_SEL_R;
             codec->REG_0D0 |= CODEC_CODEC_FF_CH1_FIR_EN;
         } else {
             codec->REG_0D0 &= ~CODEC_CODEC_FF_CH1_FIR_EN;
+            codec->REG_904 &= ~CODEC_CODEC_FF_FIR_SEL_R;
+
         }
 #endif
     }

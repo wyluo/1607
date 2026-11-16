@@ -24,7 +24,7 @@
 #include "cc_stream_common.h"
 #include "audio_ramp.h"
 
-#define GAF_CC_UPSAMPLING_POOL_SIZE   (3 * 1024)
+#define GAF_CC_UPSAMPLING_POOL_SIZE   (4 * 1024)
 
 #ifdef ENABLE_CALL_TX_STARTUP_FADEIN
 static RampHandle g_gaf_tx_ramp_handle = 0;

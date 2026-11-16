@@ -22,6 +22,7 @@
 #endif
 
 #include "audio_manager.h"
+#include "app_bt_media_manager.h"
 
 // #define BT_SCO_CHAIN_AUDIO_DUMP
 // #define SPEEHC_THIRDPARTY_REFRAME
@@ -59,6 +60,7 @@ SpeechDcFilterState *speech_tx_dc_filter_st = NULL;
 
 #if defined(SPEECH_RX_NS2FLOAT)
 static uint32_t g_ringtone_cnt = 0;
+static POSSIBLY_UNUSED bool g_bt_call_flag = false;
 SpeechNs2FloatState *speech_rx_ns2float_st = NULL;
 #endif
 
@@ -285,13 +287,12 @@ int speech_init2(int tx_sample_rate, int rx_sample_rate,
 #if defined(SPEECH_RX_NS2FLOAT)
     g_ringtone_cnt = 0;
 #ifdef BT_SCO_LOW_RAM
-#if BLE_AUDIO_ENABLED
-    if (is_le_call_mode()) {
-        speech_rx_ns2float_st = speech_ns2float_create_with_custom_allocator(rx_sample_rate, speech_rx_frame_len, SPEECH_RX_NS2FLOAT_CORE, &speech_cfg->rx_ns2float, default_allocator());
-    } else
-#endif
-    {
+    if (bt_media_is_media_active_by_type(BT_STREAM_VOICE)) {
+        g_bt_call_flag = true;
         speech_rx_ns2float_st = speech_ns2float_create_with_custom_allocator(rx_sample_rate, speech_rx_frame_len / 2, SPEECH_RX_NS2FLOAT_CORE, &speech_cfg->rx_ns2float, default_allocator());
+    } else {
+        g_bt_call_flag = false;
+        speech_rx_ns2float_st = speech_ns2float_create_with_custom_allocator(rx_sample_rate, speech_rx_frame_len, SPEECH_RX_NS2FLOAT_CORE, &speech_cfg->rx_ns2float, default_allocator());
     }
 #else
     speech_rx_ns2float_st = speech_ns2float_create_with_custom_allocator(rx_sample_rate, speech_rx_frame_len, SPEECH_RX_NS2FLOAT_CORE, &speech_cfg->rx_ns2float, default_allocator());
@@ -597,14 +598,11 @@ int _speech_rx_process_(void *pcm_buf, int *pcm_len)
     int32_t POSSIBLY_UNUSED *pcm_buf32 = (int32_t *)pcm_buf;
     if (amgr_is_bt_sco_ringtone_mode() == false) {
 #ifdef BT_SCO_LOW_RAM
-#if BLE_AUDIO_ENABLED
-        if (is_le_call_mode()) {
-            speech_ns2float_process_int24(speech_rx_ns2float_st, pcm_buf, *pcm_len);
-        } else
-#endif
-        {
+        if (g_bt_call_flag) {
             speech_ns2float_process_int24(speech_rx_ns2float_st, pcm_buf32, *pcm_len/2);
             speech_ns2float_process_int24(speech_rx_ns2float_st, pcm_buf32+*pcm_len/2, *pcm_len/2);
+        } else {
+            speech_ns2float_process_int24(speech_rx_ns2float_st, pcm_buf, *pcm_len);
         }
 #else
         speech_ns2float_process_int24(speech_rx_ns2float_st, pcm_buf, *pcm_len);
@@ -634,14 +632,11 @@ int _speech_rx_process_(void *pcm_buf, int *pcm_len)
     }
     if (amgr_is_bt_sco_ringtone_mode() == false) {
 #ifdef BT_SCO_LOW_RAM
-#if BLE_AUDIO_ENABLED
-        if (is_le_call_mode()) {
-            speech_ns2float_process(speech_rx_ns2float_st, pcm_buf, *pcm_len);
-        } else
-#endif
-        {
+        if (g_bt_call_flag) {
             speech_ns2float_process(speech_rx_ns2float_st, pcm_buf16, *pcm_len/2);
             speech_ns2float_process(speech_rx_ns2float_st, pcm_buf16+*pcm_len/2, *pcm_len/2);
+        } else {
+            speech_ns2float_process(speech_rx_ns2float_st, pcm_buf, *pcm_len);
         }
 #else
         speech_ns2float_process(speech_rx_ns2float_st, pcm_buf, *pcm_len);

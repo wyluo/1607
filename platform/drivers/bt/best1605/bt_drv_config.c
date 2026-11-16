@@ -1620,6 +1620,13 @@ static void btdrv_digital_common_config(void)
     bt_bes_cntl0_reg_rxgain_index_dr_setf(0);
     bt_edrcntl_rxgrd_timeout_setf(0x18);
     bt_bes_cntl10_sync_update_time_setf(0x14);
+#ifdef __BT_FEC_DETECT__
+    //enable fec error detect function to decrease error reception
+    bt_bes_cntl_190_reg_fec_error_en_setf(1);
+    //config reg_fec_error_thr=2, must equal to or bigger than 1
+    bt_bes_cntl_190_reg_fec_error_thr_setf(BT_FEC_DETECT_THR);
+#endif // __BT_FEC_DETECT__
+
 #ifdef BT_LOG_POWEROFF
     hal_psc_bt_enable_auto_power_down();
 #endif //BT_LOG_POWEROFF
@@ -2040,6 +2047,39 @@ const uint32_t reg_array[] ={
     BT_FA_TX_ADVANCE_ADDR,
 #endif
     VTOR_REG_ADDR,
+    // modem sync parameter / demod chain restore
+    BESMDM_SYNC_PARAMETER_1_ADDR,
+    BESMDM_SYNC_PARAMETER_2_ADDR,
+    BESMDM_SYNC_PARAMETER_3_ADDR,
+    BESMDM_SYNC_PARAMETER_5_ADDR,
+    BESMDM_SYNC_PARAMETER_6_ADDR,
+    BESMDM_SYNC_PARAMETER_7_ADDR,
+    BESMDM_SYNC_PARAMETER_8_ADDR,
+    BESMDM_SYNC_PARAMETER_10_ADDR,
+    BESMDM_SYNC_PARAMETER_11_ADDR,
+    BESMDM_RC_IN_FILTER_ENABLE_ADDR,
+    BESMDM_IQMIS_LMS_ON_1_ADDR,
+    BESMDM_IQMIS_LMS_ON_2_ADDR,
+    BESMDM_IQMIS_LMS_ON_3_ADDR,
+    BESMDM_VALID_POSITION_ADDR,
+    BESMDM_RXGFSK_RX_STO_ADDR,
+    BESMDM_INT_OSR12_BLE2M_ADDR,
+    BESMDM_MODEM_DELAY_ADDR,
+    BESMDM_RX_STARTUP_DELAY_ADDR,
+    BESMDM_CS_RX_SYNC_DLY_ADDR,
+    BESMDM_CS_PCT_GAIN_ADDR,
+    BESMDM_CS_TX_DATA_SWITCH_ADDR,
+#ifdef __BT_FAST_ACK_EN__
+    BESMDM_SYNC_PARAMETER_4_ADDR,
+    BT_BES_CNTL2_ADDR,
+    BT_BES_CNTL3_ADDR,
+    BT_BES_CNTL5_ADDR,
+    BT_BES_FACNTL0_ADDR,
+    BT_BES_FACNTL1_ADDR,
+    BT_TRIGREG_ADDR,
+#endif
+    BT_BES_CNTL_190_ADDR,
+    BT_EDRCNTL_ADDR,
 };
 
 /*

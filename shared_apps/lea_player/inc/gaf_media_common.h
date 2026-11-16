@@ -170,6 +170,12 @@ typedef struct
     int32_t     params[3];
 } GAF_AUDIO_ALGO_CFG_T;
 
+typedef enum
+{
+    GAF_AUDIO_STARTED = 0,
+    GAF_AUDIO_STOPED  = 1,
+} GAF_AUDIO_STATUS_E;
+
 typedef int (*GAF_AUDIO_START_STREAM_FUNC)(void* pStreamEnv);
 typedef void (*GAF_AUDIO_INIT_STREAM_BUF_FUNC)(void* pStreamEnv);
 typedef int (*GAF_AUDIO_STOP_STREAM_FUNC)(void* pStreamEnv);
@@ -177,6 +183,8 @@ typedef uint32_t (*GAF_AUDIO_STREAM_DMA_IRQ_HANDLER)(uint8_t* ptrData, uint32_t 
 typedef void (*GAF_AUDIO_DEINIT_STREAM_BUF_FUNC)(void* pStreamEnv);
 
 typedef void (*GAF_AUDIO_STREAM_RETRIGGER)(void* pStreamEnv, uint32_t streamType);
+
+typedef void (*GAF_AUDIO_STAREM_STATE_CB)(GAF_AUDIO_STATUS_E status);
 
 /*************************************GAF CUSTOM*****************************************/
 /**
@@ -650,6 +658,8 @@ void gaf_stream_common_tws_sync_capture_trigger_rsp_timeout_handler(uint16_t rsp
 void gaf_stream_common_tws_sync_capture_trigger_rsp_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length);
 
 void gaf_stream_common_tws_sync_us_since_latest_anchor_point_handler(uint16_t rsp_seq, uint8_t* data, uint16_t len);
+
+int32_t gaf_audio_status_changed_callback_register(GAF_AUDIO_STAREM_STATE_CB cb);
 
 #ifdef __cplusplus
 }
