@@ -73,11 +73,13 @@ void app_rpc_event_loop(void)
 #ifdef BTH_AS_MAIN_MCU
 extern void bth_dsp_tx_thread_run(void const *);
 extern void bth_dsp_rx_thread_run(void const *);
+/* The rx loop only keeps a 512 byte receive buffer on its stack, so 8 KB and
+   4 KB are enough here and leave DTCM for the audio buffers. */
 osThreadDef(bth_dsp_rx_thread_run, osPriorityHigh, 1,
-    (1024 * 15), "RX");
+    (1024 * 8), "RX");
 
 osThreadDef(bth_dsp_tx_thread_run, osPriorityHigh, 1,
-    (1024*6), "TX");
+    (1024 * 4), "TX");
 void app_rpc_event_thread_init(void)
 {
     osThreadCreate(osThread(bth_dsp_rx_thread_run), NULL);

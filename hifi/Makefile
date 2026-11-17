@@ -476,6 +476,7 @@ export RCS_TAR_IGNORE := --exclude SCCS --exclude BitKeeper --exclude .svn \
 # Objects we will link into $(IMAGE_FILE) / subdirs we need to visit
 init-y		:= init/
 core-y		:= main/
+service-y	:=
 
 LDS_FILE	:= elf32xtensa
 
@@ -501,13 +502,13 @@ include $(srctree)/$(TARGET_COMMON_FILE)
 $(srctree)/$(TARGET_CFG_FILE): ;
 $(srctree)/$(TARGET_COMMON_FILE): ;
 
-ifneq ($(filter-out %/,$(init-y) $(core-y)),)
-$(error The object files cannot be linked at top level: $(filter-out %/,$(init-y) $(core-y)))
+ifneq ($(filter-out %/,$(init-y) $(core-y) $(service-y)),)
+$(error The object files cannot be linked at top level: $(filter-out %/,$(init-y) $(core-y) $(service-y)))
 endif
 
 ifeq ($(TOOLCHAIN),armclang)
 # Weak symbols must be put in the last library -- stupid armlink!
-core-y += platform/cmsis/weak_sym_armclang/
+service-y += platform/cmsis/weak_sym_armclang/
 
 # Entry objects
 ifeq ($(entry-y),)
@@ -823,7 +824,7 @@ KBUILD_CPPFLAGS += $(KCPPFLAGS)
 KBUILD_AFLAGS += $(KAFLAGS)
 KBUILD_CFLAGS += $(KCFLAGS)
 
-IMAGE-dirs	:= $(patsubst %/,%,$(filter %/, $(init-y) $(core-y)))
+IMAGE-dirs	:= $(patsubst %/,%,$(filter %/, $(init-y) $(core-y) $(service-y)))
 
 submodgoals =
 ifneq ($(SUBMODS),)
@@ -838,13 +839,15 @@ IMAGE-builddirs	:= $(IMAGE-dirs)
 endif
 
 IMAGE-alldirs	:= $(sort $(IMAGE-dirs) $(patsubst %/,%,$(filter %/, \
-			$(init-) $(core-) $(extra-))))
+			$(init-) $(core-) $(service-) $(extra-))))
 
 init-y		:= $(patsubst %/, %/built-in$(built_in_suffix), $(init-y))
 core-y		:= $(patsubst %/, %/built-in$(built_in_suffix), $(core-y))
+service-y	:= $(patsubst %/, %/built-in$(built_in_suffix), $(service-y))
 
 IMAGE_INIT := $(init-y)
 IMAGE_MAIN := $(core-y)
+IMAGE_SERVICE := $(service-y)
 
 ifeq ($(ARM_CMNS),1)
 IMAGE_MAIN += ../$(ARM_CMSE_TARGET)/$(ARM_CMSE_TARGET)_CMSE_Lib.o
@@ -853,7 +856,7 @@ endif
 ifeq ($(NO_COMPILE),1)
 IMAGE-deps :=
 else
-IMAGE-deps := $(LDS_TARGET) $(IMAGE_INIT) $(IMAGE_MAIN) $(IMAGE_VER)
+IMAGE-deps := $(LDS_TARGET) $(IMAGE_INIT) $(IMAGE_MAIN) $(IMAGE_SERVICE) $(IMAGE_VER)
 endif
 
 BUILD_INFO_FLAGS := \
@@ -982,7 +985,7 @@ endif
 	      --remove --no_autoat \
 	      --emit_debug_overlay_relocs --emit_debug_overlay_section \
 	      --diag_style=gnu --diag_suppress=L6314 --diag_suppress=L6329)) \
-	      $(IMAGE_ENTRY) $(IMAGE_INIT) $(IMAGE_MAIN) $(IMAGE_VER) \
+	      $(IMAGE_ENTRY) $(IMAGE_INIT) $(IMAGE_MAIN) $(IMAGE_SERVICE) $(IMAGE_VER) \
 	      $(LIB_LDFLAGS) $(LIB_LDFLAGS)
 
 else # TOOLCHAIN != armclang
@@ -1002,7 +1005,15 @@ endif
 	      --as-needed \
 	      --whole-archive)) \
 	      $(NUTTX_LIBS) $(IMAGE_INIT) $(IMAGE_MAIN) $(IMAGE_VER) \
-	      -Wl,--no-whole-archive $(LIB_LDFLAGS) $(LIB_LDFLAGS)
+	      -Wl,$(subst $(space),$(comma),$(strip \
+	      $(LDFLAGS) $(LDFLAGS_IMAGE) \
+	      -Map=$(IMAGE_MAP) \
+	      --gc-sections \
+	      --as-needed \
+	      --no-whole-archive)) \
+	      $(IMAGE_SERVICE) \
+	      -Wl,--no-whole-archive $(LIB_LDFLAGS) $(LIB_LDFLAGS) \
+	      -lloader
 
 endif # TOOLCHAIN != armclang
 quiet_cmd_link-IMAGE_FILE = LINK    $@
@@ -1019,7 +1030,7 @@ endif
 PHONY += lib
 lib: $(IMAGE_LIB) ;
 
-      cmd_gen_image_lib = $(call archive-cmd,$(IMAGE_INIT) $(IMAGE_MAIN) $(IMAGE_VER))
+      cmd_gen_image_lib = $(call archive-cmd,$(IMAGE_INIT) $(IMAGE_MAIN) $(IMAGE_SERVICE) $(IMAGE_VER))
 quiet_cmd_gen_image_lib = IMGLIB  $(@)
 
 $(IMAGE_LIB): $(IMAGE-deps) $(NUTTX_LIBS) FORCE

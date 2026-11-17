@@ -31,6 +31,10 @@
 #define PSRAM_RAM_BASE (HIFI4_PSRAM_BASE)
 #define PSRAM_RAM_SIZE (HIFI4_PSRAM_SIZE)
 
+#if (HIFI4_ITCM_SIZE == 0) && (HIFI4_PSRAM_BASE == HIFI4_SRAM_BASE) && (HIFI4_PSRAM_SIZE <= HIFI4_SRAM_SIZE)
+#define HIFI4_SYSRAM_COMPACT_LAYOUT
+#endif
+
 #if (HIFI4_ITCM_SIZE > 0)
 #define EXCEPTION_VECTOR_ALIGN_SIZE (0x4)
 #else
@@ -70,6 +74,7 @@ PHDRS
   dpsram_data_phdr PT_LOAD;
   dpsram_bss_phdr PT_LOAD;
   dpsram_other_phdr PT_LOAD;
+  dsram_rodata_phdr PT_LOAD;
   aon_mbx_phdr PT_LOAD;
 }
 
@@ -384,12 +389,20 @@ SECTIONS
 #endif
 
   _dpsram_data_start_flash = (LOADADDR(.kernel.text) + SIZEOF(.kernel.text) + 3) & 0xFFFFFFFC;
+#ifdef HIFI4_SYSRAM_COMPACT_LAYOUT
+  _dpsram_data_start = _dpsram_data_start_flash;
+#else
   _dpsram_data_start = (LOADADDR(.code_start_addr) + SIZEOF(.code_start_addr) + 3) & 0xFFFFFFFC;
+#endif
   .dpsram.data (_dpsram_data_start): AT(_dpsram_data_start_flash)
   {
     . = ALIGN (4);
     _memmap_mem_dpsram_start = ABSOLUTE(.);
     *(.psram_data*)
+#ifdef HIFI4_SYSRAM_COMPACT_LAYOUT
+    *libc.a:*(.data*)
+    *apps/voice_assist/built-in.a:*(.data*)
+#endif
     *services/built-in.a:(.data*)
     *multimedia/built-in.a:(.data*)
     *platform/hifi/built-in.a:(.data*)
@@ -402,12 +415,18 @@ SECTIONS
     _dpsram_data_end = ABSOLUTE(.);
   } >psram_seg :dpsram_data_phdr
 
-  .dpsram.bss (_dpsram_data_end) (NOLOAD) :
+#ifdef HIFI4_SYSRAM_COMPACT_LAYOUT
+  _dpsram_bss_start_vma = (LOADADDR(.code_start_addr) + SIZEOF(.code_start_addr) + 3) & 0xFFFFFFFC;
+#else
+  _dpsram_bss_start_vma = _dpsram_data_end;
+#endif
+  .dpsram.bss (_dpsram_bss_start_vma) (NOLOAD) :
   {
     . = ALIGN (4);
     _dpsram_bss_start = ABSOLUTE(.);
     *(.psram_bss*)
-    *services/built-in.a:(.bss*)
+    *rtos/built-in.a:(.bss.ucHeap)
+    *services/built-in.a:(EXCLUDE_FILE(*app_rpc_loop.o *anc_assist_dsp.o *anc_assist_vpu_wsd_standalone.o *mcx_utils.o *rpc_bth_dsp.o *anc_assist_heap.o) .bss*)
     *multimedia/built-in.a:(.bss*)
     *platform/hifi/built-in.a:(.bss*)
     *platform/drivers/built-in.a(.bss*)
@@ -418,35 +437,42 @@ SECTIONS
     _dpsram_bss_end = ABSOLUTE(.);
   } >psram_seg :dpsram_bss_phdr
 
+  _dpsram_region_end = ABSOLUTE((HIFI4_PSRAM_BASE + HIFI4_PSRAM_SIZE) & 0xFFFFFFF8);
   .dpsram.others (_dpsram_bss_end) (NOLOAD) :
   {
     . = ALIGN(8);
     _dpsram_heap_start = ABSOLUTE(.);
-    . = ABSOLUTE((HIFI4_PSRAM_BASE + HIFI4_PSRAM_SIZE) & 0xFFFFFFF8);
+    /* Keep the counter monotonic: when the layout exceeds the window the link
+       must fail as a psram_seg region overflow (which still emits the map and
+       the exact overflow size), not as "cannot move location counter backwards". */
+    . = ABSOLUTE(MAX(_dpsram_heap_start, _dpsram_region_end));
     _dpsram_heap_end = ABSOLUTE(.);
 
     _memmap_mem_dpsram_end = ABSOLUTE(.);
-    ASSERT(_dpsram_heap_start <= _dpsram_heap_end, "Insufficient dpsram space");
+    ASSERT(_dpsram_heap_start <= _dpsram_region_end, "Insufficient sysram: image + bss exceed the HIFI4_PSRAM window");
     ASSERT(_memmap_mem_ipsram_start <= _memmap_mem_dpsram_end, "Insufficient psram space");
   } >psram_seg :dpsram_other_phdr
 
-  .clib.rodata : AT(LOADADDR(.dpsram.data) + ((SIZEOF(.dpsram.data) + 3) & 0xFFFFFFFC)) ALIGN(4)
+  _clib_rodata_vma = (LOADADDR(.dpsram.data) + SIZEOF(.dpsram.data) + 15) & 0xFFFFFFF0;
+  .clib.rodata (_clib_rodata_vma) : AT(_clib_rodata_vma)
   {
     _clib_rodata_start = ABSOLUTE(.);
     *(.clib.rodata)
     . = ALIGN (4);
     _clib_rodata_end = ABSOLUTE(.);
-  } >dram0_0_seg :dram0_0_phdr
+  } >psram_seg :dsram_rodata_phdr
 
-  .rtos.rodata : AT(LOADADDR(.clib.rodata) + (ADDR(.rtos.rodata) - ADDR(.clib.rodata))) ALIGN(4)
+  _rtos_rodata_vma = (ADDR(.clib.rodata) + SIZEOF(.clib.rodata) + 15) & 0xFFFFFFF0;
+  .rtos.rodata (_rtos_rodata_vma) : AT(_rtos_rodata_vma)
   {
     _rtos_rodata_start = ABSOLUTE(.);
     *(.rtos.rodata)
     . = ALIGN (4);
     _rtos_rodata_end = ABSOLUTE(.);
-  } >dram0_0_seg :dram0_0_phdr
+  } >psram_seg :dsram_rodata_phdr
 
-  .rodata : AT(LOADADDR(.rtos.rodata) + (ADDR(.rodata) - ADDR(.rtos.rodata))) ALIGN(4)
+  _rodata_vma = (ADDR(.rtos.rodata) + SIZEOF(.rtos.rodata) + 15) & 0xFFFFFFF0;
+  .rodata (_rodata_vma) : AT(_rodata_vma)
   {
     _rodata_start = ABSOLUTE(.);
     *(.rodata)
@@ -502,9 +528,9 @@ SECTIONS
     __rpc_m55_dsp_cmd_table_end = ABSOLUTE(.);
 #include "../../module_register_tables.x"
     _rodata_end = ABSOLUTE(.);
-  } >dram0_0_seg :dram0_0_phdr
+  } >psram_seg :dsram_rodata_phdr
 
-  .clib.data : AT(LOADADDR(.rodata) + (ADDR(.clib.data) - ADDR(.rodata))) ALIGN(4)
+  .clib.data : AT((LOADADDR(.rodata) + SIZEOF(.rodata) + 3) & 0xFFFFFFFC) ALIGN(4)
   {
     _clib_data_start = ABSOLUTE(.);
     *(.clib.data)
@@ -541,6 +567,12 @@ SECTIONS
     . = ALIGN (8);
     _dtcm_bss_start = ABSOLUTE(.);
     *(.dtcm.bss.*)
+    *services/built-in.a:*anc_assist_vpu_wsd_standalone.o(.bss*)
+    *services/built-in.a:*app_rpc_loop.o(.bss*)
+    *services/built-in.a:*anc_assist_dsp.o(.bss*)
+    *services/built-in.a:*anc_assist_heap.o(.bss*)
+    *services/built-in.a:*mcx_utils.o(.bss*)
+    *services/built-in.a:*rpc_bth_dsp.o(.bss*)
     . = ALIGN (8);
     _dtcm_bss_end = ABSOLUTE(.);
   } >dram0_0_seg :dram0_0_bss_phdr
@@ -550,7 +582,7 @@ SECTIONS
   {
     . = ALIGN (8);
     _bss_start = ABSOLUTE(.);
-    _sbss = _bss_start;
+    _sbss = ABSOLUTE(_bss_start);
     *(.dynsbss)
     *(.sbss)
     *(.sbss.*)
@@ -572,11 +604,11 @@ SECTIONS
     *(.rtos.bss)
     . = ALIGN (8);
     _bss_end = ABSOLUTE(.);
-    _ebss = _bss_end;
+    _ebss = ABSOLUTE(_bss_end);
     _memmap_seg_sram0_end = ALIGN(0x8);
   } >dram0_0_seg :dram0_0_bss_phdr
 
-  .data : AT(LOADADDR(.rtos.data) + (ADDR(.data) - ADDR(.rtos.data))) ALIGN(4)
+  .data : AT((LOADADDR(.rtos.data) + SIZEOF(.rtos.data) + 3) & 0xFFFFFFFC) ALIGN(4)
   {
     _data_start = ABSOLUTE(.);
     *(.data)
@@ -610,16 +642,18 @@ SECTIONS
     _end = ALIGN(0x8);
     PROVIDE(end = ALIGN(0x8));
     _memmap_mem_dram0_0_max = ALIGN(0x8);
+    ASSERT(_memmap_mem_dram0_0_max <= (ORIGIN(dram0_0_seg) + LENGTH(dram0_0_seg) - STACK_SECTION_SIZE), "Insufficient DTCM space for stack");
   } >dram0_0_seg :dram0_1_phdr
 
   __used_dram =  _memmap_mem_dram0_0_max - ORIGIN(dram0_0_seg) + STACK_SECTION_SIZE;
-  __free_dram = LENGTH(dram0_0_seg) - _memmap_mem_dram0_0_max - STACK_SECTION_SIZE;
+  __free_dram = ORIGIN(dram0_0_seg) + LENGTH(dram0_0_seg) - _memmap_mem_dram0_0_max - STACK_SECTION_SIZE;
 
   PROVIDE(__stack = ORIGIN(dram0_0_seg) + LENGTH(dram0_0_seg));
   _stack_sentry = __stack - STACK_SECTION_SIZE;
   _heap_sentry = _stack_sentry - 0x8;
   _sheap = _memmap_mem_dram0_0_max;
   _eheap = _heap_sentry;
+  ASSERT(_sheap <= _eheap, "Insufficient DTCM space for heap sentry")
   g_idlestack = _stack_sentry;
 
   __aon_mbx_data_start_load__ = (LOADADDR(.data) + SIZEOF(.data));

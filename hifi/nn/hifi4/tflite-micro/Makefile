@@ -240,7 +240,11 @@ endif
 endif # Build src files
 
 LIB_BIN_DIR := $(HIFI_LIB_PATH)/tflite-micro/libs
+ifeq ($(XTENSA_CORE), hifi4_bes_asic_call0_abi)
+TFLITE_MICRO_LIB_NAME := lib_TFLite-Micro_call0_abi_${CPU}
+else
 TFLITE_MICRO_LIB_NAME := lib_TFLite-Micro_${CPU}
+endif
 
 ifeq ($(BECO), 1)
 TFLITE_MICRO_LIB_NAME := lib_TFLite-Micro_${CPU}_BECO

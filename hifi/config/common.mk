@@ -808,6 +808,30 @@ KBUILD_CPPFLAGS += -DPSRAM_SIZE=$(PSRAM_SIZE)
 endif
 
 # -------------------------------------------
+# Speech
+# -------------------------------------------
+
+ifeq ($(SPEECH_LIB),1)
+export AEC_OUT_BUF_CHAN_NUM ?= 1
+KBUILD_CPPFLAGS += -DAEC_OUT_BUF_CHAN_NUM=$(AEC_OUT_BUF_CHAN_NUM)
+export NN_ENABLE ?= 1
+export SPEECH_NS_HIFI ?= 1
+KBUILD_CPPFLAGS += -DSPEECH_NS_HIFI
+export USE_HIFI_NN_WAKEUP ?= 1
+export WATCH_ALGO ?= 1
+endif
+
+ifeq ($(VOICE_ASSIST_VPU_WSD_STANDALONE_DSP_ENABLED),1)
+KBUILD_CPPFLAGS += -DVOICE_ASSIST_VPU_WSD_STANDALONE_DSP_ENABLED
+KBUILD_CPPFLAGS += -DVPU_WSD_STANDALONE_HIFI_DSP
+export NN_VAD ?= 1
+endif
+
+ifeq ($(NN_VAD),1)
+KBUILD_CPPFLAGS += -DNN_VAD -DUSE_HIFI
+endif
+
+# -------------------------------------------
 # General
 # -------------------------------------------
 
@@ -820,7 +844,7 @@ ifeq ($(HIFI_DSP_LIB),1)
 $(error NN_ENABLE and HIFI_DSP_LIB can not be defined simultaneously!)
 endif # HIFI_DSP_LIB
 KBUILD_CPPFLAGS += -DNN_ENABLE
-core-y += nn/
+service-y += nn/
 ifeq ($(CPU), hifi4)
 HIFI_LIB_DIR := hifi4
 else
@@ -890,3 +914,32 @@ LINK_CFLAGS += $(CPU_CFLAGS)
 LINK_CFLAGS += -mlsp=../../scripts/lsp/hifi4_bes_asic
 
 CFLAGS_IMAGE += $(CPU_CFLAGS)
+
+export AUDIO_ALGORITHMS_INCLUDES = \
+    -Imultimedia/algorithms/inc/algorithm/fft/include \
+    -Imultimedia/algorithms/inc/audio/process/bass_enhancer/include \
+    -Imultimedia/algorithms/inc/audio/process/eq/include \
+    -Imultimedia/algorithms/inc/audio/process/drc/include \
+    -Imultimedia/algorithms/inc/audio/process/iir/include \
+    -Imultimedia/algorithms/inc/audio/process/adj_mc/inc \
+    -Imultimedia/algorithms/inc/audio/process/resample/include \
+    -Imultimedia/algorithms/inc/audio/process/integer_resampling/include \
+    -Imultimedia/algorithms/inc/audio/process/limiter/include \
+    -Imultimedia/algorithms/inc/audio/process/audio_down_mixer \
+    -Imultimedia/algorithms/inc/audio/process/audio_ramp \
+    -Imultimedia/algorithms/inc/audio/process/sbcplc/include \
+    -Imultimedia/algorithms/inc/audio/process/reverberator/include \
+    -Imultimedia/algorithms/inc/audio/process/adp/include \
+    -Imultimedia/algorithms/inc/audio/process/reverb/include \
+    -Imultimedia/algorithms/inc/audio/process/floatlimiter/include \
+    -Imultimedia/algorithms/inc/audio/process/dynamic_eq/include \
+    -Imultimedia/algorithms/inc/audio/process/dynamic_boost/include \
+    -Imultimedia/algorithms/inc/audio/process/common/include \
+    -Imultimedia/algorithms/inc/audio/process/resample/coef/include \
+    -Imultimedia/algorithms/inc/audio/process/bes_fir_filter/inc \
+    -Imultimedia/algorithms/inc/audio/process/audio_down_mixer \
+    -Imultimedia/algorithms/inc/audio/process/fir2iir/include \
+    -Imultimedia/algorithms/inc/audio/process/adaptive_volume/inc \
+    -Imultimedia/algorithms/inc/audio/process/virtual_surround_process/include \
+    -Imultimedia/algorithms/inc/fm/inc \
+    -Imultimedia/algorithms/inc/speech/inc

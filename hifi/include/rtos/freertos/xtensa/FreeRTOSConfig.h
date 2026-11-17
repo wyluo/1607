@@ -130,9 +130,11 @@
  * suit the needs of your specific application.
  *
  * @note: the size is defined in bytes.
+ * @note: the DSP runs only a few tasks with shallow interrupt handlers, so 4 KB
+ *        is used here instead of 8 KB to keep DTCM available.
  */
 #ifndef configISR_STACK_SIZE
-    #define configISR_STACK_SIZE                        (2048 * 4)
+    #define configISR_STACK_SIZE                        (1024 * 4)
 #endif
 
 /**
@@ -142,8 +144,9 @@
 #ifdef RTOS_TEST
     #define configTOTAL_HEAP_SIZE                       ( ( size_t ) ( 128 * 1024 ) )
 #else
-    #define configTOTAL_HEAP_SIZE                       ( ( size_t ) ( 128 * 1024 ) )
+    #define configTOTAL_HEAP_SIZE                       ( ( size_t ) ( 12 * 1024 ) )
 #endif
+#define configUSE_MALLOC_FAILED_HOOK                    1
 
 #define configMAX_TASK_NAME_LEN                         ( 24 )
 #define configUSE_TRACE_FACILITY                        1
