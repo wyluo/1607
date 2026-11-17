@@ -15,6 +15,7 @@
  ****************************************************************************/
 #include "plat_addr_map.h"
 
+
 #define BUILD_INFO_LOCATION             __attribute__((section(".build_info")))
 
 #define TO_STR_A(s)                     # s

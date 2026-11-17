@@ -72,9 +72,12 @@ commitid=`git rev-parse --short HEAD`
 #bes lib dir
 if [[ $ROLE == "dongle" ]];
 then
+BTH_LEA_ENABLE_CFG="BLE=1 BLE_AUDIO_ENABLED=1 IS_CTKD_OVER_BR_EDR_ENABLED=0 CTKD_ENABLE=0"
 LIB_DIR_CFG="BES_LIB_DIR=lib/bes/$CHIPID/1702_02"
 ALIAS_NAME="box"
+CP_PREFIX="out/${TARGET_LIST}/${TARGET_LIST}_dongle"
 else
+BTH_LEA_ENABLE_CFG="BLE=1 BLE_AUDIO_ENABLED=1 IS_CTKD_OVER_BR_EDR_ENABLED=0 CTKD_ENABLE=1"
 LIB_DIR_CFG="BES_LIB_DIR=lib/bes/$CHIPID/1702_01"
 ALIAS_NAME="tws"
 fi
@@ -230,7 +233,7 @@ MCPP_BTH_CFG="MCX_ENABLE=1 MCX_TARGET_NODE=M55 MCX_M55_CP_SUBSYS=1 MCX_M55_CP_SU
 
 # BTH_PSAP_SW_CFG="PSAP_SW_APP=1 PSAP_SW_ALGO=thirdparty DMA_RPC_SVR_CORE=CP2"
 
-BTH_LEA_ENABLE_CFG="BLE=1 BLE_AUDIO_ENABLED=1 CTKD_ENABLE=0 IS_CTKD_OVER_BR_EDR_ENABLED=0"
+# BTH_LEA_ENABLE_CFG="BLE=1 BLE_AUDIO_ENABLED=1 CTKD_ENABLE=0 IS_CTKD_OVER_BR_EDR_ENABLED=0"
 
 BTH_SYS_CFG="HOST_GEN_ECDH_KEY=1 OS_TASKCNT=30 OS_DYNAMIC_MEM_SIZE=0xa000"
 
@@ -552,6 +555,7 @@ echo "make $bth_build_cmd"
 echo ""
 
 cp -v ${CP_PREFIX}.bin ${CP_PREFIX}_${ALIAS_NAME}.bin;
+cp -v out/prod_test/ota_copy/ota_copy.bin  out/prod_test/ota_copy/ota_copy_${ALIAS_NAME}.bin;
 ################################### end of build  start ###################################
 
 ################################### release script ###################################
