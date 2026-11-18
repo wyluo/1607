@@ -33,8 +33,6 @@ export ULTRA_LOW_POWER ?= 1
 export SLEEP_TEST	?= 1
 
 ifeq ($(PSAP_SW_APP),1)
-export DSP_LIB := 0
-export CMSIS_M55_LIB ?= 1
 export SPEECH_LIB ?= 1
 export DMA_AUDIO_APP ?= 1
 endif

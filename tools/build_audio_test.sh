@@ -131,6 +131,20 @@ EXTRA_MACROS_best1702=""
 EXTRA_MACROS_best1607=""
 EXTRA_MACROS_best1605=""
 
+################################### Feature conflict table ###################################
+# Feature combinations known broken on a chip/dspcore pair. Add or remove a
+# restriction by adding/removing ONE line here - the check below does the rest:
+#   "<chip> <dspcore> <feature> [<feature> ...]"
+# <chip>: a chip id above or * (any chip); <dspcore>: a core name or * (any core).
+# Features: mcpp / psap / va / u55 / u55_main / u55_dsp. The conflict fires when
+# the chip/dspcore match and EVERY listed feature is on (a single feature line
+# bans that feature on the core).
+FEATURE_CONFLICTS=(
+    "best1702 m55c3 psap mcpp"
+    "best1702 m55c3 psap va"
+    "best1702 hifi va"
+)
+
 chip_family() {
     local v="FAMILY_$1"
     echo "${!v}"
@@ -266,6 +280,47 @@ fi
 # routed to all are simply unused on the dsp side when no dsp core is selected)
 [ "$EXTRA_DSP_USED" == "1" ] && [ -z "$DSP_CORE" ] && { echo "ERROR: extra=dsp needs dspcore="; exit 1; }
 
+################################### Feature conflict check ###################################
+# fire when every feature of a matched FEATURE_CONFLICTS rule is on (the feature
+# flags and the dspcore selection are final here)
+check_feature_conflicts() {
+    local rule r_chip r_core feats f on supported
+    for rule in "${FEATURE_CONFLICTS[@]}"; do
+        read -r r_chip r_core feats <<< "$rule"
+        # rule sanity: a typo must not silently disable the restriction
+        supported=0
+        [ "$r_chip" == "*" ] && supported=1
+        for f in $SUPPORTED_CHIPS; do [ "$f" == "$r_chip" ] && supported=1; done
+        [ "$supported" == 1 ] || { echo "ERROR: FEATURE_CONFLICTS: unknown chip '$r_chip'"; exit 1; }
+        case "$r_core" in
+            \*|m55|m55c1|m55c2|m55c3|hifi) ;;
+            *) echo "ERROR: FEATURE_CONFLICTS: unknown dspcore '$r_core'"; exit 1 ;;
+        esac
+        for f in $feats; do
+            case "$f" in
+                mcpp|psap|va|u55|u55_main|u55_dsp) ;;
+                *) echo "ERROR: FEATURE_CONFLICTS: unknown feature '$f'"; exit 1 ;;
+            esac
+        done
+        # chip/dspcore match (an empty dspcore only matches *)
+        [ "$r_chip" == "*" ] || [ "$r_chip" == "$CHIPID" ] || continue
+        [ "$r_core" == "*" ] || [ "$r_core" == "$DSP_CORE" ] || continue
+        on=1
+        for f in $feats; do
+            case "$f" in
+                mcpp)     [ "$MCPP_CFG" == 1 ]     || on=0 ;;
+                psap)     [ "$PSAP_CFG" == 1 ]     || on=0 ;;
+                va)       [ "$VA_CFG" == 1 ]        || on=0 ;;
+                u55)      [ -n "$U55_CORE" ]        || on=0 ;;
+                u55_main) [ "$U55_CORE" == "main" ] || on=0 ;;
+                u55_dsp)  [ "$U55_CORE" == "dsp" ]  || on=0 ;;
+            esac
+        done
+        [ "$on" == 1 ] && { echo "ERROR: cannot enable $feats together on $CHIPID dspcore=${DSP_CORE:-none} (FEATURE_CONFLICTS)"; exit 1; }
+    done
+}
+check_feature_conflicts
+
 ################################### lib alias (BES_LIB_DIR) ###################################
 # BES_LIB_DIR=lib/bes/<path> goes to EVERY build command (bootloader, all
 # dsp cores, main): the libs are shared per arch, the path must be identical on
@@ -298,7 +353,7 @@ OTA_COPY_OFFSET_CFG="OTA_CODE_OFFSET=0x20000 OTA_BOOT_SIZE=0x18000 OTA_BOOT_INFO
 
 # Basic system / customer config (shared by both families)
 BTH_SYS_CFG="HOST_GEN_ECDH_KEY=1"
-BTH_CUSTOMER_CFG="IGNORE_POWER_ON_KEY_DURING_BOOT_UP=1 IS_AUTOPOWEROFF_ENABLED=0 MCX_ENABLE=1 MCX_TARGET_NODE=M55 \
+BTH_CUSTOMER_CFG="IGNORE_POWER_ON_KEY_DURING_BOOT_UP=1 IS_AUTOPOWEROFF_ENABLED=0 \
 POWER_ON_ENTER_TWS_PAIRING_ENABLED=1 NO_WDT=1 CROSS_CORE_HEAP_SIZE=0x12000 APP_TRACE_RX_ENABLE=1 \
 AUDIO_DEBUG_CMD=1 BECO=1 NN_LIB=1 OTA_OVER_TOTA_ENABLED=1 BES_OTA=1 \
 OTA_CODE_OFFSET=0x20000 OTA_BOOT_INFO_OFFSET=0x18000"
@@ -795,6 +850,12 @@ fi
 # (the main core via BTH_CUSTOMER_CFG and the m55 dsp core commands of the
 # family sections; the hifi image is built without them)
 chip_extra="EXTRA_MACROS_$CHIPID"
+
+# the mcx link macros on the main core follow the dsp binding: mcx routes
+# main<->dsp, so without a dsp core the main core runs without mcx
+if [ -n "$DSP_CORE" ]; then
+    MAIN_EXTRA_CFG="${MAIN_EXTRA_CFG} MCX_ENABLE=1 MCX_TARGET_NODE=M55"
+fi
 
 ibrt_cmd="T=$TARGET_LIST CHIP=$CHIPID \
 ${MAIN_CORE_CFG} \
