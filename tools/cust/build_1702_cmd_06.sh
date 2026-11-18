@@ -582,6 +582,11 @@ fi
 make $cp_subsys_build
 make $bth_build_cmd
 
+# Restore local-only patches applied before build (keep working tree clean)
+if [[ "${PATCH_SKIP}" != "1" ]]; then
+    git restore config/best1702/mem_cfg.mk
+fi
+
 # Build info output
 echo ""
 echo "target_info: "

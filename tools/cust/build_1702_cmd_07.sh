@@ -61,13 +61,20 @@ TARGET_LIST=${POSITIONAL[1]:-}
 
 LIB_DIR_CFG="BES_LIB_DIR=lib/bes/${CHIPID}/${PROJECT_LIB_ALIAS_NAME}"
 
+LEA_ENABLE=1
+CFG_ENABLE_LEA=""
+
 for arg in "$@"; do
     case "$arg" in
         release)       RELEASE="release" ;;
         mcpp_enable=1) MCPP_CFG=1 ;;
-        lea=1)  
-            CFG_ENABLE_LEA="BLE_AUDIO_ENABLED=1 REPORT_EVENT_TO_CUSTOMIZED_UX=1 APP_BLE_BIS_DELEG_ENABLE=1 APP_BLE_BIS_SINK_ENABLE=1 BLE_AUDIO_TEST_ENABLED=0"
-            #CFG_LEA_CP="GAF_CODEC_CROSS_CORE=1 GAF_DECODER_CROSS_CORE_USE_M55=1 GAF_ENCODER_CROSS_CORE_USE_M55=1" 
+        lea=0)
+            LEA_ENABLE=0
+            ;;
+        lea=1)
+            LEA_ENABLE=1
+            CFG_ENABLE_LEA="REPORT_EVENT_TO_CUSTOMIZED_UX=1 APP_BLE_BIS_DELEG_ENABLE=1 APP_BLE_BIS_SINK_ENABLE=1 BLE_AUDIO_TEST_ENABLED=0"
+            #CFG_LEA_CP="GAF_CODEC_CROSS_CORE=1 GAF_DECODER_CROSS_CORE_USE_M55=1 GAF_ENCODER_CROSS_CORE_USE_M55=1"
             ;;
         dspcore=*)     DSP_CORE=${arg#dspcore=} ;;
         u55_enable=*)
@@ -95,7 +102,10 @@ BTH_DEFAULT_CFG="CHIP_SUBSYS_M55C0=1 M55C0_AS_MAIN_MCU=1 NO_CP=1 M55_PRIMARY_DSP
 OTA_COPY_OFFSET_CFG="OTA_CODE_OFFSET=0x20000 OTA_BOOT_SIZE=0x18000 OTA_BOOT_INFO_OFFSET=0x18000 BES_OTA=1"
 
 # Basic BT/LEA config
-BTH_BASE_CFG="BLE=1 BLE_AUDIO_ENABLED=1 BLE_AUDIO_IS_USE_24_BIT_DEPTH=1"
+BTH_BASE_CFG="BLE=1 BLE_AUDIO_ENABLED=${LEA_ENABLE}"
+if [ "$LEA_ENABLE" = "1" ]; then
+    BTH_BASE_CFG="${BTH_BASE_CFG} BLE_AUDIO_IS_USE_24_BIT_DEPTH=1"
+fi
 
 # Basic system / customer config
 BTH_SYS_CFG="HOST_GEN_ECDH_KEY=1 OS_TASKCNT=30 OS_DYNAMIC_MEM_SIZE=0xa000"
@@ -266,12 +276,13 @@ if [[ "$RELEASE" == "release" ]]; then
     LIB_DIR=lib/bes/
     rm -rf "$LIB_DIR"
 
-    echo "build lib (GEN_LIB=1) for ALL cores"
     make $bootloader_build GEN_LIB=1
-    make $cp_subsys_cmd GEN_LIB=1
-    make $cp_subsys1_cmd GEN_LIB=1
-    make $cp_subsys2_cmd GEN_LIB=1
-    hifi_build GEN_LIB=1
+    case "$DSP_CORE" in
+        m55c1) make $cp_subsys_cmd GEN_LIB=1 ;;
+        m55c2) make $cp_subsys1_cmd GEN_LIB=1 ;;
+        m55c3) make $cp_subsys2_cmd GEN_LIB=1 ;;
+        hifi)  hifi_build GEN_LIB=1 ;;
+    esac
     make $ibrt_cmd GEN_LIB=1
 fi
 

@@ -33,9 +33,9 @@ fi
 
 
 # Default build parameters (shown when no arguments provided)
-PROJECT_BUILD_PARAMETERS="chip=best1702 tgt=best1702_ibrt decoder=cp_decode_customer enc=2mic ble=1"
-PROJECT_SDK_BUILD_PARAMETERS="chip=best1702 tgt=best1702_ibrt decoder=cp_decode_customer enc=2mic ble=1 -r"
-PROJECT_CUSTOM_BUILD_PARAMETERS="chip=best1702 tgt=best1702_ibrt decoder=cp_decode_customer enc=2mic ble=1"
+PROJECT_BUILD_PARAMETERS="chip=best1702 tgt=best1702_ibrt decoder=main_core_decoder enc=2mic anc=anc_open interval=5 btramrun=1"
+PROJECT_SDK_BUILD_PARAMETERS="chip=best1702 tgt=best1702_ibrt decoder=main_core_decoder enc=2mic anc=anc_open interval=5 btramrun=1 -r"
+PROJECT_CUSTOM_BUILD_PARAMETERS="chip=best1702 tgt=best1702_ibrt decoder=main_core_decoder enc=2mic anc=anc_open interval=5 btramrun=1"
 
 # Show usage when no arguments
 [ -z "$1" ] &&{
