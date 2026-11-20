@@ -1,15 +1,27 @@
+/***************************************************************************
+ *
+ * Copyright 2020-2030 BES.
+ * All rights reserved. All unpublished rights reserved.
+ *
+ * No part of this work may be used or reproduced in any form or by any
+ * means, or stored in a database or retrieval system, without prior written
+ * permission of BES.
+ *
+ * Use of this work is governed by a license granted by BES.
+ * This work contains confidential and proprietary information of
+ * BES. which is protected by copyright, trade secret,
+ * trademark and other intellectual property rights.
+ *
+ ****************************************************************************/
 /**
  ****************************************************************************************
- *
- * @file app_svc_cmd_handler.c
- *
- * @date 23rd Nov 2017
- *
- * @brief The framework of the smart voice command handler
- *
- * Copyright (C) 2017
- *
- *
+ * @addtogroup AI_VOICE
+ * @{
+ ****************************************************************************************
+ */
+
+/*
+ * INCLUDE FILES
  ****************************************************************************************
  */
 #include "string.h"
@@ -18,7 +30,7 @@
 #include "hal_timer.h"
 #include "apps.h"
 #include "stdbool.h"
-#include "app_smartvoice_ble.h" 
+#include "app_smartvoice_ble.h"
 #include "app_sv_cmd_handler.h"
 #include "app_sv_cmd_code.h"
 #include "bluetooth_ble_api.h"
@@ -47,21 +59,29 @@ typedef struct
  */
 typedef struct
 {
-    APP_SV_CMD_WAITING_RSP_SUPERVISOR_T 
+    APP_SV_CMD_WAITING_RSP_SUPERVISOR_T
         waitingRspTimeoutInstance[APP_SV_CMD_HANDLER_WAITING_RSP_TIMEOUT_SUPERVISOR_COUNT];
     uint32_t    lastSysTicks;
     uint8_t     timeoutSupervisorCount;
     osTimerId   supervisor_timer_id;
     osMutexId   mutex;
-                                                
+
 } APP_SV_CMD_HANDLER_ENV_T;
 
 static APP_SV_CMD_HANDLER_ENV_T sv_cmd_handler_env;
 
 osMutexDef(app_sv_cmd_handler_mutex);
 
+static osMutexId sv_rcv_mutex_id = NULL;
+osMutexDef(sv_rcv_mutex);
+
+static osMutexId sv_send_mutex_id = NULL;
+osMutexDef(sv_send_mutex);
+
+static APP_SV_CMD_PAYLOAD_T sv_cmd_payload_buf = {0};
+
 static void app_sv_cmd_handler_rsp_supervision_timer_cb(void const *n);
-osTimerDef (APP_SV_CMD_HANDLER_RSP_SUPERVISION_TIMER, app_sv_cmd_handler_rsp_supervision_timer_cb); 
+osTimerDef (APP_SV_CMD_HANDLER_RSP_SUPERVISION_TIMER, app_sv_cmd_handler_rsp_supervision_timer_cb);
 
 static void app_sv_cmd_handler_remove_waiting_rsp_timeout_supervision(uint16_t entryIndex);
 static void app_sv_cmd_handler_add_waiting_rsp_timeout_supervision(uint16_t entryIndex);
@@ -87,7 +107,7 @@ APP_SV_CMD_INSTANCE_T* app_sv_cmd_handler_get_entry_pointer_from_cmd_code(APP_SV
         index < ((uint32_t)__custom_handler_table_end-(uint32_t)__custom_handler_table_start)/sizeof(APP_SV_CMD_INSTANCE_T);index++) {
         if (APP_SV_CUSTOM_COMMAND_PTR_FROM_ENTRY_INDEX(index)->cmdCode == cmdCode) {
             return APP_SV_CUSTOM_COMMAND_PTR_FROM_ENTRY_INDEX(index);
-        }           
+        }
     }
 
     return NULL;
@@ -100,7 +120,7 @@ uint16_t app_sv_cmd_handler_get_entry_index_from_cmd_code(APP_SV_CMD_CODE_E cmdC
         index < ((uint32_t)__custom_handler_table_end-(uint32_t)__custom_handler_table_start)/sizeof(APP_SV_CMD_INSTANCE_T);index++) {
         if (APP_SV_CUSTOM_COMMAND_PTR_FROM_ENTRY_INDEX(index)->cmdCode == cmdCode) {
             return index;
-        }           
+        }
     }
 
     return INVALID_CUSTOM_ENTRY_INDEX;
@@ -119,14 +139,14 @@ void app_sv_get_cmd_response_handler(APP_SV_CMD_CODE_E funcCode, uint8_t* ptrPar
 
     APP_SV_CMD_RSP_T* rsp = (APP_SV_CMD_RSP_T *)ptrParam;
 
-    
+
     uint16_t entryIndex = app_sv_cmd_handler_get_entry_index_from_cmd_code((APP_SV_CMD_CODE_E)(rsp->cmdCodeToRsp));
     if (INVALID_CUSTOM_ENTRY_INDEX == entryIndex) {
         return;
     }
-    
+
     // remove the function code from the time-out supervision chain
-    app_sv_cmd_handler_remove_waiting_rsp_timeout_supervision(entryIndex);  
+    app_sv_cmd_handler_remove_waiting_rsp_timeout_supervision(entryIndex);
 
     APP_SV_CMD_INSTANCE_T* ptCmdInstance = APP_SV_CUSTOM_COMMAND_PTR_FROM_ENTRY_INDEX(entryIndex);
 
@@ -145,7 +165,7 @@ void app_sv_get_cmd_response_handler(APP_SV_CMD_CODE_E funcCode, uint8_t* ptrPar
 static void app_sv_cmd_refresh_supervisor_env(void)
 {
     // do nothing if no supervisor was added
-    if (sv_cmd_handler_env.timeoutSupervisorCount > 0) {    
+    if (sv_cmd_handler_env.timeoutSupervisorCount > 0) {
         uint32_t currentTicks = GET_CURRENT_TICKS();
         uint32_t passedTicks;
         if (currentTicks >= sv_cmd_handler_env.lastSysTicks) {
@@ -153,9 +173,9 @@ static void app_sv_cmd_refresh_supervisor_env(void)
         } else {
             passedTicks = (hal_sys_timer_get_max() - sv_cmd_handler_env.lastSysTicks + 1) + currentTicks;
         }
-        
+
         uint32_t deltaMs = TICKS_TO_MS(passedTicks);
-        
+
         APP_SV_CMD_WAITING_RSP_SUPERVISOR_T* pRspSupervisor = &(sv_cmd_handler_env.waitingRspTimeoutInstance[0]);
         for (uint32_t index = 0;index < sv_cmd_handler_env.timeoutSupervisorCount;index++) {
             if (pRspSupervisor[index].msTillTimeout > deltaMs) {
@@ -173,7 +193,7 @@ static void app_sv_cmd_refresh_supervisor_env(void)
  * @brief Remove the time-out supervision of waiting response
  *
  * @param entryIndex    Entry index of the command table
- * 
+ *
  */
 static void app_sv_cmd_handler_remove_waiting_rsp_timeout_supervision(uint16_t entryIndex)
 {
@@ -185,8 +205,8 @@ static void app_sv_cmd_handler_remove_waiting_rsp_timeout_supervision(uint16_t e
     uint32_t index;
     for (index = 0;index < sv_cmd_handler_env.timeoutSupervisorCount;index++) {
         if (sv_cmd_handler_env.waitingRspTimeoutInstance[index].entryIndex == entryIndex) {
-            memcpy(&(sv_cmd_handler_env.waitingRspTimeoutInstance[index]), 
-                &(sv_cmd_handler_env.waitingRspTimeoutInstance[index + 1]), 
+            memcpy(&(sv_cmd_handler_env.waitingRspTimeoutInstance[index]),
+                &(sv_cmd_handler_env.waitingRspTimeoutInstance[index + 1]),
                 (sv_cmd_handler_env.timeoutSupervisorCount - index - 1)*sizeof(APP_SV_CMD_WAITING_RSP_SUPERVISOR_T));
             break;
         }
@@ -196,17 +216,17 @@ static void app_sv_cmd_handler_remove_waiting_rsp_timeout_supervision(uint16_t e
     if (index == sv_cmd_handler_env.timeoutSupervisorCount) {
         goto exit;
     }
-    
-    sv_cmd_handler_env.timeoutSupervisorCount--;    
+
+    sv_cmd_handler_env.timeoutSupervisorCount--;
 
     //TRACE(1,"decrease the supervisor timer to %d", sv_cmd_handler_env.timeoutSupervisorCount);
 
     if (sv_cmd_handler_env.timeoutSupervisorCount > 0) {
         // refresh supervisor environment firstly
         app_sv_cmd_refresh_supervisor_env();
-            
+
         // start timer, the first entry is the most close one
-        osTimerStart(sv_cmd_handler_env.supervisor_timer_id, 
+        osTimerStart(sv_cmd_handler_env.supervisor_timer_id,
             sv_cmd_handler_env.waitingRspTimeoutInstance[0].msTillTimeout);
     } else {
         // no supervisor, directly stop the timer
@@ -221,7 +241,7 @@ exit:
  * @brief Add the time-out supervision of waiting response
  *
  * @param entryIndex    Index of the command entry
- * 
+ *
  */
 static void app_sv_cmd_handler_add_waiting_rsp_timeout_supervision(uint16_t entryIndex)
 {
@@ -257,7 +277,7 @@ static void app_sv_cmd_handler_add_waiting_rsp_timeout_supervision(uint16_t entr
     if (sv_cmd_handler_env.timeoutSupervisorCount == index) {
         waitingRspTimeoutInstance[insertedIndex].entryIndex = entryIndex;
         waitingRspTimeoutInstance[insertedIndex].msTillTimeout = pInstance->timeoutWaitingRspInMs;
-        
+
         insertedIndex++;
     }
 
@@ -265,7 +285,7 @@ static void app_sv_cmd_handler_add_waiting_rsp_timeout_supervision(uint16_t entr
     memcpy((uint8_t *)&(sv_cmd_handler_env.waitingRspTimeoutInstance), (uint8_t *)&waitingRspTimeoutInstance,
         insertedIndex*sizeof(APP_SV_CMD_WAITING_RSP_SUPERVISOR_T));
 
-    sv_cmd_handler_env.timeoutSupervisorCount = insertedIndex;  
+    sv_cmd_handler_env.timeoutSupervisorCount = insertedIndex;
 
     //TRACE(1,"increase the supervisor timer to %d", sv_cmd_handler_env.timeoutSupervisorCount);
 
@@ -281,7 +301,7 @@ static void app_sv_cmd_handler_add_waiting_rsp_timeout_supervision(uint16_t entr
  *
  * @param ptrData       Pointer of the received data
  * @param dataLength    Length of the received data
- * 
+ *
  * @return APP_SV_CMD_RET_STATUS_E
  */
 uint32_t app_sv_rcv_cmd(void *ptrData, uint32_t dataLength, uint8_t dest_id)
@@ -298,10 +318,14 @@ uint32_t app_sv_rcv_cmd(void *ptrData, uint32_t dataLength, uint8_t dest_id)
         }
     }
 #endif
+
+    osMutexWait(sv_rcv_mutex_id, osWaitForever);
     if (EnCQueue(&ai_rev_buf_queue, (CQItemType *)ptrData, dataLength) == CQ_ERR)
     {
+        osMutexRelease(sv_rcv_mutex_id);
         ASSERT(false, "%s avail of queue %d cmd len %d", __func__, AvailableOfCQueue(&ai_rev_buf_queue), dataLength);
     }
+    osMutexRelease(sv_rcv_mutex_id);
 
     ai_mailbox_put(SIGN_AI_CMD_COME, dataLength, AI_SPEC_BES, dest_id);
 
@@ -310,16 +334,19 @@ uint32_t app_sv_rcv_cmd(void *ptrData, uint32_t dataLength, uint8_t dest_id)
 
 uint32_t app_sv_parse_cmd(void *param1, uint32_t param2, uint8_t param3)
 {
-    uint8_t ptrData[MAXIMUM_DATA_PACKET_LEN];
+    static uint8_t ptrData[MAXIMUM_DATA_PACKET_LEN];
     uint8_t *ptrbuf = NULL;
     uint16_t data_length = 0;
     APP_SV_CMD_PAYLOAD_T* pPayload = NULL;
-    
+
+    osMutexWait(sv_rcv_mutex_id, osWaitForever);
     if(DeCQueue(&ai_rev_buf_queue, ptrData, param2)) {
+        osMutexRelease(sv_rcv_mutex_id);
         TRACE(2,"%s DeCQueue error len %d", __func__, param2);
         return 1;
     }
-    
+    osMutexRelease(sv_rcv_mutex_id);
+
     TRACE(2,"%s data len %d", __func__, param2);
     //DUMP8("0x%02x ", ptrData, param2);
 
@@ -328,7 +355,7 @@ uint32_t app_sv_parse_cmd(void *param1, uint32_t param2, uint8_t param3)
         ptrbuf = ptrData + param2 - data_length;
         //if(*ptrbuf == )
         pPayload = (APP_SV_CMD_PAYLOAD_T *)ptrbuf;
-        
+
         data_length -= 4;
         if(data_length < pPayload->paramLen) {
             TRACE(3,"%s error data_length %d paramLen %d", __func__, data_length, pPayload->paramLen);
@@ -349,7 +376,7 @@ uint32_t app_sv_parse_cmd(void *param1, uint32_t param2, uint8_t param3)
             return 4;
         }
 
-        APP_SV_CMD_INSTANCE_T* pInstance = 
+        APP_SV_CMD_INSTANCE_T* pInstance =
             app_sv_cmd_handler_get_entry_pointer_from_cmd_code((APP_SV_CMD_CODE_E)(pPayload->cmdCode));
 
         // execute the command handler
@@ -358,13 +385,13 @@ uint32_t app_sv_parse_cmd(void *param1, uint32_t param2, uint8_t param3)
             pInstance->cmdHandler((APP_SV_CMD_CODE_E)(pPayload->cmdCode), pPayload->param, pPayload->paramLen, param3);
         }
     }
-    
+
     return 0;
 }
 
 static bool app_sv_cmd_send(APP_SV_CMD_PAYLOAD_T* ptPayLoad, uint8_t device_id)
 {
-    uint8_t out_put_buf[BT_SPP_MAX_TX_MTU];
+    static uint8_t out_put_buf[BT_SPP_MAX_TX_MTU];
     uint16_t output_size = 0;
 
     TRACE(0,"Send cmd:");
@@ -385,18 +412,18 @@ static bool app_sv_cmd_send(APP_SV_CMD_PAYLOAD_T* ptPayLoad, uint8_t device_id)
 }
 
 /**
- * @brief Send response to the command request 
+ * @brief Send response to the command request
  *
  * @param responsedCmdCode  Command code of the responsed command request
  * @param returnStatus      Handling result
  * @param rspData           Pointer of the response data
  * @param rspDataLen        Length of the response data
  * @param path              Path of the data transmission
- * 
+ *
  * @return APP_SV_CMD_RET_STATUS_E
  */
 APP_SV_CMD_RET_STATUS_E app_sv_send_response_to_command
-    (APP_SV_CMD_CODE_E responsedCmdCode, APP_SV_CMD_RET_STATUS_E returnStatus, 
+    (APP_SV_CMD_CODE_E responsedCmdCode, APP_SV_CMD_RET_STATUS_E returnStatus,
     uint8_t* rspData, uint32_t rspDataLen, uint8_t device_id)
 {
     // check responsedCmdCode's validity
@@ -404,25 +431,31 @@ APP_SV_CMD_RET_STATUS_E app_sv_send_response_to_command
         return INVALID_CMD;
     }
 
-    APP_SV_CMD_PAYLOAD_T payload;
+    APP_SV_CMD_PAYLOAD_T* payload = &sv_cmd_payload_buf;
 
-    APP_SV_CMD_RSP_T* pResponse = (APP_SV_CMD_RSP_T *)&(payload.param);
+    APP_SV_CMD_RSP_T* pResponse = (APP_SV_CMD_RSP_T *)&(payload->param);
 
     // check parameter length
     if (rspDataLen > sizeof(pResponse->rspData)) {
         return PARAM_LEN_OUT_OF_RANGE;
     }
 
+    osMutexWait(sv_send_mutex_id, osWaitForever);
+
     pResponse->cmdCodeToRsp = responsedCmdCode;
     pResponse->cmdRetStatus = returnStatus;
     pResponse->rspDataLen = rspDataLen;
-    memcpy(pResponse->rspData, rspData, rspDataLen);
+    if (rspData && rspDataLen) {
+        memcpy(pResponse->rspData, rspData, rspDataLen);
+    }
 
-    payload.paramLen = 3*sizeof(uint16_t) + rspDataLen;
+    payload->paramLen = 3*sizeof(uint16_t) + rspDataLen;
 
-    payload.cmdCode = OP_RESPONSE_TO_CMD;
+    payload->cmdCode = OP_RESPONSE_TO_CMD;
 
-    app_sv_cmd_send(&payload, device_id);
+    app_sv_cmd_send(payload, device_id);
+
+    osMutexRelease(sv_send_mutex_id);
 
     return NO_ERROR;
 }
@@ -434,10 +467,10 @@ APP_SV_CMD_RET_STATUS_E app_sv_send_response_to_command
  * @param ptrParam  Pointer of the output parameter
  * @param paramLen  Length of the output parameter
  * @param path      Path of the data transmission
- * 
+ *
  * @return APP_SV_CMD_RET_STATUS_E
  */
-APP_SV_CMD_RET_STATUS_E app_sv_send_command(APP_SV_CMD_CODE_E cmdCode, 
+APP_SV_CMD_RET_STATUS_E app_sv_send_command(APP_SV_CMD_CODE_E cmdCode,
     uint8_t* ptrParam, uint32_t paramLen, uint8_t device_id)
 {
     // check cmdCode's validity
@@ -446,10 +479,10 @@ APP_SV_CMD_RET_STATUS_E app_sv_send_command(APP_SV_CMD_CODE_E cmdCode,
         return INVALID_CMD;
     }
 
-    APP_SV_CMD_PAYLOAD_T payload;
+    APP_SV_CMD_PAYLOAD_T* payload = &sv_cmd_payload_buf;
 
     // check parameter length
-    if (paramLen > sizeof(payload.param))
+    if (paramLen > sizeof(payload->param))
     {
         return PARAM_LEN_OUT_OF_RANGE;
     }
@@ -459,16 +492,22 @@ APP_SV_CMD_RET_STATUS_E app_sv_send_command(APP_SV_CMD_CODE_E cmdCode,
     {
         return INVALID_CMD;
     }
-     
-     APP_SV_CMD_INSTANCE_T* pInstance = APP_SV_CUSTOM_COMMAND_PTR_FROM_ENTRY_INDEX(entryIndex);
 
-    // wrap the command payload 
-    payload.cmdCode = cmdCode;
-    payload.paramLen = paramLen;
-    memcpy(payload.param, ptrParam, paramLen);
+    APP_SV_CMD_INSTANCE_T* pInstance = APP_SV_CUSTOM_COMMAND_PTR_FROM_ENTRY_INDEX(entryIndex);
+
+    osMutexWait(sv_send_mutex_id, osWaitForever);
+
+    // wrap the command payload
+    payload->cmdCode = cmdCode;
+    payload->paramLen = paramLen;
+    if (ptrParam && paramLen) {
+        memcpy(payload->param, ptrParam, paramLen);
+    }
 
     // send out the data
-    app_sv_cmd_send(&payload, device_id);
+    app_sv_cmd_send(payload, device_id);
+
+    osMutexRelease(sv_send_mutex_id);
 
     // insert into time-out supervison
     if (pInstance->isNeedResponse)
@@ -487,10 +526,20 @@ void app_sv_cmd_handler_init(void)
 {
     memset((uint8_t *)&sv_cmd_handler_env, 0, sizeof(sv_cmd_handler_env));
 
-    sv_cmd_handler_env.supervisor_timer_id = 
+    sv_cmd_handler_env.supervisor_timer_id =
         osTimerCreate(osTimer(APP_SV_CMD_HANDLER_RSP_SUPERVISION_TIMER), osTimerOnce, NULL);
 
     sv_cmd_handler_env.mutex = osMutexCreate((osMutex(app_sv_cmd_handler_mutex)));
+
+    if (NULL == sv_rcv_mutex_id) {
+        sv_rcv_mutex_id = osMutexCreate((osMutex(sv_rcv_mutex)));
+    }
+    ASSERT(sv_rcv_mutex_id, "%s sv_rcv_mutex create fail", __func__);
+
+    if (NULL == sv_send_mutex_id) {
+        sv_send_mutex_id = osMutexCreate((osMutex(sv_send_mutex)));
+    }
+    ASSERT(sv_send_mutex_id, "%s sv_send_mutex create fail", __func__);
 }
 
 APP_SV_CUSTOM_COMMAND_TO_ADD(OP_RESPONSE_TO_CMD, app_sv_get_cmd_response_handler, false, 0, NULL );

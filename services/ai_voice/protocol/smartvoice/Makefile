@@ -6,7 +6,10 @@ obj_cpp := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.cpp))
 obj_cpp += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)smartvoice_manager/*.cpp))
 obj_cpp += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)smartvoice_bt/*.cpp))
 obj_c += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)smartvoice_ble/*.c))
-obj_c += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)smartvoice_gatt_v2/*.c))
+
+ifeq ($(SMART_VOICE_KWS_AQE),1)
+obj_cpp += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)smartvoice_kws/*.cpp))
+endif
 
 src_obj := $(obj_c:.c=.o) $(obj_s:.S=.o) $(obj_cpp:.cpp=.o)
 

@@ -136,6 +136,10 @@ int sidetone_opened=0;
 #include "app_bixby_thirdparty_if.h"
 #endif
 
+#ifdef __THIRDPARTY
+#include "app_thirdparty.h"
+#endif
+
 #include "audio_manager.h"
 
 // #define SCO_DUMP_BTPCM_DATA

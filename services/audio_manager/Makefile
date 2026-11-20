@@ -52,3 +52,12 @@ subdir-ccflags-y += \
     -Ithirdparty/audio_codec_lib/liblhdc-dec/inc \
     -Imultimedia/inc
 
+ifeq ($(BT_USB_AUDIO_DUAL_MODE),1)
+ccflags-y += \
+    -Iapps/btusbaudio
+endif
+
+ifeq ($(AI_VOICE),1)
+ccflags-y += \
+    -Iservices/ai_voice/audio
+endif

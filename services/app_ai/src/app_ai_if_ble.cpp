@@ -20,10 +20,15 @@
  ****************************************************************************************
  */
 
+#ifdef __IAG_BLE_INCLUDE__
+
+#include "bluetooth_ble_api.h"
+
 /*
  * INCLUDE FILES
  ****************************************************************************************
  */
+
 #ifdef __AI_VOICE_BLE_ENABLE__
 #include "bluetooth_ble_api.h"
 #include "string.h"
@@ -88,4 +93,5 @@ void app_ai_if_ble_force_switch_adv(bool onOff)
     bes_ble_gap_force_switch_adv(BLE_SWITCH_USER_AI, onOff);
 }
 
+#endif
 #endif

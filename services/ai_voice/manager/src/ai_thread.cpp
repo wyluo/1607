@@ -20,6 +20,9 @@
 #include "app_media_player.h"
 #include "audio_manager.h"
 #include "bts_bt_if.h"
+#ifdef IBRT
+#include "app_tws_ibrt.h"
+#endif
 
 #ifdef __IAG_BLE_INCLUDE__
 #include "app_ai_ble.h"

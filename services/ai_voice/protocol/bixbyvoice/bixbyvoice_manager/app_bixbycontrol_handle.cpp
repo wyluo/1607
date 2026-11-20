@@ -95,7 +95,7 @@ uint32_t app_bixby_control_disconnected(void *param1, uint32_t param2, uint8_t p
     //force to terminate voice spp channel
     if (btaddr)
     {
-        uint8_t connected_index = app_ai_get_connect_index(btaddr->address, AI_SPEC_BIXBY);
+        uint8_t connected_index = app_ai_get_connect_index_from_addr(btaddr->address, AI_SPEC_BIXBY);
         app_ai_spp_disconnlink(AI_SPEC_BIXBY, connected_index);
     }
     return 0;

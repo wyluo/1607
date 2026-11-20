@@ -162,10 +162,10 @@ static bool app_ai_is_ble_adv_uuid_enabled(void)
 static bool app_ai_ble_data_fill_handler(void *param)
 {
     bool adv_enable = app_ai_is_ble_adv_uuid_enabled();
+    uint32_t ai_spec = app_ai_if_get_ai_spec();
 
     if (adv_enable && param)
     {
-        uint32_t ai_spec = app_ai_if_get_ai_spec();
 #ifdef IS_MULTI_AI_ENABLED
         if(ai_spec & 0xFF)
         {

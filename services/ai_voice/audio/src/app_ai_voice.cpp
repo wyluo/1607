@@ -872,6 +872,20 @@ uint32_t _mic_data_come(uint8_t* ptrBuf, uint32_t length)
 #endif
 
 #ifdef TEST_VOICE_DUMP_AUDIO
+    /// Dump frame length MUST equal the sample count delivered by each
+    /// callback: a larger frame keeps init-time zeros in its tail (which
+    /// fakes silence), a smaller one trips the pcm_len ASSERT in
+    /// audio_dump_add_channel_data(). Instead of hardcoding the number,
+    /// (re)init whenever the incoming length changes:
+    ///   - ANC assist path: FRAME_LEN_16K(120) samples per kws callback,
+    ///     after the 32k algo frame is resampled down to 16k
+    ///   - direct codec path: one pingpong chunk (data_size / PP)
+    static uint32_t dump_frame_samples = 0;
+    if (dump_frame_samples != length / 2)
+    {
+        audio_dump_init(length / 2, 2, 1);
+        dump_frame_samples = length / 2;
+    }
     audio_dump_add_channel_data(0, (short *)ptrBuf, length / 2);
     audio_dump_run();
 #endif
@@ -1321,10 +1335,6 @@ static int _open_mic(void)
 #endif
 #else
         app_sensor_hub_ai_mcu_request_vad_data_start();
-#endif
-
-#ifdef TEST_VOICE_DUMP_AUDIO
-        audio_dump_init(_ctl.streamCfg.data_size / CAPTURE_PINGPANG_CNT / 2, 2, 1);
 #endif
 
         /// initialization for concrete AI

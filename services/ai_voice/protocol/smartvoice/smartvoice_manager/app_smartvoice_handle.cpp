@@ -1,3 +1,29 @@
+/***************************************************************************
+ *
+ * Copyright 2020-2030 BES.
+ * All rights reserved. All unpublished rights reserved.
+ *
+ * No part of this work may be used or reproduced in any form or by any
+ * means, or stored in a database or retrieval system, without prior written
+ * permission of BES.
+ *
+ * Use of this work is governed by a license granted by BES.
+ * This work contains confidential and proprietary information of
+ * BES. which is protected by copyright, trade secret,
+ * trademark and other intellectual property rights.
+ *
+ ****************************************************************************/
+/**
+ ****************************************************************************************
+ * @addtogroup AI_VOICE
+ * @{
+ ****************************************************************************************
+ */
+
+/*
+ * INCLUDE FILES
+ ****************************************************************************************
+ */
 #include "hal_trace.h"
 #include "hal_timer.h"
 #include "cmsis_os.h"
@@ -9,18 +35,14 @@
 #include "apps.h"
 #include "app_key.h"
 #include "hal_location.h"
-
 #include "tgt_hardware.h"
-
 #include "nvrecord_bt.h"
 #include "nvrecord_env.h"
-
 #include "ai_transport.h"
 #include "ai_manager.h"
 #include "ai_control.h"
 #include "ai_spp.h"
 #include "ai_thread.h"
-#include "app_ai_ble.h"
 #include "app_ai_voice.h"
 #include "app_ai_tws.h"
 #include "app_smartvoice_handle.h"
@@ -31,8 +53,16 @@
 #include "app_smartvoice_bt.h"
 #include "voice_compression.h"
 #include "crc_c.h"
-
 #include "factory_section.h"
+
+#ifdef BLE_HOST_SUPPORT
+#include "app_ble.h"
+#include "app_ai_ble.h"
+#endif
+
+#ifdef APP_TRACE_RX_ENABLE
+#include "app_trace_rx.h"
+#endif
 
 #define APP_SMARTVOICE_WAITING_REMOTE_DEV_RESPONSE_TIMEOUT_IN_MS 5000
 #define SMARTVOICE_SYSTEM_FREQ       APP_SYSFREQ_208M
@@ -107,23 +137,18 @@ static uint32_t more_mic_data(uint8_t* ptrBuf, uint32_t length);
 #endif
 
 void app_bt_stream_copy_track_one_to_two_16bits(int16_t *dst_buf, int16_t *src_buf, uint32_t src_len);
+void app_sv_add_test_cmd_table(void);
 
 #define APP_SCNRSP_DATA         "\x11\x07\xa2\xaf\x34\xd6\xba\x17\x53\x8b\xd4\x4d\x3c\x8a\xdc\x0c\x3e\x26"
 #define APP_SCNRSP_DATA_LEN     (18)
 
-static uint32_t app_sv_start_advertising(void *param1, uint32_t param2)
+uint32_t app_sv_get_scan_rsp_data(uint8_t *data)
 {
-    BLE_ADV_PARAM_T *cmd = (BLE_ADV_PARAM_T *)param1;
-
-    if (app_ai_dont_have_mobile_connect(AI_SPEC_BES))
+    uint32_t len = 0;
+    if (!data)
     {
-        TRACE(1,"%s no mobile connect", __func__);
-        return 0;
+        return len;
     }
-
-    memcpy(&cmd->scanRspData[cmd->scanRspDataLen],
-           APP_SCNRSP_DATA, APP_SCNRSP_DATA_LEN);
-    cmd->scanRspDataLen += APP_SCNRSP_DATA_LEN;
 
     if (app_ai_is_in_tws_mode(0))
     {
@@ -140,28 +165,57 @@ static uint32_t app_sv_start_advertising(void *param1, uint32_t param2)
         bt_addr_crc32 = crc32_c(bt_addr_crc32, dev_bt_addr, 6);
 
 #ifdef SLAVE_ADV_BLE
-        cmd->scanRspData[cmd->scanRspDataLen++] = 12;
+        data[len++] = 12;
 #else
-        cmd->scanRspData[cmd->scanRspDataLen++] = 5;
+        data[len++] = 5;
 #endif
-        cmd->scanRspData[cmd->scanRspDataLen++] = 0xFF;
-        memcpy(&cmd->scanRspData[cmd->scanRspDataLen],
-               &bt_addr_crc32, 4);
-        cmd->scanRspDataLen += 4;
+        data[len++] = 0xFF;
+        memcpy(data + len, &bt_addr_crc32, 4);
+        len += 4;
 #ifdef SLAVE_ADV_BLE
-        memcpy(&cmd->scanRspData[cmd->scanRspDataLen],dev_bt_addr, 6);
-        cmd->scanRspDataLen += 6;
+        memcpy(data + len, dev_bt_addr, 6);
+        len += 6;
 
         if(app_ai_tws_get_local_role() != APP_AI_TWS_SLAVE)
         {
-            cmd->scanRspData[cmd->scanRspDataLen++] = 1;
+            data[len++] = 1;
         }
         else
         {
-            cmd->scanRspData[cmd->scanRspDataLen++] = 0;
+            data[len++] = 0;
         }
 #endif
     }
+    return len;
+}
+
+static uint32_t app_sv_start_advertising(void *param1, uint32_t param2)
+{
+    ble_adv_activity_t *adv = (ble_adv_activity_t *)param1;
+    gap_adv_param_t *adv_param = &adv->adv_param;
+    uint8_t scanRsp[31] = {0};
+    uint32_t len = 0;
+
+    if (app_ai_dont_have_mobile_connect(AI_SPEC_BES))
+    {
+        TRACE(1,"%s no mobile connect", __func__);
+        return 0;
+    }
+
+    adv->user = USER_AI;
+    adv_param->connectable = true;
+    adv_param->scannable = true;
+    adv_param->use_legacy_pdu = true;
+    adv_param->include_tx_power_data = false;
+    adv_param->fast_advertising = false;
+    adv_param->own_addr_use_rpa = false;
+
+    gap_dt_add_local_le_name(&adv_param->adv_data, adv_param->use_legacy_pdu, NULL);
+
+    len = app_sv_get_scan_rsp_data(scanRsp);
+    gap_dt_add_raw_data(&adv_param->scan_rsp_data, (const uint8_t *)APP_SCNRSP_DATA, APP_SCNRSP_DATA_LEN);
+    gap_dt_add_raw_data(&adv_param->scan_rsp_data, (const uint8_t *)scanRsp, len);
+
     return 1;
 }
 
@@ -192,6 +246,11 @@ uint32_t app_sv_voice_connected(void *param1, uint32_t param2, uint8_t param3)
 
     bt_bdaddr_t *btaddr = (bt_bdaddr_t *)param1;
     uint8_t ai_connect_index = app_ai_connect_handle(ai_trans_type, AI_SPEC_BES, dest_id, btaddr->address);
+
+#ifdef __SMART_VOICE_KWS_AQE__
+    app_ai_enable_wakeword(true, AI_SPEC_BES);
+#endif
+
     if(ai_trans_type == AI_TRANSPORT_SPP){
         ai_data_transport_init(app_ai_spp_send, AI_SPEC_BES, ai_trans_type);
         ai_cmd_transport_init(app_ai_spp_send, AI_SPEC_BES, ai_trans_type);
@@ -219,12 +278,17 @@ uint32_t app_sv_voice_connected(void *param1, uint32_t param2, uint8_t param3)
     app_ai_voice_register_ai_handler(AIV_USER_BES,
                                      &handlerBundle);
 
-    uint32_t lock = int_lock();
+    /*
+    * NOTE: app_ai_setup_complete_handle() internally performs TWS info sync
+    * (app_ai_tws_sync_ai_info -> bts_tws_conn_prepare_user_sync_tws_info ->
+    * osMutexWait), and RTOS mutex APIs must NOT be called with interrupts
+    * locked. Otherwise, RTX asserts with "Calling osMutexAcquire in ISR or
+    * IntLockedState". Other AI protocols (AMA/GMA/DMA/Tencent) call this
+    * handler without int_lock, so the old lock wrapper is removed here.
+    */
     app_ai_setup_complete_handle(AI_SPEC_BES);
-    int_unlock(lock);
 
     app_ai_update_connect_state(AI_IS_CONNECTED, ai_connect_index);
-
     return 0;
 }
 
@@ -243,7 +307,7 @@ void app_smartvoice_start_xfer(uint8_t device_id)
     TRACE(1,"%s", __func__);
 
 #if IS_ENABLE_START_DATA_XFER_STEP
-    APP_TENCENT_SV_START_DATA_XFER_T req;
+    APP_SV_START_DATA_XFER_T req;
     memset((uint8_t *)&req, 0, sizeof(req));
     req.isHasCrcCheck = false;
     app_sv_start_data_xfer(&req, device_id);
@@ -284,7 +348,7 @@ void app_sv_data_xfer_stopped(APP_SV_CMD_RET_STATUS_E retStatus)
 void app_sv_start_voice_stream_via_ble(uint8_t device_id)
 {
     TRACE(1,"%s", __func__);
-    uint8_t connect_index = app_ai_get_connect_index_from_device_id(device_id, AI_SPEC_BES);
+    uint8_t connect_index = app_ai_get_connect_index(device_id, AI_SPEC_BES);
 
     if (AI_TRANSPORT_BLE == app_ai_get_transport_type(AI_SPEC_BES, connect_index)) {
         if (!app_ai_is_stream_opened(AI_SPEC_BES)) {
@@ -303,7 +367,7 @@ void app_sv_start_voice_stream_via_ble(uint8_t device_id)
 void app_sv_start_voice_stream_via_spp(uint8_t device_id)
 {
     TRACE(1,"%s", __func__);
-    uint8_t connect_index = app_ai_get_connect_index_from_device_id(device_id, AI_SPEC_BES);
+    uint8_t connect_index = app_ai_get_connect_index(device_id, AI_SPEC_BES);
 
     if (AI_TRANSPORT_SPP == app_ai_get_transport_type(AI_SPEC_BES, connect_index)) {
         if (!app_ai_is_stream_opened(AI_SPEC_BES)) {
@@ -321,7 +385,8 @@ void app_sv_start_voice_stream_via_spp(uint8_t device_id)
 
 void app_sv_start_voice_stream_via_hfp(uint8_t device_id)
 {
-    uint8_t connect_index = app_ai_get_connect_index_from_device_id(device_id, AI_SPEC_BES);
+    uint8_t connect_index = app_ai_get_connect_index(device_id, AI_SPEC_BES);
+
     if (AI_TRANSPORT_IDLE != app_ai_get_transport_type(AI_SPEC_BES, connect_index)) {
         TRACE(1,"%s", __func__);
         ai_struct[AI_SPEC_BES].tx_credit = MAX_TX_CREDIT;
@@ -352,6 +417,10 @@ uint32_t app_sv_handle_init(void *param1, uint32_t param2, uint8_t param3)
     app_ai_set_need_ai_param(false, AI_SPEC_BES);
     smartvoice_env.currentPlatform = CLOUD_PLATFORM_IDLE;
 
+#ifdef APP_TRACE_RX_ENABLE
+    app_sv_add_test_cmd_table();
+#endif
+
     return 0;
 }
 
@@ -373,7 +442,7 @@ void app_sv_start_voice_stream(uint8_t device_id, uint32_t readOffset)
 
 void app_sv_stop_stream(uint8_t device_id)
 {
-    uint8_t connect_index = app_ai_get_connect_index_from_device_id(device_id, AI_SPEC_BES);
+    uint8_t connect_index = app_ai_get_connect_index(device_id, AI_SPEC_BES);
 
     if (AI_TRANSPORT_IDLE != app_ai_get_transport_type(AI_SPEC_BES, connect_index))
     {
@@ -388,7 +457,7 @@ void app_sv_stop_stream(uint8_t device_id)
 uint32_t app_sv_stop_voice_stream(void *param1, uint32_t param2, uint8_t param3)
 {
     TRACE(2,"%s ai_stream_opened %d", __func__, app_ai_is_stream_opened(AI_SPEC_BES));
-    uint8_t connect_index = app_ai_get_connect_index_from_device_id(param3, AI_SPEC_BES);
+    uint8_t connect_index = app_ai_get_connect_index(param3, AI_SPEC_BES);
 
     if (AI_TRANSPORT_IDLE != app_ai_get_transport_type(AI_SPEC_BES, connect_index)) {
         if (app_ai_is_stream_opened(AI_SPEC_BES)) {
@@ -403,7 +472,8 @@ uint32_t app_sv_stop_voice_stream(void *param1, uint32_t param2, uint8_t param3)
 uint32_t app_sv_wake_up(void *param1, uint32_t param2, uint8_t param3)
 {
     APP_KEY_STATUS *status = (APP_KEY_STATUS *)param1;
-    uint8_t connect_index = app_ai_get_connect_index_from_device_id(param3, AI_SPEC_BES);
+    uint8_t connect_index = app_ai_get_connect_index(param3, AI_SPEC_BES);
+
     AI_TRANS_TYPE_E transport_type = app_ai_get_transport_type(AI_SPEC_BES, connect_index);
 
     TRACE(2,"%s event %d", __func__, status->event);
@@ -631,7 +701,8 @@ static void app_sv_choose_cloud_handler(APP_SV_CMD_CODE_E funcCode, uint8_t* ptr
 static void app_sv_spp_data_ack_handler(APP_SV_CMD_CODE_E funcCode, uint8_t* ptrParam, uint32_t paramLen, uint8_t device_id)
 {
     TRACE(1,"%s", __func__);
-    uint8_t connect_index = app_ai_get_connect_index_from_device_id(device_id, AI_SPEC_BES);
+    uint8_t connect_index = app_ai_get_connect_index(device_id, AI_SPEC_BES);
+
     if (AI_TRANSPORT_SPP == app_ai_get_transport_type(AI_SPEC_BES, connect_index))
     {
 #if 0
@@ -979,8 +1050,8 @@ uint32_t app_sv_key_event_handle(void *param1, uint32_t param2, uint8_t param3)
 
 static uint32_t app_sv_wake_up_handler(void *param1, uint32_t param2, uint8_t device_id)
 {
-    //TRACE(2,"%s can_wake_up %d", __func__, is_ai_can_wake_up(AI_SPEC_BES));
-    uint8_t connect_index = app_ai_get_connect_index_from_device_id(device_id, AI_SPEC_BES);
+    TRACE(2,"%s can_wake_up %d", __func__, is_ai_can_wake_up(AI_SPEC_BES));
+    uint8_t connect_index = app_ai_get_connect_index(device_id, AI_SPEC_BES);
 
     if (app_ai_is_role_switching(AI_SPEC_BES))
     {
@@ -1037,6 +1108,100 @@ static uint32_t app_sv_wake_up_handler(void *param1, uint32_t param2, uint8_t de
     return 0;
 }
 
+#ifdef APP_TRACE_RX_ENABLE
+void app_sv_enter_pairing_mode_test_handler(const char* cmd, uint32_t cmd_len)
+{
+   //
+}
+
+void app_sv_exit_pairing_mode_test_handler(const char* cmd, uint32_t cmd_len)
+{
+    //
+}
+
+void app_sv_start_stream_test_handler(const char* cmd, uint32_t cmd_len)
+{
+    if (!app_ai_is_stream_opened(AI_SPEC_BES))
+    {
+        AI_connect_info *aiInfo = app_ai_get_connect_info(ai_manager_get_foreground_ai_conidx());
+        if (aiInfo == NULL)
+        {
+            TRACE(1,"%s no connected device", __func__);
+            return;
+        }
+
+        if (app_ai_is_sco_mode()) {
+            TRACE(1,"%s CMD_HANDLING_FAILED", __func__);
+        } else {
+            app_sv_start_voice_stream(aiInfo->device_id, UPSTREAM_INVALID_READ_OFFSET);
+            app_smartvoice_start_xfer(aiInfo->device_id);
+        }
+    }
+}
+
+void app_sv_stop_stream_test_handler(const char* cmd, uint32_t cmd_len)
+{
+    if (app_ai_is_stream_opened(AI_SPEC_BES))
+    {
+        AI_connect_info *aiInfo = app_ai_get_connect_info(ai_manager_get_foreground_ai_conidx());
+        if (aiInfo == NULL)
+        {
+            TRACE(1,"%s no connected device", __func__);
+            return;
+        }
+
+        app_sv_stop_stream(aiInfo->device_id);
+        app_smartvoice_stop_xfer(aiInfo->device_id);
+    }
+}
+
+static const app_bt_cmd_handle_t sv_test_cmd_table[]=
+{
+    {"enter_pairing",            app_sv_enter_pairing_mode_test_handler},
+    {"exit_pairing",             app_sv_exit_pairing_mode_test_handler},
+    {"start_stream",             app_sv_start_stream_test_handler},
+    {"stop_stream",              app_sv_stop_stream_test_handler},
+};
+
+static unsigned int app_sv_cmd_callback(unsigned char *buf, unsigned int length)
+{
+    // Check len
+    uint8_t cmdCnt, cmdMax;
+    char *param_addr=NULL;
+    unsigned int param_len=0;
+
+    cmdMax = ARRAY_SIZE(sv_test_cmd_table);
+    for (cmdCnt = 0; cmdCnt < cmdMax; cmdCnt++)
+    {
+        if ((strncmp((char*)buf, sv_test_cmd_table[cmdCnt].string,
+            strlen(sv_test_cmd_table[cmdCnt].string)) == 0) ||
+            strstr(sv_test_cmd_table[cmdCnt].string, (char*)buf))
+        {
+            param_addr = strstr((char*)buf, "|");
+            if(param_addr != NULL)
+            {
+                param_addr++;
+                param_len = length - (param_addr - (char *)buf);
+            }
+
+            sv_test_cmd_table[cmdCnt].cmd_function(param_addr, param_len);
+            break;
+        }
+    }
+
+    if (cmdCnt >= cmdMax)
+    {
+        TRACE(0,"smart voice cmd not found,cmd=%s", buf);
+    }
+
+    return 0;
+}
+
+void app_sv_add_test_cmd_table(void)
+{
+    app_trace_rx_register("smartvoice_test", app_sv_cmd_callback);
+}
+#endif
 
 /// TENCENT handlers function definition
 const struct ai_func_handler smartvoice_handler_function_list[] =

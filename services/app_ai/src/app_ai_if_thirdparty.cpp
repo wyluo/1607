@@ -85,11 +85,13 @@ int app_ai_if_thirdparty_event_handle(THIRDPARTY_FUNC_ID funcId, THIRDPARTY_EVEN
 
 void app_ai_if_thirdparty_init(void)
 {
+    TRACE(0, "%s", __func__);
 #ifdef __THIRDPARTY
     app_ai_if_thirdparty_mempool_init();
 
-#ifdef __SMART_VOICE__
-    app_ai_set_use_thirdparty(true, AI_SPEC_BES);
+#ifdef __SMART_VOICE_KWS_AQE__
+    app_thirdparty_callback_init(THIRDPARTY_WAKE_UP_CALLBACK, app_ai_voice_thirdparty_wake_up_callback, AI_SPEC_BES);
+    app_ai_if_thirdparty_event_handle(THIRDPARTY_FUNC_KWS, THIRDPARTY_INIT, AI_SPEC_BES);
 #endif
 #ifdef __ALEXA_WWE
     app_thirdparty_callback_init(THIRDPARTY_WAKE_UP_CALLBACK, app_ai_voice_thirdparty_wake_up_callback, AI_SPEC_AMA);
