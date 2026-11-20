@@ -13,6 +13,7 @@
 #define DEMO_LIB_NAME       demo
 #define BIXBY_NAME          bixby
 #define SNDP_NAME           soundplus
+#define BES_AQE_NAME        aqe
 
 
 #ifndef ARRAY_SIZE
@@ -35,6 +36,7 @@ typedef enum
     THIRDPARTY_ID_BES_ALEXA,        // key words
     THIRDPARTY_ID_ALEXA_WWE,        // AMA wakeup word engine
     THIRDPARTY_ID_BIXBY,            // Bixby wakeup word engine
+    THIRDPARTY_ID_BES_AQE,          // bes kws aqe
     THIRDPARTY_ID_SNDP,            // Sndp wakeup word engine
     THIRDPARTY_ID_KWS_ENGINE,
     THIRDPARTY_ID_NT_DEMO,
@@ -131,6 +133,7 @@ EXTERN_THIRDPARTY_HANDLER_TAB_AND_SIZE(VOICESPOT_LIB_NAME)
 EXTERN_THIRDPARTY_HANDLER_TAB_AND_SIZE(DEMO_LIB_NAME)
 EXTERN_THIRDPARTY_HANDLER_TAB_AND_SIZE(BIXBY_NAME)
 EXTERN_THIRDPARTY_HANDLER_TAB_AND_SIZE(SNDP_NAME)
+EXTERN_THIRDPARTY_HANDLER_TAB_AND_SIZE(BES_AQE_NAME)
 
 #ifdef __cplusplus
 extern "C" {

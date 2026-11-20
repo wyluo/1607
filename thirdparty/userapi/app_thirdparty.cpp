@@ -102,6 +102,12 @@ void app_thirdparty_init(void)
           app_thirdparty_handle_table[AI_SPEC_BIXBY].thirdparty_handler_cnt,
           app_thirdparty_handle_table[AI_SPEC_BIXBY].thirdparty_lib_id);
 #endif
+#ifdef __SMART_VOICE_KWS_AQE__
+    app_thirdparty_handle_table[AI_SPEC_BES].thirdparty_handler_tab = THIRDPARTY_GET_HANDLER_TAB(BES_AQE_NAME);
+    app_thirdparty_handle_table[AI_SPEC_BES].thirdparty_handler_cnt = THIRDPARTY_GET_HANDLER_TAB_SIZE(BES_AQE_NAME);
+    app_thirdparty_handle_table[AI_SPEC_BES].thirdparty_func_id = app_thirdparty_handle_table[AI_SPEC_BES].thirdparty_handler_tab[0].thirdparty_sign.func_id;
+    app_thirdparty_handle_table[AI_SPEC_BES].thirdparty_lib_id  = app_thirdparty_handle_table[AI_SPEC_BES].thirdparty_handler_tab[0].thirdparty_sign.lib_id;
+#endif
 #if 0
 #if defined(AQE_KWS_ALEXA)
     app_thirdparty_handle_table[AI_SPEC_INIT].thirdparty_handler_tab = THIRDPARTY_GET_HANDLER_TAB(KWS_ALEXA_LIB_NAME);
