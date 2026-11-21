@@ -7,4 +7,3 @@ obj-y += iap2_ota/
 endif
 obj-y += custom_proto/
 
-subdir-ccflags-y += $(BLUETOOTH_ADAPTER_INCLUDES)

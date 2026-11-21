@@ -9,7 +9,6 @@ obj-y += $(obj_c:.c=.o) $(obj_s:.S=.o) $(obj_cpp:.cpp=.o)
 obj-y += modules/
 
 subdir-ccflags-y += \
-    $(BLUETOOTH_ADAPTER_INCLUDES) \
     -Iapps/btapp/iap2/modules/iap2_ota \
     -Iapps/btapp/iap2/modules/iap2_i2c \
     -Iapps/btapp/iap2/modules/custom_proto
