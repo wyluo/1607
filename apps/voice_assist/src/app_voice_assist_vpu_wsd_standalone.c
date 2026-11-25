@@ -53,24 +53,13 @@ AncAssistConfig anc_assist_vpu_wsd_standalone_cfg = {
         .talk_vpu_db_gap_exit_thre = 18.f,
         .talk_vpu_db_gap_judge_delay_cnt = 20, // talk_vpu_db_gap_judge_delay_cnt * 15ms = 150ms
 
-        .talk_db_change_mic_vad_thre_en= true,
-        .talk_dbfs_val_thre = -45.0f,
-        .mic_vad_thre_change_up_val = 0.45f, // ovad_ai_vad_prod_thresh -> ovad_ai_vad_prod_thresh + mic_vad_thre_change_up_val
-
         .vpu_wsd_force_quit_cnt_len = 40000, // 40000 * 7.5ms = 5min
 
         .history_window_len = 100,
         .mic_vad_history_short_threshold = 0.3,
         .vpu_vad_history_short_threshold = 0.5,
 
-        .mic_mean_threshold_low = 0.02,
         .vpu_mean_threshold_high = 0.02,
-        // lower false detection
-        .mic_mean_threshold_high = 0.25,
-        .vpu_mean_threshold_low = 0.15,
-        // normal false detection, higher four word detection
-        /*.mic_mean_threshold_high = 0.22,
-        .vpu_mean_threshold_low = 0.12,*/
 
         .ovad_vpu_vad_prod_thresh = 0.45,
         .ovad_ai_vad_prod_thresh = 0.3,
@@ -79,19 +68,7 @@ AncAssistConfig anc_assist_vpu_wsd_standalone_cfg = {
         .out_frame_num_thresh = 133,
 
         .tvad_ai_vad_prod_low_thresh = 0.35,
-        .tvad_ai_vad_prod_high_thresh = 0.40,
-        .tvad_mic_strong_energy_thresh = 35,
-        .tvad_ai_vad_prod_scale_factor = 0.1,
 
-        .ovad_sp_enable = false,
-        .vpu_floor_energy = -100,
-        .mic_floor_energy = -85,
-        .ovad_vpu_vad_energy_thresh = 15,
-        .ovad_mic_strong_energy_thresh = 35,
-        .ovad_ai_vad_high_prod_thresh = 0.4,
-        .ovad_energy_diff_thresh = 18,
-        .ai_vad_delay_len = 25,
-        .sp_delay_len = 35,
     },
 
     .vpu_vad_cfg = {

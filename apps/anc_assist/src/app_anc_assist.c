@@ -1819,9 +1819,6 @@ int32_t app_anc_assist_process_interval(void *buf, uint32_t len)
 
 static uint32_t codec_capture_stream_callback(uint8_t *buf, uint32_t len)
 {
-#ifdef APP_DEBUG_TOOL_TOTA
-    return 0;
-#endif
 #ifdef AUDIO_MONITOR_ENABLE
     audio_monitor_process(g_monitor_anc_assist_id, buf, len);
 #endif

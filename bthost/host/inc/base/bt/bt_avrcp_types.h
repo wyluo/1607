@@ -16,6 +16,7 @@
 
 #pragma once
 #include "bt_base_types.h"
+#include "bt_types.h"
 #include "bt_sdp_types.h"
 
 typedef enum {
@@ -295,16 +296,7 @@ typedef enum {
     BT_AVRCP_CB_TYPE_OBEX_GET_IMAGE_PROPERTIES,
 } bt_avrcp_cb_type_t;
 
-typedef enum {
-    BT_AVRCP_CB_USER_BTA   = 0,
-    BT_AVRCP_CB_USER_APP,
-    BT_AVRCP_CB_USER_DEPRECATED,
-    BT_AVRCP_CB_USER_GFPS,
-    BT_AVRCP_CB_USER_MODULE_1,
-    BT_AVRCP_CB_USER_CUSTOMER,
-    BT_AVRCP_CB_USER_TEST,
-    BT_AVRCP_CB_USER_MAX,
-} bt_avrcp_callback_user_t;
+typedef bt_callback_user_t bt_avrcp_callback_user_t;
 
 /**
  * AVRCP init parameters, used for bta_avrcp_init

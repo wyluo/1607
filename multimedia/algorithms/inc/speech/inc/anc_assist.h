@@ -359,27 +359,13 @@ typedef struct {
 typedef struct {
     bool debug_en;
     uint32_t debug_level;
-    bool ovad_sp_enable;
-    bool talk_vpu_db_gap_judge_en;
-    bool talk_db_change_mic_vad_thre_en;
 
-    float vpu_floor_energy;
-    float mic_floor_energy;
+    bool talk_vpu_db_gap_judge_en;
 
     float ovad_vpu_vad_prod_thresh;
-    float ovad_vpu_vad_energy_thresh;
-    float ovad_mic_strong_energy_thresh;
-    float ovad_energy_diff_thresh;
     float ovad_ai_vad_prod_thresh;
-    float ovad_ai_vad_high_prod_thresh;
-
-    uint32_t ai_vad_delay_len;
-    uint32_t sp_delay_len;
 
     float tvad_ai_vad_prod_low_thresh;
-    float tvad_ai_vad_prod_high_thresh;
-    float tvad_mic_strong_energy_thresh;
-    float tvad_ai_vad_prod_scale_factor;
 
     uint32_t ovad_win_len;
     uint32_t in_frame_num_thresh;
@@ -388,9 +374,6 @@ typedef struct {
     uint32_t history_window_len;
     float mic_vad_history_short_threshold;
     float vpu_vad_history_short_threshold;
-    float mic_mean_threshold_low;
-    float mic_mean_threshold_high;
-    float vpu_mean_threshold_low;
     float vpu_mean_threshold_high;
 
     uint16_t talk_vpu_db_gap_judge_delay_cnt;
@@ -399,8 +382,6 @@ typedef struct {
     float talk_vpu_db_gap_entry_thre;
     float talk_vpu_db_gap_exit_thre;
 
-    float talk_dbfs_val_thre;
-    float mic_vad_thre_change_up_val;
 
     uint32_t vpu_wsd_force_quit_cnt_len;
 

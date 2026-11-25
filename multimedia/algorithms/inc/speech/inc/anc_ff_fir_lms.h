@@ -38,7 +38,7 @@ extern "C" {
 typedef struct ANCFFFirLmsSt_ ANCFFFirLmsSt;
 
 uint32_t anc_ff_fir_lms_register_set_fir_freq_handler(ANCFFFirLmsSt *st, anc_ff_fir_lms_set_fir_freq_handler_t func);
-uint32_t anc_ff_fir_lms_register_set_anc_fir_cfg_handler(ANCFFFirLmsSt * st, anc_ff_fir_lms_set_anc_fir_cfg_handler_t func);
+uint32_t anc_ff_fir_lms_register_set_anc_fir_cfg_handler(ANCFFFirLmsSt * st, anc_ff_fir_lms_set_anc_fir_cfg_handler_v2_t func);
 uint32_t anc_ff_fir_lms_register_convergence_handler(void * st,anc_ff_fir_lms_convergence_handler_t func);
 int32_t anc_ff_fir_lms_register_return_denoise_handler(ANCFFFirLmsSt* st, anc_ff_fir_lms_return_denoise_handler_t func);
 #ifdef ADAPTIVE_FF_IIR

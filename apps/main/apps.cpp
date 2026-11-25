@@ -1649,14 +1649,25 @@ int app_ibrt_middleware_fill_debug_info(char* buf, unsigned int buf_len)
 
     buf[1] = '-';
 
-    bt_ui_role_t currentUIRole = bts_core_get_ui_role();
-    if (BT_IBRT_MASTER == currentUIRole)
+    if (bts_core_is_freeman_mode())
     {
-        buf[2] = 'M';
+        buf[2] = 'F';
     }
-    else if (BT_IBRT_SLAVE == currentUIRole)
+    else if (bts_tws_if_is_tws_link_connected())
     {
-        buf[2] = 'S';
+        bt_ui_role_t currentUIRole = bts_core_get_ui_role();
+        if (BT_IBRT_MASTER == currentUIRole)
+        {
+            buf[2] = 'M';
+        }
+        else if (BT_IBRT_SLAVE == currentUIRole)
+        {
+            buf[2] = 'S';
+        }
+        else
+        {
+            buf[2] = 'U';
+        }
     }
     else
     {

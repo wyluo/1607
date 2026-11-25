@@ -50,24 +50,6 @@ static void audio_test_get_audio_info(const char *cmd)
 
 }
 
-#ifdef APP_DEBUG_TOOL_TOTA
-// TOTA single-packet data upper limit: OP_TOTA_SET_CUSTOMER_CMD payload param
-// = APP_TOTA_CMD_MAXIMUM_PAYLOAD_SIZE - 2*sizeof(uint16_t) (command header = 4).
-// Derived from the TOTA payload macro so it stays in sync if the limit changes.
-// Reporting this (instead of the old 256) lets the client fill each TOTA packet
-// to its maximum, increasing the transfer rate.
-#define AUDIO_TEST_TOTA_FRAME_SIZE      (APP_TOTA_CMD_MAXIMUM_PAYLOAD_SIZE - 2 * sizeof(uint16_t))
-#else
-#define AUDIO_TEST_TOTA_FRAME_SIZE      (256)
-#endif
-
-static void audio_test_get_frame_size(const char *cmd)
-{
-    TRACE(0, "[%s] cmd len: %d", __func__, strlen(cmd));
-
-    app_debug_tool_printf("[CMD] frame_size: %u", AUDIO_TEST_TOTA_FRAME_SIZE);
-}
-
 #if defined(ANC_APP) && defined(ANC_CALIB_WITH_CFG)
 static struct_anc_cfg anc_cfg;
 #endif
@@ -1297,7 +1279,6 @@ int audio_test_streaming_callback(uint8_t *buf, uint32_t len, APP_TRACE_RX_STREA
 
 const audio_test_func_t audio_test_tool_func[]= {
     {"get_info",            audio_test_get_audio_info},
-    {"get_frame_size",      audio_test_get_frame_size},
     {"get_audio_eq_bands",  audio_test_get_audio_eq_bands},
     {"get_psap_band_gain_Q",audio_test_get_psap_band_gain_Q},
     {"get_aud_item_ver",    audio_test_get_aud_item_ver},

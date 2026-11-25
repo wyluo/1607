@@ -43,13 +43,17 @@
 #define SWIFT_ADV_DISPLAY_ICON          (1)
 #define SWIFT_ADV_BT_ADDR               (0)
 #else
+// BT mode: beacon sub type 0x01, display icon and BT addr are included
 #define SWIFT_MS_BEACON_SUB             (0x01)
 #define SWIFT_ADV_DISPLAY_ICON          (1)
 #define SWIFT_ADV_BT_ADDR               (1)
 #endif
 #define SWIFT_RSSI                      (0x80)
 #define SWIFT_DISPLAY_ICON_LEN          (3)
-#define SWIFT_DISPLAY_ICON              (0x040424)
+// Default display icon CoD value, used as fallback when local CoD is unavailable.
+// This is a real CoD value (Audio | Rendering | Major Audio | Minor Headset).
+// In the advertising data it is written in little-endian byte order.
+#define SWIFT_DISPLAY_ICON_DEFAULT      (0x240404)
 
 #define BLE_SWIFT_ADVERTISING_INTERVAL  (100)
 
@@ -109,9 +113,21 @@ static bool app_swift_adv_param_prepare(bt_ble_gap_cus_adv_param_t *adv_param)
 #endif
 
 #if SWIFT_ADV_DISPLAY_ICON
-    data_ptr[0] = (SWIFT_DISPLAY_ICON >> 16) & 0xFF;
-    data_ptr[1] = (SWIFT_DISPLAY_ICON >> 8) & 0xFF;
-    data_ptr[2] = SWIFT_DISPLAY_ICON  & 0xFF;
+    // Fill the display icon field with the local device's Class of Device
+    // (CoD). Per Microsoft Swift Pair specification, in BT pairing mode the
+    // display icon shall carry the local CoD low 3 bytes in little-endian
+    // byte order so that the Windows host can render the correct device
+    // category icon.
+    uint32_t class_of_device = bta_bt_get_local_class_of_device();
+    if (class_of_device == 0)
+    {
+        // Fallback to default icon if CoD is not yet initialized
+        class_of_device = SWIFT_DISPLAY_ICON_DEFAULT;
+    }
+    // Write CoD in little-endian: low byte first
+    data_ptr[0] = class_of_device & 0xFF;
+    data_ptr[1] = (class_of_device >> 8) & 0xFF;
+    data_ptr[2] = (class_of_device >> 16) & 0xFF;
     data_ptr += 3;
 #endif
 

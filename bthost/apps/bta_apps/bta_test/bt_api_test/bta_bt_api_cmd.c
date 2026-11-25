@@ -45,7 +45,7 @@
 // void bta_register_mhdt_mode_change_callback(void (*cb)(struct bdaddr_t remote, bool isIn_mhdt_mode));
 // uint16_t bta_l2cap_get_psm_by_cid(uint16_t conhdl, bool scid, uint16_t cid);
 // bt_bdaddr_t *bta_get_pts_address(void);
-// void bta_a2dp_register_callbacks(bt_a2dp_sink_callback_user_t user, bt_a2dp_sink_callbacks_t *callbacks);
+// void bta_a2dp_sink_register_callbacks(bt_a2dp_sink_callback_user_t user, bt_a2dp_sink_callbacks_t *callbacks);
 // void bta_a2dp_register_req_delay_rsp_callback(bt_a2dp_cmd_req_delay_rsp_cb req_delay_cb);
 // int bta_a2dp_connect(const bt_bdaddr_t *addr);
 // int bta_a2dp_disconnect(const bt_bdaddr_t *addr);
@@ -72,7 +72,7 @@
 // int bta_avrcp_send_volume_down(const bt_bdaddr_t *addr);
 // int bta_avrcp_send_set_abs_volume(const bt_bdaddr_t *addr, uint8_t volume);
 // bta_profile_status_t bta_get_avrcp_state(const bt_bdaddr_t *addr, bta_avrcp_state_t *avrcp_state);
-// void bta_hf_register_callbacks(bt_hfp_hf_callback_user_t user, bt_hfp_hf_callbacks_t *callbacks);
+// void bta_hfp_hf_register_callbacks(bt_hfp_hf_callback_user_t user, bt_hfp_hf_callbacks_t *callbacks);
 // void bta_hf_deinit(void);
 // int bta_hf_connect(const bt_bdaddr_t *addr);
 // int bta_hf_disconnect(const bt_bdaddr_t *addr);

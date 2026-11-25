@@ -126,6 +126,7 @@ struct ui_summary_t
 {
     enum tws_unsync_state_t unsync_state;
     enum ui_access_mode_t access_mode;
+    bool roleswitch_blocked;
     bool master_expected;
     enum box_state_t local_box_state;
     enum box_state_t peer_box_state;

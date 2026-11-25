@@ -37,8 +37,6 @@
 #define APP_TRACE_RX_NAME_SIZE   20
 #define APP_TRACE_RX_ROLE_NUM    30
 
-#define APP_TRACE_RX_BUF_SIZE    1024
-
 #define APP_TRACE_RX_HEAD               '['
 #define APP_TRACE_RX_END                ']'
 #define APP_TRACE_RX_SEPARATOR          ','

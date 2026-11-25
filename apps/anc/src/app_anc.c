@@ -1102,6 +1102,7 @@ static anc_status_t app_anc_switch_mode_impl(anc_status_t status, app_anc_mode_t
             anc_fir_set_order_step(320, 12);
 #endif            
 #endif
+            app_voice_assist_fir_lms_init_fir_gain();
 #endif
             if (status == ANC_STATUS_OFF) {
                 app_anc_switch_coef(g_app_anc_mode, mode, false);   // Just open anc and set coef. gain is zero

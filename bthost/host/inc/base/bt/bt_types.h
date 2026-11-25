@@ -94,14 +94,35 @@ typedef struct {
     uint8_t data[240];
 } bt_extended_inquiry_response_t;
 
+/**
+ ****************************************************************************************
+ * @brief       Uniform callback user (registration) enum for the generic
+ *              Bluetooth callbacks (bta_bt_*).
+ *              Slot names/order are aligned with the per-profile user enums
+ *              (bt_a2dp_sink_callback_user_t / bt_hfp_hf_callback_user_t /
+ *              bt_avrcp_callback_user_t) so a single module name maps to the
+ *              same slot across every profile.
+ *              A copyable registration template using these slots is in the
+ *              profile app demo
+ *              (bthost/apps/bta_apps/config/profile_app_demo/bt_profile_demo.h).
+ ****************************************************************************************
+ */
 typedef enum
 {
-    BT_CB_USER_BTA = 0,
-    BT_CB_USER_APP,
-    BT_CB_USER_DEPRECATED,
-    BT_CB_USER_CUSTOMER,
-    BT_CB_USER_TEST,
-    BT_CB_USER_MAX,
+    BT_PROFILE_CB_USER_BTA        = 0,
+    BT_PROFILE_CB_USER_APP        = 1,
+    BT_PROFILE_CB_USER_DEPRECATED = 2,
+    BT_PROFILE_CB_USER_GFPS       = 3,
+    BT_PROFILE_CB_USER_CUSTOMER   = 4,
+    BT_PROFILE_CB_USER_TEST       = 5,
+    BT_PROFILE_CB_USER_AUDIO      = 6,
+    BT_PROFILE_CB_USER_MODULE_1   = 7,  /* reserved internal module (e.g. profile app demo hooks) */
+    /* New slots MUST be appended before BT_PROFILE_CB_USER_MAX with explicit
+     * values; existing values are fixed and must never be renumbered
+     * (ABI/persistence). */
+    BT_PROFILE_CB_USER_BTH_IF     = 8,
+    BT_PROFILE_CB_USER_BT_WATCH   = 9,
+    BT_PROFILE_CB_USER_MAX        = 10,
 } bt_callback_user_t;
 
 typedef void (*bt_inquiry_result_cb)(const bt_bdaddr_t *address, const bt_inquiry_result_params_t *params);

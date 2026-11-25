@@ -1389,7 +1389,7 @@ void app_bta_earbuds_deprecated_init()
         .encrypt_changed_cb = bt_encrypt_changed_handler,
         .bond_changed_cb = bt_bond_changed_handler,
     };
-    bta_bt_register_callbacks(BT_CB_USER_DEPRECATED, &bt_callbacks);
+    bta_bt_register_callbacks(BT_PROFILE_CB_USER_DEPRECATED, &bt_callbacks);
 
     const bta_ui_state_changed_t ui_state_changed =
     {
@@ -1407,7 +1407,7 @@ void app_bta_earbuds_deprecated_init()
         .audio_config_cb = a2dp_audio_config_handler,
         .cmd_req_cb      = a2dp_unknown_cmd_handler,
     };
-    bta_a2dp_register_callbacks(BT_A2DP_SINK_CB_USER_DEPRECATED, &a2dp_sink_callbacks);
+    bta_a2dp_sink_register_callbacks(BT_PROFILE_CB_USER_DEPRECATED, &a2dp_sink_callbacks);
 
     static bt_hfp_hf_callbacks_t hf_callbacks =
     {
@@ -1428,7 +1428,7 @@ void app_bta_earbuds_deprecated_init()
         .ring_indication_cb = hf_ring_indication_handler,
         .custom_at_cmd_cb = hf_custom_at_cmd_handler,
     };
-    bta_hf_register_callbacks(BT_HFP_HF_CB_USER_DEPRECATED, &hf_callbacks);
+    bta_hfp_hf_register_callbacks(BT_PROFILE_CB_USER_DEPRECATED, &hf_callbacks);
 
     static bt_avrcp_callbacks_t avrcp_callbacks =
     {
@@ -1437,6 +1437,6 @@ void app_bta_earbuds_deprecated_init()
         .set_absolute_volume_cb = avrcp_recv_set_absolute_volume,
         .notification_rsp_cb = avrcp_recv_register_notification_rsp,
     };
-    bta_avrcp_register_callbacks(BT_AVRCP_CB_USER_DEPRECATED, &avrcp_callbacks);
+    bta_avrcp_register_callbacks(BT_PROFILE_CB_USER_DEPRECATED, &avrcp_callbacks);
 
 }

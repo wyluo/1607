@@ -48,14 +48,16 @@ fi
 # `make T=cp_subsys1`), which does not fit its 256KB RAM region, and without it the BTH
 # link fails on cp_subsys1_*/app_dsp_m55c1_* undefined references. The anc_fir_open
 # branch below is kept for the future FIR project, do not enable it as-is.
-# micrec=2 (not 1): both cases set DUAL_MIC_RECORDING=1; the real difference is
-# SINGLE_DEVICE_REC (1 for micrec=1, unset for micrec=2). Unset means the two
-# earbuds record together over IBRT with cross-ear sync (see the
-# "#if defined(IBRT) && !defined(SINGLE_DEVICE_REC)" paths in
-# services/ai_voice/protocol/dual_mic_recording/voice_manager/app_recording_handle.cpp),
-# which is what the E26Lite spec needs: recording keeps going when one earbud is
-# removed and the mic array re-configures with the remaining mics.
-PROJECT_FEATURE_CFG="enc=2mic anc=anc_open capsensor=1 ble=1 ble_cnt=4 ctkd=1 gatt_over_er_bdr=1 micrec=2 kws=1 iap2=1 gfps=1 multilink=2 ota=1 compressed_ota=1 tota=1 eq=hw"
+# micrec is deliberately NOT in the default set: dual-mic recording and smart voice
+# currently conflict over the mic, so this is a temporary workaround, not a decision.
+# With both enabled, AI_COUNT becomes 2 > 1 -> IS_MULTI_AI_ENABLED (common.mk:2205),
+# and app_ai_setup_complete_handle() (ai_thread.cpp:1214) returns early because
+# AI_SPEC_BES never sets currentAiSpec. That skips THIRDPARTY_HW_DETECT_START and
+# app_ai_voice_stream_control(true), so the always-on KWS and mic never start. Also,
+# an active AIV_USER_REC switches the capture stream to MODE_RECORD, dropping KWS.
+# Re-enable when the mic conflict is fixed (micrec=1 -> single-device recording,
+# micrec=2 -> two earbuds over IBRT with cross-ear sync, which E26Lite needs).
+PROJECT_FEATURE_CFG="enc=2mic anc=anc_open capsensor=1 ble=1 ble_cnt=4 ctkd=1 gatt_over_er_bdr=1 kws=1 iap2=1 gfps=1 multilink=2 ota=1 compressed_ota=1 tota=1 eq=hw"
 PROJECT_BUILD_PARAMETERS="chip=best1702 tgt=best1702_ibrt decoder=main_core_decoder ${PROJECT_FEATURE_CFG}"
 PROJECT_SDK_BUILD_PARAMETERS="chip=best1702 tgt=best1702_ibrt decoder=main_core_decoder ${PROJECT_FEATURE_CFG} -r"
 PROJECT_CUSTOM_BUILD_PARAMETERS="chip=best1702 tgt=best1702_ibrt decoder=main_core_decoder ${PROJECT_FEATURE_CFG}"

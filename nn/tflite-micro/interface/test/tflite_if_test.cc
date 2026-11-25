@@ -47,7 +47,11 @@
 #define BASE_HEAP_BUFF_SIZE 256
 // ext_heap provides alloc function
 #define HEAP_BUFF_SIZE       (SIZE_PER_OP * OP_COUNT + BASE_HEAP_BUFF_SIZE)
+#if defined(ENABLE_FIR_HEAP_FROM_AXIRAM)
+static uint8_t RAM_EXTRA0_BSS_LOC heap_buff[HEAP_BUFF_SIZE];
+#else
 static uint8_t heap_buff[HEAP_BUFF_SIZE];
+#endif
 #include "heap_api.h"
 
 // Default to 32 byte alignment for tensor arena due to cache line size

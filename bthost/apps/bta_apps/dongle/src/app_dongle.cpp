@@ -28,6 +28,7 @@
 #include "factory_section.h"
 #include "bt_drv_interface.h"
 #include "bt_drv_reg_op.h"
+#include "btdrv_porting.h"
 
 /***************************** external declaration *****************************/
 extern void app_dongle_test_init(void);
@@ -352,6 +353,10 @@ void app_dongle_event_cb(bta_dongle_event_t* event)
 #endif
             TRACE(0, "[%s][%d]:dongle_open: %d", __func__, __LINE__,
                 event->param.open.status);
+            /* Dongle is USB-powered with no power constraint. Keep AFH assess
+             * always on to enhance hop-channel quality evaluation in idle and
+             * connected states, improving link stability and range. */
+            bt_drv_reg_op_afh_assess_en(true);
         }
         break;
         case BTA_DONGLE_EVENT_CLOSE:
@@ -431,6 +436,10 @@ void app_dongle_event_cb(bta_dongle_event_t* event)
             memcpy(stream_stop_param.addr,event->param.dev_disconn.addr,6);
             app_dongle_pairing_check();
             bta_dongle_stream_stop(&stream_stop_param);
+            /* The lower layer may disable AFH assess on disconnect. Dongle has
+             * no power constraint, so re-enable it to keep hop-channel quality
+             * evaluation active even in idle state. */
+            bt_drv_reg_op_afh_assess_en(true);
         }
         break;
         case BTA_DONGLE_EVENT_STREAM_START:
@@ -441,6 +450,11 @@ void app_dongle_event_cb(bta_dongle_event_t* event)
         case BTA_DONGLE_EVENT_STREAM_STOP:
         {
             TRACE(0, "[%s][%d]:dongle_stream_stop", __func__, __LINE__);
+            /* The lower audio platform disables AFH assess on stream stop.
+             * Dongle has no power constraint, so re-enable it immediately to
+             * keep hop-channel quality evaluation active in idle/connected
+             * states. */
+            bt_drv_reg_op_afh_assess_en(true);
         }
         break;
         default:
@@ -562,6 +576,9 @@ void app_dongle_open(uint8_t input_type, uint8_t output_type)
 void app_dongle_init(uint8_t mode)
 {
     memcpy(app_dongle_env.dongle_codec, APP_BT_DONGLE_UC_CODE_TYPE, sizeof(app_dongle_env.dongle_codec));
+
+    bt_drv_reg_op_afh_assess_en(true);
+
     switch (mode)
     {
         case NV_APP_DONGLE_A2DP:

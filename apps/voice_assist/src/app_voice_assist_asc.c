@@ -136,7 +136,7 @@ int32_t app_voice_assist_asc_close(void)
     return 0;
 }
 
-#if !defined(APP_MCPP_SRV)
+#if !defined(MCX_DSP_NODE)
 static int32_t _voice_assist_asc_callback(anc_assist_frame_data_t *buf)
 {
     // TRACE(0, "[%s] ...", __func__);

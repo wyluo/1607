@@ -20,6 +20,7 @@
 
 /****************************** header include ********************************/
 #include <stdint.h>
+#include "bt_le_types.h"
 
 /***************************** external declaration *****************************/
 
@@ -659,5 +660,47 @@ int bta_dongle_manual_conn_profile(const uint8_t *addr);
  ***************************************************************************
  */
 int bta_dongle_disconnect_stream(void);
+
+/**
+ ***************************************************************************
+ * @brief Read LE Audio unicast client CIS quality
+ * @param[in]  ble_addr : BLE address of the connected device
+ * @param[in]  ase_id   : ASE ID
+ * @param[out] : none
+ * @return: error code, @see BTA_DONGLE_ERROR_CODE_E
+ *          Result is reported asynchronously via BTA_DONGLE_LEA_UC_EVT_CIS_QUALITY event.
+ ***************************************************************************
+ */
+int bta_dongle_lea_uc_read_cis_quality(const uint8_t *ble_addr, uint8_t ase_id);
+
+/**
+ ***************************************************************************
+ * @brief Get BLE connection RSSI
+ * @param[in]  conidx : BLE connection index
+ * @param[out] : none
+ * @return: RSSI value in dBm, 127 means not supported or invalid
+ ***************************************************************************
+ */
+int8_t bta_dongle_ble_get_rssi(uint8_t conidx);
+
+/**
+ ***************************************************************************
+ * @brief Register BLE core event callback
+ * @param[in]  cb : callback function to receive BLE core events
+ * @param[out] : none
+ * @return: none
+ ***************************************************************************
+ */
+void bta_dongle_ble_register_event_callback(bt_ble_core_evt_handler_func cb);
+
+/**
+ ***************************************************************************
+ * @brief Unregister BLE core event callback
+ * @param[in]  cb : previously registered callback function
+ * @param[out] : none
+ * @return: none
+ ***************************************************************************
+ */
+void bta_dongle_ble_unregister_event_callback(bt_ble_core_evt_handler_func cb);
 
 #endif //__BTA_DONGLE_H__

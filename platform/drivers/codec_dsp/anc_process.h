@@ -193,6 +193,18 @@ void anc_fir_open(struct_anc_fir_cfg *cfg, enum ANC_TYPE_T anc_type);
 int anc_set_fir_cfg( struct_anc_fir_cfg * cfg, enum ANC_TYPE_T anc_type);
 
 /**
+ * anc_fir_set_gain - set default FIR gain in dB for all channels
+ *
+ * @gain_db: gain in dB, valid range [-36, +36], must be multiple of 6
+ *           e.g. -36/-30/-24/-18/-12/-6/0/+6/+12/+18/+24/+30/+36
+ *           hardware mapping: sel = gain_db/6 + 6 (sel 0~12, 4-bit field)
+ *           take effect at next anc_fir_ctrl_reg_open()
+ *
+ * @return 0 on success, -1 on invalid parameter
+ */
+int32_t anc_fir_set_gain(int32_t gain_db);
+
+/**
  * Used to calib anc gain in production line
  * Call this function when init platform
  */

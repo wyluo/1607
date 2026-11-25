@@ -10,6 +10,7 @@ endif
 
 ifeq ($(BT_SVC_MODULE_IBRT_ENABLED),1)
 obj-y += tws_only/
+obj-y += profile_app_demo/
 else
 obj-y += non_tws/
 endif

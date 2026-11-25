@@ -270,6 +270,11 @@ static void local_box_state_changed_handler(bta_tws_box_state_t box_state)
     TRACE(0, "custom_ui local_box_state %d", box_state);
 }
 
+static void roleswitch_blocked_changed_handler(bool blocked)
+{
+    TRACE(0, "custom_ui roleswitch_blocked %d", blocked);
+}
+
 static void tws_role_switch_state_changed_handler(bt_ui_role_t role, bool reached)
 {
     TRACE(0, "custom_ui tws_role_switch %d %d", role, reached);
@@ -733,7 +738,7 @@ void app_bta_init(void)
         .connection_state_cb = a2dp_connection_state_changed_handler,
         .audio_state_cb = a2dp_audio_state_changed_handler,
     };
-    bta_a2dp_register_callbacks(BT_A2DP_SINK_CB_USER_APP, &a2dp_sink_callbacks);
+    bta_a2dp_sink_register_callbacks(BT_PROFILE_CB_USER_APP, &a2dp_sink_callbacks);
 
     static bt_hfp_hf_callbacks_t hfp_hf_callbacks =
     {
@@ -741,14 +746,14 @@ void app_bta_init(void)
         .audio_status_cb = hfp_audio_status_changed_handler,
         .current_calls_cb = hfp_query_current_calls_handler,
     };
-    bta_hf_register_callbacks(BT_HFP_HF_CB_USER_APP, &hfp_hf_callbacks);
+    bta_hfp_hf_register_callbacks(BT_PROFILE_CB_USER_APP, &hfp_hf_callbacks);
 
     static bt_pbap_callbacks_t pbap_callbacks =
     {
         .connection_state_cb    = pbap_connection_state_changed_handler,
         .search_result_cb       = pbap_search_result_handler,
     };
-    bta_pbap_register_callbacks(BT_PBAP_CB_USER_APP, &pbap_callbacks);
+    bta_pbap_register_callbacks(BT_PROFILE_CB_USER_APP, &pbap_callbacks);
 
     const bta_tws_ui_state_changed_t ui_state_changed =
     {
@@ -757,6 +762,7 @@ void app_bta_init(void)
         .pairing_mode_changed = pairing_mode_changed_handler,
         .peer_box_state_changed = peer_box_state_changed_handler,
         .local_box_state_changed = local_box_state_changed_handler,
+        .roleswitch_blocked_changed = roleswitch_blocked_changed_handler,
         .ui_role_switch_state_changed = tws_role_switch_state_changed_handler,
     };
     bta_tws_register_ui_state_changed_hook(BTA_TWS_UX_USER_APP, &ui_state_changed);

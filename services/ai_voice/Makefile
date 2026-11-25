@@ -4,42 +4,9 @@ obj_s := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.S))
 obj_c := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.c))
 obj_cpp := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.cpp))
 
-export CHIP_CORE_IS_MAIN := 0
-export CHIP_CORE_RUN_HOTWORD := 0
-
-ifeq ($(filter $(CHIP),best1700 best1605),$(CHIP))
-ifeq ($(CHIP_SUBSYS),bth)
-CHIP_CORE_IS_MAIN := 1
-else
-ifeq ($(GSOUND_HOTWORD_ON_CORE),DSP)
-export CHIP_CORE_RUN_HOTWORD := 1
-endif
-export CHIP_CORE_RUN_HOTWORD_IS_M55 := 1
-endif
-
-else ifneq ($(filter best1702 best1607,$(CHIP)),)
-export CHIP_CORE_RUN_HOTWORD_IS_M55 := 1
-M55C1_AS_MAIN_MCU ?= 0
-CHIP_SUBSYS_M55C0 ?= 0
-ifeq ($(filter 1,$(CHIP_SUBSYS_M55C1) $(CHIP_SUBSYS_M55C2) $(CHIP_SUBSYS_M55C3)),)
-CHIP_SUBSYS_M55C0 := 1
-endif
-ifeq ($(CHIP_SUBSYS_M55C0)-$(M55C1_AS_MAIN_MCU),1-0)
-CHIP_CORE_IS_MAIN := 1
-else ifeq ($(CHIP_SUBSYS_M55C0)-$(M55C1_AS_MAIN_MCU)-$(GSOUND_HOTWORD_ON_CORE),1-1-DSP)
-export CHIP_CORE_RUN_HOTWORD := 1
-else ifeq ($(CHIP_SUBSYS_M55C1)-$(M55C1_AS_MAIN_MCU),1-1)
-CHIP_CORE_IS_MAIN := 1
-else ifeq ($(CHIP_SUBSYS_M55C1)-$(M55C1_AS_MAIN_MCU)-$(GSOUND_HOTWORD_ON_CORE),1-0-DSP)
-export CHIP_CORE_RUN_HOTWORD := 1
-else
-endif
-
-else
-CHIP_CORE_IS_MAIN := 1
-export CHIP_CORE_RUN_HOTWORD := 1
-export CHIP_CORE_RUN_HOTWORD_IS_M55 := 0
-endif
+export CHIP_CORE_IS_MAIN ?= 1
+export CHIP_CORE_RUN_HOTWORD ?= 0
+export GSOUND_HOTWORD_ON_CORE ?= MAIN
 
 ifeq ($(CHIP_CORE_IS_MAIN),1)
 KBUILD_CPPFLAGS += -DCHIP_CORE_IS_MAIN

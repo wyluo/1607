@@ -390,7 +390,7 @@ void cmd_bta_avrcp_init(void)
         .obex_get_thm_done_cb = bta_test_avrcp_obex_get_thm_done_cb,
         .obex_get_image_properties_cb = bta_test_avrcp_obex_get_image_properties_cb,
     };
-    bta_avrcp_register_callbacks(BT_AVRCP_CB_USER_TEST, &callbacks);
+    bta_avrcp_register_callbacks(BT_PROFILE_CB_USER_TEST, &callbacks);
 
     test_register_cmd_table(MODULE_TAG, cmd_item, ARRAY_SIZE(cmd_item));
 }

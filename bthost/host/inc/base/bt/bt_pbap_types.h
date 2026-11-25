@@ -16,6 +16,7 @@
 
 #pragma once
 #include "bt_base_types.h"
+#include "bt_types.h"
 
 #define BT_PBAP_FOLDER_NAME_MAX_LEN 32
 
@@ -162,14 +163,7 @@ typedef void (*bt_pbap_connection_state_cb)(const bt_bdaddr_t *addr, bt_pbap_con
  */
 typedef void (*bt_pbap_search_result_cb)(const bt_bdaddr_t* addr, bt_pbap_search_state_t state, bt_pbap_report_param_t* param);
 
-typedef enum {
-    BT_PBAP_CB_USER_BTA = 0,
-    BT_PBAP_CB_USER_APP,
-    BT_PBAP_CB_USER_DEPRECATED,
-    BT_PBAP_CB_USER_MODULE_1,
-    BT_PBAP_CB_USER_CUSTOMER,
-    BT_PBAP_CB_USER_MAX,
-} bt_pbap_callback_user_t;
+typedef bt_callback_user_t bt_pbap_callback_user_t;
 
 /**
  ****************************************************************************************

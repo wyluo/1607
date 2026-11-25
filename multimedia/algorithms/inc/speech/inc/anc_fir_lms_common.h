@@ -293,6 +293,8 @@ typedef struct
 
 typedef int32_t (*anc_ff_fir_lms_set_anc_fir_cfg_handler_t)(struct_anc_fir_cfg *cfg, enum ANC_TYPE_T cmd, enum AUD_CHANNEL_MAP_T map);
 
+typedef int32_t (*anc_ff_fir_lms_set_anc_fir_cfg_handler_v2_t)(const float *coeff, uint32_t num, uint32_t ch, enum AUD_CHANNEL_MAP_T map);
+
 #if defined(VOICE_ASSIST_FIR_LMS_ENABLED)
 typedef int32_t (*anc_ff_fir_lms_set_iir_handler_t)(enum ANC_TYPE_T anc_type, uint32_t index, int32_t *coeffs, int32_t len, enum AUD_CHANNEL_MAP_T map);
 #else

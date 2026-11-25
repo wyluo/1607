@@ -169,7 +169,7 @@ void cmd_bta_a2dp_sink_init(void)
         .audio_config_cb = bta_test_a2dp_sink_audio_config_cb,
         .cmd_req_cb = bta_test_a2dp_sink_cmd_req_cb,
     };
-    bta_a2dp_register_callbacks(BT_A2DP_SINK_CB_USER_TEST, &callbacks);
+    bta_a2dp_sink_register_callbacks(BT_PROFILE_CB_USER_TEST, &callbacks);
 
     test_register_cmd_table(MODULE_TAG, cmd_table, sizeof(cmd_table) / sizeof(cmd_table[0]));
 }

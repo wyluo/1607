@@ -128,6 +128,8 @@ struct patch_address
     uint32_t master_con_support_le_audio_addr;
     uint32_t gap_muscilink_slot;
     uint32_t rf_params_monitor_env_addr;
+    uint32_t dbg_bt_sche_setting_coex_cis_addr;
+    uint32_t dbg_bt_sche_setting_coex_bis_addr;
 };
 
 // define the struct_offset structure
@@ -173,6 +175,8 @@ struct patch_offet
     uint16_t off_bmse_in_dbcst_dbg_val;
     uint16_t off_bmtse_in_dbcst_dbg_val;
 #endif
+    uint16_t off_aiicm_in_dbsscc_dbg;
+    uint16_t off_aiibm_in_dbsscb_dbg;
 };
 
 // define static structure, initialized with all 0
@@ -226,8 +230,10 @@ void bt_drv_reg_op_global_symbols_init(void)
         btc_symbol_addr.le_con_check_addr_en_addr = LE_CON_CHECK_ADDR_EN_1605_T0_ADDR;
         btc_symbol_addr.master_con_support_le_audio_addr = MASTER_CON_SUPPORT_LE_AUDIO_T0_ADDR;
         btc_symbol_addr.gap_muscilink_slot = GAP_MUSIC_LINK_SLOT_1605_T0_ADDR;
-        //BT ROM T0 struct offset
         btc_symbol_addr.rf_params_monitor_env_addr = RF_PARAMS_MONITOR_ENV_1605_T0_ADDR;
+        btc_symbol_addr.dbg_bt_sche_setting_coex_cis_addr = DBG_BT_SCHE_SETTING_COEX_CIS_T0_ADDR;
+        btc_symbol_addr.dbg_bt_sche_setting_coex_bis_addr = DBG_BT_SCHE_SETTING_COEX_BIS_T0_ADDR;
+        //BT ROM T0 struct offset
         btc_symbol_offset.off_rr_in_laet_ld_val = OFF_RR_IN_LAET_LD_T0;
         btc_symbol_offset.off_lsbo_in_laet_ld_val = OFF_LSBO_IN_LAET_LD_T0;
         btc_symbol_offset.off_tp_in_laet_ld_val = OFF_TP_IN_LAET_LD_T0;
@@ -264,6 +270,8 @@ void bt_drv_reg_op_global_symbols_init(void)
         btc_symbol_offset.off_bmse_in_dbcst_dbg_val = OFF_BMSE_IN_DBCST_DBG_T0;
         btc_symbol_offset.off_bmtse_in_dbcst_dbg_val = OFF_BMTSE_IN_DBCST_DBG_T0;
 #endif
+        btc_symbol_offset.off_aiicm_in_dbsscc_dbg = OFF_AIICM_IN_DBSSCC_DBG_T0;
+        btc_symbol_offset.off_aiibm_in_dbsscb_dbg = OFF_AIIBM_IN_DBSSCB_DBG_T0;
     }
 #else
 #ifdef __NEW_SWAGC_MODE__
@@ -303,6 +311,8 @@ void bt_drv_reg_op_global_symbols_init(void)
     btc_symbol_addr.lld_cis_env_addr = LLD_CIS_ENV_ADDR;
     btc_symbol_addr.lld_cig_env_addr = LLD_CIG_ENV_ADDR;
     btc_symbol_addr.master_con_support_le_audio_addr = MASTER_CON_SUPPORT_LE_AUDIO_ADDR;
+    btc_symbol_addr.dbg_bt_sche_setting_coex_cis_addr = DBG_BT_SCHE_SETTING_COEX_CIS_ADDR;
+    btc_symbol_addr.dbg_bt_sche_setting_coex_bis_addr = DBG_BT_SCHE_SETTING_COEX_BIS_ADDR;
     //BT RAMRUN struct offset init
     btc_symbol_offset.off_rr_in_laet_ld_val = OFF_RR_IN_LAET_LD;
     btc_symbol_offset.off_lsbo_in_laet_ld_val = OFF_LSBO_IN_LAET_LD;
@@ -340,6 +350,9 @@ void bt_drv_reg_op_global_symbols_init(void)
     btc_symbol_offset.off_bmse_in_dbcst_dbg_val = OFF_BMSE_IN_DBCST_DBG;
     btc_symbol_offset.off_bmtse_in_dbcst_dbg_val = OFF_BMTSE_IN_DBCST_DBG;
 #endif
+    btc_symbol_offset.off_aiicm_in_dbsscc_dbg = OFF_AIICM_IN_DBSSCC_DBG;
+    btc_symbol_offset.off_aiibm_in_dbsscb_dbg = OFF_AIIBM_IN_DBSSCB_DBG;
+
 #endif
 }
 
@@ -1184,6 +1197,66 @@ void bt_drv_reg_op_sco_txfifo_reset(uint16_t codec_id)
 exit:
     BT_DRV_REG_OP_CLK_DIB();
 }
+// Only use by btdrv_reg_op_set_private_tws_poll_interval
+void btdrv_reg_op_set_private_tws_lea_poll_interval(bool change_interval)
+{
+    //BT_DRV_REG_OP_CLK_ENB();
+
+    uint32_t interval_incis_addr = 0;
+    uint32_t interval_inbis_addr = 0;
+    uint16_t curr_interval_incis = 0;
+    uint16_t curr_interval_inbis = 0;
+
+    if(btc_symbol_addr.dbg_bt_sche_setting_coex_cis_addr != 0)
+    {
+        interval_incis_addr = btc_symbol_addr.dbg_bt_sche_setting_coex_cis_addr+btc_symbol_offset.off_aiicm_in_dbsscc_dbg;
+        curr_interval_incis = BT_DRIVER_GET_U16_REG_VAL(interval_incis_addr);
+    }
+    if(btc_symbol_addr.dbg_bt_sche_setting_coex_bis_addr!=0)
+    {
+       interval_inbis_addr = btc_symbol_addr.dbg_bt_sche_setting_coex_bis_addr+btc_symbol_offset.off_aiibm_in_dbsscb_dbg;
+       curr_interval_inbis = BT_DRIVER_GET_U16_REG_VAL(interval_inbis_addr);
+    }
+
+    do{
+       if((btc_symbol_addr.dbg_bt_sche_setting_coex_cis_addr != 0)
+            && (curr_interval_incis != 0))
+        {
+            if(change_interval)
+            {
+                BT_DRIVER_PUT_U16_REG_VAL(interval_incis_addr, curr_interval_incis/2);
+            }
+            else
+            {
+                if((2*curr_interval_incis) < 200)
+                {
+                    BT_DRIVER_PUT_U16_REG_VAL(interval_incis_addr, curr_interval_incis*2);
+                }
+            }
+
+            BT_DRV_TRACE(1," acl interv incis =%d", BT_DRIVER_GET_U16_REG_VAL(interval_incis_addr));
+        }
+
+        if((btc_symbol_addr.dbg_bt_sche_setting_coex_bis_addr!=0)
+            && (curr_interval_inbis!=0))
+        {
+            if(change_interval)
+            {
+                BT_DRIVER_PUT_U16_REG_VAL(interval_inbis_addr, curr_interval_inbis/2);
+            }
+            else
+            {
+                if((2*curr_interval_inbis) < 200)
+                {
+                    BT_DRIVER_PUT_U16_REG_VAL(interval_inbis_addr, curr_interval_inbis*2);
+                }
+            }
+
+            BT_DRV_TRACE(1," acl interv inbis =%d", BT_DRIVER_GET_U16_REG_VAL(interval_inbis_addr));
+        }
+    }while(0);
+    //BT_DRV_REG_OP_CLK_DIB();
+}
 
 void btdrv_reg_op_set_private_tws_poll_interval(uint16_t poll_interval, uint16_t poll_interval_in_sco)
 {
@@ -1201,18 +1274,49 @@ void btdrv_reg_op_set_private_tws_poll_interval(uint16_t poll_interval, uint16_t
     {
         interval_insco_addr =  btc_symbol_addr.dbg_bt_sche_setting_addr;
         interval_addr = (btc_symbol_addr.dbg_bt_sche_setting_addr + btc_symbol_offset.off_aiiinm_in_dbssc_dbg_val);
+        uint16_t curr_poll_interval = BT_DRIVER_GET_U16_REG_VAL(interval_addr);
+        uint16_t curr_poll_interval_in_sco = BT_DRIVER_GET_U16_REG_VAL(interval_insco_addr);
 
         do{
-            if(BT_DRIVER_GET_U16_REG_VAL(interval_addr) != poll_interval && poll_interval!=0xffff)
+            if(curr_poll_interval != poll_interval && poll_interval!=0xffff)
             {
                 BT_DRIVER_PUT_U16_REG_VAL(interval_addr, poll_interval);
                 BT_DRV_TRACE(2,"BT_REG_OP:Set private tws interval,acl interv=%d", poll_interval);
             }
-            if(BT_DRIVER_GET_U16_REG_VAL(interval_insco_addr) != poll_interval_in_sco && poll_interval_in_sco!=0xffff)
+            if(curr_poll_interval_in_sco != poll_interval_in_sco && poll_interval_in_sco!=0xffff)
             {
                 BT_DRIVER_PUT_U16_REG_VAL(interval_insco_addr, poll_interval_in_sco);
 
                 BT_DRV_TRACE(2," acl interv insco =%d", poll_interval_in_sco);
+            }
+
+           if((poll_interval!=0xffff)&& (poll_interval < 200)&& (curr_poll_interval < 200))
+           {
+               if(curr_poll_interval != poll_interval)
+               {
+                   if(curr_poll_interval > poll_interval)
+                   {
+                       btdrv_reg_op_set_private_tws_lea_poll_interval(true);
+                   }
+                   else
+                   {
+                       btdrv_reg_op_set_private_tws_lea_poll_interval(false);
+                   }
+               }
+           }
+           if((poll_interval_in_sco!=0xffff) && (poll_interval_in_sco < 200)&& (curr_poll_interval < 200))
+           {
+               if(curr_poll_interval_in_sco != poll_interval_in_sco)
+               {
+                   if(curr_poll_interval_in_sco > poll_interval_in_sco)
+                   {
+                       btdrv_reg_op_set_private_tws_lea_poll_interval(true);
+                   }
+                   else
+                   {
+                       btdrv_reg_op_set_private_tws_lea_poll_interval(false);
+                   }
+               }
            }
         }while(0);
     }

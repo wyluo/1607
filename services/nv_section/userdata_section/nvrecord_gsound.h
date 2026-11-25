@@ -29,13 +29,20 @@ extern "C"{
 #define F_4K_ALIGN(val) (((val)+0xFFF)&~0xFFF)
 #define IS_F_4K_ALIGNED(val) (val==(val&~0xFFF))
 
+//!< default model ID, provided by Google
 //Cm4_sm:2200\2201\2202
 //Cm4_lg:2210\2211\2212
 //Cm55_sm:b100\b101\b102
 #define INVALID_MODEL_NUM           0xFF          //!< used to distinguish from 0 when first time bootup
-#define EN_HOTWORD_MODEL_ID         "9000"        //!< default model ID, provided by Google
-#define UNIVERSAL_HOTWORD_MODEL_ID  "9001"        //!< default model ID, provided by Google
+#ifdef CHIP_CORE_RUN_HOTWORD_IS_M55
+#define EN_HOTWORD_MODEL_ID         "9000"
+#define UNIVERSAL_HOTWORD_MODEL_ID  "9001"
 #define JP_HOTWORD_MODEL_ID         "9002"
+#else
+#define EN_HOTWORD_MODEL_ID         "2200"
+#define UNIVERSAL_HOTWORD_MODEL_ID  "2201"
+#define JP_HOTWORD_MODEL_ID         "2202"
+#endif
 
 /******************************type defination******************************/
 

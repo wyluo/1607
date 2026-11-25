@@ -100,9 +100,7 @@ CFLAGS_audio_test_cmd.o += -DCORE_SUPPORT_AXI_FREQ
 endif
 
 ifeq ($(APP_DEBUG_TOOL),TOTA)
-obj_c += audio_test_debug_tool.c
 ccflags-y += -Iservices/tota_v2
-CFLAGS_audio_test_cmd.o += -DAPP_DEBUG_TOOL_TOTA
 endif
 
 ifeq ($(HW_FIR_EQ_PROCESS),1)

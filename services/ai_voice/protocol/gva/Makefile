@@ -45,20 +45,15 @@ obj_cpp := $(filter-out $(filtout_cpp),$(all_cpp))
 
 src_obj := $(obj_c:.c=.o) $(obj_s:.S=.o) $(obj_cpp:.cpp=.o)
 
-GVA_LIB_NAME := libgva
-
-$(GVA_LIB_NAME)-y := $(src_obj)
-
 obj-y :=
-obj-y += $(GVA_LIB_NAME).a
+obj-y += $(src_obj)
 
 LIB_BIN_DIR := thirdparty/lib/gsound
 obj-y += libgsound.a
 
 # include the dsp library if hotword enabled
-ifeq ($(GSOUND_HOTWORD_ENABLE)-$(GSOUND_HOTWORD_ON_CORE), 1-MAIN)
+ifeq ($(GSOUND_HOTWORD_ENABLE)-$(CHIP_CORE_RUN_HOTWORD), 1-1)
 ifeq ($(CHIP_CORE_RUN_HOTWORD_IS_M55), 1)
-KBUILD_CPPFLAGS += -DCHIP_CORE_RUN_HOTWORD_IS_M55
 obj-y += y_model/libtensorflow-speech-micro-cm55.a
 obj-y += y_model/libtensorflow-microlite-cm55.a
 else
@@ -146,12 +141,8 @@ obj_cpp := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)/gsound_hotword/gsound_
 
 src_obj := $(obj_c:.c=.o) $(obj_s:.S=.o) $(obj_cpp:.cpp=.o)
 
-GVA_LIB_NAME := libgva_dsp
-
-$(GVA_LIB_NAME)-y := $(src_obj)
-
 obj-y :=
-obj-y += $(GVA_LIB_NAME).a
+obj-y += $(src_obj)
 
 LIB_BIN_DIR := thirdparty/lib/gsound
 

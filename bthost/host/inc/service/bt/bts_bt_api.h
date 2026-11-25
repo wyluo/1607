@@ -151,6 +151,14 @@ uint8_t bts_bt_get_min_dac_volume_level(void);
 
 uint32_t bts_bt_get_remote_class_of_device(const bt_bdaddr_t *addr);
 
+/**
+ * @brief Get the local device's Class of Device (CoD)
+ *
+ * @return Local device CoD value (lower 3 bytes are the actual CoD).
+ *         Returns 0 if the CoD callback is not registered.
+ */
+uint32_t bts_bt_get_local_class_of_device(void);
+
 bt_role_t bts_bt_get_report_bt_role(void);
 #ifdef __cplusplus
 }

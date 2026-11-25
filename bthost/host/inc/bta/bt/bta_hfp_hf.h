@@ -42,7 +42,7 @@ extern "C" {
  * @param[in]   callbacks: Pointer to callbacks for handling hfp hf events.
  ****************************************************************************************
  */
-void bta_hf_register_callbacks(bt_hfp_hf_callback_user_t user, bt_hfp_hf_callbacks_t *callbacks);
+void bta_hfp_hf_register_callbacks(bt_hfp_hf_callback_user_t user, bt_hfp_hf_callbacks_t *callbacks);
 
 /**
  ****************************************************************************************

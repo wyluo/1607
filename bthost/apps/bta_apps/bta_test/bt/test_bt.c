@@ -430,7 +430,7 @@ void cmd_bta_bt_init(void)
         // .link_key_ntf_cb = bta_test_bt_link_key_ntf_cb, // TODO
         .remote_name_cb = bta_test_bt_remote_name_cb,
     };
-    bta_bt_register_callbacks(BT_CB_USER_TEST, &callbacks);
+    bta_bt_register_callbacks(BT_PROFILE_CB_USER_TEST, &callbacks);
     // bta_bt_register_acl_conn_req_cb(bta_test_bt_acl_conn_req_cb); // TODO
     test_register_cmd_table(MODULE_TAG, cmd_item, ARRAY_SIZE(cmd_item));
 }

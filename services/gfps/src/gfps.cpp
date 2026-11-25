@@ -2473,7 +2473,7 @@ inline void gfps_register_bt_profiles_cb(void)
         .connection_state_cb = gfps_a2dp_connection_state_cb,
         .audio_state_cb = gfps_a2dp_audio_state_cb,
     };
-    bta_a2dp_register_callbacks(BT_A2DP_SINK_CB_USER_GFPS, &a2dp_sink_callbacks);
+    bta_a2dp_sink_register_callbacks(BT_PROFILE_CB_USER_GFPS, &a2dp_sink_callbacks);
 
     static bt_hfp_hf_callbacks_t hf_callbacks =
     {
@@ -2482,14 +2482,14 @@ inline void gfps_register_bt_profiles_cb(void)
         .call_status_cb = gfps_hfp_hf_call_status_cb,
         .callsetup_status_cb = gfps_hfp_hf_callsetup_status_cb,
     };
-    bta_hf_register_callbacks(BT_HFP_HF_CB_USER_GFPS, &hf_callbacks);
+    bta_hfp_hf_register_callbacks(BT_PROFILE_CB_USER_GFPS, &hf_callbacks);
 
     static bt_avrcp_callbacks_t avrcp_callbacks =
     {
         .connection_state_cb = gfps_avrcp_connection_state_cb,
         .notification_rsp_cb = gfps_avrcp_recv_register_notification_rsp_cb,
     };
-    bta_avrcp_register_callbacks(BT_AVRCP_CB_USER_GFPS, &avrcp_callbacks);
+    bta_avrcp_register_callbacks(BT_PROFILE_CB_USER_GFPS, &avrcp_callbacks);
 }
 #endif
 

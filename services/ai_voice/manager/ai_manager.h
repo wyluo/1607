@@ -107,9 +107,7 @@ void ai_manager_key_event_handle(APP_KEY_STATUS *status, void *param);
 void ai_manager_get_battery_info(AI_BATTERY_INFO_T *battery);
 bool ai_manager_get_device_status(AI_SPEC_TYPE_E spec, AI_DEVICE_ACTION_PARAM_T *param);
 bool ai_manager_set_device_status(AI_SPEC_TYPE_E spec, AI_DEVICE_ACTION_PARAM_T *param);
-#ifdef BISTO_ENABLED
 void ai_manager_key_gsound_event_handle(uint8_t event);
-#endif
 
 #ifdef __cplusplus
 }

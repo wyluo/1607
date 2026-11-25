@@ -24,6 +24,9 @@
 #include "audio_test_cmd.h"
 #include "app_utils.h"
 #include "app_trace_rx.h"
+#ifdef APP_DEBUG_TOOL_TOTA
+#include "app_tota_cmd_handler.h"
+#endif
 #include "app_key.h"
 #include "cmsis_os.h"
 #include "cmsis.h"
@@ -114,6 +117,24 @@ WEAK void app_debug_tool_printf(const char *fmt, ...)
     // Response to PC tool
     TRACE(1, "%s", g_tool_print_buf);
     app_debug_tool_set_rsp_flag(true);
+}
+
+// Single-packet data upper limit reported to the PC debug tool.
+// TOTA: OP_TOTA_SET_CUSTOMER_CMD payload param
+// = APP_TOTA_CMD_MAXIMUM_PAYLOAD_SIZE - 2*sizeof(uint16_t) (command header = 4).
+// Serial port: bounded by the trace RX buffer size.
+// Both keep a 32B margin to stay on the conservative side.
+#ifdef APP_DEBUG_TOOL_TOTA
+#define AUDIO_TEST_FRAME_SIZE      (APP_TOTA_CMD_MAXIMUM_PAYLOAD_SIZE - 2 * sizeof(uint16_t) - 32)
+#else
+#define AUDIO_TEST_FRAME_SIZE      (APP_TRACE_RX_BUF_SIZE - 32)
+#endif
+
+static void audio_test_get_frame_size(const char *cmd)
+{
+    TRACE(0, "[%s] cmd len: %d", __func__, strlen(cmd));
+
+    app_debug_tool_printf("[CMD] frame_size: %u", AUDIO_TEST_FRAME_SIZE);
 }
 
 /**
@@ -1646,6 +1667,7 @@ const audio_test_func_t audio_test_func[]= {
     {"virtual_surround_off",    audio_test_virtual_surround_off},
     {"dma_polling",         audio_test_dma_polling},
     {"fir_lms_cfg",         audio_test_set_fir_lms_cfg},
+    {"get_frame_size",      audio_test_get_frame_size},
 };
 
 static uint32_t audio_test_cmd_callback(uint8_t *buf, uint32_t len)
@@ -1677,7 +1699,7 @@ static uint32_t audio_test_cmd_callback(uint8_t *buf, uint32_t len)
         }
     }
 
-#ifdef APP_DEBUG_TOOL_TOTA
+#ifdef APP_DEBUG_TOOL
     if (func_handler == NULL) {
         const audio_test_func_t *audio_test_tool_func = NULL;
         uint32_t tool_debug_size;

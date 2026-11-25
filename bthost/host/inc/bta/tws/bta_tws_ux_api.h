@@ -116,6 +116,7 @@ typedef struct
     void (*peer_box_state_changed)(bta_tws_box_state_t box_state);
     // Notifies the latest case state of the local earbud
     void (*local_box_state_changed)(bta_tws_box_state_t box_state);
+    void (*roleswitch_blocked_changed)(bool blocked);
     // Notifies changes in UI-Role
     void (*ui_role_switch_state_changed)(bt_ui_role_t role, bool reached);
 } bta_tws_ui_state_changed_t;

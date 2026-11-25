@@ -168,6 +168,9 @@ extern const struct HAL_IOMUX_PIN_FUNCTION_MAP cfg_hw_pinmux_pwl[CFG_HW_PWL_NUM]
 #endif
 #endif
 
+#define ANC_FF1_MIC_CH_L                    0
+#define ANC_FF1_MIC_CH_R                    0
+
 #define ANC_REF_MIC_CH_L                    AUD_CHANNEL_MAP_ECMIC_CH0
 #define ANC_REF_MIC_CH_R                    0
 

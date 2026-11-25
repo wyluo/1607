@@ -137,6 +137,7 @@ do
         ANC_ASSIST_ENABLED="ANC_ASSIST_ENABLED=1"
     fi
     if [ $arg == "ota=1" ];then
+        CFG_OTA_COMPRESS_ENABLE=1
         BES_OTA="BES_OTA=1 OTA_CODE_OFFSET=0x20000 OTA_BOOT_INFO_OFFSET=0x18000 OTA_BIN_COMPRESSED=1 FLASH_REMAP=0"
     fi
     if [ $arg == "lhdc=1" ];then

@@ -396,6 +396,15 @@ void app_voice_assist_fir_lms_set_fir_HW_work_mode(int mode)
     }
 }
 
+void app_voice_assist_fir_lms_init_fir_gain(void)
+{
+#ifdef SERIES_FIR
+    anc_fir_set_gain(-12);
+#else
+    anc_fir_set_gain(0);
+#endif
+}
+
 bool app_voice_assist_fir_lms_need_run_fir(uint32_t custom_mode)
 {
     if (custom_mode == ANC_CUSTOM_MODE_FIR_ANC) {
@@ -1132,6 +1141,87 @@ static int32_t app_anc_adapt_control_set_gain(float gain)
     return _assist_anc_dsp_result_callback(&gain, sizeof(float), NULL, ANC_FF_FIR_LMS_CMD_RETURN_ADAPT_CTRL_GAIN);
 #endif
 }
+#if defined(CHIP_BEST1702)
+
+#if (FIR_CHANNEL_NUM == 2)
+#if (ADAPT_FF_MIC_NUM == 2)
+#define DEFAULT_ANC_FIR_CH0_L   ANC_FIR_CHANNEL_FF1_L
+#define DEFAULT_ANC_FIR_CH0_R   ANC_FIR_CHANNEL_FF_R
+#define DEFAULT_ANC_FIR_CH1_L   ANC_FIR_CHANNEL_TT_L
+#define DEFAULT_ANC_FIR_CH1_R   ANC_FIR_CHANNEL_TT_R
+#else
+#define DEFAULT_ANC_FIR_CH0_L   ANC_FIR_CHANNEL_FF_L
+#define DEFAULT_ANC_FIR_CH0_R   ANC_FIR_CHANNEL_FF_R
+#endif
+#elif (FIR_CHANNEL_NUM == 1)
+#if (ADAPT_FF_MIC_NUM == 2)
+#define DEFAULT_ANC_FIR_CH0_L   ANC_FIR_CHANNEL_FF_L
+#define DEFAULT_ANC_FIR_CH1_L   ANC_FIR_CHANNEL_TT_R
+#else
+#define DEFAULT_ANC_FIR_CH0_L   ANC_FIR_CHANNEL_FF_L
+#endif
+#endif
+
+#elif defined(CHIP_BEST1607) || defined(CHIP_BEST1605)
+
+// only support 1ch/2ch on tws
+STATIC_ASSERT(FIR_CHANNEL_NUM == 1,
+    "CHIP_BEST1607/CHIP_BEST1605 only support tws");
+
+#define DEFAULT_ANC_FIR_CH0_L   ANC_FIR_CHANNEL_FF_L
+#if (ADAPT_FF_MIC_NUM == 2)
+#define DEFAULT_ANC_FIR_CH1_L   ANC_FIR_CHANNEL_FF_R
+#endif
+
+#elif defined(CHIP_BEST1502P)
+
+// only support 1ch on tws or stereo
+STATIC_ASSERT(ADAPT_FF_MIC_NUM == 1,
+    "CHIP_BEST1502P only support mono channel");
+
+#define DEFAULT_ANC_FIR_CH0_L   ANC_FIR_CHANNEL_FF_L
+#if (FIR_CHANNEL_NUM == 2)
+#define DEFAULT_ANC_FIR_CH0_R   ANC_FIR_CHANNEL_FF_R
+#endif
+
+#else
+
+#error "Unsupported chip for anc fir path config"
+
+#endif
+
+#ifndef DEFAULT_ANC_FIR_CH0_L
+#define DEFAULT_ANC_FIR_CH0_L   ANC_FIR_CHANNEL_QTY
+#endif
+
+#ifndef DEFAULT_ANC_FIR_CH1_L
+#define DEFAULT_ANC_FIR_CH1_L   ANC_FIR_CHANNEL_QTY
+#endif
+
+#ifndef DEFAULT_ANC_FIR_CH0_R
+#define DEFAULT_ANC_FIR_CH0_R   ANC_FIR_CHANNEL_QTY
+#endif
+
+#ifndef DEFAULT_ANC_FIR_CH1_R
+#define DEFAULT_ANC_FIR_CH1_R   ANC_FIR_CHANNEL_QTY
+#endif
+
+static ANC_FIR_CHANNEL_T anc_fir_path[FIR_CHANNEL_NUM][ADAPT_FF_MIC_NUM] = {
+    {
+        DEFAULT_ANC_FIR_CH0_L,
+#if (ADAPT_FF_MIC_NUM > 1)
+        DEFAULT_ANC_FIR_CH1_L,
+#endif
+    },
+#if (FIR_CHANNEL_NUM > 1)
+    {
+        DEFAULT_ANC_FIR_CH0_R,
+#if (ADAPT_FF_MIC_NUM > 1)
+        DEFAULT_ANC_FIR_CH1_R,
+#endif
+    },
+#endif
+};
 
 #ifdef ADAPT_ANC_TEST_MODE
 #ifdef SERIES_FIR
@@ -1145,62 +1235,21 @@ static POSSIBLY_UNUSED const float fir_10db_800hz_notch_coeff[320] = {
 #endif
 
 FIR_LMS_TEXT_LOCATION
-int32_t dsp_set_anc_fir_cfg(struct_anc_fir_cfg *cfg, enum ANC_TYPE_T anc_type, enum AUD_CHANNEL_MAP_T map)
+int32_t dsp_set_anc_fir_cfg(const float *coeff, uint32_t num, uint32_t ch, enum AUD_CHANNEL_MAP_T map)
 {
 #ifdef ADAPT_ANC_TEST_MODE
-        static int32_t fir_coef[LOCAL_FIR_LEN / 12];
-        for (int i = 0; i < LOCAL_FIR_LEN / 12; i++) {
-            fir_coef[i] = (int32_t)(fir_10db_800hz_notch_coeff[i] * 32767 * 256 * FIR_COEF_SCALE);
-        }
-        memcpy(cfg->anc_fir_cfg_ff_l.fir_coef, &fir_coef[0], cfg->anc_fir_cfg_ff_l.fir_len*sizeof(int32_t));
-#if !defined(CHIP_BEST1605)
-        memcpy(cfg->anc_fir_cfg_ff_r.fir_coef, &fir_coef[0], cfg->anc_fir_cfg_ff_r.fir_len*sizeof(int32_t));
-        memcpy(cfg->anc_fir_cfg_ff1_l.fir_coef, &fir_coef[0], cfg->anc_fir_cfg_ff1_l.fir_len*sizeof(int32_t));
-        memcpy(cfg->anc_fir_cfg_tt_l.fir_coef, &fir_coef[0], cfg->anc_fir_cfg_tt_l.fir_len*sizeof(int32_t));
-        memcpy(cfg->anc_fir_cfg_tt_r.fir_coef, &fir_coef[0], cfg->anc_fir_cfg_tt_r.fir_len*sizeof(int32_t));
-#endif
+    static float fir_coef[LOCAL_FIR_LEN / 12];
+    arm_scale_f32(fir_10db_800hz_notch_coeff, FIR_COEF_SCALE, fir_coef, LOCAL_FIR_LEN / 12);
+    coeff = fir_coef;
 #endif
 
+    ASSERT(ch < ADAPT_FF_MIC_NUM, "invalid ch(%d), max %d", ch, ADAPT_FF_MIC_NUM - 1);
+    ASSERT(map < (1 << FIR_CHANNEL_NUM), "invalid map(%d), max %d", map, (1 << (FIR_CHANNEL_NUM - 1)));
+
 #if defined(FIR_ADAPT_ANC_DSP)
-    if (ANC_FEEDFORWARD == anc_type){
-        if (map == AUD_CHANNEL_MAP_CH0) {
-            anc_fir_set_coeff_q23(ANC_FIR_CHANNEL_FF_L, cfg->anc_fir_cfg_ff_l.fir_coef, cfg->anc_fir_cfg_ff_l.fir_len);
-        } else if (map == AUD_CHANNEL_MAP_CH1) {
-#if !defined(CHIP_BEST1605)
-            anc_fir_set_coeff_q23(ANC_FIR_CHANNEL_FF_R, cfg->anc_fir_cfg_ff_r.fir_coef, cfg->anc_fir_cfg_ff_r.fir_len);
-#endif
-        } else {
-            ASSERT(0, "[%s] invalid channel map %d", __FUNCTION__, map);
-        }
-    } else if (ANC_FEEDFORWARD1 == anc_type){
-        if (map == AUD_CHANNEL_MAP_CH0) {
-#if !defined(CHIP_BEST1605)
-            anc_fir_set_coeff_q23(ANC_FIR_CHANNEL_FF1_L, cfg->anc_fir_cfg_ff1_l.fir_coef, cfg->anc_fir_cfg_ff1_l.fir_len);
-#endif
-        } else if (map == AUD_CHANNEL_MAP_CH1) {
-#if !defined(CHIP_BEST1605)
-            anc_fir_set_coeff_q23(ANC_FIR_CHANNEL_FF1_R, cfg->anc_fir_cfg_ff1_r.fir_coef, cfg->anc_fir_cfg_ff1_r.fir_len);
-#endif
-        } else {
-            ASSERT(0, "[%s] invalid channel map %d", __FUNCTION__, map);
-        }
-    } else if (ANC_MUSICCANCLE == anc_type){
-#if !defined(CHIP_BEST1605)
-        anc_fir_set_coeff_q23(ANC_FIR_CHANNEL_MC_L, cfg->anc_fir_cfg_mc_l.fir_coef, cfg->anc_fir_cfg_mc_l.fir_len);
-#endif
-    } else if (ANC_TALKTHRU == anc_type){
-        if (map == AUD_CHANNEL_MAP_CH0) {
-#if !defined(CHIP_BEST1605)
-            anc_fir_set_coeff_q23(ANC_FIR_CHANNEL_TT_L, cfg->anc_fir_cfg_tt_l.fir_coef, cfg->anc_fir_cfg_tt_l.fir_len);
-#endif
-        } else if (map == AUD_CHANNEL_MAP_CH1) {
-#if !defined(CHIP_BEST1605)
-            anc_fir_set_coeff_q23(ANC_FIR_CHANNEL_TT_R, cfg->anc_fir_cfg_tt_r.fir_coef, cfg->anc_fir_cfg_tt_r.fir_len);
-#endif
-        } else {
-            ASSERT(0, "[%s] invalid channel map %d", __FUNCTION__, map);
-        }        
-    }
+    ANC_FIR_CHANNEL_T fir_channel = anc_fir_path[map >> 1][ch];
+
+    anc_fir_set_coeff(fir_channel, coeff, num);
 #elif defined(FIR_ADAPT_ANC_M55)
     static voice_assist_anc_fir_cfg fir_cfg;
 
@@ -1242,18 +1291,29 @@ static void _voice_assist_ff_fir_convergence(void)
 //map from hal_codec_apply_anc_adc_gain_offset
 static void app_voice_assist_fir_lms_get_adc_gain_impl(FIR_LMS_CALIB_GAIN *adc_gain)
 {
-    float gain;
-    hal_codec_get_adc_gain(AUD_CHANNEL_MAP_CH0, &gain);
+    float gain = 1.f;
+#if ANC_FF_MIC_CH_L & AUD_CHANNEL_MAP_ANA_ALL
+    hal_codec_get_adc_gain(ANC_FF_MIC_CH_L, &gain);
+#endif
     adc_gain[0].ff_gain = gain;
-    hal_codec_get_adc_gain(AUD_CHANNEL_MAP_CH2, &gain);
+    gain = 1.f;
+#if ANC_FB_MIC_CH_L & AUD_CHANNEL_MAP_ANA_ALL
+    hal_codec_get_adc_gain(ANC_FB_MIC_CH_L, &gain);
+#endif
     adc_gain[0].fb_gain = gain;
-    TRACE(0,"dig ff_l gain:%de-2 ,fb_l gain:%de-2",(int)(adc_gain[0].ff_gain*100),(int)(adc_gain[0].fb_gain*100));
+    TRACE(0,"[%s] ff_l gain:%de-2 ,fb_l gain:%de-2", __func__, (int)(adc_gain[0].ff_gain*100),(int)(adc_gain[0].fb_gain*100));
 #if (FIR_CHANNEL_NUM == 2)
-    hal_codec_get_adc_gain(AUD_CHANNEL_MAP_CH1, &gain);
+    gain = 1.f;
+#if ANC_FF_MIC_CH_R & AUD_CHANNEL_MAP_ANA_ALL
+    hal_codec_get_adc_gain(ANC_FF_MIC_CH_R, &gain);
+#endif
     adc_gain[1].ff_gain = gain;
-    hal_codec_get_adc_gain(AUD_CHANNEL_MAP_CH3, &gain);
+    gain = 1.f;
+#if ANC_FB_MIC_CH_R & AUD_CHANNEL_MAP_ANA_ALL
+    hal_codec_get_adc_gain(ANC_FB_MIC_CH_R, &gain);
+#endif
     adc_gain[1].fb_gain = gain;
-    TRACE(0,"dig ff_r gain:%de-2 ,fb_r gain:%de-2",(int)(adc_gain[1].ff_gain*100),(int)(adc_gain[1].fb_gain*100));
+    TRACE(0,"[%s] ff_r gain:%de-2 ,fb_r gain:%de-2", __func__, (int)(adc_gain[1].ff_gain*100),(int)(adc_gain[1].fb_gain*100));
 #endif
 }
 
@@ -1676,7 +1736,7 @@ void app_voice_assist_fir_lms_receive_ctl_cache(void *buf, uint32_t len, uint32_
 
 int voice_assist_fir_lms_process(process_frame_data_t *process_frame_data);
 
-#if !defined(APP_MCPP_SRV)
+#if !defined(MCX_DSP_NODE)
 
 #ifndef ANC_VPU_MIC_CH
 #define ANC_VPU_MIC_CH          (0x0)

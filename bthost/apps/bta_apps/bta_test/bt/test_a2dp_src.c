@@ -157,8 +157,7 @@ void cmd_bta_a2dp_src_init(void)
         .audio_state_cb = bta_test_a2dp_src_audio_state_cb,
         .audio_config_cb = bta_test_a2dp_src_audio_config_cb,
     };
-    bta_a2dp_src_register_callbacks(BT_A2DP_SRC_CB_USER_TEST, &callbacks);
+    bta_a2dp_src_register_callbacks(BT_PROFILE_CB_USER_TEST, &callbacks);
 
     test_register_cmd_table(MODULE_TAG, cmd_item, ARRAY_SIZE(cmd_item));
 }
-

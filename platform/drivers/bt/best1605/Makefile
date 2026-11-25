@@ -108,7 +108,7 @@ subdir-ccflags-y += -DBT_ACL_DATA_RX_BUF_SIZE=1028
 subdir-ccflags-y += -DBT_ACL_DATA_TX_BUF_SIZE=1024
 subdir-ccflags-y += -DBT_ACL_DATA_RX_BUF_NB=6
 subdir-ccflags-y += -DBT_ACL_DATA_TX_BUF_NB=7
-subdir-ccflags-y += -DBLE_ACL_DATA_RX_BUF_SIZE=260
+subdir-ccflags-y += -DBLE_ACL_DATA_RX_BUF_SIZE=264
 subdir-ccflags-y += -DBLE_ACL_DATA_TX_BUF_SIZE=260
 subdir-ccflags-y += -DBLE_ACL_DATA_RX_BUF_NB=10
 subdir-ccflags-y += -DBLE_ACL_DATA_TX_BUF_NB=22
@@ -117,7 +117,7 @@ subdir-ccflags-y += -DBT_ACL_DATA_RX_BUF_SIZE=2828
 subdir-ccflags-y += -DBT_ACL_DATA_TX_BUF_SIZE=2824
 subdir-ccflags-y += -DBT_ACL_DATA_RX_BUF_NB=5
 subdir-ccflags-y += -DBT_ACL_DATA_TX_BUF_NB=6
-subdir-ccflags-y += -DBLE_ACL_DATA_RX_BUF_SIZE=260
+subdir-ccflags-y += -DBLE_ACL_DATA_RX_BUF_SIZE=264
 subdir-ccflags-y += -DBLE_ACL_DATA_TX_BUF_SIZE=512
 subdir-ccflags-y += -DBLE_ACL_DATA_RX_BUF_NB=10
 subdir-ccflags-y += -DBLE_ACL_DATA_TX_BUF_NB=4

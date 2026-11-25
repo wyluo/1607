@@ -16,6 +16,7 @@
 
 #pragma once
 #include "bt_base_types.h"
+#include "bt_types.h"
 
 #define BT_A2DP_CODEC_TYPE_INVALID       0xBD
 
@@ -263,17 +264,8 @@ typedef enum
     BT_A2DP_SINK_CB_TYPE_UNKNOWN_CMD,
 } bt_a2dp_sink_cb_type_t;
 
-typedef enum
-{
-    BT_A2DP_SINK_CB_USER_BTA = 0,
-    BT_A2DP_SINK_CB_USER_APP,
-    BT_A2DP_SINK_CB_USER_DEPRECATED,
-    BT_A2DP_SINK_CB_USER_GFPS,
-    BT_A2DP_SINK_CB_USER_MODULE_1,
-    BT_A2DP_SINK_CB_USER_CUSTOMER,
-    BT_A2DP_SINK_CB_USER_TEST,
-    BT_A2DP_SINK_CB_USER_MAX,
-} bt_a2dp_sink_callback_user_t;
+
+typedef bt_callback_user_t bt_a2dp_sink_callback_user_t;
 
 typedef struct {
     bt_a2dp_connection_state_cb connection_state_cb;
@@ -281,12 +273,7 @@ typedef struct {
     bt_a2dp_audio_config_cb     audio_config_cb;
 } bt_a2dp_src_callbacks_t;
 
-typedef enum {
-    BT_A2DP_SRC_CB_USER_APP = 0,
-    BT_A2DP_SRC_CB_USER_CUSTOMER,
-    BT_A2DP_SRC_CB_USER_TEST,
-    BT_A2DP_SRC_CB_USER_MAX,
-} bt_a2dp_src_callback_user_t;
+typedef bt_callback_user_t bt_a2dp_src_callback_user_t;
 
 typedef struct
 {

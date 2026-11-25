@@ -159,6 +159,7 @@ enum rfcomm_session_state_enum {
 #define RFCOMM_OPEN_WAIT_SESSION_TIME_MS (100)
 #define RFCOMM_OPEN_WAIT_SESSION_COUNT (5)
 #define RFCOMM_OPEN_WAIT_DLC_TIME_MS (1000)
+#define RFCOMM_OPEN_WAIT_DLC_COUNT (5)
 #define RFCOMM_OPEN_REQUEST_WAIT_MS (8000)
 
 struct rfcomm_open_request_t
@@ -243,6 +244,17 @@ struct rfcomm_dlc {
     // stop when uplay sent relay
     uint8 wait_conn_req_reply_timer;
 };
+
+typedef enum {
+    // dlc exists but SABM/UA + MSC not completed yet
+    RFCOMM_SAME_DLC_HALF_OPEN = 0,
+    // dlc_state == DLC_OPEN but BT_SOCKET_EVENT_OPENED not delivered yet
+    RFCOMM_SAME_DLC_OPENING,
+    // fully established and BT_SOCKET_EVENT_OPENED already delivered.
+    RFCOMM_SAME_DLC_OPENED,
+    // dlc is disconnecting (DLC_DISCONNECT)
+    RFCOMM_SAME_DLC_CLOSING,
+} rfcomm_same_dlc_state_t;
 
 struct rfcomm_same_dlc_result_t {
     struct rfcomm_dlc *same_dlc;

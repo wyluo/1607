@@ -573,6 +573,25 @@ uint8_t bta_bt_get_max_dac_volume_level(void);
 @return       0 if connection failed or address invalid; other values, lower 3 bytes are device COD
 */
 uint32_t bta_bt_get_remote_class_of_device(const bt_bdaddr_t *addr);
+
+/**
+ ****************************************************************************************
+@brief        Get class of device(COD) information of local BT/BLE device
+
+@details      Returns the local device's Class of Device (CoD) that was written to the
+              controller via HCI_WRITE_CLASS_OF_DEVICE during BT stack initialization.
+              The CoD is composed of:
+              - Major service class bits (bits 13-23): e.g. Audio, Rendering, LE Audio
+              - Major device class bits (bits 8-12): e.g. Audio/Video, Peripheral
+              - Minor device class bits (bits 2-7): e.g. Headset, Loudspeaker
+              The product type (headset/watch/speaker/glasses) determines the major/minor
+              class combination via app_bt_get_class_of_device_xxx() functions.
+
+@return       Local device CoD value; lower 3 bytes are the actual CoD written to HCI.
+              Returns 0 if the CoD callback is not registered or BT stack not initialized.
+*/
+uint32_t bta_bt_get_local_class_of_device(void);
+
 #ifdef __cplusplus
 }
 #endif

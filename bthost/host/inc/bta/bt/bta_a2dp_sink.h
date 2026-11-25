@@ -40,7 +40,7 @@ extern "C" {
  * @param[in]   callbacks: Pointer to callbacks for handling a2dp sink events.
  ****************************************************************************************
  */
-void bta_a2dp_register_callbacks(bt_a2dp_sink_callback_user_t user, bt_a2dp_sink_callbacks_t *callbacks);
+void bta_a2dp_sink_register_callbacks(bt_a2dp_sink_callback_user_t user, bt_a2dp_sink_callbacks_t *callbacks);
 
 /**
  ****************************************************************************************

@@ -28,6 +28,10 @@ extern int auto_test_send(char *resp);
 #define AUTO_TEST_SEND(str)         auto_test_send((char*)str)
 #endif
 
+#ifndef APP_TRACE_RX_BUF_SIZE
+#define APP_TRACE_RX_BUF_SIZE       1024
+#endif
+
 typedef unsigned int (*APP_TRACE_RX_CALLBACK_T)(unsigned char *buf, unsigned int len);
 
 void app_trace_rx_open(void);

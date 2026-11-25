@@ -16,6 +16,7 @@
 
 #pragma once
 #include "bt_base_types.h"
+#include "bt_types.h"
 
 typedef enum
 {
@@ -435,16 +436,7 @@ typedef enum {
     BT_HFP_HF_CB_TYPE_CUSTOM_AT_CMD,
 } bt_hfp_hf_cb_type_t;
 
-typedef enum {
-    BT_HFP_HF_CB_USER_BTA = 0,
-    BT_HFP_HF_CB_USER_APP,
-    BT_HFP_HF_CB_USER_DEPRECATED,
-    BT_HFP_HF_CB_USER_GFPS,
-    BT_HFP_HF_CB_USER_MODULE_1,
-    BT_HFP_HF_CB_USER_CUSTOMER,
-    BT_HFP_HF_CB_USER_TEST,
-    BT_HFP_HF_CB_USER_MAX,
-} bt_hfp_hf_callback_user_t;
+typedef bt_callback_user_t bt_hfp_hf_callback_user_t;
 
 typedef enum {
     BT_HFP_HF_INDICATOR_ENHANCED_DRIVER_SAFETY   = 1,

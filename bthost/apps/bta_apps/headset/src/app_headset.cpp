@@ -440,21 +440,21 @@ void app_bta_init(void)
         .acl_connection_state_cb = bt_acl_connection_state_handler,
         .encrypt_changed_cb = bt_encrypt_changed_handler,
     };
-    bta_bt_register_callbacks(BT_CB_USER_APP, &bt_callbacks);
+    bta_bt_register_callbacks(BT_PROFILE_CB_USER_APP, &bt_callbacks);
 
     static bt_a2dp_sink_callbacks_t a2dp_sink_callbacks =
     {
         .connection_state_cb = a2dp_connection_state_changed_handler,
         .audio_state_cb = a2dp_audio_state_changed_handler,
     };
-    bta_a2dp_register_callbacks(BT_A2DP_SINK_CB_USER_APP, &a2dp_sink_callbacks);
+    bta_a2dp_sink_register_callbacks(BT_PROFILE_CB_USER_APP, &a2dp_sink_callbacks);
 
     static bt_hfp_hf_callbacks_t hfp_hf_callbacks =
     {
         .connection_state_cb = hfp_connection_state_changed_handler,
         .audio_status_cb = hfp_audio_status_changed_handler,
     };
-    bta_hf_register_callbacks(BT_HFP_HF_CB_USER_APP, &hfp_hf_callbacks);
+    bta_hfp_hf_register_callbacks(BT_PROFILE_CB_USER_APP, &hfp_hf_callbacks);
 
     const bta_ui_state_changed_t ui_state_changed =
     {

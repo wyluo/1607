@@ -125,7 +125,7 @@ BECO_CFG_SYS="BECO=1 ENABLE_CALCU_CPU_FREQ_LOG=1"
 CFG_AAC_ENABLE=1
 CFG_LDAC_ENABLE=1
 CFG_LHDC_ENABLE=1
-BT_DEVICE_NUM=2
+BT_DEVICE_NUM=3
 
 for arg in "$@"; do
     case "$arg" in
@@ -257,6 +257,12 @@ for arg in "$@"; do
         sign=1)
         CFG_SECURE_BOOT=1
         ;;
+        fir=1)
+        CFG_FIR_LMS=1
+        ;;
+        fir_debug=1)
+        CFG_FIR_DEBUG=1
+        ;;
         *)
         echo -e "\nInvalid Parameter!!! -> ${arg}\n"
         continue
@@ -287,6 +293,7 @@ echo "UPPER: $INPUT_CMD"
 
 #bes lib dir
 LIB_DIR_CFG="BES_LIB_DIR=lib/bes/${CHIPID}/${PROJECT_LIB_ALIAS_NAME}"
+MEMMAP_SEL="MEMMAP_CMD_02=1"
 
 TARGET_DIR="config/"$TARGET_LIST
 TARGET_NAME="$TARGET_LIST"
@@ -378,10 +385,12 @@ fi
 
 
 
-MCPP_CP_CFG="APP_MCPP_CLI=CP_SUBSYS APP_MCPP_SRV=thirdparty APP_MCPP_M55_CP_SUBSYS=1"
-MCPP_CP1_CFG="APP_MCPP_CLI=CP_SUBSYS1 APP_MCPP_SRV=thirdparty APP_MCPP_M55_CP_SUBSYS1=1"
-# MCPP_BTH_CFG="APP_MCPP_CLI=M55 APP_MCPP_M55_CP_SUBSYS=1 APP_MCPP_M55_CP_SUBSYS1=1"
-
+#MCPP_CP_CFG="APP_MCPP_CLI=CP_SUBSYS APP_MCPP_SRV=thirdparty APP_MCPP_M55_CP_SUBSYS=1"
+#MCPP_CP1_CFG="APP_MCPP_CLI=CP_SUBSYS1 APP_MCPP_SRV=thirdparty APP_MCPP_M55_CP_SUBSYS1=1"
+if [ "${CFG_M55_DEC}" == 1 ]; then
+#MCPP_BTH_CFG="APP_MCPP_CLI=M55 APP_MCPP_M55_CP_SUBSYS=1 APP_MCPP_M55_CP_SUBSYS1=1"
+MCPP_BTH_CFG="MCX_ENABLE=1 MCX_TARGET_NODE=M55 MCX_M55_CP_SUBSYS=1 "
+fi
 
 
 
@@ -402,13 +411,13 @@ BT_VPA_CFG_TYPE=1 \
 AUDIO_ADC_DC_AUTO_CALIB=1 ADC_DC_CALIB_USE_FIXED_DC=1 \
 ${BTH_PSAP_SW_CFG} ${BTH_OTA_CFG} ${CFG_SECURITY_OTPS_APP_BIN} ${CFG_CAPSENSOR}" 
 
-BTH_CP_SUBSYS_CFG="CP_SUBSYS_TRC_TO_MCU=1 CP_AS_SUBSYS=1 CROSS_CORE_CP_SUBSYS=1"
+BTH_CP_SUBSYS_CFG="CP_SUBSYS_TRC_TO_MCU=1 CP_AS_SUBSYS=1 APP_DSP_M55=1 CROSS_CORE_CP_SUBSYS=1"
 
 if [ "${CFG_M55C2_ENABLE}" = 1 ]; then
 BTH_CP_SUBSYS1_CFG="CP_SUBSYS1_TRC_TO_MCU=1 CP1_AS_SUBSYS=1 CROSS_CORE_CP_SUBSYS1=1"
 fi
 
-bootloader_build="T=prod_test/ota_copy  DEBUG=1 USE_MEM_CFG=1 CHIP=$CHIPID ${OTA_COPY_OFFSET_CFG} ${CFG_CLEAN} ${CFG_ALLCLEAN} ${GEN_LIB} ${LIB_DIR_CFG} ${CFG_SECURITY_OTPS_OTA_COPY} -j8"
+bootloader_build="T=prod_test/ota_copy  DEBUG=1 USE_MEM_CFG=1 CHIP=$CHIPID ${OTA_COPY_OFFSET_CFG} ${CFG_CLEAN} ${CFG_ALLCLEAN} ${GEN_LIB} ${LIB_DIR_CFG} ${MEMMAP_SEL} ${CFG_SECURITY_OTPS_OTA_COPY} -j8"
 
 # GEMINI_CFG="BISTO_ENABLE=1 GSOUND_HOTWORD_ENABLE=1 GSOUND_HOTWORD_EXTERNAL=1 GSOUND_HOTWORD_ON_CORE=MAIN"
 
@@ -416,7 +425,13 @@ GFPS_CFG="GFPS_ENABLE=1 SASS_ENABLE=0 SPOT_ENABLE=0"
 
 function cp_decode_customer()
 {
-if [ ${CFG_M55_DEC} == 1 ]; then
+
+if [ "${CFG_FIR_LMS}" == 1 ]; then
+speech_lib_build="T=noapp_test CHIP=best1607 RTOS=0 COMPILE_ONLY=1 GEN_LIB=1 DSP_LIB=1 SPEECH_LIB=1 multimedia/algorithms/src/speech/src TOOLCHAIN=armclang -j8 \
+AUDIO_ANC_FIR_HW=1 SPEECH_ARMCC_LIB=1 VOICE_ASSIST_FIR_LMS_ENABLED=1 ${LIB_DIR_CFG} ${MEMMAP_SEL}"
+fi
+
+if [ "${CFG_M55_DEC}" == 1 ]; then
     CP_DECODE_DECODER_CFG=" \
 A2DP_DECODER_CROSS_CORE_USE_M55=1 APP_RPC=1 APP_RPC_BTH_M55_EN=1" #GAF_CODEC_CROSS_CORE=1 GAF_DECODER_CROSS_CORE_USE_M55=1 GAF_ENCODER_CROSS_CORE_USE_M55=1
 
@@ -432,10 +447,10 @@ cp_subsys_build="T=cp_subsys CHIP=$CHIPID NOAPP=0 NOSTD=0 CHIP_SUBSYS_M55C1=1 \
 ${CP_DECODE_DECODER_CFG} \
 ${CP_CUSTOMER_CFG} \
 ${GEMINI_CFG} \
-SPEECH_LIB=1 ${CFG_CLEAN} ${CFG_ALLCLEAN} ${CFG_LST} ${GEN_LIB} ${LIB_DIR_CFG} -j8"
+SPEECH_LIB=1 ${CFG_CLEAN} ${CFG_ALLCLEAN} ${CFG_LST} ${GEN_LIB} ${LIB_DIR_CFG} ${MEMMAP_SEL} -j8"
 
-if [ ${CFG_M55C2_ENABLE} == 1 ]; then
-cp_subsys1_build="T=cp_subsys1 CHIP=$CHIPID ${MCPP_CP1_CFG} CROSS_CORE_CP_SUBSYS1=1 CHIP_SUBSYS_M55C2=1 CP_SUBSYS1_TRC_TO_MCU=1 NOSTD=0 NOAPP=0 USE_MEM_CFG=1 ${CFG_CLEAN} ${CFG_ALLCLEAN} ${CFG_LST} ${GEN_LIB} ${LIB_DIR_CFG} -j8"
+if [ "${CFG_M55C2_ENABLE}" == 1 ]; then
+cp_subsys1_build="T=cp_subsys1 CHIP=$CHIPID ${MCPP_CP1_CFG} CROSS_CORE_CP_SUBSYS1=1 CHIP_SUBSYS_M55C2=1 CP_SUBSYS1_TRC_TO_MCU=1 NOSTD=0 NOAPP=0 USE_MEM_CFG=1 ${CFG_CLEAN} ${CFG_ALLCLEAN} ${CFG_LST} ${GEN_LIB} ${LIB_DIR_CFG} ${MEMMAP_SEL} -j8"
 fi
 
 bth_build_cmd="T=$TARGET_LIST CHIP=$CHIPID  \
@@ -456,19 +471,32 @@ ${CFG_CLEAN} \
 ${CFG_ALLCLEAN} \
 ${IBRT_RELAY_CFG} \
 ${BT_TPORTS_CFG} \
-${CFG_LST} ${GEN_LIB} ${LIB_DIR_CFG} -j8"
+${CFG_LST} ${GEN_LIB} ${LIB_DIR_CFG} ${MEMMAP_SEL} -j8"
 
 if [[ $STEREO_OPEN == "stereo_open" ]];
 then
 cp_subsys_build="${cp_subsys_build} VOICE_ASSIST_STEREO=1 FREEMAN_ENABLED_STERO=1"
 cp_subsys1_build="${cp_subsys1_build} FREEMAN_ENABLED_STERO=1"
 bth_build_cmd="${bth_build_cmd} ${BTH_ANC_ASSIST_CFG} FREEMAN_ENABLED_STERO=1"
+if [ "${CFG_FIR_LMS}" == 1 ]; then
+speech_lib_build="${speech_lib_build} ANC_ASSIST_SUPPORT_FOUR_REF=1 FREEMAN_ENABLED_STERO=1"
+fi
 fi
 
 if [[ $ANC_OPEN == "anc_open" ]];
 then
 cp_subsys_build="${cp_subsys_build} VOICE_ASSIST_ANC=M55 "
 bth_build_cmd="${bth_build_cmd} ${BTH_ANC_CFG} ${BTH_ANC_ASSIST_CFG} VOICE_ASSIST_ANC=M55 "
+
+if [ "${CFG_FIR_LMS}" == 1 ]; then
+ADAPTIVE_ANC_CFG="ENABLE_ADAPTIVE_FF_IIR=1 ENABLE_SERIES_FIR=0 ENABLE_DUAL_ADAPT_FIR=0 ENABLE_ADAPT_ANC_TEST_MODE=0"
+cp_subsys_build="${cp_subsys_build} VOICE_ASSIST_FIR_LMS_ENABLED=1 FIR_ADAPT_ANC_DSP=CP_SUBSYS ${MCPP_CP_CFG} SPEECH_ARMCC_LIB=1 CMSIS_M55_LIB=1 DSP_LIB=0 FIR_LMS_AEC_ENABLED=1 $ADAPTIVE_ANC_CFG "
+if [ "${CFG_FIR_DEBUG}" == 1 ]; then
+FIR_DEBUG_CFG="APP_DEBUG_TOOL=0 AUDIO_DEBUG=1 APP_TRACE_RX_HEAP_SIZE=16000"
+fi
+bth_build_cmd="${bth_build_cmd} OS_DYNAMIC_MEM_SIZE=0xa000 VOICE_ASSIST_FIR_LMS_ENABLED=1 FIR_ADAPT_ANC_DSP=CP_SUBSYS AUDIO_ANC_TT_HW=1 $ADAPTIVE_ANC_CFG $FIR_DEBUG_CFG"
+speech_lib_build="${speech_lib_build} $ADAPTIVE_ANC_CFG "
+fi
 fi
 
 if [[ $U55_OPEN == "u55_open" ]];
@@ -497,7 +525,7 @@ function main_mcu_decode_customer()
         BLE=1 \
         ${CFG_CLEAN} \
         ${CFG_ALLCLEAN} \
-        ${CFG_LST} ${GEN_LIB} ${LIB_DIR_CFG} -j8" 
+        ${CFG_LST} ${GEN_LIB} ${LIB_DIR_CFG} ${MEMMAP_SEL} -j8" 
 }
 
 if [ ! -z "$AUTO_TEST" ]; then
@@ -513,6 +541,11 @@ main_mcu_decode_customer;
 fi
 
 make $bootloader_build
+
+if [ "${CFG_FIR_LMS}" == 1 ]; then
+make $speech_lib_build
+fi
+
 make $cp_subsys_build
 make $cp_subsys1_build
 make $bth_build_cmd
@@ -524,6 +557,12 @@ echo ""
 echo "bootloader:"
 echo "make $bootloader_build"
 echo ""
+
+if [ "${CFG_FIR_LMS}" == 1 ]; then
+echo "speech_lib_build:"
+echo "make $speech_lib_build"
+echo ""
+fi
 
 echo "cp_subsys_build:"
 echo "make $cp_subsys_build"
@@ -562,6 +601,9 @@ fi
 ################################### release script ###################################
 if [[ "${RELEASE}" == "release" ]];
 then
+if [ "${CFG_FIR_LMS}" == 1 ]; then
+make $speech_lib_build GEN_LIB=1 -j8
+fi
 # current build script file only
 EXPORT_FILE_DIR="$EXPORT_FILE_DIR
 `cat <<-EOF

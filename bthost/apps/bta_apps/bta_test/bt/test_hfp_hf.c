@@ -495,6 +495,6 @@ void cmd_bta_hfp_hf_init(void)
         .at_cmd_result_cb = bta_test_hfp_hf_at_cmd_result_cb,
         .custom_at_cmd_cb = bta_test_hfp_hf_custom_at_cmd_cb,
     };
-    bta_hf_register_callbacks(BT_HFP_HF_CB_USER_CUSTOMER, &callbacks);
+    bta_hfp_hf_register_callbacks(BT_PROFILE_CB_USER_CUSTOMER, &callbacks);
     test_register_cmd_table(MODULE_TAG, cmd_item, ARRAY_SIZE(cmd_item));
 }
