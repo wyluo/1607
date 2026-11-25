@@ -352,6 +352,7 @@ ${CFG_LANTENCY} \
 ${MCPP_BTH_CFG} \
 ${LIB_DIR_CFG} \
 ${FS_CFG} \
+${IAP2_CFG} \
 SMF_OPUS_ENABLE=1 \
 POWER_ON_ENTER_TWS_PAIRING_ENABLED=0 NO_WDT=1 CROSS_CORE_HEAP_SIZE=0x12000 APP_TRACE_RX_ENABLE=1 BLE_AUDIO_STEREO_CHAN_OVER_CIS_CNT=0 HOST_GEN_ECDH_KEY=1 \
 OS_TASKCNT=30 AOB_MOBILE_ENABLED=1 BT_SVC_FW_PRODUCT=BT_SVC_FW_PRODUCT_DONGLE IBRT=1 IBRT_UI=1 BT_SOURCE=1 \
@@ -468,9 +469,9 @@ PATCH_EOF
     echo "[patch] ${name}: applied"
 }
 
-if [[ "${PATCH_SKIP}" != "1" ]]; then
-    apply_builtin_patch "demo-build-info-comment"
-fi
+# if [[ "${PATCH_SKIP}" != "1" ]]; then
+#     apply_builtin_patch "demo-build-info-comment"
+# fi
 
 if ((CFG_HIFI == 1)); then
     HIFI_DIR=$(cd "$(dirname "$0")/../.."; pwd)/hifi

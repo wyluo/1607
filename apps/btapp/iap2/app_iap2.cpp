@@ -6,7 +6,9 @@
 #include "iap2_ota.h"
 #include "bta_iap2_api.h"
 #include "iap2_mfi_i2c.h"
+#ifdef BT_SVC_MODULE_TWS_ENABLED
 #include "custom_proto.h"
+#endif
 // Static global variable to store IAP2 information
 static bt_iap2_information_t iap2_info = {0};
 // Global variable to store accessory callbacks
@@ -162,9 +164,6 @@ void ext_accessory_stop_ea_session_cb(uint8_t* addr, uint8_t protocol_id)
  */
 void ext_accessory_data_recv_cb(uint8_t* addr, uint8_t protocol_id, uint16_t data_len, uint8_t* buf)
 {
-    bt_iap2_link_info_t link_info;
-    memcpy(&(link_info.addr.addr), addr, sizeof(bt_bdaddr_t));
-    link_info.type = BT_IAP2_LINK_TYPE_BT;
     // Currently empty implementation - can be extended for data processing
     // example:
     //   // void iap2_diy_protocol_1_recv_handle(const bt_bdaddr_t *addr, uint8_t* buf, uint16_t data_len);
@@ -179,9 +178,14 @@ void ext_accessory_data_recv_cb(uint8_t* addr, uint8_t protocol_id, uint16_t dat
         iap2_ota_recv_data_handle(buf, data_len); // only support one connect, so don't need to enter address
     }
 #endif
+#ifdef BT_SVC_MODULE_TWS_ENABLED
+    bt_iap2_link_info_t link_info;
+    memcpy(&(link_info.addr.addr), addr, sizeof(bt_bdaddr_t));
+    link_info.type = BT_IAP2_LINK_TYPE_BT;
     if (protocol_id == BT_IAP2_DIY_PROTOCOL_1_PROTOCOL_ID) {
         iap2_proto_parse_message(&(link_info.addr.addr), buf, data_len);
     }
+#endif
 }
 
 /**
@@ -190,13 +194,15 @@ void ext_accessory_data_recv_cb(uint8_t* addr, uint8_t protocol_id, uint16_t dat
  */
 void ext_accessory_data_tx_done_cb(uint8_t *addr)
 {
+    // Currently empty implementation - can be extended for tx done handling
+#ifdef BT_SVC_MODULE_TWS_ENABLED
     bt_iap2_link_info_t link_info;
     memcpy(&(link_info.addr.addr), addr, sizeof(bt_bdaddr_t));
     link_info.type = BT_IAP2_LINK_TYPE_BT;
-    // Currently empty implementation - can be extended for tx done handling
     if (iap2_proto_transflag_get()) {
         iap2_proto_send_remain_file(&(link_info.addr.addr));
     }
+#endif
     TRACE(0, "[IAP2][scn:%d] iap2 ea packet tx done", bta_iap2_service_spp_local_channel());
 }
 

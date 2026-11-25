@@ -24,8 +24,8 @@
 #include "hal_timer.h"
 #include "usb_host_uvc.h"
 #include "app_trace_rx.h"
+#if defined(IOS_IAP2_BLUETOOTH) && defined(BT_SVC_MODULE_TWS_ENABLED)
 #include "custom_proto.h"
-#ifdef IOS_IAP2_BLUETOOTH
 #include "bta_iap2_api.h"
 #endif
 #include "bta_tws_ux_api.h"
@@ -114,7 +114,7 @@ static void frame_cb(struct UVC_FRAME_T *frame)
     case UVC_FMT_MJPEG: {
         UVC_TRACE(1, "[%s] get MJPG frames, size=%d,timestamps = %u, time = %u - %u",
                   __func__, frame->size, frame->timestamps, frame->capture_time, frame->capture_time_finished);
-#ifdef IOS_IAP2_BLUETOOTH
+#if defined(IOS_IAP2_BLUETOOTH) && defined(BT_SVC_MODULE_TWS_ENABLED)
         char imagename[MAX_FILE_NAME_LENGTH];
         char side = (bta_tws_get_nv_role() == BT_IBRT_MASTER) ? 'R' : 'L';
         snprintf(imagename, sizeof(imagename), "%c-size:%d-ts:%u.jpg", side, frame->size, frame->timestamps);
@@ -337,7 +337,7 @@ static void app_uvc_task(void const *argument)
                 }
                 uvc_capture_state = UVC_CAPTURE_IDLE;
             }
-#ifdef IOS_IAP2_BLUETOOTH
+#if defined(IOS_IAP2_BLUETOOTH) && defined(BT_SVC_MODULE_TWS_ENABLED)
             // Slave earbud image transfer: when nv_role is slave but ui_role is master,
             // a role switch occurred and the former master (now slave) still needs to send image
             if ((!bta_tws_is_ui_role_switching()) && (bta_tws_get_nv_role() == BT_IBRT_SLAVE) && (bta_tws_get_ui_role() == BT_IBRT_MASTER)) {
@@ -373,7 +373,7 @@ static void app_uvc_task(void const *argument)
                 usb_host_uvc_ctrl(UVC_CTRL_STREAM_OFF);
                 uvc_capture_state = UVC_CAPTURE_IDLE;
             }
-#ifdef IOS_IAP2_BLUETOOTH
+#if defined(IOS_IAP2_BLUETOOTH) && defined(BT_SVC_MODULE_TWS_ENABLED)
             // Slave earbud image transfer: when nv_role is slave but ui_role is master,
             // a role switch occurred and the former master (now slave) still needs to send image
             if ((!bta_tws_is_ui_role_switching()) && (bta_tws_get_nv_role() == BT_IBRT_SLAVE) && (bta_tws_get_ui_role() == BT_IBRT_MASTER)) {
