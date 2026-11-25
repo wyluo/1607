@@ -65,6 +65,7 @@ CHIP=best1607
     echo "rws=1"            build with librws enable for websocket
     echo "websvr=1"         build with websvr enable
     echo "emmc=1"           build with emmc enable
+    echo "psram=1"          build with sip psram enable
     echo ""
 }
 # build param:
@@ -117,6 +118,10 @@ LIBRWS_CFG=""
 WEBSVR=0
 # emmc=0
 EMMC=0
+# psram=0
+APSRAM_ENABLE=0
+APSRAM_SPEED=400
+MEM_USE_BBPLL=0
 
 # upper parmaters will build in , easy to input some cmd
 input_param_check() {
@@ -321,6 +326,14 @@ do
     fi
     if [ $arg == "emmc=1" ];then
         EMMC=1
+    fi
+    if [ $arg == "psram=1" ];then
+        APSRAM_ENABLE=1
+        BOOT_CODE_IN_RAM=0
+        MEM_USE_BBPLL=1
+    fi
+    if [ ! -z $(echo $arg | grep '^apsram_speed=') ];then
+        APSRAM_SPEED=$(echo $arg | cut -d= -f2)
     fi
 
     input_param_check "$arg"
@@ -567,6 +580,9 @@ echo HW_ENCRY_CFG=$HW_ENCRY_CFG
 echo CFG_MALINKER=$CFG_MALINKER
 echo CFG_WEBSVR=$CFG_WEBSVR
 echo CFG_EMMC=$CFG_EMMC
+echo APSRAM_ENABLE=$APSRAM_ENABLE
+echo APSRAM_SPEED=$APSRAM_SPEED
+echo MEM_USE_BBPLL=$MEM_USE_BBPLL
 echo CFG_PMU=$CFG_PMU
 echo M55C2_SYS_CFG=$M55C2_SYS_CFG
 echo SYS_FIR_CFG=$SYS_FIR_CFG
@@ -592,6 +608,7 @@ fi
 BUILD_COMMON_CMD="BTH_AS_MAIN_MCU=$BTH_AS_MAIN_MCU CHIP_SUBSYS=$CHIP_SUBSYS FLASH_SIZE=$FLASH_SIZE
     USE_MEM_CFG=1 DEBUG_PORT=1 UART0_IOMUX_INDEX=4 TRACE_BAUD_RATE=2000000 TRACE_BUF_SIZE=32768
     LIBMBEDTLS=1 HW_CHECKSUM_EN=0 NO_PWRKEY=0 AIOT_FACTORY_EN=1 GPIO_WAKEUP_ENABLE=1 UTILS_ESHELL_EN=$UTILS_ESHELL_EN
+    APSRAM_ENABLE=$APSRAM_ENABLE BOOT_CODE_IN_RAM=$BOOT_CODE_IN_RAM APSRAM_SPEED=$APSRAM_SPEED MEM_USE_BBPLL=$MEM_USE_BBPLL
     IGNORE_POWER_ON_KEY_DURING_BOOT_UP=1 GEN_LIB=$GEN_LIB SDK=$SDK SECURE_BOOT=$SECURE_BOOT WIFI_TWS=1 RTOS_IN_RAM=1
     BES_LIB_DIR=lib/bes/$CHIP/$CUST_LIB_DIR/m55c0/"
 
