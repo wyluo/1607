@@ -20,6 +20,7 @@
 extern "C" {
 #endif
 
+#define WIFI_P2P_MODE                      2
 #define WIFI_SOFTAP_MODE                   1
 #define WIFI_STA_MODE                      0
 void vow_user_config_rate_policy(int sta_ap_type);

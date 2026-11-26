@@ -16,6 +16,7 @@
 
 /*****************************header include********************************/
 #include "stdio.h"
+#include "stdlib.h"
 #include "hal_timer.h"
 #include "gsound_dbg.h"
 #include "gsound_custom.h"
@@ -33,15 +34,21 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+/************************private macro defination***************************/
+#define ALIGN_SIZE    (16)
+
 /************************private type defination****************************/
 
 /**********************private function declearation************************/
 
 /************************private variable defination************************/
 extern HW_EXTERNAL_CONTEXT_T EHWctx;
-static uint8_t __attribute__((aligned(16))) hwModelText[GSOUND_MAX_HOTWORD_MODEL_TEXT_BUFFER_SIZE] = {0,};
-
-/************************private macro defination***************************/
+#ifdef GSOUND_STATIC_MALLOC
+static uint8_t __attribute__((aligned(ALIGN_SIZE))) hwModelText[GSOUND_MAX_HOTWORD_MODEL_TEXT_BUFFER_SIZE] = {0,};
+#else
+static uint8_t *hwModelText = NULL;
+#endif
 
 /****************************function defination****************************/
 bool gsound_custom_hotword_if_allow_process(void)
@@ -66,7 +73,20 @@ uint8_t *gsound_custom_hotword_get_cache_pcm_buff(void)
 
 uint8_t *gsound_custom_hotword_get_hw_buff(void)
 {
+#ifdef GSOUND_STATIC_MALLOC
     return hwModelText;
+#else
+    if (!hwModelText)
+    {
+        hwModelText = (uint8_t *)malloc(GSOUND_MAX_HOTWORD_MODEL_TEXT_BUFFER_SIZE + ALIGN_SIZE - 1);
+        if (!hwModelText) {
+            GLOG_E("%s err:: malloc hwModelText failed!!!", __func__);
+            return NULL;
+        }
+        hwModelText = (uint8_t *)(((uint32_t)hwModelText + ALIGN_SIZE - 1) & ~(uint32_t)(ALIGN_SIZE - 1));
+    }
+    return hwModelText;
+#endif
 }
 
 void gsound_custom_hotword_external_detect_kws_process(uint8_t * rawDataBuf, uint32_t rawDataLen)

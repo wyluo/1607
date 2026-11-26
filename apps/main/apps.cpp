@@ -63,6 +63,8 @@
 
 #ifdef CFG_APP_OTAC
 #include "ota_app.h"
+#elif defined(USB_HID_DIRECT_HEADSET_OTA_ENABLE)
+#include "app_usb_earbud_ota.h"
 #endif
 
 #ifdef APP_UART_BRIDGE_MODULE
@@ -2454,6 +2456,8 @@ int app_init(void)
 
 #ifdef CFG_APP_OTAC
         ota_app_init();
+#elif defined(USB_HID_DIRECT_HEADSET_OTA_ENABLE)
+        app_usb_earbud_ota_init();
 #endif
 
 #if defined(IBRT)
@@ -2577,6 +2581,8 @@ int app_init(void)
 
 #ifdef CFG_APP_OTAC
             ota_app_init();
+#elif defined(USB_HID_DIRECT_HEADSET_OTA_ENABLE)
+            app_usb_earbud_ota_init();
 #endif
 
 #ifdef __INTERCONNECTION__

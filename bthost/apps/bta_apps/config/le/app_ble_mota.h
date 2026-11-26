@@ -19,7 +19,7 @@ typedef enum
 {
     APP_MOTA_CCC_CHANGED = 0,
     APP_MOTA_DIS_CONN_EVENT,
-    APP_MOTA_RECEVICE_DATA,
+    APP_MOTA_RECEIVE_DATA,
     APP_MOTA_MTU_UPDATE,
     APP_MOTA_SEND_DONE,
 } APP_MOTA_EVENT_TYPE_E;
@@ -48,8 +48,8 @@ void app_ble_mota_init(void);
 void app_ble_mota_deinit(void);
 void app_mota_event_reg(app_mota_event_callback cb);
 void app_mota_event_unreg(void);
-bool app_mota_send_notification(uint16_t connhdl, uint8_t *data, uint32_t len);
-bool app_mota_send_indication(uint16_t connhdl, uint8_t *data, uint32_t len);
+bool app_mota_send_notification(uint16_t connhdl, const uint8_t *data, uint32_t len);
+bool app_mota_send_indication(uint16_t connhdl, const uint8_t *data, uint32_t len);
 
 #endif /* CFG_APP_OTAC */
 

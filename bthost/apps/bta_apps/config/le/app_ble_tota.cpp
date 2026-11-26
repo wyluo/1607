@@ -240,7 +240,8 @@ bool app_tota_send_notification(uint16_t connhdl, uint8_t *data, uint32_t len)
     int status = 0;
     bt_gatt_char_notify_t val_ntf = {0};
 
-    if (connhdl == BT_INVALID_HANDLE)
+    if (connhdl == BT_INVALID_HANDLE ||
+        data == NULL || len == 0 || len > UINT16_MAX)
     {
         return false;
     }
@@ -258,7 +259,8 @@ bool app_tota_send_indication(uint16_t connhdl, uint8_t *data, uint32_t len)
     int status = 0;
     bt_gatt_char_notify_t val_ind = {0};
 
-    if (connhdl == BT_INVALID_HANDLE)
+    if (connhdl == BT_INVALID_HANDLE ||
+        data == NULL || len == 0 || len > UINT16_MAX)
     {
         return false;
     }

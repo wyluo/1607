@@ -90,8 +90,6 @@ struct sco_switch_background_evt_t
 
 #define HCI_DBG_SCO_SWITCH_RESULT_EVT_SUBCODE         0x2a
 
-
-
 //ext_opcode for reserved vendor event
 //HCI_DBG_LMP_RESERVED_EVT_SUBCODE
 #define HCI_BLOCK_CHANNEL_REPORT_EXT_OPCODE    0x1

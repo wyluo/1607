@@ -7,10 +7,11 @@
  * report ID, one target role byte, and a fragment of a TOTA frame. The target
  * role byte is repeated on every report while a TOTA frame is fragmented.
  * Role 'D' is handled by the Dongle OTA state machine and role 'M' is relayed
- * to the connected earbud through OTAC.
+ * to the connected earbud through OTAC. In direct headset builds, role 'M'
+ * aliases the existing local 'D' route; no OTAC client is required.
  *
  ****************************************************************************/
-#if defined(CFG_APP_OTAC) && defined(USB_HID_COMMAND_ENABLE)
+#if (defined(CFG_APP_OTAC) || defined(USB_HID_DIRECT_HEADSET_OTA_ENABLE)) && defined(USB_HID_COMMAND_ENABLE)
 
 #include "app_usb_earbud_ota.h"
 
@@ -22,7 +23,11 @@
 #include "cmsis_os.h"
 #include "cqueue.h"
 #include "hal_trace.h"
+#ifdef CFG_APP_OTAC
 #include "ota_app.h"
+#else
+#include "ota_bes.h"
+#endif
 #include "ota_control.h"
 #include "usb_hid_app.h"
 
@@ -47,18 +52,18 @@
 #define USB_TOTA_ROLE_EARBUD                   0x4D
 #define USB_TOTA_ROLE_SLAVE_UNSUPPORTED        0x53
 
-typedef enum
+enum USB_TOTA_ROUTE_T
 {
     USB_TOTA_ROUTE_NONE = 0,
     USB_TOTA_ROUTE_DONGLE,
     USB_TOTA_ROUTE_EARBUD,
-} USB_TOTA_ROUTE_E;
+};
 
-typedef struct __attribute__((packed))
+struct __attribute__((packed)) USB_TOTA_GATEWAY_TX_HEADER_T
 {
     uint16_t len;
     uint8_t release_route;
-} USB_TOTA_GATEWAY_TX_HEADER_T;
+};
 
 static uint8_t usb_tota_gateway_rx_storage[USB_TOTA_GATEWAY_RX_QUEUE_SIZE];
 static CQueue usb_tota_gateway_rx_queue;
@@ -69,17 +74,17 @@ static uint16_t usb_tota_gateway_rx_frame_len;
 static uint16_t usb_tota_gateway_rx_frame_expected_len;
 static osThreadId usb_tota_gateway_rx_thread_id = NULL;
 static osTimerId usb_tota_gateway_session_timer_id = NULL;
-static USB_TOTA_ROUTE_E usb_tota_gateway_route = USB_TOTA_ROUTE_NONE;
+static enum USB_TOTA_ROUTE_T usb_tota_gateway_route = USB_TOTA_ROUTE_NONE;
 static bool usb_tota_gateway_route_claimed = false;
 static bool usb_tota_gateway_initialized = false;
 
 static void usb_tota_gateway_rx_thread(const void *argument);
 static void usb_tota_gateway_session_timeout(void const *argument);
-static bool usb_tota_gateway_send_ota_upstream(uint8_t *data, uint32_t len);
+static bool usb_tota_gateway_send_ota_upstream(const uint8_t *data, uint16_t len);
 static bool usb_tota_gateway_send_ota_data(uint8_t *data, uint32_t len);
 static void usb_tota_gateway_process_tx_queue(void);
 static bool usb_tota_gateway_get_requested_route(
-    uint8_t role, USB_TOTA_ROUTE_E *requested);
+    uint8_t role, enum USB_TOTA_ROUTE_T *requested);
 static bool usb_tota_gateway_append_hid_data(const uint8_t *data,
                                              uint16_t len,
                                              uint16_t *complete_len);
@@ -88,10 +93,10 @@ osThreadDef(usb_tota_gateway_rx_thread, osPriorityNormal, 1, 4096,
             "usb_tota_gateway");
 osTimerDef(usb_tota_gateway_session_timer, usb_tota_gateway_session_timeout);
 
-static USB_TOTA_ROUTE_E usb_tota_gateway_get_route(void)
+static enum USB_TOTA_ROUTE_T usb_tota_gateway_get_route(void)
 {
     uint32_t lock = int_lock();
-    USB_TOTA_ROUTE_E route = usb_tota_gateway_route;
+    enum USB_TOTA_ROUTE_T route = usb_tota_gateway_route;
     int_unlock(lock);
     return route;
 }
@@ -108,7 +113,7 @@ static void usb_tota_gateway_touch_session(void)
 static void usb_tota_gateway_release_route(void)
 {
     uint32_t lock = int_lock();
-    USB_TOTA_ROUTE_E route = usb_tota_gateway_route;
+    enum USB_TOTA_ROUTE_T route = usb_tota_gateway_route;
     bool route_claimed = usb_tota_gateway_route_claimed;
     usb_tota_gateway_route = USB_TOTA_ROUTE_NONE;
     usb_tota_gateway_route_claimed = false;
@@ -125,18 +130,24 @@ static void usb_tota_gateway_release_route(void)
     usb_tota_gateway_rx_frame_expected_len = 0;
     int_unlock(lock);
 
+#ifdef CFG_APP_OTAC
     if (route_claimed && route == USB_TOTA_ROUTE_DONGLE) {
         ota_app_release_local_ota();
     } else if (route_claimed && route == USB_TOTA_ROUTE_EARBUD) {
         ota_app_clear_relay_source(usb_tota_gateway_send_ota_upstream);
     }
+#else
+    if (route_claimed && route == USB_TOTA_ROUTE_DONGLE) {
+        ota_control_reset_env(false);
+    }
+#endif
 
     app_tota_store_reset();
     app_tota_ctrl_reset();
     tota_rx_queue_deinit();
 }
 
-static bool usb_tota_gateway_select_route(USB_TOTA_ROUTE_E requested)
+static bool usb_tota_gateway_select_route(enum USB_TOTA_ROUTE_T requested)
 {
     uint32_t lock = int_lock();
     bool selected = usb_tota_gateway_route == USB_TOTA_ROUTE_NONE ||
@@ -156,7 +167,7 @@ static bool usb_tota_gateway_select_route(USB_TOTA_ROUTE_E requested)
 static bool usb_tota_gateway_claim_selected_route(void)
 {
     uint32_t lock = int_lock();
-    USB_TOTA_ROUTE_E route = usb_tota_gateway_route;
+    enum USB_TOTA_ROUTE_T route = usb_tota_gateway_route;
     bool route_claimed = usb_tota_gateway_route_claimed;
     int_unlock(lock);
 
@@ -167,6 +178,7 @@ static bool usb_tota_gateway_claim_selected_route(void)
         return true;
     }
 
+#ifdef CFG_APP_OTAC
     bool acquired = false;
     if (route == USB_TOTA_ROUTE_DONGLE) {
         acquired = ota_app_try_claim_local_ota();
@@ -174,6 +186,11 @@ static bool usb_tota_gateway_claim_selected_route(void)
         acquired = ota_app_set_relay_source(
             usb_tota_gateway_send_ota_upstream);
     }
+
+#else
+    bool acquired = route == USB_TOTA_ROUTE_DONGLE &&
+                    !app_is_in_ota_mode() && !ota_is_in_progress();
+#endif
 
     bool keep_acquired = false;
     if (acquired) {
@@ -186,6 +203,7 @@ static bool usb_tota_gateway_claim_selected_route(void)
         int_unlock(lock);
     }
 
+#ifdef CFG_APP_OTAC
     if (acquired && !keep_acquired) {
         if (route == USB_TOTA_ROUTE_DONGLE) {
             ota_app_release_local_ota();
@@ -193,6 +211,7 @@ static bool usb_tota_gateway_claim_selected_route(void)
             ota_app_clear_relay_source(usb_tota_gateway_send_ota_upstream);
         }
     }
+#endif
     return keep_acquired;
 }
 
@@ -229,7 +248,7 @@ static bool usb_tota_gateway_send_ota_data(uint8_t *data, uint32_t len)
     return app_tota_send_data(OP_TOTA_OTA, data, len);
 }
 
-static bool usb_tota_gateway_send_ota_upstream(uint8_t *data, uint32_t len)
+static bool usb_tota_gateway_send_ota_upstream(const uint8_t *data, uint16_t len)
 {
     if (data == NULL || len == 0 ||
         len > USB_TOTA_GATEWAY_TX_MAX_DATA_SIZE) {
@@ -238,12 +257,12 @@ static bool usb_tota_gateway_send_ota_upstream(uint8_t *data, uint32_t len)
         return false;
     }
 
-    USB_TOTA_GATEWAY_TX_HEADER_T header;
-    header.len = (uint16_t)len;
+    struct USB_TOTA_GATEWAY_TX_HEADER_T header;
+    header.len = len;
     header.release_route = usb_tota_gateway_is_apply_response(data, len);
     if (header.release_route &&
         usb_tota_gateway_get_route() == USB_TOTA_ROUTE_DONGLE) {
-        bool sent = usb_tota_gateway_send_ota_data(data, len);
+        bool sent = usb_tota_gateway_send_ota_data((uint8_t *)data, len);
         if (sent) {
             usb_tota_gateway_touch_session();
         }
@@ -253,9 +272,8 @@ static bool usb_tota_gateway_send_ota_upstream(uint8_t *data, uint32_t len)
 
     uint32_t record_len = sizeof(header) + len;
     uint32_t lock = int_lock();
-    if (AvailableOfCQueue(&usb_tota_gateway_tx_queue) <
-        (int)record_len) {
-        int available = AvailableOfCQueue(&usb_tota_gateway_tx_queue);
+    int available = AvailableOfCQueue(&usb_tota_gateway_tx_queue);
+    if (available < (int)record_len) {
         int_unlock(lock);
         USB_TOTA_GATEWAY_LOG_E("tx queue overflow available=%d len=%u",
                                available, (unsigned int)len);
@@ -266,7 +284,7 @@ static bool usb_tota_gateway_send_ota_upstream(uint8_t *data, uint32_t len)
     int32_t ret = EnCQueue(&usb_tota_gateway_tx_queue,
                            (CQItemType *)&header, sizeof(header));
     if (ret == CQ_OK) {
-        ret = EnCQueue(&usb_tota_gateway_tx_queue, data, len);
+        ret = EnCQueue(&usb_tota_gateway_tx_queue, (CQItemType *)data, len);
     }
     int_unlock(lock);
     if (ret != CQ_OK) {
@@ -285,7 +303,12 @@ static bool usb_tota_gateway_send_ota_upstream(uint8_t *data, uint32_t len)
 static void usb_tota_gateway_send_local_ota_response(uint8_t *data,
                                                       uint32_t len)
 {
-    (void)usb_tota_gateway_send_ota_upstream(data, len);
+    if (len > UINT16_MAX) {
+        USB_TOTA_GATEWAY_LOG_E("local OTA response too long len=%u",
+                               (unsigned int)len);
+        return;
+    }
+    (void)usb_tota_gateway_send_ota_upstream(data, (uint16_t)len);
 }
 
 static void usb_tota_gateway_send_route_error(
@@ -301,7 +324,7 @@ void app_usb_earbud_ota_handle_tota_ota(uint8_t *data, uint32_t len)
         return;
     }
 
-    USB_TOTA_ROUTE_E route = usb_tota_gateway_get_route();
+    enum USB_TOTA_ROUTE_T route = usb_tota_gateway_get_route();
     if (route == USB_TOTA_ROUTE_NONE) {
         USB_TOTA_GATEWAY_LOG_E("OTA packet has no target role");
         usb_tota_gateway_send_route_error(TOTA_INVALID_DATA_PACKET);
@@ -324,6 +347,7 @@ void app_usb_earbud_ota_handle_tota_ota(uint8_t *data, uint32_t len)
         return;
     }
 
+#ifdef CFG_APP_OTAC
     if (!ota_app_is_relay_source(usb_tota_gateway_send_ota_upstream) ||
         !ota_app_relay_packet(usb_tota_gateway_send_ota_upstream,
                               data, (uint16_t)len)) {
@@ -332,6 +356,7 @@ void app_usb_earbud_ota_handle_tota_ota(uint8_t *data, uint32_t len)
         usb_tota_gateway_release_route();
         usb_tota_gateway_send_route_error(TOTA_CMD_HANDLING_FAILED);
     }
+#endif
 }
 
 bool app_usb_earbud_ota_send_tota_frame(uint8_t *data, uint16_t len)
@@ -377,16 +402,16 @@ static void usb_tota_gateway_receive_hid_report(uint8_t *data, uint16_t len)
 
     lock = int_lock();
     uint16_t queued = LengthOfCQueue(&usb_tota_gateway_rx_queue);
-    uint16_t free = AvailableOfCQueue(&usb_tota_gateway_rx_queue);
+    uint16_t free_len = AvailableOfCQueue(&usb_tota_gateway_rx_queue);
     int_unlock(lock);
     int32_t signal_ret = osSignalSet(usb_tota_gateway_rx_thread_id,
                                      USB_TOTA_GATEWAY_RX_SIGNAL);
     USB_TOTA_GATEWAY_LOG_I(" HID RX queued ret=%d queued=%d free=%d signal_prev_or_err=%d",
-                           (int)ret, (int)queued, (int)free, (int)signal_ret);
+                           (int)ret, (int)queued, (int)free_len, (int)signal_ret);
 }
 
 static bool usb_tota_gateway_get_requested_route(
-    uint8_t role, USB_TOTA_ROUTE_E *requested)
+    uint8_t role, enum USB_TOTA_ROUTE_T *requested)
 {
     if (requested == NULL) {
         return false;
@@ -395,7 +420,11 @@ static bool usb_tota_gateway_get_requested_route(
     if (role == USB_TOTA_ROLE_DONGLE) {
         *requested = USB_TOTA_ROUTE_DONGLE;
     } else if (role == USB_TOTA_ROLE_EARBUD) {
+#ifdef USB_HID_DIRECT_HEADSET_OTA_ENABLE
+        *requested = USB_TOTA_ROUTE_DONGLE;
+#else
         *requested = USB_TOTA_ROUTE_EARBUD;
+#endif
     } else if (role == USB_TOTA_ROLE_SLAVE_UNSUPPORTED) {
         USB_TOTA_GATEWAY_LOG_E("slave role is not supported");
         usb_tota_gateway_send_route_error(TOTA_INVALID_DATA_PACKET);
@@ -501,7 +530,7 @@ static void usb_tota_gateway_process_queue(void)
                                (unsigned int)report[5], (unsigned int)report[6],
                                (unsigned int)report[7]);
 
-        USB_TOTA_ROUTE_E requested = USB_TOTA_ROUTE_NONE;
+        enum USB_TOTA_ROUTE_T requested = USB_TOTA_ROUTE_NONE;
         if (!usb_tota_gateway_get_requested_route(report[0], &requested)) {
             usb_tota_gateway_release_route();
             continue;
@@ -542,7 +571,7 @@ static void usb_tota_gateway_process_queue(void)
 static void usb_tota_gateway_process_tx_queue(void)
 {
     while (true) {
-        USB_TOTA_GATEWAY_TX_HEADER_T header;
+        struct USB_TOTA_GATEWAY_TX_HEADER_T header;
         uint8_t data[USB_TOTA_GATEWAY_TX_MAX_DATA_SIZE];
         uint32_t lock = int_lock();
         uint16_t available = LengthOfCQueue(&usb_tota_gateway_tx_queue);
@@ -636,6 +665,7 @@ void app_usb_earbud_ota_init(void)
     ASSERT(usb_tota_gateway_rx_thread_id,
            "create USB TOTA gateway thread failed");
 
+    tota_common_init();
     tota_set_connect_status(TOTA_CONNECTED);
     tota_set_connect_path(APP_TOTA_VIA_USB);
     app_usb_hid_ota_receive_data_register(
@@ -644,4 +674,4 @@ void app_usb_earbud_ota_init(void)
     USB_TOTA_GATEWAY_LOG_I(" initialized roles D/M, slave rejected");
 }
 
-#endif /* CFG_APP_OTAC && USB_HID_COMMAND_ENABLE */
+#endif /* USB HID TOTA gateway */

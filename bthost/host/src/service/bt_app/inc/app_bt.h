@@ -96,6 +96,15 @@ enum BT_PAIR_TYPE
 //HCI_DBG_LMP_RESERVED_EVT_SUBCODE
 #define HCI_BLOCK_CHANNEL_REPORT_EXT_OPCODE    0x1
 
+//afh channel map report, carried by HCI_DBG_LMP_RESERVED_EVT_SUBCODE(0x0B):
+//packet: 04 ff len | sub_opcode(0x0B) len(0x0A) link_id map[10] reserved[8]
+//map: 2 bits per channel pair, 01=good, 11=bad
+//all good = 0x55, all bad = 0xFF
+//sent by the slave when the channel classification is changed
+#define HCI_AFH_CHNMAP_REPORT_MAP_LEN                 10
+#define HCI_AFH_CHNMAP_REPORT_GOOD_PAIR               0x1
+#define HCI_AFH_CHNMAP_REPORT_BAD_PAIR                0x3
+
 // type: ACL_CONNECT/ACL_DISCONNECT event;
 // addr: peer device address;
 // para: event reason. For ACL_CONNECT event, it is acl link status reason; For ACL_DISCONNECT event, it is disconnect

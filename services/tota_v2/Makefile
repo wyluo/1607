@@ -84,7 +84,7 @@ subdir-ccflags-y += -Iplatform/drivers/ana \
                     -Iservices/nv_section/aud_section \
                     -Iservices/nv_section/include
 
-ifeq ($(CFG_APP_OTAC),1)
+ifneq ($(filter 1,$(CFG_APP_OTAC) $(USB_HID_DIRECT_HEADSET_OTA_ENABLE)),)
 subdir-ccflags-y += -Iapps/ota_app -Itests/anc_usb
 endif
 

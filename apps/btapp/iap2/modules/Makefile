@@ -8,4 +8,3 @@ endif
 ifeq ($(BT_SVC_MODULE_TWS_ENABLED),1)
 obj-y += custom_proto/
 endif
-

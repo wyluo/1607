@@ -86,7 +86,7 @@ typedef enum
     // SPDIF audio path
     BTA_DONGLE_DATA_PATH_SPDIF,
     // User customized audio path
-    BTA_DONGLE_DATA_PATH_USER,
+    BTA_DONGLE_DATA_PATH_CUSTOM,
     // MAX audio path
     BTA_DONGLE_DATA_PATH_MAX,
 } BTA_DONGLE_DATA_PATH_TYPE_E;
@@ -505,15 +505,38 @@ typedef struct
     uint8_t source: 1;
     // Enable data receive
     uint8_t sink: 1;
-    // Group ID where the stream is located,
-    // only output_type = BTA_DONGLE_DATA_PATH_LEA_UC valid
-    uint8_t cig_id;
+    // Dongle stream additional param
+    union
+    {
+        // Only stream output_type == BTA_DONGLE_DATA_PATH_LEA_UC valid
+        struct
+        {
+            // Group ID where the stream is located,
+            uint8_t cig_id;
+            // Context type in enable metadata streaming context
+            uint16_t context_type;
+            // Skip re codec cfg ase if ase is in state >= Codec cfg
+            bool skip_reconfig_ase;
+        } lea_uc;
+    };
 } bta_dongle_stream_start_param_t;
 
 typedef struct
 {
     // Remote device bluetooth address
     uint8_t addr[6];
+    // Dongle stream additional param
+    union
+    {
+        // Only stream output_type == BTA_DONGLE_DATA_PATH_LEA_UC valid
+        struct
+        {
+            // Stop the source direction stream (dongle -> device downlink)
+            uint8_t source: 1;
+            // Stop the sink direction stream (device mic -> dongle uplink)
+            uint8_t sink: 1;
+        } lea_uc;
+    };
 } bta_dongle_stream_stop_param_t;
 
 typedef struct
@@ -702,5 +725,18 @@ void bta_dongle_ble_register_event_callback(bt_ble_core_evt_handler_func cb);
  ***************************************************************************
  */
 void bta_dongle_ble_unregister_event_callback(bt_ble_core_evt_handler_func cb);
+
+/**
+ ***************************************************************************
+ * @brief Set le abs volume to peer device
+ * @param[in]  ble_addr : BLE address of the connected device,
+ *                        if null, means all connected devices
+ * @param[in]  tx : Tx direction or Rx direction volume
+ * @param[in]  local_vol : Local volume, range [0, DAC VOL MAX]
+ * @param[out] : none
+ * @return: error code, @see BTA_DONGLE_ERROR_CODE_E
+ ***************************************************************************
+ */
+int bta_dongle_lea_uc_stream_vol_set(const uint8_t *ble_addr, bool tx, uint8_t local_vol);
 
 #endif //__BTA_DONGLE_H__

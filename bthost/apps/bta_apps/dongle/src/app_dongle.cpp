@@ -213,7 +213,7 @@ static void app_dongle_prepare_path_param(uint8_t type, bta_dongle_path_param_u*
         case BTA_DONGLE_DATA_PATH_AMIC:
         case BTA_DONGLE_DATA_PATH_DMIC:
         case BTA_DONGLE_DATA_PATH_SPDIF:
-        case BTA_DONGLE_DATA_PATH_USER:
+        case BTA_DONGLE_DATA_PATH_CUSTOM:
         {
             param->af.capture_bits_byte = APP_BT_DONGLE_RX_BITS_BYTE;
             param->af.capture_ch_num = APP_BT_DONGLE_RX_CHANNEL_NUM;
@@ -423,7 +423,9 @@ void app_dongle_event_cb(bta_dongle_event_t* event)
             memcpy(stream_param.addr, event->param.dev_conn.addr, 6);
             stream_param.source = APP_BT_DONGLE_SOURCE;
             stream_param.sink   = APP_BT_DONGLE_SINK;
-            stream_param.cig_id = 0;
+            stream_param.lea_uc.cig_id = 0;
+            // Default use dongle internal context bf
+            stream_param.lea_uc.context_type = 0x0000;
             bta_dongle_stream_start(&stream_param);
         }
         break;
@@ -434,6 +436,8 @@ void app_dongle_event_cb(bta_dongle_event_t* event)
                 event->param.dev_disconn.status);
             DUMP8("%02x ", event->param.dev_disconn.addr, 6);
             memcpy(stream_stop_param.addr,event->param.dev_disconn.addr,6);
+            stream_stop_param.lea_uc.sink = true;
+            stream_stop_param.lea_uc.source = true;
             app_dongle_pairing_check();
             bta_dongle_stream_stop(&stream_stop_param);
             /* The lower layer may disable AFH assess on disconnect. Dongle has
@@ -503,7 +507,9 @@ void app_dongle_dev_start_stream(uint8_t* addr)
     memcpy(stream_param.addr, addr, sizeof(stream_param.addr));
     stream_param.source = 1;
     stream_param.sink   = 1;
-    stream_param.cig_id = 0;
+    stream_param.lea_uc.cig_id = 0;
+    // Default use dongle internal context bf
+    stream_param.lea_uc.context_type = 0x0000;
     bta_dongle_stream_start(&stream_param);
 }
 
@@ -512,6 +518,8 @@ void app_dongle_dev_stop_stream(uint8_t* addr)
     bta_dongle_stream_stop_param_t stream_stop_param = {0};
 
     memcpy(stream_stop_param.addr, addr, sizeof(stream_stop_param.addr));
+    stream_stop_param.lea_uc.sink = true;
+    stream_stop_param.lea_uc.source = true;
     bta_dongle_stream_stop(&stream_stop_param);
 }
 

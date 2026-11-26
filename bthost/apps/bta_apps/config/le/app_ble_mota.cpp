@@ -8,9 +8,9 @@
  ****************************************************************************/
 #if defined(CFG_APP_OTAC) && defined(BLE_HOST_SUPPORT)
 
-#include "bta_gatt_api.h"
-
 #include <cstddef>
+
+#include "bta_gatt_api.h"
 
 #include "app_ble_mota.h"
 
@@ -27,7 +27,8 @@ typedef enum
 typedef struct
 {
     bool initialized;
-    bool ntf_enabled[BLE_CONNECTION_MAX];
+    uint16_t cccd_config[BLE_CONNECTION_MAX];
+    uint16_t connhdl[BLE_CONNECTION_MAX];
     app_mota_event_callback event_cb;
 } app_ble_mota_env_t;
 
@@ -67,7 +68,7 @@ static bool ble_mota_server_callback(bt_gatt_svc_t *svc,
             }
             if (app_mota_env.event_cb)
             {
-                cb_param.event_type = APP_MOTA_RECEVICE_DATA;
+                cb_param.event_type = APP_MOTA_RECEIVE_DATA;
                 cb_param.param.receive_data.data_len = p->value_len;
                 cb_param.param.receive_data.data = (uint8_t *)p->value;
                 app_mota_env.event_cb(&cb_param);
@@ -85,13 +86,15 @@ static bool ble_mota_server_callback(bt_gatt_svc_t *svc,
             }
             uint16_t config = (uint16_t)p->value[0] |
                               ((uint16_t)p->value[1] << 8);
-            app_mota_env.ntf_enabled[svc->con_idx] =
-                (config & BT_GATT_CCCD_NOTIFICATION) != 0;
+            app_mota_env.connhdl[svc->con_idx] = svc->connhdl;
+            app_mota_env.cccd_config[svc->con_idx] = config &
+                (BT_GATT_CCCD_NOTIFICATION | BT_GATT_CCCD_INDICATION);
             if (app_mota_env.event_cb)
             {
                 cb_param.event_type = APP_MOTA_CCC_CHANGED;
                 cb_param.param.ntf_en =
-                    app_mota_env.ntf_enabled[svc->con_idx];
+                    (app_mota_env.cccd_config[svc->con_idx] &
+                     BT_GATT_CCCD_NOTIFICATION) != 0;
                 app_mota_env.event_cb(&cb_param);
             }
             return true;
@@ -99,11 +102,14 @@ static bool ble_mota_server_callback(bt_gatt_svc_t *svc,
         case BT_GATTS_EVENT_DESC_READ:
         {
             bt_gatts_desc_read_t *p = param.desc_read;
-            uint16_t cccd_config = app_mota_env.ntf_enabled[svc->con_idx] ?
-                                   BT_GATT_CCCD_NOTIFICATION : 0;
+            uint16_t cccd_config = app_mota_env.cccd_config[svc->con_idx];
+            uint8_t cccd_le[sizeof(uint16_t)] =
+            {
+                (uint8_t)(cccd_config & 0xFF),
+                (uint8_t)(cccd_config >> 8),
+            };
             bta_gatts_send_read_rsp(svc->connhdl, p->token, 0,
-                                    (uint8_t *)&cccd_config,
-                                    sizeof(cccd_config));
+                                    cccd_le, sizeof(cccd_le));
             return true;
         }
         case BT_GATTS_EVENT_NTF_TX_DONE:
@@ -129,7 +135,7 @@ static bool ble_mota_server_callback(bt_gatt_svc_t *svc,
         }
         case BT_GATTS_EVENT_CONN_CLOSED:
         {
-            app_mota_env.ntf_enabled[svc->con_idx] = false;
+            app_mota_env.cccd_config[svc->con_idx] = 0;
             if (app_mota_env.event_cb)
             {
                 cb_param.event_type = APP_MOTA_DIS_CONN_EVENT;
@@ -156,6 +162,10 @@ static const bt_gatt_attr_t *app_ble_mota_build_attr_list(uint8_t *attr_size)
 
     if (app_mota_env.initialized)
     {
+        if (attr_size)
+        {
+            *attr_size = APP_BLE_MOTA_ATTR_TYPE_MAX;
+        }
         return ble_mota_attr_list;
     }
 
@@ -166,7 +176,7 @@ static const bt_gatt_attr_t *app_ble_mota_build_attr_list(uint8_t *attr_size)
                              &ble_mota_attr_mem[APP_BLE_MOTA_ATTR_TYPE_SERVICE]);
 
     attr_info.attr_prop = BT_GATT_PROP_WR_REQ | BT_GATT_PROP_WR_CMD |
-                          BT_GATT_PROP_NTF_PROP;
+                          BT_GATT_PROP_NTF_PROP | BT_GATT_PROP_IND_PROP;
     attr_info.attr_uuid = ble_mota_character_uuid_128_le;
     ble_mota_attr_list[APP_BLE_MOTA_ATTR_TYPE_CHARACTER] =
         bta_gatts_build_attr(BT_ATTR_TYPE_CHARACTER, &attr_info,
@@ -211,6 +221,12 @@ void app_ble_mota_deinit(void)
     }
     bta_gatts_unregister_service(app_ble_mota_build_attr_list(NULL));
     app_mota_env.initialized = false;
+    for (uint8_t conidx = 0; conidx < BLE_CONNECTION_MAX; conidx++)
+    {
+        app_mota_env.cccd_config[conidx] = 0;
+        app_mota_env.connhdl[conidx] = 0;
+    }
+    app_mota_env.event_cb = NULL;
 }
 
 void app_mota_event_reg(app_mota_event_callback cb)
@@ -223,9 +239,25 @@ void app_mota_event_unreg(void)
     app_mota_env.event_cb = NULL;
 }
 
-bool app_mota_send_notification(uint16_t connhdl, uint8_t *data, uint32_t len)
+static bool app_mota_send_character_value(uint16_t connhdl, bool is_ntf,
+                                         const uint8_t *data, uint32_t len)
 {
     if (!app_mota_env.initialized || data == NULL || len > UINT16_MAX)
+    {
+        return false;
+    }
+    uint16_t cccd_bit = is_ntf ? BT_GATT_CCCD_NOTIFICATION :
+                                BT_GATT_CCCD_INDICATION;
+    uint8_t conidx = 0;
+    for (; conidx < BLE_CONNECTION_MAX; conidx++)
+    {
+        if ((app_mota_env.cccd_config[conidx] & cccd_bit) != 0 &&
+            app_mota_env.connhdl[conidx] == connhdl)
+        {
+            break;
+        }
+    }
+    if (conidx == BLE_CONNECTION_MAX)
     {
         return false;
     }
@@ -234,23 +266,18 @@ bool app_mota_send_notification(uint16_t connhdl, uint8_t *data, uint32_t len)
         .service = app_ble_mota_get_attribute(APP_BLE_MOTA_ATTR_TYPE_SERVICE),
         .character = app_ble_mota_get_attribute(APP_BLE_MOTA_ATTR_TYPE_CHARACTER),
     };
-    return bta_gatts_send_character_value(connhdl, true, &notify,
+    return bta_gatts_send_character_value(connhdl, is_ntf, &notify,
                                            data, (uint16_t)len) == 0;
 }
 
-bool app_mota_send_indication(uint16_t connhdl, uint8_t *data, uint32_t len)
+bool app_mota_send_notification(uint16_t connhdl, const uint8_t *data, uint32_t len)
 {
-    if (!app_mota_env.initialized || data == NULL || len > UINT16_MAX)
-    {
-        return false;
-    }
-    bt_gatt_char_notify_t indicate =
-    {
-        .service = app_ble_mota_get_attribute(APP_BLE_MOTA_ATTR_TYPE_SERVICE),
-        .character = app_ble_mota_get_attribute(APP_BLE_MOTA_ATTR_TYPE_CHARACTER),
-    };
-    return bta_gatts_send_character_value(connhdl, false, &indicate,
-                                           data, (uint16_t)len) == 0;
+    return app_mota_send_character_value(connhdl, true, data, len);
+}
+
+bool app_mota_send_indication(uint16_t connhdl, const uint8_t *data, uint32_t len)
+{
+    return app_mota_send_character_value(connhdl, false, data, len);
 }
 
 #endif /* CFG_APP_OTAC && BLE_HOST_SUPPORT */

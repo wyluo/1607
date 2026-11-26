@@ -25,6 +25,8 @@
 #include "hal_trace.h"
 #include "app_trace_rx.h"
 #include "app_dongle.h"
+// Demo code for bta dongle cust app
+#include "app_dongle_cust.h"
 #include "bt_service.h"
 
 #include "apps.h"
@@ -337,6 +339,16 @@ static void app_dongle_reboot_handler(char* BufPtr, uint32_t BufLen)
     pmu_reboot();
 }
 
+static void app_dongle_cust_lea_mode_open_handler(char* BufPtr, uint32_t BufLen)
+{
+    app_dongle_cust_init();
+}
+
+static void app_dongle_cust_lea_mode_close_handler(char* BufPtr, uint32_t BufLen)
+{
+    app_dongle_cust_deinit();
+}
+
 static const app_dongle_cmd_handle_t app_dongle_cmd_table[] =
 {
     {"dongle_open",       app_dongle_open_cmd_handler},
@@ -351,6 +363,9 @@ static const app_dongle_cmd_handle_t app_dongle_cmd_table[] =
     {"reboot",            app_dongle_reboot_handler},
     {"set_codec",         app_dongle_set_codec_handler},
     {"set_dongle_cfg",    app_dongle_set_dongle_param_handler},
+    /// CUST in LEA UC out demo
+    {"cust_lea_mode_open", app_dongle_cust_lea_mode_open_handler},
+    {"cust_lea_mode_close",app_dongle_cust_lea_mode_close_handler},
 };
 
 uint32_t app_dongle_cmd_handler(unsigned char *buf, unsigned int length)

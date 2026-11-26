@@ -23,7 +23,7 @@
 extern "C" {
 #endif
 
-void app_wifi_status_notify(int type, int status);
+void app_wifi_status_notify(uint8_t type, uint8_t dump_win);
 
 void app_wifi_status_init(void);
 

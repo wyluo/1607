@@ -38,6 +38,9 @@ APP_WIFI_BT_TS_REGISTER_T g_app_wifi_bt_ts_callback[] =
 {
     {APP_BT_STATUS_NOTIFY_CMD, app_bt_status_notify_handle},
     {APP_WIFI_STATUS_NOTIFY_CMD, app_wifi_status_notify_handle},
+#ifdef WIFI_MODEM_COEX_ENABLE
+    {APP_MODEM_STATUS_NOTIFY_CMD, app_mdm_status_notify_handle},
+#endif
 };
 
 void app_wifi_bt_ts_init(void)

@@ -1501,6 +1501,26 @@ endif
 
 export SPEECH_LIB ?= 1
 
+# Standalone headset USB HID OTA reuses the existing local Dongle route.
+export USB_HID_DIRECT_HEADSET_OTA_ENABLE ?= 0
+ifeq ($(USB_HID_DIRECT_HEADSET_OTA_ENABLE),1)
+ifeq ($(CFG_APP_OTAC),1)
+$(error USB_HID_DIRECT_HEADSET_OTA_ENABLE requires CFG_APP_OTAC=0)
+endif
+ifneq ($(BES_OTA),1)
+$(error USB_HID_DIRECT_HEADSET_OTA_ENABLE requires BES_OTA=1)
+endif
+ifeq ($(filter 1,$(BTUSB_AUDIO_MODE) $(BT_USB_AUDIO_DUAL_MODE) $(BLE_USB_AUDIO_SUPPORT)),)
+$(error USB_HID_DIRECT_HEADSET_OTA_ENABLE requires an existing USB audio device mode)
+endif
+ifneq ($(filter 1,$(TOTA) $(TOTA_CROSS_CHIP_OTA) $(OTA_OVER_TOTA_ENABLED)),)
+$(error Direct headset USB OTA requires TOTA v2 without OTA_OVER_TOTA_ENABLED)
+endif
+export USB_HID_COMMAND_ENABLE := 1
+export TOTA_v2 := 1
+export IS_BLE_TOTA_ENABLED ?= 0
+endif
+
 # CFG_APP_OTAC uses the existing TOTA v2 wire protocol on USB, but routes
 # OP_TOTA_OTA to either local OTA (role 'D') or the OTAC peer (role 'M').
 # It does not require OTA_OVER_TOTA_ENABLED on the target earbud.
@@ -2347,12 +2367,17 @@ KBUILD_CPPFLAGS += -DOTA_OVER_TOTA_ENABLED
 endif
 
 ifeq ($(CFG_APP_OTAC),1)
-export CFG_APP_OTAC := 1
+export CFG_APP_OTAC
 KBUILD_CPPFLAGS += -DCFG_APP_OTAC
 core-y += apps/ota_app/
-ifneq ($(filter 1,$(USB_HID_COMMAND_ENABLE) $(BTUSB_AUDIO_MODE) $(BT_USB_AUDIO_DUAL_MODE) $(BLE_USB_AUDIO_SUPPORT)),)
+ifeq ($(USB_HID_COMMAND_ENABLE),1)
 KBUILD_CPPFLAGS += -DUSB_HID_COMMAND_ENABLE
 endif
+endif
+
+ifeq ($(USB_HID_DIRECT_HEADSET_OTA_ENABLE),1)
+KBUILD_CPPFLAGS += -DUSB_HID_DIRECT_HEADSET_OTA_ENABLE -DUSB_HID_COMMAND_ENABLE
+core-y += apps/ota_app/
 endif
 
 KBUILD_CPPFLAGS += -DOTA_ENABLE

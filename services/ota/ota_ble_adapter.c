@@ -62,7 +62,7 @@ static osThreadId app_ble_rx_thread = NULL;
 static bool ble_rx_thread_init_done = false;
 
 extern void gsound_send_control_rx_cfm(uint8_t conidx);
-extern void app_ota_send_rx_cfm(uint8_t conidx);
+extern void app_ota_send_rx_cfm(uint16_t connhdl);
 #if !defined(OTA_OVER_TOTA_ENABLED)
 extern bool app_ota_send_notification(uint16_t connhdl, uint8_t *data, uint32_t len);
 #endif
@@ -101,17 +101,21 @@ static void ota_ble_rx_mailbox_free(BLE_RX_EVENT_T* rx_event)
     ASSERT(osOK == status, "Free ble rx event mailbox failed!");
 }
 #if !defined(OTA_OVER_TOTA_ENABLED)
-static void ota_ble_send_notification(uint8_t *data, uint32_t data_len)
+POSSIBLY_UNUSED static void ota_ble_send_notification(uint8_t *data, uint32_t data_len)
 {
+    if (ota_ble_env.connhdl == INVALID_CONNHDL) {
+        return;
+    }
     app_ota_send_notification(ota_ble_env.connhdl, data, data_len);
 }
 
 #ifdef CFG_APP_OTAC
-static bool mota_ble_send_notification(uint8_t *data, uint32_t data_len)
+POSSIBLY_UNUSED static bool mota_ble_send_notification(const uint8_t *data, uint16_t data_len)
 {
     if (mota_ble_env.connectionIndex != INVALID_CONNECTION_INDEX &&
         mota_ble_env.isNotificationEnabled) {
-        return app_mota_send_notification(mota_ble_env.connhdl, data, data_len);
+        return app_mota_send_notification(mota_ble_env.connhdl,
+                                          (uint8_t *)data, data_len);
     }
     return false;
 }
@@ -119,53 +123,53 @@ static bool mota_ble_send_notification(uint8_t *data, uint32_t data_len)
 static void mota_ble_event_callback(app_mota_event_param_t *param)
 {
     switch (param->event_type) {
-        case APP_MOTA_CCC_CHANGED:
-            TRACE(2, "%s ccc=%d conidx=%d", __func__, param->param.ntf_en,
-                  param->conidx);
-            mota_ble_env.isNotificationEnabled = param->param.ntf_en > 0;
-            if (mota_ble_env.isNotificationEnabled) {
-                mota_ble_env.connectionIndex = param->conidx;
-                mota_ble_env.connhdl = param->connhdl;
-                bes_ble_gap_conn_update_param(param->conidx, 10, 15, 20000, 0);
-            } else {
-                ota_app_clear_relay_source(mota_ble_send_notification);
-            }
+    case APP_MOTA_CCC_CHANGED:
+        TRACE(2, "%s ccc=%d conidx=%d", __func__, param->param.ntf_en,
+              param->conidx);
+        mota_ble_env.isNotificationEnabled = param->param.ntf_en > 0;
+        if (mota_ble_env.isNotificationEnabled) {
+            mota_ble_env.connectionIndex = param->conidx;
+            mota_ble_env.connhdl = param->connhdl;
+            bes_ble_gap_conn_update_param(param->conidx, 10, 15, 20000, 0);
+        } else {
+            ota_app_clear_relay_source(mota_ble_send_notification);
+        }
+        break;
+    case APP_MOTA_DIS_CONN_EVENT:
+        if (param->conidx == mota_ble_env.connectionIndex) {
+            ota_app_clear_relay_source(mota_ble_send_notification);
+            mota_ble_env.connectionIndex = INVALID_CONNECTION_INDEX;
+            mota_ble_env.isNotificationEnabled = false;
+            mota_ble_env.mtu = 0;
+        }
+        break;
+    case APP_MOTA_RECEIVE_DATA:
+        if (param->conidx != mota_ble_env.connectionIndex ||
+            !mota_ble_env.isNotificationEnabled) {
+            TRACE(1, "%s MOTA link is not available", __func__);
             break;
-        case APP_MOTA_DIS_CONN_EVENT:
-            if (param->conidx == mota_ble_env.connectionIndex) {
-                ota_app_clear_relay_source(mota_ble_send_notification);
-                mota_ble_env.connectionIndex = INVALID_CONNECTION_INDEX;
-                mota_ble_env.isNotificationEnabled = false;
-                mota_ble_env.mtu = 0;
-            }
-            break;
-        case APP_MOTA_RECEVICE_DATA:
-            if (param->conidx != mota_ble_env.connectionIndex ||
-                !mota_ble_env.isNotificationEnabled) {
-                TRACE(1, "%s MOTA link is not available", __func__);
+        }
+        if (!ota_app_is_relay_source(mota_ble_send_notification)) {
+            if (!ota_app_set_relay_source(mota_ble_send_notification)) {
+                TRACE(1, "%s OTA relay target/source is busy", __func__);
                 break;
             }
-            if (!ota_app_is_relay_source(mota_ble_send_notification)) {
-                if (!ota_app_set_relay_source(mota_ble_send_notification)) {
-                    TRACE(1, "%s OTA relay target/source is busy", __func__);
-                    break;
-                }
-            }
-            ota_ble_push_rx_data(BLE_RX_DATA_MOTA_RELAY, param->conidx,
-                                 param->param.receive_data.data,
-                                 param->param.receive_data.data_len);
-            break;
-        case APP_MOTA_MTU_UPDATE:
-            mota_ble_env.mtu = param->param.mtu;
-            break;
-        case APP_MOTA_SEND_DONE:
-        default:
-            break;
+        }
+        ota_ble_push_rx_data(BLE_RX_DATA_MOTA_RELAY, param->conidx,
+                             param->param.receive_data.data,
+                             param->param.receive_data.data_len);
+        break;
+    case APP_MOTA_MTU_UPDATE:
+        mota_ble_env.mtu = param->param.mtu;
+        break;
+    case APP_MOTA_SEND_DONE:
+    default:
+        break;
     }
 }
 #endif /* CFG_APP_OTAC */
 
-static void ota_ble_event_callback(bes_ble_ota_event_param_t *param)
+static void ota_ble_event_callback(bes_ble_ota_event_param_t  *param)
 {
     switch (param->event_type){
     case BES_BLE_OTA_CCC_CHANGED:
@@ -306,7 +310,6 @@ void ota_ble_push_rx_data(uint8_t flag, uint8_t conidx, uint8_t* ptr, uint16_t l
             return;
         }
         ASSERT(0, "event is null");
-        return;
     }
 
     uint32_t lock = int_lock();
@@ -321,7 +324,6 @@ void ota_ble_push_rx_data(uint8_t flag, uint8_t conidx, uint8_t* ptr, uint16_t l
         }
         ASSERT(0, "BLE rx buffer overflow! %d,%d",
                AvailableOfCQueue(&ota_ble_rx_cqueue), len);
-        return;
     }
 
     event->flag = flag;

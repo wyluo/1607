@@ -23,7 +23,7 @@ extern "C" {
 #endif
 
 /*
- * The OTAC relay reads this descriptor from the existing OTA data
+ * The OTAC relay reads this characteristic value from the existing OTA data
  * characteristic before selecting a target.  Keeping it on the existing
  * characteristic avoids changing the OTA service UUID/attribute layout.
  */

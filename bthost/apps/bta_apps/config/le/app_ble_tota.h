@@ -23,6 +23,8 @@
 extern "C" {
 #endif
 
+#ifndef __APP_TOTA_TYPES_DEFINED__
+#define __APP_TOTA_TYPES_DEFINED__
 typedef enum
 {
     APP_TOTA_CCC_CHANGED = 0,
@@ -51,6 +53,7 @@ typedef struct
 } app_tota_event_param_t;
 
 typedef void(*app_tota_event_callback)(app_tota_event_param_t *param);
+#endif /* __APP_TOTA_TYPES_DEFINED__ */
 
 /**
  * @brief Initialize the app ble tota manager

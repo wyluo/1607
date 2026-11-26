@@ -19,4 +19,12 @@ subdir-ccflags-y += \
     -Iservices/nv_section/factory_section \
     -Iapps/common \
     -Iplatform/drivers/bt/ \
-    -Iapps/main
+    -Iapps/main \
+    -Ishared_apps/lea_player/inc \
+    -Itests/anc_usb \
+    -Iservices/audio_process \
+    -Imultimedia/inc/audio/process/filters/include \
+    -Itests/besair_platform/bsp_tester/dac_eq_interface \
+    -Iplatform/drivers/codec_dsp \
+    -Iutils/cfifo
+

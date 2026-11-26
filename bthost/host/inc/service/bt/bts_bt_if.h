@@ -322,6 +322,20 @@ void bts_bt_if_register_vender_ll_monitor_handle(void (*fn)(uint16_t handle, uin
 
 /**
  ****************************************************************************************
+ * @brief register the afh channel map report callback
+ *
+ * @param fn    callback invoked when the controller reports an afh channel
+ *              map change. link_id is the controller link id
+ *              (conhdl - HCI_HANDLE_MIN); chnmap points into the HCI event
+ *              buffer and is only valid for the duration of the call, it
+ *              encodes 2 bits per channel pair (01=good, 11=bad); len is
+ *              the map size, usually 10
+ ****************************************************************************************
+ */
+void bts_bt_if_register_vender_afh_chnmap_handle(void (*fn)(uint8_t link_id, const uint8_t *chnmap, uint8_t len));
+
+/**
+ ****************************************************************************************
  * @brief report profiles event to gfps
  *
  ****************************************************************************************

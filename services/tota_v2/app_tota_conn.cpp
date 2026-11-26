@@ -25,7 +25,7 @@
 #include "sha256.h"
 #include "hal_norflash.h"
 
-#if defined(CFG_APP_OTAC) && defined(USB_HID_COMMAND_ENABLE)
+#if (defined(CFG_APP_OTAC) || defined(USB_HID_DIRECT_HEADSET_OTA_ENABLE)) && defined(USB_HID_COMMAND_ENABLE)
 /* Keep CONN_RESPONSE within the 63-byte HID IN payload. */
 #define USB_HID_TOTA_RANDOM_KEY_MIN_SIZE 16
 #define USB_HID_TOTA_RANDOM_KEY_MAX_SIZE 42
@@ -106,7 +106,7 @@ static uint8_t _generate_random_algorithm(uint8_t id, uint8_t a, uint8_t b)
 static void _generate_random_key()
 {
     uint8_t random_length;
-#if defined(CFG_APP_OTAC) && defined(USB_HID_COMMAND_ENABLE)
+#if (defined(CFG_APP_OTAC) || defined(USB_HID_DIRECT_HEADSET_OTA_ENABLE)) && defined(USB_HID_COMMAND_ENABLE)
     if (tota_get_connect_path() == APP_TOTA_VIA_USB)
     {
         random_length = USB_HID_TOTA_RANDOM_KEY_MIN_SIZE +

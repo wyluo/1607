@@ -12295,6 +12295,77 @@ static void anc_iir3_init(void)
 #endif
 
 #if defined(AUDIO_ANC_FIR_HW)
+/* FIR GAIN_SEL: 4-bit field, sel = 6 + gain_db/6
+ * sel 0~12 => -36~+36dB, step 6dB
+ * 4:-12dB  5:-6dB  6:0dB  7:+6dB  8:+12dB
+ */
+#define ANC_FIR_GAIN_DB_STEP            (6)
+#define ANC_FIR_GAIN_DB_MIN             (-36)
+#define ANC_FIR_GAIN_DB_MAX             (36)
+
+static int32_t g_anc_fir_gain_db = 0;
+
+int32_t anc_fir_set_gain(int32_t gain_db)
+{
+    if ((gain_db > ANC_FIR_GAIN_DB_MAX) || (gain_db < ANC_FIR_GAIN_DB_MIN) ||
+        ((gain_db % ANC_FIR_GAIN_DB_STEP) != 0)) {
+        TRACE(2, "%s: invalid gain_db(%d)", __func__, gain_db);
+        return -1;
+    }
+
+    g_anc_fir_gain_db = gain_db;
+
+    TRACE(2, "%s: gain_db(%d)", __func__, gain_db);
+
+    return 0;
+}
+
+/**
+ * anc_fir_set_ch_gain - set FIR GAIN_SEL hardware gain by dB
+ *
+ * @fir_ch:   FIR channel, ANC_FIR_CH0 ~ ANC_FIR_CH3
+ * @gain_db:  gain in dB, valid range [-36, +36], must be multiple of 6
+ *            hardware mapping: sel = gain_db/6 + 6 (sel 0~12, 4-bit field)
+ *            note: GAIN_SEL takes effect immediately, no ramp,
+ *            for smooth gain change use anc_fir_gain_cfg() instead
+ *
+ * @return 0 on success, -1 on invalid parameter
+ */
+int32_t anc_fir_set_ch_gain(uint32_t fir_ch, int32_t gain_db)
+{
+    uint32_t sel;
+
+    if ((gain_db > ANC_FIR_GAIN_DB_MAX) || (gain_db < ANC_FIR_GAIN_DB_MIN) ||
+        ((gain_db % ANC_FIR_GAIN_DB_STEP) != 0)) {
+        TRACE(2, "%s: invalid gain_db(%d)", __func__, gain_db);
+        return -1;
+    }
+
+    sel = (uint32_t)(gain_db / ANC_FIR_GAIN_DB_STEP + ANC_FIR_GAIN_DB_STEP);
+
+    switch (fir_ch) {
+    case ANC_FIR_CH0:
+        codec->REG_10C = SET_BITFIELD(codec->REG_10C, CODEC_FIR_GAIN_SEL_CH0, sel);
+        break;
+    case ANC_FIR_CH1:
+        codec->REG_114 = SET_BITFIELD(codec->REG_114, CODEC_FIR_GAIN_SEL_CH1, sel);
+        break;
+    case ANC_FIR_CH2:
+        codec->REG_11C = SET_BITFIELD(codec->REG_11C, CODEC_FIR_GAIN_SEL_CH2, sel);
+        break;
+    case ANC_FIR_CH3:
+        codec->REG_124 = SET_BITFIELD(codec->REG_124, CODEC_FIR_GAIN_SEL_CH3, sel);
+        break;
+    default:
+        TRACE(2, "%s: invalid fir_ch(%d)", __func__, fir_ch);
+        return -1;
+    }
+
+    TRACE(4, "%s: ch(%d) gain_db(%d) sel(%u)", __func__, fir_ch, gain_db, sel);
+
+    return 0;
+}
+
 static void anc_fir_ctrl_reg_open(enum ANC_TYPE_T anc_type, int32_t ch_map)
 {
     TRACE(1, "%s: anc_type=0x%x, ch_map=0x%x ...", __func__, anc_type, ch_map);
@@ -12317,7 +12388,7 @@ static void anc_fir_ctrl_reg_open(enum ANC_TYPE_T anc_type, int32_t ch_map)
                 anc_fir0_coefs[i] = 0;
             }
             anc_fir0_coefs[0] = 32767 * 256;
-            codec->REG_10C = SET_BITFIELD(codec->REG_10C, CODEC_FIR_GAIN_SEL_CH0, 6);
+            anc_fir_set_ch_gain(ANC_FIR_CH0, g_anc_fir_gain_db);
 #ifdef ANC_FIR_WITH_FADE
             anc_fir_gain_cfg(ANC_FIR_CH0);
             anc_fir_ctrl->fir0_coef_using = FIR_COEF_USING;
@@ -12342,7 +12413,7 @@ static void anc_fir_ctrl_reg_open(enum ANC_TYPE_T anc_type, int32_t ch_map)
                 anc_fir3_coefs[i] = 0;
             }
             anc_fir3_coefs[0] = 32767 * 256;
-            codec->REG_124 = SET_BITFIELD(codec->REG_124, CODEC_FIR_GAIN_SEL_CH3, 6);
+            anc_fir_set_ch_gain(ANC_FIR_CH3, g_anc_fir_gain_db);
 #ifdef ANC_FIR_WITH_FADE
             anc_fir_gain_cfg(ANC_FIR_CH3);
             anc_fir_ctrl->fir3_coef_using = FIR_COEF_USING;
@@ -12373,7 +12444,7 @@ static void anc_fir_ctrl_reg_open(enum ANC_TYPE_T anc_type, int32_t ch_map)
                 anc_fir0_coefs[i] = 0;
             }
             anc_fir0_coefs[0] = 32767 * 256;
-            codec->REG_10C = SET_BITFIELD(codec->REG_10C, CODEC_FIR_GAIN_SEL_CH0, 6);
+            anc_fir_set_ch_gain(ANC_FIR_CH0, g_anc_fir_gain_db);
 #ifdef ANC_FIR_WITH_FADE
             anc_fir_gain_cfg(ANC_FIR_CH0);
             anc_fir_ctrl->fir0_coef_using = FIR_COEF_USING;
@@ -12399,7 +12470,7 @@ static void anc_fir_ctrl_reg_open(enum ANC_TYPE_T anc_type, int32_t ch_map)
                 anc_fir2_coefs[i] = 0;
             }
             anc_fir2_coefs[0] = 32767 * 256;
-            codec->REG_11C = SET_BITFIELD(codec->REG_11C, CODEC_FIR_GAIN_SEL_CH2, 6);
+            anc_fir_set_ch_gain(ANC_FIR_CH2, g_anc_fir_gain_db);
 #ifdef ANC_FIR_WITH_FADE
             anc_fir_gain_cfg(ANC_FIR_CH2);
             anc_fir_ctrl->fir2_coef_using = FIR_COEF_USING;
@@ -12427,7 +12498,7 @@ static void anc_fir_ctrl_reg_open(enum ANC_TYPE_T anc_type, int32_t ch_map)
                 anc_fir1_coefs[i] = 0;
             }
             anc_fir1_coefs[0] = 32767 * 256;
-            codec->REG_114 = SET_BITFIELD(codec->REG_114, CODEC_FIR_GAIN_SEL_CH1, 6);
+            anc_fir_set_ch_gain(ANC_FIR_CH1, g_anc_fir_gain_db);
 #ifdef ANC_FIR_WITH_FADE
             anc_fir_gain_cfg(ANC_FIR_CH1);
             anc_fir_ctrl->fir1_coef_using = FIR_COEF_USING;

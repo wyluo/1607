@@ -251,6 +251,41 @@ void app_hci_vender_ibrt_ll_monitor_handle(uint16_t handle, uint8_t *ptr);
  */
 void app_hci_vender_register_ll_monitor_handle(void (*fn)(uint16_t handle, uint8_t ser));
 
+/**
+ ****************************************************************************************
+ * @brief afh channel map report callback
+ *
+ * @param link_id   controller link id (conhdl - HCI_HANDLE_MIN)
+ * @param chnmap    channel map, 2 bits per channel pair, 01=good, 11=bad.
+ *                  points into the HCI event buffer and is only valid for
+ *                  the duration of the call
+ * @param len       channel map size, usually 10
+ ****************************************************************************************
+ */
+typedef void (*app_hci_vender_afh_chnmap_cb_t)(uint8_t link_id, const uint8_t *chnmap, uint8_t len);
+
+/**
+ ****************************************************************************************
+ * @brief report afh channel map to upper layer
+ *        the event is triggered by the controller when the local channel
+ *        classification is changed
+ *
+ * @param link_id   controller link id (conhdl - HCI_HANDLE_MIN)
+ * @param chnmap    channel map, 2 bits per channel pair, 01=good, 11=bad
+ * @param len       channel map size, usually 10
+ ****************************************************************************************
+ */
+void app_hci_vender_afh_chnmap_report_handle(uint8_t link_id, const uint8_t *chnmap, uint8_t len);
+
+/**
+ ****************************************************************************************
+ * @brief register afh channel map report callback to upper layer
+ *
+ * @param fn    callback invoked on each afh channel map report
+ ****************************************************************************************
+ */
+void app_hci_vender_register_afh_chnmap_handle(app_hci_vender_afh_chnmap_cb_t fn);
+
 void bts_bt_conn_register_ui_cbs(const bts_bt_to_ui_cbs_t *cbs);
 
 void bts_bt_conn_event_notify(ibrt_conn_evt_header* evt);

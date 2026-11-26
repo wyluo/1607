@@ -26,7 +26,7 @@ extern "C" {
 #define HID_REPORT_ID_RSP                   0x27
 #define HID_REPORT_RSP_PACKET_SIZE          0x3D
 
-#ifdef CFG_APP_OTAC
+#if defined(CFG_APP_OTAC) || defined(USB_HID_DIRECT_HEADSET_OTA_ENABLE)
 #define HID_REPORT_ID_USB_OTA                0xA0
 #define HID_REPORT_ID_USB_OTA_SEND           0xA1
 #define HID_REPORT_USB_OTA_PACKET_SIZE       0x40
@@ -42,7 +42,7 @@ typedef void (*USB_HID_OTA_RECV_CALLBACK)(uint8_t *data, uint16_t len);
 
 void app_usb_hid_ota_receive_data_register(USB_HID_OTA_RECV_CALLBACK callback);
 bool app_usb_hid_ota_send_data(uint8_t *data, uint16_t len);
-#endif /* CFG_APP_OTAC */
+#endif /* USB HID OTA */
 
 typedef enum
 {

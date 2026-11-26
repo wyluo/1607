@@ -521,9 +521,7 @@ void ota_control_reset_env(bool resetUser)
         ota_control_env.i_log = -1;
     }
 
-//#ifndef __IAG_BLE_INCLUDE__
     ota_control_env.dataBufferForBurning = ota_voicepath_get_common_ota_databuf();
-//#endif
 
 #ifdef TOTA_CROSS_CHIP_OTA
     _init_flash_offset();

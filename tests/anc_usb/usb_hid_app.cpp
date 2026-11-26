@@ -23,7 +23,7 @@ static USB_HID_DATA_RSP_T payload;
 static uint16_t payload_len;
 static USB_HID_CMD_RECV_CALLBACK usb_hid_cmd_callback[OP_USB_HID_CMD_HANDLER_NUM] = {NULL};
 
-#ifdef CFG_APP_OTAC
+#if defined(CFG_APP_OTAC) || defined(USB_HID_DIRECT_HEADSET_OTA_ENABLE)
 static USB_HID_OTA_RECV_CALLBACK usb_hid_ota_recv_callback = NULL;
 #define USB_HID_OTA_TX_BUFFER_COUNT 2
 static APP_USB_HID_OTA_DATA_RSP_T usb_hid_ota_report[USB_HID_OTA_TX_BUFFER_COUNT];
@@ -58,7 +58,7 @@ static bool usb_hid_app_cmd_set_report(struct EP0_TRANSFER *transfer)
     if (report_id == HID_REPORT_ID_REQ) {
         transfer->length = HID_REPORT_RSP_PACKET_SIZE;
     }
-#ifdef CFG_APP_OTAC
+#if defined(CFG_APP_OTAC) || defined(USB_HID_DIRECT_HEADSET_OTA_ENABLE)
     else if (report_id == HID_REPORT_ID_USB_OTA) {
         transfer->length = HID_REPORT_USB_OTA_PACKET_SIZE;
     }
@@ -78,13 +78,15 @@ static bool usb_hid_app_cmd_received(struct EP0_TRANSFER *transfer)
     report_id = transfer->setup_pkt.wValue & 0xFF;
     TRACE(0, "HID_REQ_SET_REPORT: report_id is %x",report_id);
 
-#ifdef CFG_APP_OTAC
+#if defined(CFG_APP_OTAC) || defined(USB_HID_DIRECT_HEADSET_OTA_ENABLE)
     if (report_id == HID_REPORT_ID_USB_OTA) {
         TRACE(3, "HID OTA rx: len=%d type=%x id=%x",
               (int)transfer->length, (unsigned int)report_type,
               (unsigned int)report_id);
-        if (transfer->data == NULL) {
-            TRACE(0, "HID OTA rx: data is NULL");
+        if (transfer->data == NULL ||
+            transfer->length < HID_REPORT_USB_OTA_PACKET_SIZE) {
+            TRACE(0, "HID OTA rx: data is NULL or short len=%d",
+                  (int)transfer->length);
             return true;
         }
         TRACE(0, "HID OTA rx bytes: %02x %02x %02x %02x %02x %02x %02x %02x",
@@ -191,7 +193,7 @@ void usb_hid_cmd_handler_callback_register(USB_HID_CMD_RECV_CALLBACK func)
     usb_hid_cmd_callback[OP_USB_HID_CMD_HANDLER0_ID] = func;
 }
 
-#ifdef CFG_APP_OTAC
+#if defined(CFG_APP_OTAC) || defined(USB_HID_DIRECT_HEADSET_OTA_ENABLE)
 void app_usb_hid_ota_receive_data_register(USB_HID_OTA_RECV_CALLBACK callback)
 {
     usb_hid_ota_recv_callback = callback;
@@ -217,7 +219,7 @@ bool app_usb_hid_ota_send_data(uint8_t *data, uint16_t len)
         (usb_hid_ota_report_index + 1) % USB_HID_OTA_TX_BUFFER_COUNT;
     return true;
 }
-#endif /* CFG_APP_OTAC */
+#endif /* USB HID OTA */
 
 void usb_hid_app_init(void)
 {

@@ -42,14 +42,15 @@ endif
 
 # Keep the OTA version format stable for clean and dirty builds.  Allow the
 # release build to override this value without hard-coding a commit id.
-ifneq ($(GIT_REVISION),)
 OTA_VERSION_INFO ?= $(VERSION_INFO)
 ifeq ($(strip $(OTA_VERSION_INFO)),)
 OTA_VERSION_INFO := $(T)
 endif
+
+ifneq ($(GIT_REVISION),)
 OTA_GIT_VERSION ?= $(GIT_REVISION)$(if $(OTA_VERSION_INFO),-$(OTA_VERSION_INFO))
 else
-OTA_GIT_VERSION ?=
+OTA_GIT_VERSION ?= nogitversion$(if $(OTA_VERSION_INFO),-$(OTA_VERSION_INFO))
 endif
 
 CFLAGS_ota_control.o += -DGIT_VERSION=$(OTA_GIT_VERSION)

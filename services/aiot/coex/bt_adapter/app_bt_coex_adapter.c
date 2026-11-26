@@ -109,11 +109,13 @@ static void app_bt_coex_adapter_updata_audio_state(bt_bdaddr_t *addr, uint8_t ev
 
 static void app_bt_coex_adapter_updata_bt_state_handle(bt_bdaddr_t *addr, uint8_t evt_type, uint8_t value)
 {
-#ifdef IBRT
+#ifdef BT_SVC_MODULE_IBRT_ENABLED
     ibrt_link_type_e link_type = NO_LINK_TYPE;
     if(evt_type != BT_COEX_EVENT_ACCESSIBLE_CHANGE)
     {
+#ifdef BT_SVC_FW_PRODUCT_EARBUDS
         link_type = app_tws_ibrt_get_link_type_by_addr((const bt_bdaddr_t *)addr);
+#endif
     }
 #endif
     bt_link_state_mgr_t *p_link_mgr = app_bt_coex_adapter_get_link_state_mgr();
@@ -149,7 +151,7 @@ static void app_bt_coex_adapter_updata_bt_state_handle(bt_bdaddr_t *addr, uint8_
     {
 
     }
-#ifdef IBRT
+#ifdef BT_SVC_MODULE_IBRT_ENABLED
     else if (link_type == TWS_LINK)
     {
         if (evt_type == BT_COEX_EVENT_ACL_DISCONNECTED)

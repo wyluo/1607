@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include "plat_types.h"
+#include "event_detection_cfg.h"
 #include "../../../../../utils/heap/custom_allocator.h"
 
 #ifdef __cplusplus
@@ -480,7 +481,7 @@ typedef struct {
 	assist_howling_cfg_t	ff_howling_cfg;
 	assist_howling_cfg_t	fb_howling_cfg;
 	assist_psap_ns_cfg_t    psap_ns_cfg;
-	assist_noise_cfg_t		noise_cfg;
+	NoiseLevelDetectionConfig 		noise_cfg;
     assist_noise_classify_cfg_t	noise_classify_cfg;
 	assist_noise_detect_cfg_t	ada_volume_detect_cfg;
 	assist_wind_cfg_t		wind_cfg;
@@ -530,6 +531,7 @@ typedef struct {
 	//
 	uint32_t    noise_adapt_changed[MAX_FF_CHANNEL_NUM];
     float       noise_energy[MAX_FF_CHANNEL_NUM];
+    float       noise_level[MAX_FF_CHANNEL_NUM];
     anc_assist_algo_status_t	ambient_monitor;
 
 	// NOISE CLASSIFT

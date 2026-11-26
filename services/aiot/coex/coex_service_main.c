@@ -27,6 +27,9 @@ void coex_service_init(uint8_t user)
         app_wifi_bt_ts_thread_init();
         app_wifi_bt_ts_init();
         app_wifi_status_init();
+#ifdef WIFI_MODEM_COEX_ENABLE
+        app_mdm_status_init();
+#endif
         TRACE(0, "coex service initialized!! user=%x", user);
     }
     if (user == COEX_SRV_USER_WIFI) {
@@ -49,6 +52,9 @@ void coex_service_deinit(uint8_t user)
 
     TRACE(0, "coex service deinit!! user=%x bitmap=%x", user, coex_service_user_bitmap);
     if (coex_service_user_bitmap == 0) {
+#ifdef WIFI_MODEM_COEX_ENABLE
+        app_mdm_status_deinit();
+#endif
         app_wifi_status_deinit();
         app_wifi_bt_ts_deinit();
     }

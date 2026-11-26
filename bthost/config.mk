@@ -47,8 +47,10 @@ export BTH_STACK_INCLUDES += \
     -I$(BLUETOOTH_STACK_DIR_PATH)/bt_profiles/inc \
     -I$(BLUETOOTH_STACK_DIR_PATH)/bt_if/inc \
     -I$(BLUETOOTH_STACK_DIR_PATH)/ble_stack_new/inc \
-    -I$(BLUETOOTH_STACK_DIR_PATH)/ble_stack_new/lera/prototype/inc \
-    -I$(BLUETOOTH_STACK_DIR_PATH)/ble_stack_new/lera/preview/inc \
+    -I$(BLUETOOTH_STACK_DIR_PATH)/ble_stack_new/inc/ipl
+export BTH_STACK_INCLUDES += \
+    -I$(BLUETOOTH_STACK_DIR_PATH)/ble_stack_new/lera/inc
+BTH_STACK_INCLUDES += \
     -I$(BLUETOOTH_STACK_DIR_PATH)/ble_if/inc
 
 export BTH_SERVICE_INCLUDES += \
@@ -846,19 +848,22 @@ KBUILD_CPPFLAGS += -DBLE_AUDIO_CONNECTION_CNT=0
 
 endif #BLE_AUDIO_ENABLED
 
-
-export PREVIEW_LERA ?= 0
 export BLE_CS_ENABLED ?= 0
 export CS_HEAP_DEBUG ?= 0
 export BLE_RAP_CLIENT_ENABLED ?= 0
 export BLE_RAP_SERVER_ENABLED ?= 0
 
-ifneq ($(BTHOST_MIDDLEWARE),)
-PREVIEW_LERA = 1
+ifeq ($(BLE_CS_ENABLED),1)
+KBUILD_CPPFLAGS += -DBLE_CS_ENABLED
+ifeq ($(CS_HEAP_DEBUG),1)
+KBUILD_CPPFLAGS += -DCS_HEAP_DEBUG=1
 endif
-
-ifeq ($(PREVIEW_LERA),1)
-KBUILD_CPPFLAGS += -DPREVIEW_LERA
+ifeq ($(BLE_RAP_CLIENT_ENABLED),1)
+KBUILD_CPPFLAGS += -DBLE_RAP_CLIENT_ENABLED
+endif
+ifeq ($(BLE_RAP_SERVER_ENABLED),1)
+KBUILD_CPPFLAGS += -DBLE_RAP_SERVER_ENABLED
+endif
 endif
 
 endif  #BLE

@@ -19,7 +19,7 @@ export DMA_AUDIO_PLAY_DEVICE         ?= DAC3
 export DMA_AUDIO_PLAY_ROLE           ?= MASTER
 
 # capture device type: ADC1, ADC2, ADC3, TDM0, TDM1, I2S0, I2S1
-export DMA_AUDIO_CAP_DEVICE          ?= ADC3
+export DMA_AUDIO_CAP_DEVICE          ?= ADC2
 
 # tdm/i2s capture device role: master or slave
 export DMA_AUDIO_CAP_ROLE            ?= SLAVE

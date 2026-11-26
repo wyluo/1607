@@ -162,7 +162,11 @@ typedef struct
     uint8_t source: 1;
     uint8_t sink: 1;
     uint8_t cig_id;
+    uint16_t context_type;
+    bool skip_reconfig_ase;
 } bts_lea_uc_cli_stream_start_t;
+
+typedef bts_lea_uc_cli_stream_start_t bts_lea_uc_cli_stream_stop_t;
 
 typedef struct
 {
@@ -391,5 +395,7 @@ int bts_lea_uc_cli_discovery(const uint8_t *ble_addr);
 int bts_lea_uc_cli_release_all_stream(void);
 
 int bts_lea_uc_cli_read_cis_quality(const uint8_t *ble_addr, uint8_t ase_id);
+
+int bts_lea_uc_cli_set_abs_volume(const uint8_t *ble_addr, bool tx, uint8_t local_vol);
 
 #endif //__BT_SVC_LEA_API_H__

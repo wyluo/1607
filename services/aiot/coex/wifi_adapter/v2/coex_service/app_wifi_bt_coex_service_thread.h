@@ -22,8 +22,8 @@
 typedef enum
 {
     APP_BT_STATUS_NOTIFY_CMD                 = 1, // Only for coex ver=1
-    APP_WIFI_COEX_PRIO,                           // Not used
     APP_WIFI_STATUS_NOTIFY_CMD,
+    APP_MODEM_STATUS_NOTIFY_CMD,
     APP_WIFI_BT_TS_NUM,
 } APP_WIFI_BT_EVENT_T;
 
@@ -42,22 +42,23 @@ typedef enum
 
 struct app_bt_coex_cmd_info
 {
-    uint8_t bt_cmd_id; //enum app_bt_business
+    uint8_t bt_cmd_id;              // @ref enum app_bt_business
     uint8_t use_config_duration;
-    uint8_t coex_cmd_id; //enum APP_WIFI_BT_TS_T
+    uint8_t coex_cmd_id;            // @ref enum APP_WIFI_BT_TS_T
     uint8_t len;
     uint8_t type;
-    uint8_t data[8]; //match with coex_cmd_id;
-};
-
-struct app_wifi_coex_prio_cmd
-{
-    int priority;
+    uint8_t data[8];                // Match with coex_cmd_id;
 };
 
 struct app_wifi_status_cmd
 {
-    int type;
+    uint8_t type;                   // Type of interface @ref BWIFI_INTF_TYPE_T
+    uint8_t dump_win;               // Whether to dump coex win stats
+};
+
+struct app_mdm_status_cmd
+{
+    int freq;
     int status;
 };
 

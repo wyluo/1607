@@ -35,6 +35,7 @@
 extern "C" {
 #endif
 
+#define ALIGN_SIZE    (16)
 /************************private type defination****************************/
 
 /**********************private function declearation************************/
@@ -47,7 +48,11 @@ static bool isCPLoaded = false;
 static uint32_t loadAddr = 0;
 static uint32_t loadLen = 0;
 static struct cp_task_desc TASK_DESC_HW = {CP_ACCEL_STATE_CLOSED, _cp_hw_main, NULL, _mcu_hw_evt_handler, NULL};
-static uint8_t __attribute__((aligned(16))) hwModelText[GSOUND_MAX_HOTWORD_MODEL_TEXT_BUFFER_SIZE] = {0,};
+#ifdef GSOUND_STATIC_MALLOC
+static uint8_t __attribute__((aligned(ALIGN_SIZE))) hwModelText[GSOUND_MAX_HOTWORD_MODEL_TEXT_BUFFER_SIZE] = {0,};
+#else
+static uint8_t *hwModelText = NULL;
+#endif
 static bool isUpstream = false;
 static uint8_t *encodeBuf = NULL;
 static uint32_t encodeBufLen = 0;
@@ -83,7 +88,21 @@ uint8_t *gsound_custom_hotword_get_cache_pcm_buff(void)
 
 uint8_t *gsound_custom_hotword_get_hw_buff(void)
 {
+#ifdef GSOUND_STATIC_MALLOC
     return hwModelText;
+#else
+    if (!hwModelText)
+    {
+        hwModelText = (uint8_t *)malloc(GSOUND_MAX_HOTWORD_MODEL_TEXT_BUFFER_SIZE + ALIGN_SIZE - 1);
+        if (!hwModelText) {
+            static const char CP_DATA_LOC gemini_load_str[] = "malloc hwModelText failed!!!";
+            GLOG_E(gemini_load_str);
+            return NULL;
+        }
+        hwModelText = (uint8_t *)(((uint32_t)hwModelText + ALIGN_SIZE - 1) & ~(uint32_t)(ALIGN_SIZE - 1));
+    }
+    return hwModelText;
+#endif
 }
 
 void gsound_custom_set_model_actived(bool enable)

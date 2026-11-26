@@ -4,7 +4,7 @@ obj-y := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.c $(cur_dir)*.cpp $(cur
 
 obj-y += ../../tests/anc_usb/usb_audio_app.c
 
-ifeq ($(CFG_APP_OTAC),1)
+ifneq ($(filter 1,$(CFG_APP_OTAC) $(USB_HID_DIRECT_HEADSET_OTA_ENABLE)),)
 obj-y += ../../tests/anc_usb/usb_hid_app.cpp
 endif
 

@@ -290,7 +290,7 @@ ifeq ($(APP_UART_BRIDGE_MODULE),1)
 ccflags-y += -Iapps/common/uart_bridge
 endif
 
-ifeq ($(CFG_APP_OTAC),1)
+ifneq ($(filter 1,$(CFG_APP_OTAC) $(USB_HID_DIRECT_HEADSET_OTA_ENABLE)),)
 ccflags-y += -Iapps/ota_app
 endif
 

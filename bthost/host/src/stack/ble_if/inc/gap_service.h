@@ -147,11 +147,13 @@
 #define GAP_HOST_FEAT_BIT_ADV_CODSEL_HOST_SUPP      (41)
 #define GAP_HOST_FEAT_BIT_CS_HOST_SUPPORT           (47)
 #define GAP_HOST_FEAT_BIT_SCI_HOST_SUPP             (73)
+#define GAP_HOST_FEAT_BIT_CS_ENHANCEMENT_1          (75)
 #define GAP_HOST_FEAT_BIT_ISO_PARAM_UPD_HOST_SUPP   (87)
 #define GAP_HOST_FEAT_BIT_IPU_TL_CHANGE_HOST_SUPP   (89)
 #define GAP_HOST_FEAT_BIT_OP_ENC_HOST_SUPP          (90)
 
-#define GAP_HOST_SET_LE_EVENT_MASK                  {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xDF, 0x07, 0x07}
+/* Byte[6] bit7 (LE event mask v2 bit 55) = 1: enable CS enhancement */
+#define GAP_HOST_SET_LE_EVENT_MASK                  {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xDF, 0x37, 0x07}
 
 #define GAP_DT_FLAGS                                (0x01) // all numerical multi-byte entities and values shall use little-endian byte order
 #define GAP_DT_SRVC_UUID_16_INCP_LIST               (0x02)

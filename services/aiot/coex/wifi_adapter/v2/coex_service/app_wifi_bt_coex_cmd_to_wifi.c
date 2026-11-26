@@ -56,46 +56,28 @@ void app_bt_status_notify_handle(uint8_t *data, uint32_t len)
 }
 
 #ifndef WIFI_CONN
-// For simplicity, use Wi-Fi status as event value directly.
-static int app_wifi_status_convert_to_event_id(int status)
-{
-    return status;
-}
 void app_wifi_status_notify_handle(uint8_t *data, uint32_t len)
 {
-    bool dump_win = false;
     struct app_wifi_status_cmd *event = (struct app_wifi_status_cmd *)data;
-    int event_id = app_wifi_status_convert_to_event_id(event->status);
 
-    TRACE(0, "app_wifi_status_notify_handle, type=%d, event_id=%d\n", event->type, event_id);
-    if (event->type == WIFI_IF_STATION) {
-        if (event_id == EVENT_STAMODE_GOT_IP ||
-            event_id == EVENT_STAMODE_DISCONNECTED ||
-            event_id == EVENT_STAMODE_SCAN_DONE) {
-            dump_win = true;
-        }
-    } else if (event->type == WIFI_IF_SOFTAP) {
-        dump_win = true;
-#ifdef __P2P_MODE_SUPPORT__
-    } else if (event->type == WIFI_IF_P2P) {
-        if (event_id == EVENT_P2P_GOTIP ||
-            event_id == EVENT_P2P_DISCONNECT ||
-            event_id == EVENT_P2P_GROUP_STARTED ||
-            event_id == EVENT_P2P_GROUP_REMOVE ||
-            event_id == EVENT_P2P_GC_AUTHED ||
-            event_id == EVENT_P2P_GC_DEAUTHED) {
-            dump_win = true;
-        }
-#endif
-    }
-
-    if (dump_win) {
+    TRACE(0, "app_wifi_status_notify_handle, type=%d, dump_win=%d\n", event->type, event->dump_win);
+    if (event->dump_win) {
         bwifi_dump_coex_win_stats();
     }
 
     return;
 }
 
+#ifdef WIFI_MODEM_COEX_ENABLE
+void app_mdm_status_notify_handle(uint8_t *data, uint32_t len)
+{
+    struct app_mdm_status_cmd *event = (struct app_mdm_status_cmd *)data;
+
+    TRACE(0, "app_mdm_status_notify_handle, freq=%d, status=%d\n", event->freq, event->status);
+    //TODO: call bwifi cmd notify lte status to wifi fw.
+    return;
+}
+#endif
 
 void app_bt_coex_param_reconfig(void)
 {

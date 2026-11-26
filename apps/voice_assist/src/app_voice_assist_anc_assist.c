@@ -414,6 +414,9 @@ int32_t assist_algo_dsp_ctrl(uint32_t ctrl, uint8_t *ptr, uint32_t ptr_len)
         case ASSIST_CTRL_RESET_ST_CFG:
             anc_assist_algo_reset_impl(anc_assist_st, &anc_assist_cfg);
             break;
+        case ASSIST_CTRL_RESET_PILOT:
+            anc_assist_reset_pilot_state(anc_assist_st);
+            break;
 
         case ASSIST_CTRL_PILOT_CFG_SYNC:
             assist_algo_dsp_sync_pilot_cfg(ptr, ptr_len);
@@ -558,16 +561,6 @@ static int32_t _assist_anc_dsp_result_callback(void *buf, uint32_t len, void *ot
 #endif
 
     return 0;
-}
-
-void app_anc_assist_reset_pilot_state(void)
-{
-    //attention : st is null
-#ifndef ANC_ASSIST_ALGO_ON_DSP
-    if(anc_assist_st!= NULL){
-        anc_assist_reset_pilot_state(anc_assist_st);
-    }
-#endif
 }
 
 int32_t app_anc_assist_get_prompt_anc_index(int32_t *anc_index,int channel_idx, float *band1, float *band2, float *band3)
@@ -723,6 +716,13 @@ int32_t app_voice_assist_reset_st_cfg(void)
     anc_assist_tws_reset_curr_info();
 #endif
     return 0;
+}
+
+void app_anc_assist_reset_pilot_state(void)
+{
+    TRACE(0, "[%s]", __func__);
+
+    app_anc_assist_ctrl_algo(user_index, ASSIST_CTRL_RESET_PILOT, ANC_ASSIST_CTRL_TYPE_PTR, NULL, 0);
 }
 
 extern bool pilot_play_get_fadeout_state(void);

@@ -169,6 +169,7 @@ struct pp_buff *hci_fc_each_link_has_tx_chance(hci_conn_type_t conn_type);
 bt_status_t hci_simulate_event(const uint8_t *buff, uint16_t buff_len);
 bt_status_t hci_send_cmd_direct(const uint8_t *cmd_packet, uint8_t packet_len);
 struct hci_conn_item_t *hci_find_conn_by_address(hci_conn_type_t conn_type, bt_addr_type_t addr_type, const bt_bdaddr_t *peer_addr);
+uint16_t hci_find_connhdl_by_address(hci_conn_type_t conn_type, bt_addr_type_t addr_type, const bt_bdaddr_t *peer_addr);
 void hci_foreach_acl_conn_item(hci_conn_type_t conn_type, int (*cb)(void *priv_param, void *param), void *param);
 struct hci_conn_item_t *hci_find_conn_by_handle(hci_conn_type_t type, uint16_t connhdl);
 struct hci_conn_item_t *hci_find_acl_conn_item(hci_conn_type_t type, uint16_t connhdl);

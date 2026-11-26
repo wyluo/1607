@@ -38,7 +38,7 @@ typedef enum
     BT_SVC_ERROR_OPER_PRO,
     // Insufficient resources
     BT_SVC_ERROR_INS_RESOURCES,
-    // Insufficient resources
+    // Operation unsupport
     BT_SVC_ERROR_UNSUPPORT,
     // Role error
     BT_SVC_ERROR_ROLE,
@@ -76,7 +76,7 @@ typedef enum
     // SPDIF audio path
     BT_SVC_AUD_PATH_SPDIF,
     // User customized audio path
-    BT_SVC_AUD_PATH_USER,
+    BT_SVC_AUD_PATH_CUSTOM,
     // MAX audio path
     BT_SVC_AUD_PATH_MAX,
 } BT_SVC_DATA_PATH_TYPE_E;

@@ -1,3 +1,6 @@
+#include <string.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include "wifi_linkinfo.h"
 #include "bwifi_interface.h"
 #include "eshell.h"
@@ -103,6 +106,10 @@ static void linkinfo_print_tp_dbg_info(struct bwifi_tp_dbg_stats *stats)
             stats->irq_latency.max, stats->irq_latency.min,
             stats->irq_latency.avg);
     printf("rxbuf unavail cnt:%u\n", stats->rxbuf_unavail);
+#ifdef WIFI_NETBUF_PREALLOC
+    printf("rxbuf location info, free:%u, fw:%u, tcpip:%u\n",
+           stats->rxbuf_loc_info.free_cnt, stats->rxbuf_loc_info.fw_cnt, stats->rxbuf_loc_info.tcpip_cnt);
+#endif
 
     /* Print monitor frame sending statistics */
     for (i = 0; i < BWIFI_MON_FRAME_MAX; i++) {
@@ -601,6 +608,8 @@ static void linkinfo_print_thread(void const *arg)
 #ifdef __P2P_MODE_SUPPORT__
         int p2p_first_idx = -1;
         int p2p_last_idx = -1;
+        BWIFI_P2P_ROLE_ID_T p2p_role;
+        BWIFI_P2P_STATUS_T p2p_status;
 #endif
 
         link_num = 0;
@@ -615,7 +624,7 @@ static void linkinfo_print_thread(void const *arg)
         }
 
 #ifdef __STA_AUX_SUPPORT__
-        if (bwifi_get_sta_aux_current_status() >= BWIFI_STATUS_CONNECTED &&
+        if (bwifi_sta_aux_get_current_status() >= BWIFI_STATUS_CONNECTED &&
             link_num < MAX_LINK_NUM) {
             bwifi_sta_aux_get_station_linkinfo(&info[link_num]);
             bwifi_sta_aux_get_current_bssid(mac[link_num].mac);
@@ -626,8 +635,11 @@ static void linkinfo_print_thread(void const *arg)
 #endif
 
 #ifdef __P2P_MODE_SUPPORT__
-        if (bwifi_p2p_get_p2p_role() == BWIFI_P2P_GC_ID &&
-            bwifi_p2p_get_current_status() >= BWIFI_P2P_STATUS_CONNECTED &&
+        p2p_role = bwifi_p2p_get_p2p_role();
+        p2p_status = bwifi_p2p_get_current_status();
+
+        if (p2p_role == BWIFI_P2P_GC_ID &&
+            p2p_status >= BWIFI_P2P_STATUS_CONNECTED &&
             link_num < MAX_LINK_NUM) {
 
             bwifi_p2p_gc_get_bssid(mac[link_num].mac);
@@ -635,8 +647,8 @@ static void linkinfo_print_thread(void const *arg)
             p2p_first_idx = link_num;
             p2p_last_idx = link_num;
             link_num++;
-        } else if (bwifi_p2p_get_p2p_role() == BWIFI_P2P_GO_ID &&
-                   bwifi_p2p_get_current_status() >= BWIFI_P2P_STATUS_GO_DHCPD &&
+        } else if (p2p_role == BWIFI_P2P_GO_ID &&
+                   p2p_status >= BWIFI_P2P_STATUS_GO_DHCPD &&
                    link_num < MAX_LINK_NUM) {
             int sta_num = MAX_LINK_NUM - link_num;
             int sta_max;
@@ -658,7 +670,7 @@ static void linkinfo_print_thread(void const *arg)
 #endif
 
 #ifdef __AP_MODE__
-        if (!p2p_go_present && bwifi_get_softap_status() == BWIFI_SOFTAP_STATUS_ON &&
+        if (!p2p_go_present && bwifi_softap_get_current_status() == BWIFI_SOFTAP_STATUS_ON &&
             link_num < MAX_LINK_NUM) {
             int sta_num = MAX_LINK_NUM - link_num;
             int sta_max;

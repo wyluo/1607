@@ -16,7 +16,7 @@ extern "C" {
 
 #ifdef CFG_APP_OTAC
 
-typedef bool (*ota_app_upstream_transmit_t)(uint8_t *data, uint32_t len);
+typedef bool (*ota_app_upstream_transmit_t)(const uint8_t *data, uint16_t len);
 
 void ota_app_init(void);
 

@@ -27,6 +27,8 @@ void app_bt_status_notify_handle(uint8_t *data, uint32_t len);
 
 void app_wifi_status_notify_handle(uint8_t *data, uint32_t len);
 
+void app_mdm_status_notify_handle(uint8_t *data, uint32_t len);
+
 void app_bt_coex_param_reconfig(void);
 
 #ifdef __cplusplus

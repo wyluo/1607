@@ -27,6 +27,9 @@
 #include "app_tota_if.h"
 #include "app_tota_common.h"
 #include "app_bt_audio.h"
+#ifdef BT_APP_RSSI
+#include "app_rssi.h"
+#endif
 #ifdef BT_SVC_MODULE_IBRT_ENABLED
 #include "bts_core_if.h"
 #include "bts_tws_api.h"
@@ -132,9 +135,19 @@ static void __tota_general_cmd_handle(APP_TOTA_CMD_CODE_E funcCode, uint8_t* ptr
         case OP_TOTA_GET_RSSI_CMD:
 #ifdef BT_APP_RSSI
         {
-            rssi_pkt_t pkt;
-            app_rssi_update_date_pkt(&pkt);
-            app_tota_send_data(funcCode, (uint8_t *)&pkt, sizeof(rssi_pkt_t));
+            /* rssi_pkt_t keeps its original layout, the afh maps and the peer
+             * per travel in the appended rssi_rf_info_t so that an older
+             * consumer never gets its stack smashed by a longer snapshot
+             */
+            struct
+            {
+                rssi_pkt_t rssi;
+                rssi_rf_info_t rf_info;
+            } pkt = {0};
+
+            app_rssi_update_date_pkt(&pkt.rssi);
+            app_rssi_update_rf_info_pkt(&pkt.rf_info);
+            app_tota_send_data(funcCode, (uint8_t *)&pkt, sizeof(pkt));
         }
 #endif
             return;

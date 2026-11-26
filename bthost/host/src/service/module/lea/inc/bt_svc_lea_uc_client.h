@@ -76,7 +76,7 @@ int bts_lea_uc_cli_input_usb_func_get(bt_svc_lea_uc_cli_input_func_t * func);
 
 int bts_lea_uc_cli_input_af_func_get(bt_svc_lea_uc_cli_input_func_t * func);
 
-int bts_lea_uc_cli_input_user_func_get(bt_svc_lea_uc_cli_input_func_t * func);
+int bts_lea_uc_cli_input_custom_func_get(bt_svc_lea_uc_cli_input_func_t * func);
 
 void bt_svc_lea_uc_cli_conn_report(uint8_t conn_idx, uint8_t direction);
 

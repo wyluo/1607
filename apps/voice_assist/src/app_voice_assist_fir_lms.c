@@ -552,6 +552,7 @@ typedef enum
     ANC_FF_FIR_LMS_CMD_SET_IIR,
     ANC_FF_FIR_LMS_CMD_RETURN_ADAPT_CTRL_GAIN,
     ANC_FF_FIR_LMS_CMD_RETURN_DENOISE,
+    ANC_FF_FIR_LMS_CMD_STAGE_CHANGED,
 } ANC_FF_FIR_LMS_CMD;
 
 typedef enum
@@ -589,6 +590,12 @@ typedef struct
     enum ANC_TYPE_T type;
     ANC_GAIN_TIME gain_delay;
 } voice_assist_anc_cfg;
+
+typedef struct
+{
+    ANC_FF_FIR_LMS_STAGE last_stage;
+    ANC_FF_FIR_LMS_STAGE stage;
+} voice_assist_fir_lms_stage_info;
 
 #define MAX_ADAPT_IIR_BAND (6)
 
@@ -833,6 +840,12 @@ static POSSIBLY_UNUSED int32_t _assist_anc_dsp_result_callback(void *buf, uint32
             TRACE(0,"wind_level :%d",res->wind_level);
         }
 
+        break;
+    }
+    case ANC_FF_FIR_LMS_CMD_STAGE_CHANGED:
+    {
+        voice_assist_fir_lms_stage_info *stage_info = (voice_assist_fir_lms_stage_info *)buf;
+        TRACE(2, "[%s] stage changed, last_stage=%d, stage=%d", __FUNCTION__, stage_info->last_stage, stage_info->stage);
         break;
     }
     default:
@@ -1510,6 +1523,8 @@ int32_t voice_assist_anc_mc_fir_lms_process(process_frame_data_t *buf, EventCont
 }
 #endif
 
+static int32_t _voice_assist_fir_lms_stage_changed_handler(ANC_FF_FIR_LMS_STAGE last_stage, ANC_FF_FIR_LMS_STAGE stage);
+
 FIR_LMS_TEXT_LOCATION
 int32_t voice_assist_anc_ff_fir_lms_process(process_frame_data_t *buf, EventController* event_control)
 {
@@ -1644,6 +1659,7 @@ int32_t voice_assist_anc_ff_fir_lms_process(process_frame_data_t *buf, EventCont
 
     if (ctx->last_stage != ctx->stage) {
         TRACE(2, "[%s] switch stage %s to stage %s", __FUNCTION__, stage_desc[ctx->last_stage], stage_desc[ctx->stage]);
+        _voice_assist_fir_lms_stage_changed_handler(ctx->last_stage, ctx->stage);
         ctx->last_stage = ctx->stage;
     }
 
@@ -2144,6 +2160,37 @@ static int32_t _voice_assist_app_anc_adapt_return_denoise_handler(denoise_res_t 
 }
 #endif
 #endif
+
+static int32_t _voice_assist_fir_lms_stage_changed_handler(ANC_FF_FIR_LMS_STAGE last_stage, ANC_FF_FIR_LMS_STAGE stage)
+{
+    voice_assist_fir_lms_stage_info stage_info;
+    POSSIBLY_UNUSED uint8_t user = ANC_ASSIST_USER_FIR_LMS;
+    uint8_t cmd = ANC_FF_FIR_LMS_CMD_STAGE_CHANGED;
+
+    stage_info.last_stage = last_stage;
+    stage_info.stage = stage;
+
+    TRACE(2, "[%s] send stage changed to bth, last_stage=%d, stage=%d", __FUNCTION__, last_stage, stage);
+
+#if defined(FIR_ADAPT_ANC_DSP)
+    interact_data.user = user;
+    interact_data.sub_cmd = cmd;
+
+    memcpy(interact_data.buf, &stage_info, sizeof(voice_assist_fir_lms_stage_info));
+    interact_data.len = sizeof(voice_assist_fir_lms_stage_info);
+
+#if defined(MCPP_VERSION_STRING)
+    fir_lms_mcpp_capture_send_result_to_app(&interact_data, sizeof(interact_data));
+#else
+    mcpp_capture_ctl_cmd_send_handler_done(APP_MCPP_USER_VOICE_ASSIST_FIR_LMS, &interact_data, sizeof(interact_data));
+#endif
+#elif defined(FIR_ADAPT_ANC_M55)
+    anc_assist_dsp_send_result_to_bth(user, (uint8_t *)&stage_info, sizeof(voice_assist_fir_lms_stage_info), (uint8_t)cmd);
+#else
+    _assist_anc_dsp_result_callback(&stage_info, sizeof(voice_assist_fir_lms_stage_info), NULL, cmd);
+#endif
+    return 0;
+}
 
 #if defined(TT_NOISE_REDUCTION)
 static int32_t _voice_assist_tt_noise_reduction_handler(float *coeffs, uint32_t num, enum AUD_CHANNEL_MAP_T map)

@@ -16,6 +16,7 @@
 
 /*****************************header include********************************/
 #include "stdio.h"
+#include "stdlib.h"
 #include "hal_timer.h"
 #include "gsound_dbg.h"
 #include "gsound_custom.h"
@@ -72,7 +73,12 @@ static uint8_t emptyFrame[GSOUND_TARGET_MAX_SBC_FRAME_LEN] = {
 };
 
 HW_EXTERNAL_CONTEXT_T EHWctx;
+#ifdef GSOUND_STATIC_MALLOC
 static uint8_t sbcDataCacheBuf[HOTWORD_SBC_DATA_CACHE_BUF_MAX_LEN] = {0,};
+#else
+static uint8_t *sbcDataCacheBuf = NULL;
+#endif
+
 osMutexDef(hotwordDataCacheMutex);
 static uint8_t libCacheBuf[LIB_ENCODED_DATA_CACHE_BUFFER_SIZE] = {0};
 
@@ -127,6 +133,20 @@ void gsound_custom_hotword_external_init_buffer(void)
     }
 
     osMutexWait(EHWctx.hotwordDataCacheMutexId, osWaitForever);
+#ifndef GSOUND_STATIC_MALLOC
+    if (!sbcDataCacheBuf)
+    {
+        sbcDataCacheBuf = (uint8_t *)malloc(HOTWORD_SBC_DATA_CACHE_BUF_MAX_LEN);
+        if (!sbcDataCacheBuf) {
+            ASSERT(0, "%s sbc buffer malloc failed!!!", __func__);
+        }
+    }
+    else
+    {
+        GLOG_I("%s sbcDataCacheBuf %p have been inited!!!", __func__, sbcDataCacheBuf);
+    }
+#endif
+
     EHWctx.hotwordDataCacheBuf = sbcDataCacheBuf;
 
     // init mic data cache queue

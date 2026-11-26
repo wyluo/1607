@@ -1,5 +1,7 @@
 cur_dir := $(dir $(lastword $(MAKEFILE_LIST)))
 
+KBUILD_CPPFLAGS += -DGSOUND_STATIC_MALLOC
+
 ifeq ($(CHIP_CORE_IS_MAIN),1)
 obj_s := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.s))
 obj_c := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)gsound_target/*.c))

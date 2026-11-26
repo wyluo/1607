@@ -23,6 +23,9 @@
 #include "app_wifi_bt_coex_service_thread.h"
 #include "app_wifi_bt_coex_cmd_to_wifi.h"
 #include "app_wifi_status.h"
+#ifdef WIFI_MODEM_COEX_ENABLE
+#include "app_mdm_status.h"
+#endif
 
 #ifdef __cplusplus
 extern "C" {

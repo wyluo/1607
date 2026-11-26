@@ -5503,6 +5503,7 @@ struct hci_ev_le_set_pa_sync_subevent_cmpl
 #define LE_CS_BYTE_BIT_NUM          (8)
 #define LE_CS_CHANNEL_MAP_SIZE      (10)    // LE_CS_CHANNEL_MAP_BIT_NUM / LE_CS_BYTE_BIT_NUM
 #define HCI_LE_CMD_CS_READ_LOCAL_SUPP_CAPAS             0x2089
+#define HCI_LE_CMD_CS_READ_LOCAL_SUPP_CAPAS_V2          0x20A5
 struct hci_ev_le_cs_read_local_supp_capas
 {
     uint8_t  status;
@@ -5528,6 +5529,37 @@ struct hci_ev_le_cs_read_local_supp_capas
     uint8_t  tx_snr_capability;
 } __attribute__((packed));
 
+struct hci_ev_le_cs_read_local_supp_capas_v2
+{
+    uint8_t  status;
+    uint8_t  num_config_supp;
+    uint16_t max_consecutive_procedures_supp;
+    uint8_t  num_antennas_supp;
+    uint8_t  max_antenna_paths_supp;
+    uint8_t  roles_supp;
+    uint8_t  modes_supp;
+    uint8_t  rtt_capability;
+    uint8_t  rtt_aa_only_n;
+    uint8_t  rtt_sounding_n;
+    uint8_t  rtt_random_payload_n;
+    uint16_t nadm_sounding_capability;
+    uint16_t nadm_random_capability;
+    uint8_t  cs_sync_phys_supp;
+    uint16_t subfeatures_supp;
+    uint16_t t_ip1_times_supp;
+    uint16_t t_ip2_times_supp;
+    uint16_t t_fcs_times_supp;
+    uint16_t t_pm_times_supp;
+    uint8_t  t_sw_time_supp;
+    uint8_t  tx_snr_capability;
+    /* v2 only */
+    uint16_t t_ip2_ipt_times_supp;
+    uint8_t  t_sw_ipt_times_supp;
+    uint8_t  rtt_2m_aa_only_n;
+    uint8_t  rtt_2m_sounding_n;
+    uint8_t  rtt_2m_random_sequence_n;
+} __attribute__((packed));
+
 #define HCI_LE_CMD_CS_READ_REMOTE_SUPP_CAPAS            0x208A
 struct hci_le_cmd_cs_read_remote_supp_capas
 {
@@ -5535,6 +5567,7 @@ struct hci_le_cmd_cs_read_remote_supp_capas
 } __attribute__((packed));
 
 #define HCI_LE_CMD_CS_WRITE_CACHED_REMOTE_SUPP_CAPAS    0x208B
+#define HCI_LE_CMD_CS_WRITE_CACHED_REMOTE_SUPP_CAPAS_V2 0x20A6
 struct hci_le_cmd_cs_write_cached_remote_supp_capas
 {
     uint16_t    connhdl;
@@ -5556,8 +5589,39 @@ struct hci_le_cmd_cs_write_cached_remote_supp_capas
     uint16_t    t_ip2_times_supp;
     uint16_t    t_fcs_times_supp;
     uint16_t    t_pm_times_supp;
-    uint16_t    t_sw_time_supp;
+    uint8_t     t_sw_time_supp;
     uint8_t     tx_snr_capability;
+} __attribute__((packed));
+
+struct hci_le_cmd_cs_write_cached_remote_supp_capas_v2
+{
+    uint16_t    connhdl;
+    uint8_t     num_config_supp;
+    uint16_t    max_cnsv_proc_supp;     // cnsv -> consecutive
+    uint8_t     num_antennas_supp;
+    uint8_t     max_antenna_paths_supp;
+    uint8_t     roles_supp;
+    uint8_t     modes_supp;
+    uint8_t     rtt_capability;
+    uint8_t     rtt_aa_only_n;
+    uint8_t     rtt_sounding_n;
+    uint8_t     rtt_random_payload_n;
+    uint16_t    nadm_sounding_capability;
+    uint16_t    nadm_random_capability;
+    uint8_t     cs_sync_phys_supp;
+    uint16_t    subfeatures_supp;
+    uint16_t    t_ip1_times_supp;
+    uint16_t    t_ip2_times_supp;
+    uint16_t    t_fcs_times_supp;
+    uint16_t    t_pm_times_supp;
+    uint8_t     t_sw_time_supp;
+    uint8_t     tx_snr_capability;
+    /* v2 only */
+    uint16_t    t_ip2_ipt_times_supp;
+    uint8_t     t_sw_ipt_times_supp;
+    uint8_t     rtt_2m_aa_only_n;
+    uint8_t     rtt_2m_sounding_n;
+    uint8_t     rtt_2m_random_sequence_n;
 } __attribute__((packed));
 
 #define HCI_LE_CMD_CS_SECURITY_ENABLE               0x208C
@@ -5608,7 +5672,7 @@ struct hci_le_cmd_cs_create_config
     uint8_t     channel_selection_type;
     uint8_t     ch3c_shape;
     uint8_t     ch3c_jump;
-    uint8_t     reserved;
+    uint8_t     cs_enhancements;   /* v1: Reserved; v2: bit0 = IPT enabled */
 } __attribute__((packed));
 
 #define HCI_LE_CMD_CS_REMOVE_CONFIG                 0x2091
@@ -5706,8 +5770,8 @@ struct hci_le_evt_cs_read_remote_supp_capas_cmpl
     uint16_t    nadm_random_capability;
     uint8_t     cs_sync_phys_supp;
     uint16_t    subfeatures_supp;
-    uint8_t     t_ip1_times_supp;
-    uint8_t     t_ip2_times_supp;
+    uint16_t    t_ip1_times_supp;
+    uint16_t    t_ip2_times_supp;
     uint16_t    t_fcs_times_supp;
     uint16_t    t_pm_times_supp;
     uint8_t     t_sw_time_supp;
@@ -5753,7 +5817,7 @@ struct hci_le_evt_cs_config_cmpl
     uint8_t     channel_selection_type;
     uint8_t     ch3c_shape;
     uint8_t     ch3c_jump;
-    uint8_t     reserved;
+    uint8_t     cs_enhancements;   /* v1: Reserved; v2: bit0 = IPT enabled */
     uint8_t     t_ip1_time;
     uint8_t     t_ip2_time;
     uint8_t     t_fcs_time;
@@ -5848,6 +5912,39 @@ struct hci_le_evt_cs_test_end_cmpl
 {
     uint8_t subevent_code;
     uint8_t status;
+} __attribute__((packed));
+
+#define HCI_LE_EVT_CS_READ_REMOTE_SUPP_CAPAS_CMPL_V2    0x38
+struct hci_le_evt_cs_read_remote_supp_capas_cmpl_v2
+{
+    uint8_t     subevent_code;
+    uint8_t     status;
+    uint16_t    connhdl;
+    uint8_t     num_config_supp;
+    uint16_t    max_cnsv_proc_supp;
+    uint8_t     num_antennas_supp;
+    uint8_t     max_antenna_paths_supp;
+    uint8_t     roles_supp;
+    uint8_t     modes_supp;
+    uint8_t     rtt_capability;
+    uint8_t     rtt_aa_only_n;
+    uint8_t     rtt_sounding_n;
+    uint8_t     rtt_random_payload_n;
+    uint16_t    nadm_sounding_capability;
+    uint16_t    nadm_random_capability;
+    uint8_t     cs_sync_phys_supp;
+    uint16_t    subfeatures_supp;
+    uint16_t    t_ip1_times_supp;
+    uint16_t    t_ip2_times_supp;
+    uint16_t    t_fcs_times_supp;
+    uint16_t    t_pm_times_supp;
+    uint8_t     t_sw_time_supp;
+    uint8_t     tx_snr_capability;
+    uint16_t    t_ip2_ipt_times_supp;
+    uint8_t     t_sw_ipt_times_supp;
+    uint8_t     rtt_2m_aa_only_n;
+    uint8_t     rtt_2m_sounding_n;
+    uint8_t     rtt_2m_random_sequence_n;
 } __attribute__((packed));
 
 /**

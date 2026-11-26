@@ -42,6 +42,8 @@ const uint8_t EMBEDED_MODEL_FILE[] = {
 #include "res/gs_hw/y_google_small_en_all.txt"
 };
 
+#define ALIGN_SIZE    (16)
+
 //Cm4_sm:2200\2201\2202
 //Cm4_lg:2210\2211\2212
 //Cm55_sm:b100\b101\b102
@@ -65,7 +67,11 @@ SRAM_BSS_LOC uint8_t dsp_share_mem_buf[GSOUND_SHARE_MEM_SIZE] = {0};
 static uint8_t loadModelId[GSOUND_HOTWORD_MODEL_ID_BYTES] = {0};
 static uint8_t dspPcmDataCacheBuf[DSP_PCM_DATA_CACHE_BUFFER_SIZE] = {0,};
 static uint32_t dspSleepLockCnt = 0;
-static uint8_t __attribute__((aligned(16))) hwModelText[GSOUND_MAX_HOTWORD_MODEL_TEXT_BUFFER_SIZE] = {0,};
+#ifdef GSOUND_STATIC_MALLOC
+static uint8_t __attribute__((aligned(ALIGN_SIZE))) hwModelText[GSOUND_MAX_HOTWORD_MODEL_TEXT_BUFFER_SIZE] = {0,};
+#else
+static uint8_t *hwModelText = NULL;
+#endif
 
 osMutexDef(hotwordDataCacheMutex);
 
@@ -273,6 +279,17 @@ void dsp_gsound_init(void)
         memcpy(dsp_gsound_hw_context.activeModelId, DSP_DEFAULT_MODEL_ID, GSOUND_HOTWORD_MODEL_ID_BYTES);
         memcpy(loadModelId, INVALID_MODEL_ID, GSOUND_HOTWORD_MODEL_ID_BYTES);
 
+#ifndef GSOUND_STATIC_MALLOC
+        if (!hwModelText)
+        {
+            hwModelText = (uint8_t *)malloc(GSOUND_MAX_HOTWORD_MODEL_TEXT_BUFFER_SIZE + ALIGN_SIZE - 1);
+            if (!hwModelText) {
+                GLOG_E("%s err:: malloc hwModelText failed!!!", __func__);
+                return;
+            }
+            hwModelText = (uint8_t *)(((uint32_t)hwModelText + ALIGN_SIZE - 1) & ~(uint32_t)(ALIGN_SIZE - 1));
+        }
+#endif
         memset(hwModelText, 0, GSOUND_MAX_HOTWORD_MODEL_TEXT_BUFFER_SIZE);
         dsp_gsound_hw_context.hotwordModelText = hwModelText;
     }

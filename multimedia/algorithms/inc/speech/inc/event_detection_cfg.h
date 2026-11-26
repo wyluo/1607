@@ -44,6 +44,7 @@ typedef struct
 typedef struct
 {
     uint32_t    debug_en;
+    uint32_t    init_state;
     float       energy_offset;
     int         noise_level_update_cnt;
     float       strong_low_thd;

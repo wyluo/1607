@@ -67,14 +67,14 @@
 
 #include "beslib_info.h"
 
-#if defined(CFG_APP_OTAC) && defined(USB_HID_COMMAND_ENABLE)
+#if (defined(CFG_APP_OTAC) || defined(USB_HID_DIRECT_HEADSET_OTA_ENABLE)) && defined(USB_HID_COMMAND_ENABLE)
 #include "app_usb_earbud_ota.h"
 #endif
 
 using namespace std;
 
 #define DONGLE_PACKET_FRAME 208
-#if defined(CFG_APP_OTAC) && defined(USB_HID_COMMAND_ENABLE)
+#if (defined(CFG_APP_OTAC) || defined(USB_HID_DIRECT_HEADSET_OTA_ENABLE)) && defined(USB_HID_COMMAND_ENABLE)
 #define DONGLE_DATA_FRAME 32
 #else
 #define DONGLE_DATA_FRAME 192
@@ -368,7 +368,7 @@ static bool app_tota_send_via_datapath(uint8_t * pdata, uint16_t dataLen)
         case APP_TOTA_VIA_NOTIFICATION:
             return bes_ble_tota_send_notification(ble_tota_env.connectionIndex, pdata, dataLen);
 #endif
-#if defined(CFG_APP_OTAC) && defined(USB_HID_COMMAND_ENABLE)
+#if (defined(CFG_APP_OTAC) || defined(USB_HID_DIRECT_HEADSET_OTA_ENABLE)) && defined(USB_HID_COMMAND_ENABLE)
         case APP_TOTA_VIA_USB:
             return app_usb_earbud_ota_send_tota_frame(pdata, dataLen);
 #endif

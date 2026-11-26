@@ -299,6 +299,11 @@ bool app_ota_send_notification(uint16_t connhdl, uint8_t *data, uint32_t len)
 {
     int status = 0;
 
+    if (data == NULL || len == 0 || len > UINT16_MAX)
+    {
+        return false;
+    }
+
     bt_gatt_char_notify_t val_ntf =
     {
         .service = app_ble_ota_get_attribute(APP_BLE_OTA_ATTR_TYPE_SERVICE),
@@ -313,6 +318,11 @@ bool app_ota_send_notification(uint16_t connhdl, uint8_t *data, uint32_t len)
 bool app_ota_send_indication(uint16_t connhdl, uint8_t *data, uint32_t len)
 {
     int status = 0;
+
+    if (data == NULL || len == 0 || len > UINT16_MAX)
+    {
+        return false;
+    }
 
     bt_gatt_char_notify_t val_ind =
     {

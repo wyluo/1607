@@ -20,6 +20,10 @@
 extern "C" {
 #endif  // #ifdef __cplusplus
 
+#ifndef INVALID_CONNHDL
+#define INVALID_CONNHDL 0xFFFF
+#endif
+
 enum ble_rx_data_handler_num {
 #if defined(BES_OTA) && (!defined(OTA_OVER_TOTA_ENABLED))
     BLE_RX_DATA_SELF_OTA,

@@ -34,6 +34,10 @@ typedef struct
 {
     bt_gatt_prf_t head;
     bool notification_enabled;
+    bool notification_write_pending;
+    bool pending_notification_enable;
+    bool notification_write_queued;
+    bool queued_notification_enable;
     bool ready;
     uint16_t mtu;
     bt_gatt_peer_serv_t *peer_service;
@@ -94,6 +98,8 @@ static void app_otac_start_discover(app_otac_prf_t *connection)
 {
     connection->ready = false;
     connection->notification_enabled = false;
+    connection->notification_write_pending = false;
+    connection->notification_write_queued = false;
     connection->peer_service = NULL;
     connection->peer_character = NULL;
     bta_gattc_discover_service(&connection->head, 0,
@@ -106,12 +112,31 @@ static int app_otac_set_notification(app_otac_prf_t *connection, bool enable)
     {
         return -1;
     }
+
+    if (connection->notification_write_pending)
+    {
+        connection->notification_write_queued = true;
+        connection->queued_notification_enable = enable;
+        return 0;
+    }
+    if (connection->notification_enabled == enable)
+    {
+        return 0;
+    }
+
     uint16_t cccd = enable ? BT_GATT_CCCD_NOTIFICATION : 0;
-    return bta_gattc_write_descriptor_value(&connection->head,
-                                             connection->peer_character,
-                                             APP_OTAC_CCCD_UUID,
-                                             (uint8_t *)&cccd,
-                                             sizeof(cccd));
+    connection->notification_write_pending = true;
+    connection->pending_notification_enable = enable;
+    int status = bta_gattc_write_descriptor_value(&connection->head,
+                                                  connection->peer_character,
+                                                  APP_OTAC_CCCD_UUID,
+                                                  (uint8_t *)&cccd,
+                                                  sizeof(cccd));
+    if (status != 0)
+    {
+        connection->notification_write_pending = false;
+    }
+    return status;
 }
 
 static bool app_otac_write(uint8_t conidx, bool write_command,
@@ -121,6 +146,11 @@ static bool app_otac_write(uint8_t conidx, bool write_command,
     if (connection == NULL || !connection->ready ||
         connection->peer_character == NULL || data == NULL ||
         len == 0 || len > UINT16_MAX)
+    {
+        return false;
+    }
+
+    if (write_command && len > (uint32_t)connection->mtu - 3)
     {
         return false;
     }
@@ -171,6 +201,7 @@ static void app_otac_opened(bt_gatt_prf_t *prf, uint16_t mtu)
 static void app_otac_closed(app_otac_prf_t *connection)
 {
     uint8_t conidx = connection->head.con_idx;
+    bool was_ready = connection->ready;
     if (app_otac_env.event_cb &&
         app_otac_env.event_cb->otac_disconnected_done_cb)
     {
@@ -179,7 +210,8 @@ static void app_otac_closed(app_otac_prf_t *connection)
     app_otac_reset_connection(connection);
 
     /* Promote an already validated target after the selected link is lost. */
-    if (app_otac_env.event_cb &&
+    if (was_ready &&
+        app_otac_env.event_cb &&
         app_otac_env.event_cb->otac_discover_done_cb)
     {
         for (uint8_t i = 0; i < BLE_CONNECTION_MAX; i++)
@@ -260,19 +292,54 @@ static void app_otac_target_info_read_done(
 static void app_otac_notification_write_done(app_otac_prf_t *connection,
                                               uint8_t error_code)
 {
-    if (error_code != 0)
+    if (!connection->notification_write_pending)
     {
-        TRACE(0, "[OTAC] CCCD write failed err=%d", error_code);
+        TRACE(0, "[OTAC] unexpected CCCD write response conidx=%d",
+              connection->head.con_idx);
         return;
     }
 
-    connection->notification_enabled = true;
-    connection->ready = true;
-    if (app_otac_env.event_cb &&
-        app_otac_env.event_cb->otac_discover_done_cb)
+    bool enable = connection->pending_notification_enable;
+    connection->notification_write_pending = false;
+    if (error_code != 0)
     {
-        app_otac_env.event_cb->otac_discover_done_cb(
-            connection->head.con_idx, connection->mtu);
+        TRACE(0, "[OTAC] CCCD write failed enable=%d err=%d",
+              enable, error_code);
+    }
+    else
+    {
+        connection->notification_enabled = enable;
+        if (enable)
+        {
+            connection->ready = true;
+            if (app_otac_env.event_cb &&
+                app_otac_env.event_cb->otac_discover_done_cb)
+            {
+                app_otac_env.event_cb->otac_discover_done_cb(
+                    connection->head.con_idx, connection->mtu);
+            }
+        }
+        else
+        {
+            connection->ready = false;
+            if (app_otac_env.event_cb &&
+                app_otac_env.event_cb->otac_notification_disabled_cb)
+            {
+                app_otac_env.event_cb->otac_notification_disabled_cb(
+                    connection->head.con_idx);
+            }
+        }
+    }
+
+    if (connection->notification_write_queued)
+    {
+        bool queued_enable = connection->queued_notification_enable;
+        connection->notification_write_queued = false;
+        if (app_otac_set_notification(connection, queued_enable) != 0)
+        {
+            TRACE(0, "[OTAC] queued CCCD write failed enable=%d conidx=%d",
+                  queued_enable, connection->head.con_idx);
+        }
     }
 }
 
@@ -399,7 +466,15 @@ void app_ble_otac_deinit(void)
     app_otac_env.prf_id = APP_OTAC_INVALID_PRF_ID;
     for (uint8_t i = 0; i < BLE_CONNECTION_MAX; i++)
     {
-        app_otac_reset_connection(&app_otac_env.connections[i]);
+        app_otac_prf_t *connection = &app_otac_env.connections[i];
+        if (connection->head.connhdl != BT_INVALID_HANDLE &&
+            app_otac_env.event_cb &&
+            app_otac_env.event_cb->otac_disconnected_done_cb)
+        {
+            app_otac_env.event_cb->otac_disconnected_done_cb(
+                connection->head.con_idx);
+        }
+        app_otac_reset_connection(connection);
     }
 }
 
@@ -434,21 +509,24 @@ void app_otac_register_callback(app_otac_event_cb_t *callback)
 void app_otac_control_notification(uint8_t conidx, bool enable)
 {
     app_otac_prf_t *connection = app_otac_find_by_conidx(conidx);
-    if (connection == NULL ||
-        connection->notification_enabled == enable)
+    if (connection == NULL)
     {
         return;
     }
-    app_otac_set_notification(connection, enable);
+    if (app_otac_set_notification(connection, enable) != 0)
+    {
+        TRACE(0, "[OTAC] CCCD write request failed enable=%d conidx=%d",
+              enable, conidx);
+    }
 }
 
-bool app_otac_send_data_via_write_command(uint8_t conidx, uint8_t *data,
+bool app_otac_send_data_via_write_command(uint8_t conidx, const uint8_t *data,
                                           uint32_t len)
 {
     return app_otac_write(conidx, true, data, len);
 }
 
-bool app_otac_send_data_via_write_request(uint8_t conidx, uint8_t *data,
+bool app_otac_send_data_via_write_request(uint8_t conidx, const uint8_t *data,
                                           uint32_t len)
 {
     return app_otac_write(conidx, false, data, len);

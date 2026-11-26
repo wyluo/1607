@@ -413,6 +413,13 @@ int app_battery_handle_process_normal(uint32_t status,  union APP_BATTERY_MSG_PR
 #endif
 #endif
             }
+#ifdef BT_USB_AUDIO_DUAL_MODE
+            else if (prams.charger == APP_BATTERY_CHARGER_PLUGOUT)
+            {
+                TRACE(1,"%s:PLUGOUT.", __func__);
+                btusb_switch(BTUSB_MODE_BT);
+            }
+#endif
             break;
         case APP_BATTERY_STATUS_INVALID:
         default:
@@ -437,7 +444,10 @@ int app_battery_handle_process_charging(uint32_t status,  union APP_BATTERY_MSG_
             TRACE(1,"CHARGING:%d", prams.charger);
             if (prams.charger == APP_BATTERY_CHARGER_PLUGOUT)
             {
-#ifndef BT_USB_AUDIO_DUAL_MODE
+#ifdef BT_USB_AUDIO_DUAL_MODE
+                TRACE(1,"%s:PLUGOUT.", __func__);
+                btusb_switch(BTUSB_MODE_BT);
+#else
 #if CHARGER_PLUGINOUT_RESET
                 TRACE(0,"CHARGING-->RESET");
                 osTimerStop(app_battery_timer);
@@ -810,9 +820,6 @@ static void app_battery_charger_handler(enum PMU_CHARGER_STATUS_T status)
 static void app_battery_pluginout_debounce_start(void)
 {
     TRACE(1,"%s", __func__);
-#if defined(BT_USB_AUDIO_DUAL_MODE)
-    btusb_switch(BTUSB_MODE_BT);
-#endif
     app_battery_pluginout_debounce_ctx = (uint32_t)app_battery_charger_forcegetstatus();
     app_battery_pluginout_debounce_cnt = 1;
     osTimerStart(app_battery_pluginout_debounce_timer, CHARGER_PLUGINOUT_DEBOUNCE_MS);

@@ -36,7 +36,7 @@
 #define OTA_APP_SESSION_IDLE_TIMEOUT_MS         120000
 #define OTA_APP_TLV_LENGTH_MASK                 0x3FF
 
-typedef struct {
+struct ota_app_env {
     bool initialized;
     bool target_ready;
     bool local_ota_reserved;
@@ -47,9 +47,9 @@ typedef struct {
     osTimerId session_timer_id;
     ota_app_upstream_transmit_t upstream_transmit;
     app_otac_event_cb_t otac_cb;
-} ota_app_env_t;
+};
 
-static ota_app_env_t ota_app_env;
+static struct ota_app_env ota_app_env;
 
 static void ota_app_session_timeout(void const *argument);
 osTimerDef(ota_app_session_timer, ota_app_session_timeout);
@@ -165,6 +165,20 @@ static void ota_app_discover_done(uint8_t conidx, uint16_t mtu)
                   ota_app_env.target_mtu);
 }
 
+static void ota_app_notification_disabled(uint8_t conidx)
+{
+    uint32_t lock = int_lock();
+    if (ota_app_env.conidx != conidx) {
+        int_unlock(lock);
+        return;
+    }
+
+    ota_app_env.target_ready = false;
+    ota_app_env.upstream_transmit = NULL;
+    int_unlock(lock);
+    OTA_APP_LOG_I(" target notifications disabled conidx=%d", conidx);
+}
+
 static void ota_app_tx_done(uint8_t conidx, uint8_t err_code)
 {
     uint32_t lock = int_lock();
@@ -193,7 +207,7 @@ static void ota_app_rx_data(uint8_t conidx, const uint8_t *data, uint16_t len)
         return;
     }
 
-    if (!transmit((uint8_t *)data, len)) {
+    if (!transmit(data, len)) {
         OTA_APP_LOG_E("upstream tx failed len=%d", len);
     }
 
@@ -360,6 +374,8 @@ void ota_app_init(void)
     ota_app_env.otac_cb.otac_disconnected_done_cb = ota_app_disconnected;
     ota_app_env.otac_cb.otac_mtu_exchanged_done_cb = ota_app_mtu_changed;
     ota_app_env.otac_cb.otac_discover_done_cb = ota_app_discover_done;
+    ota_app_env.otac_cb.otac_notification_disabled_cb =
+        ota_app_notification_disabled;
     ota_app_env.otac_cb.otac_data_received_cb = ota_app_rx_data;
     ota_app_env.otac_cb.otac_tx_done_cb = ota_app_tx_done;
     app_otac_register_callback(&ota_app_env.otac_cb);

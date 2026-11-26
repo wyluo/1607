@@ -318,7 +318,7 @@ void ble_ota_init(void);
 void ble_ota_deinit(void);
 void app_ota_event_reg(app_ota_event_callback cb);
 void app_ota_event_unreg(void);
-void app_ota_send_rx_cfm(uint8_t conidx);
+void app_ota_send_rx_cfm(uint16_t connhdl);
 bool app_ota_send_notification(uint16_t connhdl, uint8_t *data, uint32_t len);
 bool app_ota_send_indication(uint8_t conidx, uint8_t *data, uint32_t len);
 #endif
