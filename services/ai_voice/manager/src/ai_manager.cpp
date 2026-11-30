@@ -631,6 +631,7 @@ void ai_manager_update_gsound_spp_info(uint8_t* _addr, uint8_t device_id, uint16
 extern "C" bool get_alexa_service_enable_state();
 #endif
 
+#ifdef BISTO_ENABLED
 // demo for redeuced gesture of CTT
 void ai_manager_key_gsound_event_handle(uint8_t event)
 {
@@ -683,6 +684,7 @@ void ai_manager_key_gsound_event_handle(uint8_t event)
         gsound_custom_key_event_handler(result);
     }
 }
+#endif
 
 void ai_manager_key_event_handle(APP_KEY_STATUS *status, void *param)
 {
