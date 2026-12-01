@@ -51,23 +51,29 @@ typedef struct  {
 } a2dp_audio_cc_mihc_decoder_t;
 
 static a2dp_audio_cc_mihc_decoder_t a2dp_audio_cc_mihc_decoder;
+static uint8_t *cc_codec_mem_pool = NULL;
 
 /**********************private function declaration*************************/
+static void off_bth_syspool_decode_cb(void)
+{
+    cc_codec_mem_pool = NULL;
+}
+
 static void a2dp_audio_cc_mihc_init(void)
 {
     CC_DECODE_LOG_I("%s", __func__);
 
-    uint32_t handle_size = mihc2_dec_get_malloc_size(MIHC_OUT_CHANNEL);
-    ASSERT_A2DP_DECODER(handle_size, "mihc decoder get size wrong %d", handle_size);
-    off_bth_syspool_get_buff((uint8_t **)&a2dp_audio_cc_mihc_decoder.mihc_dec_pool, handle_size);
-    // off_bth_syspool_get_buff((uint8_t **)&a2dp_audio_cc_mihc_decoder.mihc_dec_info.output_data_L, output_data_size);
-    // off_bth_syspool_get_buff((uint8_t **)&a2dp_audio_cc_mihc_decoder.mihc_dec_info.output_data_R, output_data_size);
-    // off_bth_syspool_get_buff((uint8_t **)&a2dp_audio_cc_mihc_decoder.mihc_mtu_info.sub_len, MIHC_CC_MAX_FRAME * sizeof(int32_t));
+    uint32_t cc_mihc_mempool_size = mihc2_dec_get_malloc_size(MIHC_OUT_CHANNEL);
+    ASSERT(cc_mihc_mempool_size, "mihc decoder get size wrong %d", cc_mihc_mempool_size);
 
-    ASSERT_A2DP_DECODER(a2dp_audio_cc_mihc_decoder.mihc_dec_pool, "mihc_dec_pool = NULL");
-    // ASSERT_A2DP_DECODER(a2dp_audio_cc_mihc_decoder.mihc_dec_info.output_data_L, "output_data_L = NULL");
-    // ASSERT_A2DP_DECODER(a2dp_audio_cc_mihc_decoder.mihc_dec_info.output_data_R, "output_data_R = NULL");
-    // ASSERT_A2DP_DECODER(a2dp_audio_cc_mihc_decoder.mihc_mtu_info.sub_len, "sub_len = NULL");
+    off_bth_syspool_init(SYSPOOL_USER_A2DP_DECODE, off_bth_syspool_decode_cb);
+
+    if (!cc_codec_mem_pool) {
+        off_bth_syspool_get_buff(&cc_codec_mem_pool, cc_mihc_mempool_size);
+    }
+    a2dp_audio_cc_mihc_decoder.mihc_dec_pool = cc_codec_mem_pool;
+    ASSERT(a2dp_audio_cc_mihc_decoder.mihc_dec_pool, "mihc_dec_pool = NULL");
+
     A2DP_DECODER_CHANNEL_SELECT_E channel_sel = (A2DP_DECODER_CHANNEL_SELECT_E)a2dp_decoder_cc_get_channel_sel();
     switch (channel_sel)
     {
@@ -86,13 +92,15 @@ static void a2dp_audio_cc_mihc_init(void)
             break;
     }
     a2dp_audio_cc_mihc_decoder.version = a2dp_decoder_cc_get_mihc_version();
-    // TRACE_A2DP_DECODER_W("[MIHC] version:%d", a2dp_audio_cc_mihc_decoder.version);
+    TRACE_A2DP_DECODER_W("[MIHC] version:%d", a2dp_audio_cc_mihc_decoder.version);
     a2dp_audio_cc_mihc_decoder.inited = false;
 }
 
 void a2dp_audio_cc_mihc_deinit(void)
 {
     memset(&a2dp_audio_cc_mihc_decoder, 0, sizeof(a2dp_audio_cc_mihc_decoder_t));
+
+    off_bth_syspool_deinit(SYSPOOL_USER_A2DP_DECODE);
 }
 
 static bool a2dp_audio_cc_mihc_decode_frame(a2dp_decoder_cc_media_data_t* pEncodedPacket,
@@ -100,8 +108,8 @@ static bool a2dp_audio_cc_mihc_decode_frame(a2dp_decoder_cc_media_data_t* pEncod
 {
     uint8_t *ibuff = pEncodedPacket->data;
     uint16_t isize = pEncodedPacket->data_len;
-    // bool ret = true;
     int32_t err = 0;
+
     if(a2dp_audio_cc_mihc_decoder.version == A2DP_MIHC_VERSION_1)
     {
         err = mihc1_dec_parse_header(ibuff, &a2dp_audio_cc_mihc_decoder.mihc_dec_info);
@@ -212,4 +220,3 @@ A2DP_AUDIO_CC_DECODER_T a2dp_audio_cc_mihc_decoder_config =
     NULL,
     NULL,
 };
-

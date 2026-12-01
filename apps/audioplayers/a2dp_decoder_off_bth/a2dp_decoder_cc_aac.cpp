@@ -49,7 +49,7 @@ static bool a2dp_decoder_cc_decode_frame(a2dp_decoder_cc_media_data_t* pEncodedP
 /************************private variable defination************************/
 static void * aacDec_handle = NULL;
 static heap_handle_t aac_memhandle = NULL;
-static uint8_t *a2dp_decoder_cc_codec_mem_pool = NULL;
+static uint8_t *cc_codec_mem_pool = NULL;
 static heap_api_t aac_heap_api;
 static void * aac_malloc(const unsigned size)
 {
@@ -101,23 +101,33 @@ A2DP_AUDIO_CC_DECODER_T a2dp_audio_cc_aac_decoder_config =
 };
 
 /****************************function defination****************************/
+static void off_bth_syspool_decode_cb(void)
+{
+    cc_codec_mem_pool = NULL;
+}
+
 static void a2dp_decoder_cc_aac_init(void)
 {
-    off_bth_syspool_get_buff(&a2dp_decoder_cc_codec_mem_pool, CC_AAC_MEMPOOL_SIZE);
-#if defined(A2DP_AAC_PLC_ENABLED)
-    off_bth_syspool_get_buff((uint8_t **)(&aac_plc_state), sizeof(PLC_State));
-    off_bth_syspool_get_buff((uint8_t **)(&aac_plc_state1), sizeof(PLC_State));
-    off_bth_syspool_get_buff((uint8_t **)(&aac_cos_buf), sizeof(float)*AAC_SMOOTH_LEN);
+    off_bth_syspool_init(SYSPOOL_USER_A2DP_DECODE, off_bth_syspool_decode_cb);
 
-    a2dp_plc_init(aac_plc_state, A2DP_PLC_CODEC_TYPE_AAC);
-    a2dp_plc_init(aac_plc_state1, A2DP_PLC_CODEC_TYPE_AAC);
-    cos_generate(aac_cos_buf, AAC_SMOOTH_LEN, AAC_PACKET_LEN);
+    if (!cc_codec_mem_pool) {
+        off_bth_syspool_get_buff(&cc_codec_mem_pool, CC_AAC_MEMPOOL_SIZE);
+
+#if defined(A2DP_AAC_PLC_ENABLED)
+        off_bth_syspool_get_buff((uint8_t **)(&aac_plc_state), sizeof(PLC_State));
+        off_bth_syspool_get_buff((uint8_t **)(&aac_plc_state1), sizeof(PLC_State));
+        off_bth_syspool_get_buff((uint8_t **)(&aac_cos_buf), sizeof(float) * AAC_SMOOTH_LEN);
+
+        a2dp_plc_init(aac_plc_state, A2DP_PLC_CODEC_TYPE_AAC);
+        a2dp_plc_init(aac_plc_state1, A2DP_PLC_CODEC_TYPE_AAC);
+        cos_generate(aac_cos_buf, AAC_SMOOTH_LEN, AAC_PACKET_LEN);
 #endif
-    ASSERT(a2dp_decoder_cc_codec_mem_pool, "%s size:%d", __func__, CC_AAC_MEMPOOL_SIZE);
-    aac_memhandle = heap_register(a2dp_decoder_cc_codec_mem_pool, CC_AAC_MEMPOOL_SIZE);
+    }
+    ASSERT(cc_codec_mem_pool, "%s size:%d", __func__, CC_AAC_MEMPOOL_SIZE);
+
+    aac_memhandle = heap_register(cc_codec_mem_pool, CC_AAC_MEMPOOL_SIZE);
     aac_heap_api = aac_get_heap_api();
-    if (NULL == aacDec_handle)
-    {
+    if (NULL == aacDec_handle) {
         aac_dec_para_t dec_para;
         dec_para.package = AAC_PACKAGE_MCP1;
 #ifdef A2DP_AUDIO_STEREO_MIX_CTRL
@@ -127,7 +137,7 @@ static void a2dp_decoder_cc_aac_init(void)
         CC_DECODE_LOG_I("a2dp_decoder_cc_aac_init: ch: %d", a2dp_decoder_cc_get_channel());
         dec_para.channel_select = a2dp_decoder_cc_get_channel();
 #endif
-        dec_para.pns_enable = 0;/*0:disable,1:enable,2:skip*/
+        dec_para.pns_enable = 0;    /* 0:disable, 1:enable, 2:skip */
         aacDec_handle = aac_decoder_open(aac_heap_api, dec_para);
         ASSERT(aacDec_handle, "aacDecoder_Open failed");
     }
@@ -135,11 +145,12 @@ static void a2dp_decoder_cc_aac_init(void)
 
 static void a2dp_decoder_cc_aac_deinit(void)
 {
-    if (aacDec_handle)
-    {
+    if (aacDec_handle) {
         aac_decoder_close(aacDec_handle);
         aacDec_handle = NULL;
     }
+
+    off_bth_syspool_deinit(SYSPOOL_USER_A2DP_DECODE);
 }
 
 static void a2dp_decoder_cc_aac_reinit(void)
@@ -254,4 +265,3 @@ end_decode:
 
     return retVal;
 }
-

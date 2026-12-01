@@ -38,8 +38,6 @@
 #else
 #define CC_SCALABLE_READBUF_SIZE            (600)
 #endif
-/************************private type defination****************************/
-typedef void *HANDLE_DECODER;
 /**********************private function declaration*************************/
 static void a2dp_audio_cc_scalable_init(void);
 static void a2dp_audio_cc_scalable_deinit(void);
@@ -49,7 +47,7 @@ static void audio_audio_cc_scalable_get_sync_custom_data(uint8_t* customData);
 static void audio_audio_cc_scalable_push_sync_custom_data(uint8_t* customData);
 
 /************************private variable defination************************/
-static HANDLE_DECODER cc_scalableDec_handle = NULL;
+static void *cc_scalableDec_handle = NULL;
 unsigned int cc_sbm_operation_fast = 0;
 unsigned int cc_sbm_error_fast = 0;
 unsigned int cc_sbm_operation_slow = 0;
@@ -125,19 +123,30 @@ static void a2dp_audio_cc_scalable_sbm_operation_env_reset(void)
     ssc_set_SBMspeed_test(CC_SBM_SLOW_SPEED, CC_SBM_FAST_SPEED, CC_SBM_NUM_NORMAL);
 }
 
+static void off_bth_syspool_decode_cb(void)
+{
+    cc_codec_mem_pool = NULL;
+}
+
 static void a2dp_audio_cc_scalable_init(void)
 {
     cc_sbm_mutex_init(&cc_sbm_mutex_id);
-    if (cc_scalableDec_handle == NULL) {
-        int decoder_size;
-        decoder_size = ssc_decoder_get_size(a2dp_audio_cc_scalable_decoder_config.stream_config.num_channels,
-                                                a2dp_audio_cc_scalable_decoder_config.stream_config.sample_rate);
-        TRACE(0, "decoder size %d", decoder_size);
-        off_bth_syspool_get_buff(&cc_codec_mem_pool, decoder_size);
-        off_bth_syspool_get_buff(&cc_pcm_buff, CC_SCALABLE_FRAME_SIZE * 4 * 2);
-        ASSERT(cc_pcm_buff && cc_codec_mem_pool, "%s", __func__);
 
-        cc_scalableDec_handle = (unsigned char *)cc_codec_mem_pool;
+    off_bth_syspool_init(SYSPOOL_USER_A2DP_DECODE, off_bth_syspool_decode_cb);
+
+    if (!cc_codec_mem_pool) {
+        int cc_ssc_mempool_size = 0;
+        cc_ssc_mempool_size = ssc_decoder_get_size(a2dp_audio_cc_scalable_decoder_config.stream_config.num_channels,
+                                                    a2dp_audio_cc_scalable_decoder_config.stream_config.sample_rate);
+        TRACE(0, "decoder size %d", cc_ssc_mempool_size);
+
+        off_bth_syspool_get_buff(&cc_codec_mem_pool, cc_ssc_mempool_size);
+        off_bth_syspool_get_buff(&cc_pcm_buff, CC_SCALABLE_FRAME_SIZE * 4 * 2);
+    }
+    ASSERT(cc_pcm_buff && cc_codec_mem_pool, "%s", __func__);
+
+    if (cc_scalableDec_handle == NULL) {
+        cc_scalableDec_handle = cc_codec_mem_pool;
         cc_sbm_operation_fast = 0;
         cc_sbm_error_fast = 0;
         cc_sbm_operation_slow = 0;
@@ -172,6 +181,8 @@ static void a2dp_audio_cc_scalable_deinit(void)
     if (cc_scalableDec_handle) {
         cc_scalableDec_handle = NULL;
     }
+
+    off_bth_syspool_deinit(SYSPOOL_USER_A2DP_DECODE);
 }
 
 static void a2dp_audio_cc_scalable_decoder_reinit(void)

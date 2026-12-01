@@ -952,8 +952,12 @@ static void a2dp_decoder_cc_init_handler(void)
         pReq->codecType, pReq->channel, pReq->stream_cfg.num_channels,
         pReq->stream_cfg.sample_rate, pReq->stream_cfg.bits_depth, pReq->maxPcmDataSizePerFrame);
     a2dp_decoder_cc_off_bth_stream_reset();
-    off_bth_syspool_get_buff(&a2dp_decoder_cc_mem_pool, A2DP_DECODER_CC_MEM_POOL_SIZE);
+
+    if (!a2dp_decoder_cc_mem_pool) {
+        off_bth_syspool_get_buff(&a2dp_decoder_cc_mem_pool, A2DP_DECODER_CC_MEM_POOL_SIZE);
+    }
     ASSERT(a2dp_decoder_cc_mem_pool, "%s size:%d", __func__, A2DP_DECODER_CC_MEM_POOL_SIZE);
+
     a2dp_decoder_cc_heap_init(a2dp_decoder_cc_mem_pool, A2DP_DECODER_CC_MEM_POOL_SIZE);
     //cross core heap init
     a2dp_decoder_cc_cross_core_heap_handle = NULL;
@@ -1101,6 +1105,11 @@ static void a2dp_decoder_cc_init_handler(void)
         (uint8_t *)&rsp, sizeof(rsp));
 }
 
+static void off_bth_syspool_a2dp_cb(void)
+{
+    a2dp_decoder_cc_mem_pool = NULL;
+}
+
 static void a2dp_decoder_cc_processor_thread(const void *arg)
 {
     CC_DECODE_LOG_I("%s", __func__);
@@ -1141,7 +1150,7 @@ static void a2dp_decoder_cc_processor_thread(const void *arg)
             if (evt.value.signals & A2DP_DECODER_OFF_BTH_THREAD_SIGNAL_START)
             {
                 off_bth_syspool_deinit(SYSPOOL_USER_A2DP);
-                off_bth_syspool_init(SYSPOOL_USER_A2DP, NULL);
+                off_bth_syspool_init(SYSPOOL_USER_A2DP, off_bth_syspool_a2dp_cb);
                 a2dp_decoder_cc_init_handler();
             }
 

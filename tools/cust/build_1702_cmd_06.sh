@@ -411,7 +411,7 @@ CP_CUSTOMER_CFG="${MCPP_CP_CFG}"
 cp_subsys_build="T=cp_subsys CHIP=$CHIPID NOAPP=0 NOSTD=0 -j8 \
 ${CP_DECODE_DECODER_CFG} \
 ${CP_CUSTOMER_CFG} \
-${GEMINI_CFG} \
+//${GEMINI_CFG} \
 ${CP0_DEFAULT_CFG} \
 ${CODEC_TYPE_CFG} \
 SPEECH_LIB=1 ${CFG_LST} ${CFG_CLEAN} ${CFG_ALLCLEAN} \
@@ -511,19 +511,19 @@ apply_builtin_patch()
     # dump the heredoc (quoted delimiter: no variable expansion) into a temp file
     cat > "${patch_file}" <<'PATCH_EOF'
 diff --git a/config/best1702/mem_cfg.mk b/config/best1702/mem_cfg.mk
-index c3b9740cb..23666e89a 100644
+index 619758314..7f6885f53 100644
 --- a/config/best1702/mem_cfg.mk
 +++ b/config/best1702/mem_cfg.mk
-@@ -270,6 +270,8 @@ KBUILD_CPPFLAGS += \
-                         -DSYS_M55C3_AXI_RAM_BASE=0x02700000 \
-                         -DSYS_M55C3_AXI_RAM_SIZE=0x00000000
+@@ -298,6 +298,8 @@ KBUILD_CPPFLAGS += \
+                 -DSYS_HIFI4C0_AXI_RAM_BASE=0x027C0000 \
+                 -DSYS_HIFI4C0_AXI_RAM_SIZE=0x0
  else
 +# C1 on-chip ANC: move C2's idle shared-TCM quota (256KB ITCM + 256KB DTCM)
 +# to C1 DTCM (1MB -> 1.5MB). C2 must stay disabled (no cp_subsys2 in use).
  KBUILD_CPPFLAGS += \
                          -DSYS_M55C0_ITCM_BASE=0x01100000 \
                          -DSYS_M55C0_ITCM_SIZE=0x000e0000 \
-@@ -278,11 +280,11 @@ KBUILD_CPPFLAGS += \
+@@ -306,11 +308,11 @@ KBUILD_CPPFLAGS += \
                          -DSYS_M55C1_ITCM_BASE=0x01900000 \
                          -DSYS_M55C1_ITCM_SIZE=0x00080000 \
                          -DSYS_M55C1_DTCM_BASE=0x21800000 \

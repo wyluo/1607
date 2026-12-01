@@ -53,6 +53,7 @@ typedef void (*off_bth_user_callback)(void);
 typedef enum {
     SYSPOOL_USER_SPEECH = 0,
     SYSPOOL_USER_A2DP,
+    SYSPOOL_USER_A2DP_DECODE,
     SYSPOOL_USER_GAF_ENCODE,
     SYSPOOL_USER_GAF_DECODE,
     SYSPOOL_USER_MCPP,

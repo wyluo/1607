@@ -41,28 +41,43 @@ static float *sbc_cos_buf = NULL;
 static sbc_decoder_t *cc_sbc_decoder = NULL;
 
 /**********************private function declaration*************************/
+static void off_bth_syspool_decode_cb(void)
+{
+    cc_sbc_decoder = NULL;
+}
+
 static void a2dp_audio_cc_sbc_init(void)
 {
     CC_DECODE_LOG_I("%s", __func__);
 
-	off_bth_syspool_get_buff((uint8_t **)(&cc_sbc_decoder), sizeof(sbc_decoder_t));
-#if defined(A2DP_SBC_PLC_ENABLED)
-    off_bth_syspool_get_buff((uint8_t **)(&sbc_plc_state), sizeof(PLC_State));
-    off_bth_syspool_get_buff((uint8_t **)(&sbc_plc_state1), sizeof(PLC_State));
-    off_bth_syspool_get_buff((uint8_t **)(&sbc_cos_buf), sizeof(float)*SBC_SMOOTH_LEN);
+    off_bth_syspool_init(SYSPOOL_USER_A2DP_DECODE, off_bth_syspool_decode_cb);
 
-    a2dp_plc_init(sbc_plc_state, A2DP_PLC_CODEC_TYPE_SBC);
-    a2dp_plc_init(sbc_plc_state1, A2DP_PLC_CODEC_TYPE_SBC);
-    cos_generate(sbc_cos_buf, SBC_SMOOTH_LEN, SBC_PACKET_LEN);
+    if (!cc_sbc_decoder) {
+        off_bth_syspool_get_buff((uint8_t **)(&cc_sbc_decoder), sizeof(sbc_decoder_t));
+
+#if defined(A2DP_SBC_PLC_ENABLED)
+        off_bth_syspool_get_buff((uint8_t **)(&sbc_plc_state), sizeof(PLC_State));
+        off_bth_syspool_get_buff((uint8_t **)(&sbc_plc_state1), sizeof(PLC_State));
+        off_bth_syspool_get_buff((uint8_t **)(&sbc_cos_buf), sizeof(float) * SBC_SMOOTH_LEN);
+
+        a2dp_plc_init(sbc_plc_state, A2DP_PLC_CODEC_TYPE_SBC);
+        a2dp_plc_init(sbc_plc_state1, A2DP_PLC_CODEC_TYPE_SBC);
+        cos_generate(sbc_cos_buf, SBC_SMOOTH_LEN, SBC_PACKET_LEN);
 #endif
+    }
+
     ASSERT(cc_sbc_decoder, "%s", __func__);
 
-	sbc_decoder_open(cc_sbc_decoder);
+    sbc_decoder_open(cc_sbc_decoder);
 }
 
 void a2dp_audio_cc_sbc_deinit(void)
 {
-    memset(cc_sbc_decoder, 0, sizeof(sbc_decoder_t));
+    if (cc_sbc_decoder) {
+        memset(cc_sbc_decoder, 0, sizeof(sbc_decoder_t));
+    }
+
+    off_bth_syspool_deinit(SYSPOOL_USER_A2DP_DECODE);
 }
 
 static bool a2dp_audio_cc_sbc_decode_frame(a2dp_decoder_cc_media_data_t* pEncodedPacket,
@@ -116,4 +131,3 @@ A2DP_AUDIO_CC_DECODER_T a2dp_audio_cc_sbc_decoder_config =
     NULL,
     NULL,
 };
-

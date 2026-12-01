@@ -19,7 +19,7 @@ typedef void* (*private_malloc_cb)(size_t);
 typedef void* (*private_calloc_cb)(size_t __nmemb, size_t __size);
 typedef void (*private_free_cb)(void *__ptr);
 
-void ldac_cc_mem_init(void);
+void ldac_cc_mem_init(uint8_t *ldac_mem_pool, uint32_t ldac_mem_pool_size);
 void ldac_cc_mem_init_with_extra_alloc(private_malloc_cb malloc_cb, private_calloc_cb cmalloc_cb, private_free_cb free_cb);
 
 

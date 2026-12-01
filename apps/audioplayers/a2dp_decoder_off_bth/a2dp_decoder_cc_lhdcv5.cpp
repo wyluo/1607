@@ -59,8 +59,6 @@ static struct PLC_State * lhdcv5_plc_state1;
 
 #define BES_MEASURE_DECODE_TIMEx
 
-void *lhdcv5_cc_ptr;
-
 static void print_log_cb_lhdcv5(char* msg) {
     //CC_DECODE_LOG_I("%s\n", msg);
 }
@@ -121,6 +119,9 @@ int a2dp_audio_lhdcv5_channel_select(A2DP_DECODER_CHANNEL_SELECT_E chnl_sel);
 
 /************************private variable defination************************/
 
+static uint8_t decoded_buf[1024 * 8] = {0};
+
+static uint8_t *cc_codec_mem_pool = NULL;
 
 A2DP_AUDIO_CC_DECODER_T a2dp_audio_cc_lhdcv5_decoder_config =
 {
@@ -131,60 +132,67 @@ A2DP_AUDIO_CC_DECODER_T a2dp_audio_cc_lhdcv5_decoder_config =
 };
 
 /****************************function defination****************************/
+static void off_bth_syspool_decode_cb(void)
+{
+    cc_codec_mem_pool = NULL;
+}
 static void a2dp_decoder_cc_lhdc_init(void)
 {
-#if defined(A2DP_LHDC_PLC_ENABLED)
-    off_bth_syspool_get_buff((uint8_t **)(&lhdcv5_plc_state0), sizeof(PLC_State));
-    off_bth_syspool_get_buff((uint8_t **)(&lhdcv5_plc_state1), sizeof(PLC_State));
-    off_bth_syspool_get_buff((uint8_t **)(&cos_buf), sizeof(float)*LHDCV5_SMOOTH_LEN);
+    lhdcv5_ver_t version            = VERSION_5;
+    uint32_t lossless_enable        = 0;
+    uint32_t cc_lhdcv5_mempool_size = 0;
 
-    a2dp_plc_init_with_samples(lhdcv5_plc_state0, DECODE_LHDC_PCM_FRAME_LENGTH);
-    a2dp_plc_init_with_samples(lhdcv5_plc_state1, DECODE_LHDC_PCM_FRAME_LENGTH);
-    cos_generate(cos_buf, LHDCV5_SMOOTH_LEN, LHDCV5_PACKET_LEN);
+    lhdcv5_util_dec_register_log_cb(&print_log_cb_lhdcv5);
+    lhdcv5_util_dec_get_mem_req(VERSION_5, a2dp_decoder_cc_get_sample_rate(),
+                                LHDCV5_AUDIO_FMT_OUT_PCM, lossless_enable,
+                                &cc_lhdcv5_mempool_size);
+
+    off_bth_syspool_init(SYSPOOL_USER_A2DP_DECODE, off_bth_syspool_decode_cb);
+
+    if (!cc_codec_mem_pool) {
+        // memory allocate
+        off_bth_syspool_get_buff(&cc_codec_mem_pool, cc_lhdcv5_mempool_size);
+
+#if defined(A2DP_LHDC_PLC_ENABLED)
+        off_bth_syspool_get_buff((uint8_t **)(&lhdcv5_plc_state0), sizeof(PLC_State));
+        off_bth_syspool_get_buff((uint8_t **)(&lhdcv5_plc_state1), sizeof(PLC_State));
+        off_bth_syspool_get_buff((uint8_t **)(&cos_buf), sizeof(float) * LHDCV5_SMOOTH_LEN);
+
+        a2dp_plc_init_with_samples(lhdcv5_plc_state0, DECODE_LHDC_PCM_FRAME_LENGTH);
+        a2dp_plc_init_with_samples(lhdcv5_plc_state1, DECODE_LHDC_PCM_FRAME_LENGTH);
+        cos_generate(cos_buf, LHDCV5_SMOOTH_LEN, LHDCV5_PACKET_LEN);
 #endif
+    }
+    ASSERT(cc_codec_mem_pool, "%s size:%d", __func__, cc_lhdcv5_mempool_size);
+
     uint8_t *pLhdc_data = a2dp_decoder_cc_get_lhdc_data();
-        CC_DECODE_LOG_D("[BRUCE DEBUG][M55] LIC first 8 byte Received:0x%02X 0x%02X 0x%02X 0x%02X 0x%02X 0x%02X 0x%02X 0x%02X ", pLhdc_data[0], \
-        pLhdc_data[1], \
-        pLhdc_data[2], \
-        pLhdc_data[3], \
-        pLhdc_data[4], \
-        pLhdc_data[5], \
-        pLhdc_data[6], \
-        pLhdc_data[7]
-        );
+    CC_DECODE_LOG_D("[BRUCE DEBUG][M55] LIC first 8 byte Received:0x%02X 0x%02X 0x%02X 0x%02X 0x%02X 0x%02X 0x%02X 0x%02X",
+                    pLhdc_data[0], pLhdc_data[1], pLhdc_data[2], pLhdc_data[3],
+                    pLhdc_data[4], pLhdc_data[5], pLhdc_data[6], pLhdc_data[7]);
     uint8_t lhdc_license_key = 0;
     A2DP_DECODER_CHANNEL_SELECT_E channel_sel = (A2DP_DECODER_CHANNEL_SELECT_E)a2dp_decoder_cc_get_channel_sel();
 
-    lhdcv5_ver_t version = VERSION_5;
-    uint32_t size = 0;
-    //uint32_t *ptr = NULL;
-    uint32_t lossless_enable = 0;
-    uint8_t *heap_lhdcv5 = NULL;
+    CC_DECODE_LOG_I("%s:LHDC V5 mempool size %d, lossless:%d", __func__,
+                                cc_lhdcv5_mempool_size, lossless_enable);
 
-    lhdcv5_util_dec_register_log_cb(&print_log_cb_lhdcv5);
-    lhdcv5_util_dec_get_mem_req(version, a2dp_decoder_cc_get_sample_rate(), LHDCV5_AUDIO_FMT_OUT_PCM , lossless_enable, &size);
+    lhdcv5_util_init_decoder(cc_codec_mem_pool,
+                            a2dp_decoder_cc_get_bits_depth(),
+                            a2dp_decoder_cc_get_sample_rate(),
+                            LHDCV5_AUDIO_FMT_OUT_PCM, 50,
+                            lossless_enable, version);
+    lhdcv5_util_set_license_check_period(cc_codec_mem_pool, 10);
 
-    /*memory allocate*/
-    off_bth_syspool_get_buff(&heap_lhdcv5, size);
-    ASSERT(heap_lhdcv5, "%s size:%d", __func__, size);
-    lhdcv5_cc_ptr = (void*)heap_lhdcv5;
-
-    CC_DECODE_LOG_I("%s: LHDC V5 heap size %d, lossless:%d", __func__, size, lossless_enable);
-    if (lhdcv5_cc_ptr)
-    {
-        lhdcv5_util_init_decoder(lhdcv5_cc_ptr, a2dp_decoder_cc_get_bits_depth(), a2dp_decoder_cc_get_sample_rate(), LHDCV5_AUDIO_FMT_OUT_PCM, 50, lossless_enable, version);
-        lhdcv5_util_set_license_check_period(lhdcv5_cc_ptr, 10);
+    lhdc_license_key = lhdcv5_util_set_license(cc_codec_mem_pool, pLhdc_data, NULL);
+    if (lhdc_license_key) {
+        CC_DECODE_LOG_I("[BRUCE][M55] LHDC5 KEY OK");
+    } else {
+        CC_DECODE_LOG_W("[BRUCE][M55] LHDC5 KEY ERROR");
     }
 
-    lhdc_license_key = lhdcv5_util_set_license(lhdcv5_cc_ptr, pLhdc_data, NULL);
-    if(lhdc_license_key) {
-        CC_DECODE_LOG_I("[BRUCE DEBUG][M55] LHDC5 KEY OK");
-    }
-    else {
-        CC_DECODE_LOG_W("[BRUCE DEBUG][M55] LHDC5 KEY ERROR");
-    }
-
-    CC_DECODE_LOG_I("[BRUCE DEBUG][M55] sample rate:%d bit depth:%d, version:%d, %d", a2dp_decoder_cc_get_sample_rate(),a2dp_decoder_cc_get_bits_depth(), version, channel_sel);
+    CC_DECODE_LOG_I("[BRUCE][M55] sample rate:%d bit depth:%d, version:%d, %d",
+                                            a2dp_decoder_cc_get_sample_rate(),
+                                            a2dp_decoder_cc_get_bits_depth(),
+                                            version, channel_sel);
 
     a2dp_audio_lhdcv5_channel_select(channel_sel);
 
@@ -297,20 +305,21 @@ static void a2dp_decoder_cc_lhdc_init(void)
 
 static void a2dp_decoder_cc_lhdc_deinit(void)
 {
-    lhdcv5_util_dec_destroy(lhdcv5_cc_ptr);
+    if (cc_codec_mem_pool) {
+        lhdcv5_util_dec_destroy(cc_codec_mem_pool);
+    }
+
+    off_bth_syspool_deinit(SYSPOOL_USER_A2DP_DECODE);
 }
-
-
-static uint8_t decoded_buf[1024*8] = {0};
 
 static bool a2dp_decoder_cc_lhdc_decode_frame(a2dp_decoder_cc_media_data_t* pEncodedPacket,
     a2dp_decoder_cc_media_data_t* pPcmFrame)
 {
-    POSSIBLY_UNUSED int encoded_len = pEncodedPacket->data_len;
+    int encoded_len = pEncodedPacket->data_len;
     static uint32_t wrote_bytes = 1920;
-    POSSIBLY_UNUSED uint8_t * temp_buf_out = pPcmFrame->data;
     lhdcv5_frame_Info_t lhdc_frame_Info_dsp;
-    int lhdc_should_decode = 1;
+    uint8_t lhdc_should_decode = 1;
+
 #ifdef BES_MEASURE_DECODE_TIME
     uint32_t start_time_lhdc = hal_sys_timer_get();
 #endif
@@ -319,7 +328,9 @@ static bool a2dp_decoder_cc_lhdc_decode_frame(a2dp_decoder_cc_media_data_t* pEnc
     watchpoint_enable(0, (uint32_t *)&pEncodedPacket->data, WPT_WRITE);
 #endif
 
-    lhdcv5_util_dec_fetch_frame_info(lhdcv5_cc_ptr, pEncodedPacket->data, encoded_len, &lhdc_frame_Info_dsp);
+    lhdcv5_util_dec_fetch_frame_info(cc_codec_mem_pool,
+                                     pEncodedPacket->data, encoded_len,
+                                     &lhdc_frame_Info_dsp);
     if(lhdc_frame_Info_dsp.frame_len){
         if(lhdc_frame_Info_dsp.frame_len != pEncodedPacket->data_len){
             CC_DECODE_LOG_W("%s frame_info:%d data_len:%d", __func__,
@@ -334,7 +345,7 @@ static bool a2dp_decoder_cc_lhdc_decode_frame(a2dp_decoder_cc_media_data_t* pEnc
     int bits_depth = a2dp_decoder_cc_get_bits_depth();
 #endif
 
-    POSSIBLY_UNUSED int32_t ret = 0;
+    int32_t ret = 0;
 #if defined(A2DP_LHDC_PLC_ENABLED)
     if (!pEncodedPacket->isPLC)
 #else
@@ -342,7 +353,9 @@ static bool a2dp_decoder_cc_lhdc_decode_frame(a2dp_decoder_cc_media_data_t* pEnc
 #endif
     {
         if (lhdc_should_decode == 1) {
-            ret = lhdcv5_util_dec_process(lhdcv5_cc_ptr, decoded_buf, pEncodedPacket->data, encoded_len, &wrote_bytes);
+            ret = lhdcv5_util_dec_process(cc_codec_mem_pool,
+                                          decoded_buf, pEncodedPacket->data,
+                                          encoded_len, &wrote_bytes);
         } else {
             wrote_bytes = pPcmFrame->data_len;
             CC_DECODE_LOG_W("%s wrote_bytes:%d", __func__, wrote_bytes);
@@ -525,14 +538,10 @@ int a2dp_audio_lhdcv5_channel_select(A2DP_DECODER_CHANNEL_SELECT_E chnl_sel)
         TRACE_A2DP_DECODER_I("[BRUCE DEBUG][M55] Unsupported channel config(%d).", chnl_sel);
         return A2DP_DECODER_NOT_SUPPORT;
     }
-    lhdcv5_util_dec_channel_selsect(lhdcv5_cc_ptr, channel_type);
+    lhdcv5_util_dec_channel_selsect(cc_codec_mem_pool, channel_type);
 
 #ifdef BASS_ENHANCEMENT_ON
     channel_output = channel_type;
 #endif
     return A2DP_DECODER_NO_ERROR;
 }
-
-
-
-

@@ -6,7 +6,6 @@
 #include "bes_mem_api.h"
 
 #define BES_CC_HEAP_DEBUGx
-#define LDAC_CC_MEM_POOL_SIZE (50*1024)
 
 static heap_handle_t bes_cc_heap_handle = NULL;
 static uint8_t *ldac_cc_mem_pool = NULL;
@@ -105,17 +104,22 @@ void *private_calloc(size_t __nmemb, size_t __size)
 }
 
 void private_free(void *__ptr)
-{   
+{
     if(private_free_callback == NULL) {
         return free(__ptr);
     }
     return private_free_callback(__ptr);
 }
 
-LDACBT_API void ldac_cc_mem_init()
+LDACBT_API void ldac_cc_mem_init(uint8_t *ldac_mem_pool, uint32_t ldac_mem_pool_size)
 {
-    off_bth_syspool_get_buff(&ldac_cc_mem_pool, LDAC_CC_MEM_POOL_SIZE);
-    bes_cc_heap_init(ldac_cc_mem_pool, LDAC_CC_MEM_POOL_SIZE);
+    if (ldac_mem_pool == NULL || ldac_mem_pool_size == 0) {
+        TRACE(0, "%s error ldac_mem_pool = NULL or size = 0", __func__);
+        return;
+    }
+
+    ldac_cc_mem_pool = ldac_mem_pool;
+    bes_cc_heap_init(ldac_cc_mem_pool, ldac_mem_pool_size);
     private_malloc_callback_register(bes_cc_heap_malloc);
     private_calloc_callback_register(bes_cc_heap_cmalloc);
     private_free_callback_register(bes_cc_heap_free);

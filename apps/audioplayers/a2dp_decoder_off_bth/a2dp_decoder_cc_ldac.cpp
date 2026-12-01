@@ -37,11 +37,10 @@ static int ldac_packet_len = 256;
 #endif
 
 #ifndef LDAC_MTU_LIMITER
-#define LDAC_MTU_LIMITER (200)
+#define LDAC_MTU_LIMITER        (200)
 #endif
 
-// #define CC_LDAC_MEMPOOL_SIZE                (72*1024)
-
+#define CC_LDAC_MEMPOOL_SIZE    (50 * 1024)
 
 /**********************private function declaration*************************/
 static void a2dp_decoder_cc_ldac_init(void);
@@ -52,8 +51,7 @@ static bool a2dp_decoder_cc_ldac_decode_frame(a2dp_decoder_cc_media_data_t* pEnc
 
 /************************private variable defination************************/
 static HANDLE_LDAC_BT LdacDecHandle = NULL;
-// heap_handle_t ldac_memhandle = NULL;
-// static uint8_t *a2dp_decoder_cc_codec_mem_pool = NULL;
+static uint8_t *cc_codec_mem_pool = NULL;
 
 A2DP_AUDIO_CC_DECODER_T a2dp_audio_cc_ldac_decoder_config =
 {
@@ -64,67 +62,74 @@ A2DP_AUDIO_CC_DECODER_T a2dp_audio_cc_ldac_decoder_config =
 };
 
 /****************************function defination****************************/
+static void off_bth_syspool_decode_cb(void)
+{
+    cc_codec_mem_pool = NULL;
+}
+
 static void a2dp_decoder_cc_ldac_init(void)
 {
-    int result;
     int sample_count = a2dp_decoder_cc_get_sample_rate();
     CC_DECODE_LOG_I("%s %d %d", __func__, a2dp_decoder_cc_get_channnel_mode(), sample_count);
 
+    off_bth_syspool_init(SYSPOOL_USER_A2DP_DECODE, off_bth_syspool_decode_cb);
+
+    if (!cc_codec_mem_pool) {
+        off_bth_syspool_get_buff(&cc_codec_mem_pool, CC_LDAC_MEMPOOL_SIZE);
+
 #if defined(A2DP_LDAC_PLC_ENABLED)
-    int ldac_list_samples;
-    A2DP_PLC_CODEC_TYPE ldac_type;
+        int ldac_list_samples;
+        A2DP_PLC_CODEC_TYPE ldac_type;
 
-    if (sample_count > 96000) {
-        ldac_list_samples = 512;
-        ldac_type = A2DP_PLC_CODEC_TYPE_LDAC_256;
-        CC_DECODE_LOG_E("Error: ldac_type do not support sample_count:%d!\n", sample_count);
-    } else if (sample_count > 48000) {
-        ldac_list_samples = 256;
-        ldac_type = A2DP_PLC_CODEC_TYPE_LDAC_256;
-    } else {
-        ldac_list_samples = 128;
-        ldac_type = A2DP_PLC_CODEC_TYPE_LDAC_128;
-    }
-    ldac_packet_len = ldac_list_samples * LDAC_SMOOTH_FRAME;
-    int ldac_smooth_len = ldac_packet_len * 4;
-    off_bth_syspool_get_buff((uint8_t **)(&ldac_plc_state0), sizeof(PLC_State));
-    off_bth_syspool_get_buff((uint8_t **)(&ldac_plc_state1), sizeof(PLC_State));
-    off_bth_syspool_get_buff((uint8_t **)(&cos_buf), sizeof(float)*ldac_smooth_len);
-
-    a2dp_plc_init(ldac_plc_state0, ldac_type);
-    a2dp_plc_init(ldac_plc_state1, ldac_type);
-    cos_generate(cos_buf, ldac_smooth_len, ldac_packet_len);
-#endif
-
-    if(LdacDecHandle==NULL)
-    {
-        ldac_cc_mem_init();
-        //syspool_init();
-        // off_bth_syspool_get_buff(&a2dp_decoder_cc_codec_mem_pool, CC_LDAC_MEMPOOL_SIZE);
-        // ASSERT(a2dp_decoder_cc_codec_mem_pool, "%s size:%d", __func__, CC_LDAC_MEMPOOL_SIZE);
-        // ldac_memhandle = heap_register(a2dp_decoder_cc_codec_mem_pool, CC_LDAC_MEMPOOL_SIZE);
-        if (( LdacDecHandle = ldacBT_get_handle()) == (HANDLE_LDAC_BT)NULL)
-        {
-            CC_DECODE_LOG_I("Error: Can not Get LDAC Handle!\n");
-            osDelay(1);
+        if (sample_count > 96000) {
+            ldac_list_samples = 512;
+            ldac_type = A2DP_PLC_CODEC_TYPE_LDAC_256;
+            CC_DECODE_LOG_E("Error: ldac_type do not support sample_count:%d!\n", sample_count);
+        } else if (sample_count > 48000) {
+            ldac_list_samples = 256;
+            ldac_type = A2DP_PLC_CODEC_TYPE_LDAC_256;
+        } else {
+            ldac_list_samples = 128;
+            ldac_type = A2DP_PLC_CODEC_TYPE_LDAC_128;
         }
+        ldac_packet_len = ldac_list_samples * LDAC_SMOOTH_FRAME;
+        int ldac_smooth_len = ldac_packet_len * 4;
+        off_bth_syspool_get_buff((uint8_t **)(&ldac_plc_state0), sizeof(PLC_State));
+        off_bth_syspool_get_buff((uint8_t **)(&ldac_plc_state1), sizeof(PLC_State));
+        off_bth_syspool_get_buff((uint8_t **)(&cos_buf), sizeof(float) * ldac_smooth_len);
 
+        a2dp_plc_init(ldac_plc_state0, ldac_type);
+        a2dp_plc_init(ldac_plc_state1, ldac_type);
+        cos_generate(cos_buf, ldac_smooth_len, ldac_packet_len);
+#endif
     }
-    result = ldacBT_init_handle_decode(LdacDecHandle,a2dp_decoder_cc_get_channnel_mode(),a2dp_decoder_cc_get_sample_rate(),0,0,0);
-    if(result != LDACBT_ERR_NONE)
-    {
-        CC_DECODE_LOG_I("ldacBT init failed,  Error code is %d", ldacBT_get_error_code(LdacDecHandle));
+    ASSERT(cc_codec_mem_pool, "%s size:%d", __func__, CC_LDAC_MEMPOOL_SIZE);
+
+    if (LdacDecHandle == NULL) {
+        ldac_cc_mem_init(cc_codec_mem_pool, CC_LDAC_MEMPOOL_SIZE);
+
+        LdacDecHandle = ldacBT_get_handle();
+        ASSERT(LdacDecHandle, "%s Error: Can not Get LDAC Handle!", __func__);
+    }
+
+    int result = ldacBT_init_handle_decode(LdacDecHandle,
+                                       a2dp_decoder_cc_get_channnel_mode(),
+                                       a2dp_decoder_cc_get_sample_rate(),
+                                       0, 0, 0);
+    if (result != LDACBT_ERR_NONE) {
+        CC_DECODE_LOG_I("ldacBT init failed, Error code is %d", ldacBT_get_error_code(LdacDecHandle));
     }
 }
 
 
 static void a2dp_decoder_cc_ldac_deinit(void)
 {
-    if(LdacDecHandle != NULL)
-    {
+    if (LdacDecHandle != NULL) {
         ldacBT_free_handle(LdacDecHandle);
         LdacDecHandle = NULL;
     }
+
+    off_bth_syspool_deinit(SYSPOOL_USER_A2DP_DECODE);
 }
 
 
