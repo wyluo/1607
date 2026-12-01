@@ -1,5 +1,6 @@
 out/
 .trae/
+.qoder/
 aos-docs/
 .clangd
 compile_commands.json
