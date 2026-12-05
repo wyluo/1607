@@ -16,6 +16,9 @@
 #ifndef __APP_DSP_M55_H__
 #define __APP_DSP_M55_H__
 
+#ifdef RTOS
+#include "cmsis_os.h"
+#endif
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -327,6 +330,7 @@ void app_dsp_m55_bridge_init(void);
 void app_dsp_m55_bridge_deinit(void);
 void app_dsp_m55_bridge_trigger_turn_off(void);
 void dsp_m55_core_deinit(void);
+osSemaphoreId app_dsp_m55_get_deinit_sem_id(void);
 
 /* Client Thread APIs, runs at Client Thread */
 int32_t app_dsp_m55_bridge_send_cmd(uint16_t cmd_code, uint8_t *p_buff, uint16_t length);
@@ -357,6 +361,7 @@ void app_dsp_m55_bridge_init_c1(void);
 void app_dsp_m55_bridge_deinit_c1(void);
 void app_dsp_m55_bridge_trigger_turn_off_c1(void);
 void dsp_m55_core_deinit_c1(void);
+osSemaphoreId app_dsp_m55_get_deinit_sem_id_c1(void);
 
 /* Client Thread APIs, runs at Client Thread */
 int32_t app_dsp_m55_bridge_send_cmd_c1(uint16_t cmd_code, uint8_t *p_buff, uint16_t length);
@@ -388,6 +393,7 @@ void app_dsp_m55_bridge_init_c2(void);
 void app_dsp_m55_bridge_deinit_c2(void);
 void app_dsp_m55_bridge_trigger_turn_off_c2(void);
 void dsp_m55_core_deinit_c2(void);
+osSemaphoreId app_dsp_m55_get_deinit_sem_id_c2(void);
 
 /* Client Thread APIs, runs at Client Thread */
 int32_t app_dsp_m55_bridge_send_cmd_c2(uint16_t cmd_code, uint8_t *p_buff, uint16_t length);
@@ -418,4 +424,3 @@ uint32_t app_dsp_m55_bridge_get_tx_mailbox_free_cnt_c2(void);
 #endif
 
 #endif
-

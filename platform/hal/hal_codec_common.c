@@ -100,6 +100,14 @@ STATIC_ASSERT((1 << ARRAY_SIZE(codec_mic_chan_vol)) == (AUD_CHANNEL_MAP_NORMAL_A
 static const CODEC_DAC_VOL_T *codec_dac_vol_table = codec_dac_vol;
 static uint32_t codec_dac_vol_num = ARRAY_SIZE(codec_dac_vol);
 
+/* DAC2/3/4 independent volume tables, all initialized to the main table codec_dac_vol */
+static const CODEC_DAC_VOL_T *codec_dac2_vol_table = codec_dac_vol;
+static uint32_t codec_dac2_vol_num = ARRAY_SIZE(codec_dac_vol);
+static const CODEC_DAC_VOL_T *codec_dac3_vol_table = codec_dac_vol;
+static uint32_t codec_dac3_vol_num = ARRAY_SIZE(codec_dac_vol);
+static const CODEC_DAC_VOL_T *codec_dac4_vol_table = codec_dac_vol;
+static uint32_t codec_dac4_vol_num = ARRAY_SIZE(codec_dac_vol);
+
 uint32_t hal_codec_get_input_path_cfg(enum AUD_IO_PATH_T io_path)
 {
     int i;
@@ -163,6 +171,48 @@ void hal_codec_set_dac_volume_table(const CODEC_DAC_VOL_T *table_ptr, uint32_t t
     }
 }
 
+POSSIBLY_UNUSED
+void hal_codec_set_dac2_volume_table(const CODEC_DAC_VOL_T *table_ptr, uint32_t table_num)
+{
+    if ((table_ptr == NULL) || (table_num == 0)) {
+        TRACE(0, "[%s] Set default volume table", __func__);
+        codec_dac2_vol_table = codec_dac_vol;
+        codec_dac2_vol_num = ARRAY_SIZE(codec_dac_vol);
+    } else {
+        TRACE(0, "[%s] Set new volume table", __func__);
+        codec_dac2_vol_table = table_ptr;
+        codec_dac2_vol_num = table_num;
+    }
+}
+
+POSSIBLY_UNUSED
+void hal_codec_set_dac3_volume_table(const CODEC_DAC_VOL_T *table_ptr, uint32_t table_num)
+{
+    if ((table_ptr == NULL) || (table_num == 0)) {
+        TRACE(0, "[%s] Set default volume table", __func__);
+        codec_dac3_vol_table = codec_dac_vol;
+        codec_dac3_vol_num = ARRAY_SIZE(codec_dac_vol);
+    } else {
+        TRACE(0, "[%s] Set new volume table", __func__);
+        codec_dac3_vol_table = table_ptr;
+        codec_dac3_vol_num = table_num;
+    }
+}
+
+POSSIBLY_UNUSED
+void hal_codec_set_dac4_volume_table(const CODEC_DAC_VOL_T *table_ptr, uint32_t table_num)
+{
+    if ((table_ptr == NULL) || (table_num == 0)) {
+        TRACE(0, "[%s] Set default volume table", __func__);
+        codec_dac4_vol_table = codec_dac_vol;
+        codec_dac4_vol_num = ARRAY_SIZE(codec_dac_vol);
+    } else {
+        TRACE(0, "[%s] Set new volume table", __func__);
+        codec_dac4_vol_table = table_ptr;
+        codec_dac4_vol_num = table_num;
+    }
+}
+
 WEAK
 uint32_t hal_codec_get_default_dac_volume_index(void)
 {
@@ -184,6 +234,42 @@ CODEC_DAC_VOL_T hal_codec_get_dac_volume(uint32_t index)
         return codec_dac_vol_table[index];
     } else {
         return codec_dac_vol_table[codec_dac_vol_num - 1];
+    }
+}
+
+WEAK
+CODEC_DAC_VOL_T hal_codec_get_dac2_volume(uint32_t index)
+{
+    ASSERT(codec_dac2_vol_table != NULL, "[%s] codec_dac2_vol_table = NULL", __func__);
+
+    if (index < codec_dac2_vol_num) {
+        return codec_dac2_vol_table[index];
+    } else {
+        return codec_dac2_vol_table[codec_dac2_vol_num - 1];
+    }
+}
+
+WEAK
+CODEC_DAC_VOL_T hal_codec_get_dac3_volume(uint32_t index)
+{
+    ASSERT(codec_dac3_vol_table != NULL, "[%s] codec_dac3_vol_table = NULL", __func__);
+
+    if (index < codec_dac3_vol_num) {
+        return codec_dac3_vol_table[index];
+    } else {
+        return codec_dac3_vol_table[codec_dac3_vol_num - 1];
+    }
+}
+
+WEAK
+CODEC_DAC_VOL_T hal_codec_get_dac4_volume(uint32_t index)
+{
+    ASSERT(codec_dac4_vol_table != NULL, "[%s] codec_dac4_vol_table = NULL", __func__);
+
+    if (index < codec_dac4_vol_num) {
+        return codec_dac4_vol_table[index];
+    } else {
+        return codec_dac4_vol_table[codec_dac4_vol_num - 1];
     }
 }
 

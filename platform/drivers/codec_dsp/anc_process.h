@@ -54,6 +54,19 @@ typedef enum {
 }ANC_SWITCHING_DELAY;
 
 typedef enum {
+    ANC_FF_RATE_384K = 0,
+    ANC_FF_RATE_768K = 1,
+    ANC_FF_RATE_192K = 2,
+    ANC_FF_RATE_TOTAL,
+} ANC_FF_RATE_SEL_T;
+
+typedef enum {
+    ANC_FB_RATE_384K = 0,
+    ANC_FB_RATE_768K = 1,
+    ANC_FB_RATE_TOTAL,
+} ANC_FB_RATE_SEL_T;
+
+typedef enum {
     ANC_HOWLING_WINDOW_32=32,
     ANC_HOWLING_WINDOW_64=64,
     ANC_HOWLING_WINDOW_128=128,
@@ -93,6 +106,12 @@ typedef enum {
 
     ANC_LIMITER_MODE_TOTAL,
 }ANC_LIMITER_MODE;
+
+typedef struct {
+    int32_t threshold_db;
+    float att_time_ms;
+    float rls_time_ms;
+} anc_mixed_limiter_cfg_t;
 
 typedef enum {
     FB_MC_OUT=0,              // FB-MC, before IIR
@@ -138,6 +157,7 @@ typedef struct _struct_anc_fir_cfg
     aud_fir_item anc_fir_cfg_mc_r;
     aud_fir_item anc_fir_cfg_ff1_l;
     aud_fir_item anc_fir_cfg_ff1_r;
+    aud_fir_item anc_fir_cfg_mc1_l;
 } struct_anc_fir_cfg;
 #endif
 
@@ -189,8 +209,27 @@ enum ANC_HW_NOTCH_IIR_ID {
     ANC_HW_NOTCH_IIR_NUM,
 };
 
+typedef struct {
+    uint32_t ra;
+    uint32_t ras;
+    uint32_t alpha;
+    uint32_t delta;
+    uint32_t flt_th1;
+    uint32_t flt_th2;
+    uint32_t var_th;
+} anc_hw_notch_cfg_t;
+
+typedef enum {
+    ANC_FIR_ALLOC_OK = 0,
+    ANC_FIR_ALLOC_ERR_PATH_CONFLICT,
+    ANC_FIR_ALLOC_ERR_SLOT_CONFLICT,
+    ANC_FIR_ALLOC_ERR_UNSUPPORTED_PATH,
+    ANC_FIR_ALLOC_ERR_UNSUPPORTED_TAPS,
+} anc_fir_alloc_status_t;
+
 void anc_fir_open(struct_anc_fir_cfg *cfg, enum ANC_TYPE_T anc_type);
 int anc_set_fir_cfg( struct_anc_fir_cfg * cfg, enum ANC_TYPE_T anc_type);
+anc_fir_alloc_status_t anc_fir_check_config(struct_anc_fir_cfg *cfg, enum ANC_TYPE_T anc_type);
 
 /**
  * anc_fir_set_gain - set default FIR gain in dB for all channels
@@ -247,15 +286,29 @@ void anc_mc_run_setup(enum AUD_SAMPRATE_T rate);
 
 void anc_disable_gain_updated_when_pass0(uint8_t on);
 void  anc_set_ch_map( int32_t ch_map );
+int32_t anc_get_ch_map(void);
+void  anc_set_ch_map_by_type( enum ANC_TYPE_T anc_type, int32_t ch_map);
+void  anc_set_tws_route_r_to_l( enum ANC_TYPE_T anc_type, bool enable);
+
+int anc_set_limiter_enabled(enum ANC_TYPE_T anc_type, bool enabled);
 void  anc_howling_check_enable(int32_t flag );
 void anc_howling_gain_reset(void);
 int anc_set_switching_delay(ANC_SWITCHING_DELAY  anc_switching_delay,enum ANC_TYPE_T anc_type);
+int anc_howling_set_with_map(ANC_HOWLING_WINDOW window, ANC_HOWLING_THRESHOLD threshold, uint32_t ch_map);
 int anc_howling_set(ANC_HOWLING_WINDOW window, ANC_HOWLING_THRESHOLD threshold);
+int anc_howling_check_set_status(bool flag);
+int anc_howling_check_set_2ch_mode(bool en);
+int anc_howling_check_set_type(enum ANC_TYPE_T anc_type);
+enum ANC_TYPE_T anc_howling_check_get_type(void);
+bool anc_howling_check_enabled(void);
+int anc_howling_check_set_default_data(void);
+int anc_howling_check_data_select(ANC_HOWLING_DATA_SEL sel);
+void anc_howling_check_dump_status(void);
+
 int anc_set_dehowling_cfg(const dehowling_config *cfg);
 int anc_set_spkcalib_cfg(const struct_spkcalib_cfg *cfg);
 int anc_adc_data_select(ANC_ADC_DATA data_select);
 int anc_mc1_adc_data_select(ANC_ADC_DATA data_select);
-int anc_howling_check_data_select(ANC_HOWLING_DATA_SEL sel);
 int anc_limiter_enable(enum ANC_TYPE_T anc_type);
 int anc_limiter_disable(enum ANC_TYPE_T anc_type);
 int anc_limiter_threhold_set(enum ANC_TYPE_T anc_type,int32_t threhold_db);
@@ -267,6 +320,13 @@ int32_t anc_mixed_limiter_set(uint32_t ch_map, int32_t threhold_db);
 int anc_mixed_limiter_att_time_set(uint32_t ch_map, float attack_ms);
 int anc_mixed_limiter_rls_time_set(uint32_t ch_map, float release_ms);
 int32_t anc_mixed_limiter_set_status(bool flag);
+bool anc_mixed_limiter_opened(void);
+int32_t anc_mixed_limiter_set_cfg(const anc_mixed_limiter_cfg_t *cfg);
+
+#if defined(CHIP_BEST1702)
+int anc_limiter_att_rls_coef_generate(anc_iir_coefs *limiter_coef, float limiter_time);
+#endif
+
 
 int anc_set_gain2_float(float gain);
 float anc_get_gain2_float(void);
@@ -281,9 +341,11 @@ int32_t anc_fir_ramp_set_time(uint32_t ms);
 int32_t anc_ramp_set_time(uint32_t ramp_ms);  //1600.
 int32_t anc_ramp_get_time(void);
 int32_t anc_hw_notch_set_status(bool flag);
+bool anc_hw_notch_opened(void);
 int32_t anc_fir_set_status(bool flag);
 int32_t anc_hw_notch_enable(enum ANC_HW_NOTCH_IIR_ID iir_index);
 int32_t anc_hw_notch_disable(enum ANC_HW_NOTCH_IIR_ID iir_index);
+int32_t anc_hw_notch_set_cfg(const anc_hw_notch_cfg_t *cfg);
 
 int32_t anc_process_set_cfg(const anc_process_cfg * anc_cfg);
 int32_t anc_enable_iir_fade(enum ANC_TYPE_T type, enum AUD_CHANNEL_MAP_T map, bool en);
@@ -292,6 +354,8 @@ bool anc_iir_fade_mode_is_ready_to_switch(enum ANC_TYPE_T anc_type, enum AUD_CHA
 bool anc_iir_switch_coeff_is_ramping(void);
 void anc_ff_pass_mc_enable(bool en);
 void anc_tt_pass_mc_enable(bool en);
+
+int32_t anc_set_rate_sel(ANC_FF_RATE_SEL_T ff_sel, ANC_FB_RATE_SEL_T fb_sel);
 
 #ifdef __cplusplus
 }

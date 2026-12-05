@@ -612,7 +612,7 @@ static void ble_wifi_toopenwifi(const char *data, uint32_t str_len)
     TRACE(0,"psw00  %s", psw00);
     TRACE(0,"channel  %d bandwidth %d  hidden %d sec %d",  channel, bandwidth, hidden, sec);
 #ifdef WIFI_ENABLE
-    bwifi_set_softap_config(ssid0, channel, bandwidth, hidden, sec, psw00, NULL);
+    bwifi_softap_set_config(ssid0, channel, bandwidth, hidden, sec, psw00, NULL);
     bwifi_softap_start();
 #endif
     osDelay(100);
@@ -1192,7 +1192,7 @@ void eshell_ble_wifi_toopenwifi(int argc, char *argv[])
     TRACE(0,"ssid0  %s", ssid0);
     TRACE(0,"psw00  %s", psw00);
     TRACE(0,"channel  %d bandwidth %d  hidden %d sec %d",  channel, bandwidth, hidden, sec);
-    bwifi_set_softap_config(ssid0, channel, bandwidth, hidden, sec, psw00, NULL);
+    bwifi_softap_set_config(ssid0, channel, bandwidth, hidden, sec, psw00, NULL);
     bwifi_softap_start();
 }
 

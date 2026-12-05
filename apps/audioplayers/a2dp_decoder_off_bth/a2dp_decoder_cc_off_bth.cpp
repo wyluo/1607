@@ -147,6 +147,7 @@ static heap_handle_t a2dp_decoder_cc_cross_core_heap_handle = NULL;
 static void a2dp_decoder_cc_process_decoding(a2dp_decoder_cc_media_data_t* pMediaPacket);
 static void a2dp_decoder_cc_off_bth_stream_reset(void);
 static void a2dp_decoder_cc_init_handler(void);
+static void a2dp_decoder_cc_deinit_handler(void);
 static void a2dp_decoder_cc_rm_specific_frame_handler(void);
 static void a2dp_decoder_cc_rm_specific_frame_received_handler(uint8_t* ptr, uint16_t len);
 static void a2dp_decoder_cc_encoded_data_received_handler(uint8_t* param, uint16_t len);
@@ -730,8 +731,6 @@ static void a2dp_decoder_cc_deinit_req_received_handler(uint8_t* ptr, uint16_t l
     a2dp_decoder_cc_cmd_cache_deinit();
     // inform the processor thread
     osSignalSet(a2dp_decoder_off_bth_processor_thread_id, A2DP_DECODER_OFF_BTH_THREAD_SIGNAL_STOP);
-    app_rpc_send_cmd_rsp(APP_RPC_CROSS_CORE, CROSS_CORE_TASK_CMD_A2DP_DEINIT_WAITING_RSP,
-        NULL, 0);
 }
 
 static void a2dp_decoder_cc_ack_fed_encoded_data_transmit_handler(uint8_t* ptr, uint16_t len)
@@ -1105,6 +1104,22 @@ static void a2dp_decoder_cc_init_handler(void)
         (uint8_t *)&rsp, sizeof(rsp));
 }
 
+static void a2dp_decoder_cc_deinit_handler(void)
+{
+    CC_DECODE_LOG_I("%s, decode deinit", __func__);
+#ifdef AUDIO_ALGO_DSP
+    audio_algo_close();
+#endif
+    a2dp_decoder_cc_off_bth_env.isA2dpStreamingOnGoing = false;
+    a2dp_decoder_cc_off_bth_env.audioDecoder.audio_decoder_cc_deinit();
+    a2dp_decoder_cc_off_bth_stream_reset();
+    app_sysfreq_req(APP_SYSFREQ_USER_BT_A2DP, APP_SYSFREQ_32K);
+    off_bth_syspool_deinit(SYSPOOL_USER_A2DP);
+
+    app_rpc_send_cmd_rsp(APP_RPC_CROSS_CORE, CROSS_CORE_TASK_CMD_A2DP_DEINIT_WAITING_RSP,
+        NULL, 0);
+}
+
 static void off_bth_syspool_a2dp_cb(void)
 {
     a2dp_decoder_cc_mem_pool = NULL;
@@ -1136,15 +1151,7 @@ static void a2dp_decoder_cc_processor_thread(const void *arg)
         {
             if (evt.value.signals & A2DP_DECODER_OFF_BTH_THREAD_SIGNAL_STOP)
             {
-                CC_DECODE_LOG_I("%s, decode deinit", __func__);
-#ifdef AUDIO_ALGO_DSP
-                audio_algo_close();
-#endif
-                a2dp_decoder_cc_off_bth_env.isA2dpStreamingOnGoing = false;
-                a2dp_decoder_cc_off_bth_env.audioDecoder.audio_decoder_cc_deinit();
-                a2dp_decoder_cc_off_bth_stream_reset();
-                app_sysfreq_req(APP_SYSFREQ_USER_BT_A2DP, APP_SYSFREQ_32K);
-                off_bth_syspool_deinit(SYSPOOL_USER_A2DP);
+                a2dp_decoder_cc_deinit_handler();
             }
 
             if (evt.value.signals & A2DP_DECODER_OFF_BTH_THREAD_SIGNAL_START)

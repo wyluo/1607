@@ -7,8 +7,8 @@ obj-y += mcx_utils.o
 obj-y += mcx_example.o
 
 ifeq ($(MCX_COREBRIDGE_TRANSPORT),1)
-obj-y += corebridge/
-ccflags-y += -Iservices/mcx/corebridge \
+obj-y += transports/corebridge/
+ccflags-y += -Iservices/mcx/transports/corebridge \
              -DMCX_COREBRIDGE_TRANSPORT
 
 subdir-ccflags-y += $(foreach core_macro,$(MCX_COREBRIDGE_MACRO_LIST),\
@@ -16,8 +16,8 @@ subdir-ccflags-y += $(foreach core_macro,$(MCX_COREBRIDGE_MACRO_LIST),\
 endif
 
 ifeq ($(MCX_IPC_TRANSPORT),1)
-obj-y += ipc/
-ccflags-y += -Iservices/mcx/ipc \
+obj-y += transports/ipc/
+ccflags-y += -Iservices/mcx/transports/ipc \
              -DMCX_IPC_TRANSPORT
 
 subdir-ccflags-y += $(foreach core_macro,$(MCX_IPC_MACRO_LIST),\
@@ -34,5 +34,6 @@ endif
 
 ccflags-y += -DMCX_LOCAL_NODE=MCX_NODE_$(MCX_TARGET_NODE)
 
-ccflags-y += -Iutils/heap \
+ccflags-y += -Iservices/mcx/transports \
+             -Iutils/heap \
              -Iutils/hwtimer_list

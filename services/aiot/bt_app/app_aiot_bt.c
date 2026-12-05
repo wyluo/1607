@@ -190,7 +190,7 @@ static void POSSIBLY_UNUSED app_wait_stack_ready(void)
 
 void app_key_init(void)
 {
-#if defined(IBRT) && defined(IBRT_UI)
+#if defined(IBRT) && defined(IBRT_UI) && defined(BT_SVC_FW_PRODUCT_EARBUDS)
     app_tws_ibrt_raw_ui_test_key_init();
 #else
     // uint8_t i = 0;

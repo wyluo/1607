@@ -144,11 +144,7 @@ typedef struct {
     uint8_t enc_key_size : 5;   // range from 7 to 16
     uint8_t is_dongle : 1;      // this device is dongle, will be set by the upper user
     uint8_t peer_lea_supp : 1;  // this device was connected to lea ever
-#ifdef FINDMY_ENABLED
     uint8_t isFindMy : 1;
-#else
-    uint8_t reserved : 1;
-#endif
     char name[BLE_NAME_MAX_LEN];
     gattc_server_cache_t server_cache;
 } __attribute__ ((packed)) BleDevicePairingInfo;

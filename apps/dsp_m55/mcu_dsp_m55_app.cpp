@@ -224,6 +224,10 @@ void dsp_m55_core_deinit(void)
     dsp_m55_is_running = false;
     app_dsp_m55_bridge_send_cmd(MCU_DSP_M55_INSTANT_CMD_DISABLE_M55, NULL, 0);
 
+    osSemaphoreId deinit_sem_id = app_dsp_m55_get_deinit_sem_id();
+    int32_t status = osSemaphoreWait(deinit_sem_id, osWaitForever);
+    ASSERT(status > 0, "osSemaphoreWait failed %d", status);
+
     // wait core bridge thread send finished
     volatile uint32_t timeout_cnt = 20;
     uint32_t dly_list[] = {5,10,15,20,25};
@@ -243,6 +247,12 @@ void dsp_m55_core_deinit(void)
     // clear & reset status for core bridge
     g_m55_core_runing = false;
     app_dsp_m55_notify_tx_thread_status(false);
+
+    // close low level data route
+    app_cross_core_close(APP_CROSS_CORE_M55);
+
+    osDelay(2);
+
     app_dsp_m55_bridge_deinit();
 
 #ifdef CHIP_SUBSYS_BTH
@@ -251,10 +261,6 @@ void dsp_m55_core_deinit(void)
 #elif defined(CP_AS_SUBSYS)
     hal_sysfreq_req(HAL_SYSFREQ_USER_M55C1, HAL_CMU_FREQ_32K);
 #endif
-    // close low level data route
-    app_cross_core_close(APP_CROSS_CORE_M55);
-
-    osDelay(2);
 
     osMutexRelease(mcu_dsp_m55_mutex_id);
 }

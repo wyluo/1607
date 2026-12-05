@@ -8,7 +8,7 @@ obj-y += mcx_example.o
 
 ifeq ($(MCX_COREBRIDGE_TRANSPORT),1)
 obj-y += corebridge/
-ccflags-y += -Iservices/mcx/corebridge \
+ccflags-y += -Iservices/mcx/transports/corebridge \
              -DMCX_COREBRIDGE_TRANSPORT
 
 subdir-ccflags-y += $(foreach core_macro,$(MCX_COREBRIDGE_MACRO_LIST),\
@@ -17,7 +17,7 @@ endif
 
 ifeq ($(MCX_IPC_TRANSPORT),1)
 obj-y += ipc/
-ccflags-y += -Iservices/mcx/ipc \
+ccflags-y += -Iservices/mcx/transports/ipc \
              -DMCX_IPC_TRANSPORT
 
 subdir-ccflags-y += $(foreach core_macro,$(MCX_IPC_MACRO_LIST),\

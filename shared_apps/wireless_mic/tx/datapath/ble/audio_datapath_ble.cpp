@@ -331,7 +331,7 @@ void audio_datapath_ble_del_all_nv_record(void)
 
 uint8_t audio_datapath_ble_get_all_paired_dev(bes_ble_bdaddr_t *bleAddr)
 {
-    BLE_ADDR_INFO_T nv_addr[BLE_RECORD_NUM] = {0};
+    BLE_ADDR_INFO_T nv_addr[BLE_NV_RECORD_NUM] = {0};
     uint8_t pairedDevNum = nv_record_blerec_enum_paired_dev_addr(nv_addr);
 
     LOG_MSG(0, "ble paired dev %d", pairedDevNum);

@@ -293,7 +293,7 @@ static POSSIBLY_UNUSED void Bes_enter_ota_state(void)
 #endif
 #endif
 
-#ifdef __IAG_BLE_INCLUDE__
+#if defined(__IAG_BLE_INCLUDE__) && defined(OTA_OVER_TOTA_ENABLED)
     // 3. update BLE conn parameter
     if (DATA_PATH_BLE == ota_control_get_datapath_type())
     {
@@ -327,7 +327,11 @@ void Bes_exit_ota_state(void)
 #endif
 
 #ifdef __IAG_BLE_INCLUDE__
+#ifdef OTA_OVER_TOTA_ENABLED
     bes_ble_gap_update_conn_param_mode(BLE_CONN_PARAM_MODE_OTA, false);
+#else
+    ota_ble_update_conn_param_mode(ota_ble_get_conidx(), false);
+#endif
     bes_ble_gap_update_conn_param_mode(BLE_CONN_PARAM_MODE_OTA_SLOWER, false);
 #endif
 
@@ -2325,7 +2329,8 @@ static void _calcute_segment_crc32(uint32_t offset)
     }
 }
 
-static void _handle_received_data(uint8_t *otaBuf, bool isViaBle,uint16_t dataLenth)
+static void _handle_received_data(uint8_t *otaBuf, bool isViaBle, uint16_t dataLenth,
+                                  POSSIBLY_UNUSED uint8_t localBleConidx)
 {
     #define MAX_SET_VERIFY_RETRY    3
     static uint32_t seg_verify_retry = MAX_SET_VERIFY_RETRY;
@@ -2593,7 +2598,8 @@ static void _handle_received_data(uint8_t *otaBuf, bool isViaBle,uint16_t dataLe
 #ifdef BT_SVC_MODULE_IBRT_ENABLED
             ibrt_ota_cmd_type = 0;
 #endif
-            if (BES_OTA_START_MAGIC_CODE == packet->payload.cmdOtaStart.magicCode)
+            if (dataLenth >= sizeof(packet->packetType) + sizeof(packet->payload.cmdOtaStart) &&
+                BES_OTA_START_MAGIC_CODE == packet->payload.cmdOtaStart.magicCode)
             {
                 LOG_D("Receive command start request:");
                 ota_control_reset_env(false);
@@ -2611,6 +2617,11 @@ static void _handle_received_data(uint8_t *otaBuf, bool isViaBle,uint16_t dataLe
 
                 ota_update_start_message();
                 Bes_enter_ota_state();
+#if defined(__IAG_BLE_INCLUDE__) && !defined(OTA_OVER_TOTA_ENABLED)
+                if (localBleConidx != UINT8_MAX && _tws_is_master()) {
+                    ota_ble_update_conn_param_mode(localBleConidx, true);
+                }
+#endif
                 ota_send_rsp_handle(OTA_RSP_START, (uint8_t *)&isViaBle, 1, APP_TWS_CMD_OTA_START_OTA_CMD);
                 ota_start();
             }
@@ -2973,7 +2984,7 @@ static void _relay_ota_data(uint8_t *otaBuf, uint16_t len)
 }
 #endif
 
-static void _packet_structure_convert(uint8_t *otaBuf, bool isViaBle, uint16_t len)
+static void _packet_structure_convert(uint8_t *otaBuf, bool isViaBle, uint16_t len, uint8_t localBleConidx)
 {
     /// remove the length field in the packet to fit the legacy command parser
     if (OTA_PACKET_STRUCTURE_TLV == ota_control_env.packetStructureType)
@@ -3008,7 +3019,8 @@ static void _packet_structure_convert(uint8_t *otaBuf, bool isViaBle, uint16_t l
                 cmdLength = payloadLen + sizeof(packet->packetType);
                 //LOG_D("received len:%d, data:", cmdLength);
                 //DUMP8("0x%02x ", extractedOtaRequestBuf, (cmdLength > 20 ? 20: cmdLength));
-                _handle_received_data(&extractedOtaRequestBuf[OTA_PACKET_LENGTH_FIELD_LEN], isViaBle, cmdLength);
+                _handle_received_data(&extractedOtaRequestBuf[OTA_PACKET_LENGTH_FIELD_LEN],
+                                      isViaBle, cmdLength, localBleConidx);
                 if (stop_receive)
                 {
                     InitCQueue(&otaCmdQueue, sizeof(accumulatedOtaBuf), accumulatedOtaBuf);
@@ -3032,7 +3044,7 @@ static void _packet_structure_convert(uint8_t *otaBuf, bool isViaBle, uint16_t l
     }
 }
 
-void ota_control_handle_received_data(uint8_t *otaBuf, bool isViaBle, uint16_t len)
+static void ota_control_handle_rx_data(uint8_t *otaBuf, bool isViaBle, uint16_t len, uint8_t localBleConidx)
 {
     uint16_t length = len;
     LOG_D("[%s]type:0x%x, len:%d", __func__, otaBuf[0], length);
@@ -3073,15 +3085,27 @@ void ota_control_handle_received_data(uint8_t *otaBuf, bool isViaBle, uint16_t l
     /// convert packet type into legacy manner
     if (ota_control_env.packetStructureType == OTA_PACKET_STRUCTURE_TLV)
     {
-        _packet_structure_convert(otaBuf, isViaBle, length);
+        _packet_structure_convert(otaBuf, isViaBle, length, localBleConidx);
     }
     else
     {
         /// handle the received cmd/data locally
-        _handle_received_data(otaBuf, isViaBle, length);
+        _handle_received_data(otaBuf, isViaBle, length, localBleConidx);
     }
 
 }
+
+void ota_control_handle_received_data(uint8_t *otaBuf, bool isViaBle, uint16_t len)
+{
+    ota_control_handle_rx_data(otaBuf, isViaBle, len, UINT8_MAX);
+}
+
+#if defined(__IAG_BLE_INCLUDE__) && !defined(OTA_OVER_TOTA_ENABLED)
+void ota_control_handle_local_ble_received_data(uint8_t *data, uint16_t len, uint8_t conidx)
+{
+    ota_control_handle_rx_data(data, true, len, conidx);
+}
+#endif
 
 POSSIBLY_UNUSED static void app_update_magic_number_of_app_image(uint32_t newMagicNumber)
 {

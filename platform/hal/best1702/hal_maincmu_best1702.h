@@ -807,6 +807,12 @@ void hal_cmu_lcdc_wakeup(void);
 
 void hal_cmu_sys_periph_dma_cfg0_req_init(void);
 
+void hal_cmu_m55c0_qos_init(void);
+
+void hal_cmu_m55c1_qos_init(void);
+
+void hal_cmu_m55c2_qos_init(void);
+
 void hal_cmu_sys_module_init(void);
 
 void hal_cmu_sys_usb_clock_enable(void);

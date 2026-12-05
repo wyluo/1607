@@ -568,6 +568,9 @@ int bwifi_set_softap_config(char *ssid,
                             char *passwd,
                             struct bwifi_softap_config_extra *extra);
 
+/* Newer SDK code uses bwifi_softap_set_config(); keep both names working. */
+#define bwifi_softap_set_config bwifi_set_softap_config
+
 /*
  * Set softap's maximum client number
  * This function should be called after bwifi_set_softap_config and

@@ -9,33 +9,33 @@
   
   <project name="CMSIS-DSP" path="platform/cmsis/DSP_Lib" remote="ai" revision="613092a41398ed1813f39d3c2167572b0216352d" upstream="rel/base_rc07_03" dest-branch="rel/base_rc07_03"/>
   <project name="CMSIS-NN" path="nn/cmsis-nn" remote="ai" revision="c68cd9abc65acfa18eb5e07d40c7bd3e46cb90b0" upstream="ai-v7.0.0" dest-branch="ai-v7.0.0"/>
-  <project name="algorithms-src" path="multimedia/algorithms" revision="9fc05d48a389d3fc108661fd6a5ca2cd2b8572aa" upstream="ep_lite_v1.0" dest-branch="ep_lite_v1.0">
-  <linkfile src="." dest="hifi/multimedia/algorithms"/>
+  <project name="algorithms-src" path="multimedia/algorithms" revision="ba63a5a7ebf604d82b53898a9ae9ecdbf6da144c" upstream="ep_lite_v1.0" dest-branch="ep_lite_v1.0">
+   <linkfile src="." dest="hifi/multimedia/algorithms"/>
   </project>
-  <project name="aos-docs" path="docs" revision="125dd7c016a774ceb9f89ab37207b22353d9104e" upstream="rel/base_rc07_03" dest-branch="rel/base_rc07_03"/>
+  <project name="aos-docs" path="docs" revision="c33d4daca8895ca295ad4d74d6c57a60c53731bb" upstream="rel/base_rc07_03" dest-branch="rel/base_rc07_03"/>
   <project name="apps/aiot" path="apps/aiot_generic/prj" remote="wifi" revision="47893062103791ccd8ba81f7e325493490a5eaa6" upstream="rc07" dest-branch="rc07"/>
   <project name="bes-nn" path="nn" remote="ai" revision="f4b8378806e07c2df34f897e55941ae4a2459998" upstream="master" dest-branch="master"/>
-  <project name="bes-nn-libs" path="hifi/nn/hifi4" remote="ai" revision="37c2a39f45d09e146fe815967f82ea0888d862a1" upstream="hifi4" dest-branch="hifi4"/>
+  <project name="bes-nn-libs" path="hifi/nn/hifi4" remote="ai" revision="1ad0eca940ea4c813902c8aa43d799d2e4a31ad1" upstream="hifi4" dest-branch="hifi4"/>
   <project name="bes-nn-libs" path="hifi/nn/hifi5" remote="ai" revision="acd68985eae09c0c673eef672299475d63793225" upstream="hifi5" dest-branch="hifi5"/>
-  <project name="bsp-src" path="." revision="c66159c6f0a1992303efd7306d4502a3d12de710" upstream="rc07" dest-branch="rc07">
-    <linkfile src="services/mcpp" dest="hifi/services/mcpp"/>
+  <project name="bsp-src" path="." revision="626348c67d045f60563de71953d32adb75e45fbe" upstream="rc07" dest-branch="rc07">
+  <linkfile src="services/mcpp" dest="hifi/services/mcpp"/>
     <linkfile src="apps/mcpp_algo" dest="hifi/services/mcpp_algo"/>
   </project>
-  <project name="bthost-src" path="bthost" revision="c348544272de301168ddcc24aef00bb32aaeb4dc" upstream="bth_v1.0" dest-branch="bth_v1.0"/>
+  <project name="bthost-src" path="bthost" revision="a265dcd509d6dd901934e84d87dd82d31262549c" upstream="bth_v1.0" dest-branch="bth_v1.0"/>
   <project name="ethos-u-core-driver" path="hifi/nn/ethosu-driver" remote="ai" revision="bc5b15643ca74a8faf0d59b786ba08001c3b2da1" upstream="ai-v1.0" dest-branch="ai-v1.0"/>
   <project name="ethos-u-core-driver" path="nn/ethosu-driver" remote="ai" revision="bc5b15643ca74a8faf0d59b786ba08001c3b2da1" upstream="ai-v1.0" dest-branch="ai-v1.0"/>
   <project name="ethos-u-core-platform" path="nn/ethosu-platform" remote="ai" revision="238d943e645e76ceea6bf64d35cb49bbace571b3" upstream="ai-v1.0" dest-branch="ai-v1.0"/>
   <project name="ethos-u-core-software" path="nn/ethosu-software" remote="ai" revision="815c06514f53ca7c9e95214694f6ed3e37ba920f" upstream="ai-v1.0" dest-branch="ai-v1.0"/>
-  <project name="hifi4" path="hifi" remote="hifi4" revision="314f46f5944a78dd46cf8c3c4ff881c549b2de19" upstream="tp/feat-rc07" dest-branch="tp/feat-rc07"/>
+  <project name="hifi4" path="hifi" remote="hifi4" revision="537f15e0f8ed37eef304d18636c81f99c7f37c39" upstream="tp/feat-rc07" dest-branch="tp/feat-rc07"/>
   <project name="hifi4-mm-lib" path="multimedia/libs/mm-lib" remote="hifi4" revision="00ecd94c76b1f2b557ebed5f3afead7198c60d70" upstream="rc07" dest-branch="rc07"/>
   <project name="hifi4-mm-lib" path="hifi/multimedia/libs/mm-lib" remote="hifi4" revision="00ecd94c76b1f2b557ebed5f3afead7198c60d70" upstream="rc07" dest-branch="rc07" clone-depth="1"/>
   <project name="libc_adapter" remote="wifi" revision="3fce998f6ff68120d45fbb03f39b170aa24693ce" upstream="rc07" dest-branch="rc07"/>
   <project name="multimedia-src" path="multimedia" revision="4fa684b72552eac7e48c77a7cccf79e562d01d37" upstream="rc07" dest-branch="rc07"/>
-  <project name="net" remote="wifi" revision="36e5515da87516fd38ac7754432bac6d49b6a972" upstream="rc07" dest-branch="rc07"/>
-  <project name="services/aiot" remote="wifi" revision="7f3fcb603ec06696dfcd4af3f7b657043d781974" upstream="rc07" dest-branch="rc07"/>
-  <project name="shared-apps" path="shared_apps" revision="6ccca7cb0d6794aa0cc387477391a591060fd79d" upstream="rel/base_rc07_03" dest-branch="rel/base_rc07_03"/>
-  <project name="smf-lib" path="multimedia/smf" revision="55b51b038572b6054e010be84ddbdf0cea1a4265" upstream="rc07" dest-branch="rc07"/>
+  <project name="net" remote="wifi" revision="92fa2059dc92cc7d163e11e80708e8294347402d" upstream="rc07" dest-branch="rc07"/>
+  <project name="services/aiot" remote="wifi" revision="b58eedab3907e63dc984611a6577c2b32f8cf1e9" upstream="rc07" dest-branch="rc07"/>
+  <project name="shared-apps" path="shared_apps" revision="f1b84a692dbecf6dbc998e8fb8f91a5ef641bf90" upstream="rel/base_rc07_03" dest-branch="rel/base_rc07_03"/>
+  <project name="smf-lib" path="multimedia/smf" revision="5c35b0d0351dc6d24cbdd050974d5dbf6a0738c5" upstream="rc07" dest-branch="rc07"/>
   <project name="tflite-micro" path="nn/tflite-micro" remote="ai" revision="9d197ccce72d9e79f48c19d7053524c0d07872ed" upstream="ai-v1.0" dest-branch="ai-v1.0"/>
-  <project name="thirdparty-lib" path="thirdparty" revision="4739d106cacfc19f749082a5c8c7bf3a6a98f114" upstream="rc07" dest-branch="rc07"/>
-</manifest>
+  <project name="thirdparty-lib" path="thirdparty" revision="d7581be19f3d4f18181d4f01cf49661bf7ea86e6" upstream="rc07" dest-branch="rc07"/>
+</manifest> 
  

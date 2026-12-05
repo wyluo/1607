@@ -41,6 +41,8 @@ typedef struct {
     bool                          inited;
     mcx_message_recv_send_cb_t    recv_send_cb;
     mcx_message_recv_request_cb_t recv_request_cb;
+    uint8_t                       advertised_mask;
+    bool                          sync_busy;
 } mcx_reg_entry_t;
 
 static mcx_reg_entry_t g_mcx_reg_table[MCX_REG_TABLE_MAX_NUM] = {0};
@@ -48,20 +50,25 @@ static mcx_async_request_context_t g_async_request_contexts[MCX_REQUEST_CONTEXT_
 
 static mcx_reg_entry_t *mcx_reg_find(mcx_type_t type, mcx_node_id_t node)
 {
+    uint32_t lock = int_lock();
     for (uint32_t i = 0; i < MCX_REG_TABLE_MAX_NUM; i++) {
         if (g_mcx_reg_table[i].in_use &&
                 g_mcx_reg_table[i].type == type &&
                 g_mcx_reg_table[i].node == node) {
+            int_unlock(lock);
             return &g_mcx_reg_table[i];
         }
     }
+    int_unlock(lock);
     return NULL;
 }
 
 static mcx_reg_entry_t *mcx_reg_get_or_create(mcx_type_t type, mcx_node_id_t node)
 {
+    uint32_t lock = int_lock();
     mcx_reg_entry_t *e = mcx_reg_find(type, node);
     if (e != NULL) {
+        int_unlock(lock);
         return e;
     }
     for (uint32_t i = 0; i < MCX_REG_TABLE_MAX_NUM; i++) {
@@ -72,17 +79,26 @@ static mcx_reg_entry_t *mcx_reg_get_or_create(mcx_type_t type, mcx_node_id_t nod
             g_mcx_reg_table[i].inited          = false;
             g_mcx_reg_table[i].recv_send_cb    = NULL;
             g_mcx_reg_table[i].recv_request_cb = NULL;
+            g_mcx_reg_table[i].advertised_mask = 0;
+            g_mcx_reg_table[i].sync_busy       = false;
+            int_unlock(lock);
             return &g_mcx_reg_table[i];
         }
     }
+    int_unlock(lock);
     return NULL;
 }
 
 static void mcx_reg_gc(mcx_reg_entry_t *e)
 {
-    if (e != NULL && !e->inited &&
-            e->recv_send_cb == NULL && e->recv_request_cb == NULL) {
-        e->in_use = false;
+    if (e != NULL) {
+        uint32_t lock = int_lock();
+        if (!e->inited &&
+                e->recv_send_cb == NULL && e->recv_request_cb == NULL &&
+                e->advertised_mask == 0 && !e->sync_busy) {
+            e->in_use = false;
+        }
+        int_unlock(lock);
     }
 }
 
@@ -92,6 +108,7 @@ static void mcx_reg_gc(mcx_reg_entry_t *e)
 static uint32_t mcx_reg_count_inited_business(mcx_node_id_t node)
 {
     uint32_t cnt = 0;
+    uint32_t lock = int_lock();
     for (uint32_t i = 0; i < MCX_REG_TABLE_MAX_NUM; i++) {
         if (g_mcx_reg_table[i].in_use &&
                 g_mcx_reg_table[i].inited &&
@@ -100,6 +117,7 @@ static uint32_t mcx_reg_count_inited_business(mcx_node_id_t node)
             cnt++;
         }
     }
+    int_unlock(lock);
     return cnt;
 }
 
@@ -168,13 +186,17 @@ static mcx_status_t mcx_check_type_node_param(mcx_type_t type, mcx_node_id_t nod
 bool mcx_check_type_init(mcx_type_t type, mcx_node_id_t dst_node)
 {
     mcx_reg_entry_t *e;
+    bool inited;
 
     if (!mcx_is_valid_type(type) || !mcx_is_valid_node(dst_node)) {
         return false;
     }
 
+    uint32_t lock = int_lock();
     e = mcx_reg_find(type, dst_node);
-    return (e != NULL) && e->inited;
+    inited = (e != NULL) && e->inited;
+    int_unlock(lock);
+    return inited;
 }
 
 static mcx_status_t mcx_check_send_param(mcx_type_t type,
@@ -332,7 +354,8 @@ static inline void _mcx_thread_init(void)
     }
     g_mcx_pending = 0;
     g_mcx_hwtimer_running = true;
-    hwtimer_start(g_mcx_hwtimer_id, MCX_HWTIMER_PERIOD_US);
+    /* hwtimer_start() takes ticks, not microseconds. */
+    hwtimer_start(g_mcx_hwtimer_id, US_TO_TICKS(MCX_HWTIMER_PERIOD_US));
 #endif
 }
 
@@ -697,8 +720,8 @@ static mcx_status_t _mcx_node_wait_opened(mcx_node_id_t node, uint32_t timeout_m
 #endif
 }
 
-/* On master: block until peer DSP has registered this type, so sends are not
- * dropped in the corebridge-init-vs-user-register window. DSP: no-op. */
+/* On master: wait for peer readiness on this (type,kind). Readiness requires
+ * an open channel and the matching receive callback. DSP: no-op. */
 #ifdef MCX_DSP_NODE
 static inline mcx_status_t _mcx_check_peer_registered(mcx_type_t type, mcx_node_id_t dst_node,
                                                       mcx_reg_kind_t kind)
@@ -736,7 +759,8 @@ static mcx_status_t _mcx_check_peer_registered(mcx_type_t type, mcx_node_id_t ds
 }
 #endif
 
-/* Send-path readiness gate: peer node booted + peer registered this type. */
+/* Send-path readiness gate: peer node-open wait where applicable, plus peer
+ * readiness for this (type,callback kind). */
 static mcx_status_t _mcx_check_send_ready(mcx_type_t type, mcx_node_id_t dst_node,
                                           mcx_reg_kind_t kind)
 {
@@ -748,8 +772,9 @@ static mcx_status_t _mcx_check_send_ready(mcx_type_t type, mcx_node_id_t dst_nod
 }
 
 #ifdef MCX_DSP_NODE
-/* Bounded wait for a type channel to be inited by mcx_open() on another
- * thread. Used by DSP send paths that must not trigger init themselves. */
+/* Bounded wait for a type channel to become inited without initializing it
+ * from the send path. Current DSP users wait for the allocation channel,
+ * which is initialized by mcx_init(). */
 static mcx_status_t _mcx_wait_type_init(mcx_type_t type, mcx_node_id_t dst_node,
                                         uint32_t timeout_ms)
 {
@@ -794,11 +819,13 @@ static mcx_status_t _mcx_type_alloc_local(const char *name, mcx_type_t *out_type
 {
     int free_idx = -1;
     int i;
+    uint32_t lock = int_lock();
 
     for (i = 0; i < MCX_TYPE_ALLOC_MAX_NUM; i++) {
         if (g_mcx_type_alloc_table[i].in_use) {
             if (strncmp(g_mcx_type_alloc_table[i].name, name, MCX_TYPE_NAME_MAX_LEN) == 0) {
                 *out_type = g_mcx_type_alloc_table[i].type;
+                int_unlock(lock);
                 return MCX_OK;
             }
         } else if (free_idx < 0) {
@@ -807,6 +834,7 @@ static mcx_status_t _mcx_type_alloc_local(const char *name, mcx_type_t *out_type
     }
 
     if (free_idx < 0) {
+        int_unlock(lock);
         MCX_LOG_E("mcx type alloc table full (MCX_TYPE_ALLOC_MAX_NUM=%d)", MCX_TYPE_ALLOC_MAX_NUM);
         return MCX_ERR_TYPE_FULL;
     }
@@ -817,6 +845,7 @@ static mcx_status_t _mcx_type_alloc_local(const char *name, mcx_type_t *out_type
     g_mcx_type_alloc_table[free_idx].in_use = true;
 
     *out_type = g_mcx_type_alloc_table[free_idx].type;
+    int_unlock(lock);
     MCX_LOG_I("mcx type alloc | assigned         | name='%s' type=%03u", name, (unsigned)*out_type);
     return MCX_OK;
 }
@@ -1017,8 +1046,8 @@ static mcx_status_t _mcx_type_init_impl(mcx_type_t type, mcx_node_id_t dst_node)
     }
 #endif
 
-    /* mcx_open() does not block for peer boot; use mcx_wait_opened() or rely
-     * on the send-path fallback wait. */
+    /* mcx_open() does not block for peer boot; use mcx_wait_opened() or the
+     * master data-send/request fallback waits. */
     e->inited = true;
     return MCX_OK;
 }
@@ -1042,13 +1071,17 @@ static mcx_status_t _mcx_type_deinit_impl(mcx_type_t type, mcx_node_id_t dst_nod
     }
 
     {
-        mcx_reg_entry_t *e = mcx_reg_find(type, dst_node);
+        mcx_reg_entry_t *e;
+        uint32_t lock = int_lock();
+        e = mcx_reg_find(type, dst_node);
         if (e == NULL || !e->inited) {
+            int_unlock(lock);
             return MCX_OK;
         }
 
         e->inited = false;
         mcx_reg_gc(e);
+        int_unlock(lock);
     }
 
 #ifdef MCX_DSP_NODE
@@ -1204,8 +1237,8 @@ static mcx_status_t _mcx_send_async_impl(mcx_type_t type,
 }
 
 #ifdef MCX_DSP_NODE
-/* DSP-only: best-effort one-way notify of a (un)registration to the master. */
-static void _mcx_reg_notify_master(mcx_type_t type, mcx_reg_kind_t kind, bool registered)
+/* DSP-only: best-effort one-way receive-readiness notification to the master. */
+static mcx_status_t _mcx_reg_notify_master(mcx_type_t type, mcx_reg_kind_t kind, bool registered)
 {
     mcx_node_id_t master;
     mcx_reg_notify_t note = {0};
@@ -1214,7 +1247,7 @@ static void _mcx_reg_notify_master(mcx_type_t type, mcx_reg_kind_t kind, bool re
     master = mcx_node_get_master();
     if (!mcx_is_valid_node(master)) {
         MCX_LOG_W("mcx reg notify | no master        | type=%03u", (unsigned)type);
-        return;
+        return MCX_ERR_NO_MASTER;
     }
 
     /* Send path: do NOT trigger _mcx_type_init_impl. The alloc channel is
@@ -1222,7 +1255,7 @@ static void _mcx_reg_notify_master(mcx_type_t type, mcx_reg_kind_t kind, bool re
     ret = _mcx_wait_type_init(MCX_TYPE_ALLOC_CHANNEL, master, MCX_NODE_WAIT_TIMEOUT_MS);
     if (ret != MCX_OK) {
         MCX_LOG_W("mcx reg notify | chan NOT_INIT     | type=%03u master=%02u", (unsigned)type, (unsigned)master);
-        return;
+        return ret;
     }
 
     note.op         = MCX_MASTER_OP_REG_NOTIFY;
@@ -1240,6 +1273,90 @@ static void _mcx_reg_notify_master(mcx_type_t type, mcx_reg_kind_t kind, bool re
     if (ret != MCX_OK) {
         MCX_LOG_W("mcx reg notify | send fail        | type=%03u master=%02u (%d)", (unsigned)type, (unsigned)master, ret);
     }
+    return ret;
+}
+
+static uint8_t _mcx_reg_kind_bit(mcx_reg_kind_t kind)
+{
+    return (uint8_t)(1u << (uint32_t)kind);
+}
+
+static uint8_t _mcx_reg_desired_mask(const mcx_reg_entry_t *e)
+{
+    uint8_t desired = 0;
+
+    if (!e->inited) {
+        return 0;
+    }
+    if (e->recv_request_cb != NULL) {
+        desired |= _mcx_reg_kind_bit(MCX_REG_KIND_RECV_REQUEST);
+    }
+    if (e->recv_send_cb != NULL) {
+        desired |= _mcx_reg_kind_bit(MCX_REG_KIND_RECV_SEND);
+    }
+    return desired;
+}
+
+/* DSP publishes readiness only after the channel is open and its callback is registered. */
+static void _mcx_reg_readiness_sync(mcx_type_t type, mcx_node_id_t node)
+{
+    mcx_reg_entry_t *e;
+    uint32_t lock;
+
+    if (type == MCX_TYPE_ALLOC_CHANNEL) {
+        return;
+    }
+
+    lock = int_lock();
+    e = mcx_reg_find(type, node);
+    if (e == NULL || e->sync_busy) {
+        int_unlock(lock);
+        return;
+    }
+    e->sync_busy = true;
+
+    for (;;) {
+        uint8_t desired = _mcx_reg_desired_mask(e);
+        uint8_t pending = desired ^ e->advertised_mask;
+        mcx_reg_kind_t kind = MCX_REG_KIND_RECV_REQUEST;
+        uint8_t bit;
+        bool registered;
+        mcx_status_t ret;
+
+        if (pending == 0) {
+            break;
+        }
+        bit = _mcx_reg_kind_bit(kind);
+        if ((pending & bit) == 0) {
+            kind = MCX_REG_KIND_RECV_SEND;
+            bit = _mcx_reg_kind_bit(kind);
+        }
+        registered = (desired & bit) != 0;
+
+        int_unlock(lock);
+        ret = _mcx_reg_notify_master(type, kind, registered);
+        lock = int_lock();
+
+        if (ret == MCX_OK) {
+            if (registered) {
+                e->advertised_mask |= bit;
+            } else {
+                e->advertised_mask &= (uint8_t)~bit;
+            }
+        } else {
+            break;
+        }
+    }
+
+    e->sync_busy = false;
+    mcx_reg_gc(e);
+    int_unlock(lock);
+}
+#else
+static void _mcx_reg_readiness_sync(mcx_type_t type, mcx_node_id_t node)
+{
+    (void)type;
+    (void)node;
 }
 #endif /* MCX_DSP_NODE */
 
@@ -1262,32 +1379,35 @@ static mcx_status_t _mcx_register_rece_send_callback_impl(mcx_type_t type, mcx_n
     }
 
     if (callback != NULL) {
-        mcx_reg_entry_t *e = mcx_reg_get_or_create(type, src_node);
+        mcx_reg_entry_t *e;
+        uint32_t lock = int_lock();
+        e = mcx_reg_get_or_create(type, src_node);
         if (e == NULL) {
+            int_unlock(lock);
             MCX_LOG_E("mcx reg table full (MCX_REG_TABLE_MAX_NUM=%d)", MCX_REG_TABLE_MAX_NUM);
             return MCX_ERR_ENDP_LIMIT;
         }
         /* Reject overriding a slot owned by a different callback. */
         if (e->recv_send_cb != NULL && e->recv_send_cb != callback) {
+            int_unlock(lock);
             MCX_LOG_E("mcx register | recv_send busy  | type=%03u node=%02u",
                       (unsigned)type, (unsigned)src_node);
             return MCX_ERR_ENDP_INUSE;
         }
         e->recv_send_cb = callback;
+        int_unlock(lock);
     } else {
-        mcx_reg_entry_t *e = mcx_reg_find(type, src_node);
+        mcx_reg_entry_t *e;
+        uint32_t lock = int_lock();
+        e = mcx_reg_find(type, src_node);
         if (e != NULL) {
             e->recv_send_cb = NULL;
             mcx_reg_gc(e);
         }
+        int_unlock(lock);
     }
 
-#ifdef MCX_DSP_NODE
-    /* Notify the master of this DSP's recv-callback (un)registration. */
-    if (type != MCX_TYPE_ALLOC_CHANNEL) {
-        _mcx_reg_notify_master(type, MCX_REG_KIND_RECV_SEND, callback != NULL);
-    }
-#endif
+    _mcx_reg_readiness_sync(type, src_node);
     return MCX_OK;
 }
 
@@ -1497,32 +1617,35 @@ static mcx_status_t _mcx_register_rece_request_callback_impl(mcx_type_t type,
     }
 
     if (callback != NULL) {
-        mcx_reg_entry_t *e = mcx_reg_get_or_create(type, src_node);
+        mcx_reg_entry_t *e;
+        uint32_t lock = int_lock();
+        e = mcx_reg_get_or_create(type, src_node);
         if (e == NULL) {
+            int_unlock(lock);
             MCX_LOG_E("mcx reg table full (MCX_REG_TABLE_MAX_NUM=%d)", MCX_REG_TABLE_MAX_NUM);
             return MCX_ERR_ENDP_LIMIT;
         }
         /* Reject overriding a slot owned by a different callback. */
         if (e->recv_request_cb != NULL && e->recv_request_cb != callback) {
+            int_unlock(lock);
             MCX_LOG_E("mcx register | recv_req busy   | type=%03u node=%02u",
                       (unsigned)type, (unsigned)src_node);
             return MCX_ERR_ENDP_INUSE;
         }
         e->recv_request_cb = callback;
+        int_unlock(lock);
     } else {
-        mcx_reg_entry_t *e = mcx_reg_find(type, src_node);
+        mcx_reg_entry_t *e;
+        uint32_t lock = int_lock();
+        e = mcx_reg_find(type, src_node);
         if (e != NULL) {
             e->recv_request_cb = NULL;
             mcx_reg_gc(e);
         }
+        int_unlock(lock);
     }
 
-#ifdef MCX_DSP_NODE
-    /* Notify the master of this DSP's recv-callback (un)registration. */
-    if (type != MCX_TYPE_ALLOC_CHANNEL) {
-        _mcx_reg_notify_master(type, MCX_REG_KIND_RECV_REQUEST, callback != NULL);
-    }
-#endif
+    _mcx_reg_readiness_sync(type, src_node);
     return MCX_OK;
 }
 
@@ -1614,29 +1737,36 @@ out:
 static bool _mcx_type_cache_lookup(const char *name, mcx_type_t *out_type)
 {
     int i;
+    bool found = false;
+    uint32_t lock = int_lock();
     for (i = 0; i < MCX_TYPE_ALLOC_MAX_NUM; i++) {
         if (g_mcx_type_alloc_cache[i].in_use &&
             strncmp(g_mcx_type_alloc_cache[i].name, name, MCX_TYPE_NAME_MAX_LEN) == 0) {
             *out_type = g_mcx_type_alloc_cache[i].type;
-            return true;
+            found = true;
+            break;
         }
     }
-    return false;
+    int_unlock(lock);
+    return found;
 }
 
 /* DSP-side cache store after a successful master allocation. */
 static void _mcx_type_cache_store(const char *name, mcx_type_t type)
 {
     int i;
+    uint32_t lock = int_lock();
     for (i = 0; i < MCX_TYPE_ALLOC_MAX_NUM; i++) {
         if (!g_mcx_type_alloc_cache[i].in_use) {
             g_mcx_type_alloc_cache[i].type = type;
             strncpy(g_mcx_type_alloc_cache[i].name, name, MCX_TYPE_NAME_MAX_LEN - 1);
             g_mcx_type_alloc_cache[i].name[MCX_TYPE_NAME_MAX_LEN - 1] = '\0';
             g_mcx_type_alloc_cache[i].in_use = true;
+            int_unlock(lock);
             return;
         }
     }
+    int_unlock(lock);
     /* Cache full is non-fatal: the caller already has the resolved value. */
     MCX_LOG_W("mcx type alloc cache full, '%s' not cached", name);
 }
@@ -1769,6 +1899,8 @@ mcx_endpoint_t mcx_endpoint_open(mcx_node_id_t node,
         (void)_mcx_type_init_impl(MCX_TYPE_ALLOC_CHANNEL, node);
     }
 
+    _mcx_reg_readiness_sync(type, node);
+
     /* status already MCX_OK from mcx_endpoint_get */
     return ep;
 }
@@ -1793,8 +1925,9 @@ void mcx_open(mcx_endpoint_t ep, mcx_status_t *status)
     /* Also init the alloc channel for this node so internal send paths
      * (reg notify, type alloc) never trigger _mcx_type_init_impl. */
     if (type != MCX_TYPE_ALLOC_CHANNEL) {
-        ret = _mcx_type_init_impl(MCX_TYPE_ALLOC_CHANNEL, node);
+        (void)_mcx_type_init_impl(MCX_TYPE_ALLOC_CHANNEL, node);
     }
+    _mcx_reg_readiness_sync(type, node);
     MCX_SET_STATUS(status, ret);
 }
 
@@ -1807,6 +1940,9 @@ void mcx_close(mcx_endpoint_t ep, mcx_status_t *status)
         return;
     }
     ret = _mcx_type_deinit_impl(MCX_ENDPOINT_TYPE(ep), MCX_ENDPOINT_NODE(ep));
+    if (ret == MCX_OK) {
+        _mcx_reg_readiness_sync(MCX_ENDPOINT_TYPE(ep), MCX_ENDPOINT_NODE(ep));
+    }
     MCX_SET_STATUS(status, ret);
 }
 
@@ -1877,7 +2013,8 @@ void mcx_send_i(mcx_endpoint_t ep,
 
     ret = _mcx_send_async_impl(MCX_ENDPOINT_TYPE(ep), MCX_ENDPOINT_NODE(ep),
                                ptr, len, async_cb, user_data);
-    /* Fire-and-forget: complete once accepted into the mailbox. */
+    /* Complete the submission handle with the result, whether enqueueing
+     * succeeds or fails; transport completion is not tracked. */
     if (request != NULL) {
         request->state = MCX_REQUEST_STATE_COMPLETE;
         request->result = ret;
@@ -2005,25 +2142,26 @@ bool mcx_wait(mcx_request_t *request, uint32_t timeout_ms, mcx_status_t *status)
     }
 
     for (;;) {
+#if !MCX_HAS_OS
+        mcx_run();
+#endif
+
         if (mcx_test(request, &st)) {
             MCX_SET_STATUS(status, st);
             return true;
         }
-#if !MCX_HAS_OS
-        /* Bare-metal: pump the mailbox so completion can happen in-thread. */
-        mcx_run();
-#endif
+
         if (timeout_ms != MCX_WAIT_FOREVER && waited >= timeout_ms) {
             MCX_SET_STATUS(status, MCX_ERR_WAIT_TIMEOUT);
             return false;
         }
-#if MCX_HAS_OS
-        osDelay(1);
-#else
+#if !MCX_HAS_OS
         /* Throttle 1ms so waited maps to real milliseconds (matches osDelay(1))
          * instead of counting raw loop iterations, keeping timeout_ms consistent
          * across RTOS and bare-metal builds. */
         hal_sys_timer_delay_us(1000);
+#else
+        osDelay(1);
 #endif
         waited += 1;
     }
@@ -2132,7 +2270,12 @@ void mcx_msg_request_i(mcx_message_t *msg,
                         void *user_data,
                         mcx_status_t *status)
 {
+    /* Mirrors mcx_msg_send_i(): the framework owns the message once
+     * handed over, so free it here when the async request is rejected. */
     mcx_status_t ret = _mcx_request_message_async_impl(msg, async_cb, user_data, NULL);
+    if (ret != MCX_OK) {
+        _mcx_message_free(msg);
+    }
     MCX_SET_STATUS(status, ret);
 }
 
@@ -2157,10 +2300,16 @@ static void mcx_mailbox_dispatch_one(const mcx_mailbox_t *mail_msg)
     case MCX_MAILBOX_RECV_SEND:
         mcx_log_message("mailbox recv send", msg);
         if (mcx_is_valid_node(msg->src_node)) {
+            mcx_message_recv_send_cb_t send_cb = NULL;
+            uint32_t lock = int_lock();
             mcx_reg_entry_t *e = mcx_reg_find((mcx_type_t)msg->type, msg->src_node);
-            if (e != NULL && e->recv_send_cb != NULL) {
+            if (e != NULL) {
+                send_cb = e->recv_send_cb;
+            }
+            int_unlock(lock);
+            if (send_cb != NULL) {
                 payload = (uint8_t *)((uint8_t *)msg->extension + msg->extension_len);
-                e->recv_send_cb(payload, msg->payload_len);
+                send_cb(payload, msg->payload_len);
             } else {
                 /* No matching (type,node) send handler -> message dropped. */
                 MCX_LOG_E("mcx recv DROP | send no handler  | type=%03u src=%02u seq=%04u",
@@ -2188,28 +2337,42 @@ static void mcx_mailbox_dispatch_one(const mcx_mailbox_t *mail_msg)
         }
         /* Check if the request was cancelled while the message was pending
          * in the mailbox. If so, skip sending and release the slot. */
-        if (g_async_request_contexts[idx].cancelled) {
-            MCX_LOG_D("mcx request | cancelled in mailbox | type=%03u dst=%02u",
-                (unsigned)msg->type, (unsigned)msg->dst_node);
-            mcx_release_async_request_context(idx);
-            _mcx_message_free(msg);
-            break;
+        {
+            uint32_t lock = int_lock();
+            bool cancelled = g_async_request_contexts[idx].cancelled;
+            int_unlock(lock);
+            if (cancelled) {
+                MCX_LOG_D("mcx request | cancelled in mailbox | type=%03u dst=%02u",
+                    (unsigned)msg->type, (unsigned)msg->dst_node);
+                mcx_release_async_request_context(idx);
+                _mcx_message_free(msg);
+                break;
+            }
         }
+        /* mcx_cancel() may clear .req at any time under int_lock. Never hold
+         * a raw .req pointer across mcx_transport_send() (it may block);
+         * instead re-read and touch the handle inside short critical
+         * sections right before each access. */
         ret = mcx_transport_send(msg, 0);
-        if (ret == MCX_OK) {
-            g_async_request_contexts[idx].sequence = msg->sequence;
-            /* Refresh the request handle's sequence with the assigned one. */
-            if (g_async_request_contexts[idx].req != NULL) {
-                g_async_request_contexts[idx].req->sequence = msg->sequence;
+        {
+            uint32_t lock = int_lock();
+            mcx_request_t *bound = g_async_request_contexts[idx].req;
+
+            if (ret == MCX_OK) {
+                g_async_request_contexts[idx].sequence = msg->sequence;
+                /* Refresh the request handle's sequence with the assigned one. */
+                if (bound != NULL) {
+                    bound->sequence = msg->sequence;
+                }
+            } else {
+                /* Fail the bound request handle, if any, before releasing slot. */
+                if (bound != NULL) {
+                    bound->state = MCX_REQUEST_STATE_COMPLETE;
+                    bound->result = ret;
+                }
+                mcx_release_async_request_context(idx);
             }
-        } else {
-            /* Fail the bound request handle, if any, before releasing slot. */
-            if (g_async_request_contexts[idx].req != NULL) {
-                mcx_request_t *r = g_async_request_contexts[idx].req;
-                r->state = MCX_REQUEST_STATE_COMPLETE;
-                r->result = (ret == MCX_OK) ? MCX_OK : MCX_ERR_SEND;
-            }
-            mcx_release_async_request_context(idx);
+            int_unlock(lock);
         }
         _mcx_message_free(msg);
         break;
@@ -2217,8 +2380,14 @@ static void mcx_mailbox_dispatch_one(const mcx_mailbox_t *mail_msg)
     case MCX_MAILBOX_RECV_REQ:
         mcx_log_message("mailbox recv request", msg);
         if (mcx_is_valid_node(msg->src_node)) {
+            mcx_message_recv_request_cb_t req_cb = NULL;
+            uint32_t lock = int_lock();
             mcx_reg_entry_t *e = mcx_reg_find((mcx_type_t)msg->type, msg->src_node);
-            if (e != NULL && e->recv_request_cb != NULL) {
+            if (e != NULL) {
+                req_cb = e->recv_request_cb;
+            }
+            int_unlock(lock);
+            if (req_cb != NULL) {
                 mcx_response_context_t *response_ctx = (mcx_response_context_t *)mcx_heap_malloc(sizeof(mcx_response_context_t));
                 if (response_ctx != NULL) {
                     response_ctx->magic = MCX_MSG_MAGIC;
@@ -2227,14 +2396,16 @@ static void mcx_mailbox_dispatch_one(const mcx_mailbox_t *mail_msg)
                     response_ctx->sequence = msg->sequence;
                     response_ctx->flags = msg->flags & (MCX_FLAG_REQ_SYNC | MCX_FLAG_REQ_ASYNC);
                     payload = (uint8_t *)((uint8_t *)msg->extension + msg->extension_len);
-                    e->recv_request_cb(response_ctx, payload, msg->payload_len);
+                    req_cb(response_ctx, payload, msg->payload_len);
                 } else {
-                    /* No response will be sent -> requester will time out. */
+                    /* No response: synchronous requests may time out, while
+                     * asynchronous requests receive no response completion. */
                     MCX_LOG_E("mcx recv DROP | req no mem ctx    | type=%03u src=%02u seq=%04u",
                               (unsigned)msg->type, (unsigned)msg->src_node, (unsigned)msg->sequence);
                 }
             } else {
-                /* No matching request handler -> requester will time out. */
+                /* No response: synchronous requests may time out, while
+                 * asynchronous requests receive no response completion. */
                 MCX_LOG_E("mcx recv DROP | req no handler   | type=%03u src=%02u seq=%04u",
                           (unsigned)msg->type, (unsigned)msg->src_node, (unsigned)msg->sequence);
             }
@@ -2249,9 +2420,16 @@ static void mcx_mailbox_dispatch_one(const mcx_mailbox_t *mail_msg)
         if (msg->flags & MCX_FLAG_REQ_ASYNC) {
             context_index = mcx_find_async_request_context(msg->sequence);
             if (context_index >= 0) {
-                /* Cancelled: release the slot and drop the late response. */
+                /* Snapshot the context and complete the bound handle inside
+                 * one critical section: mcx_cancel() may flip .cancelled and
+                 * detach .req under int_lock at any moment, and copying the
+                 * struct outside the lock could resurrect a CANCELLED handle
+                 * as COMPLETE. The user callback runs after the unlock. */
+                uint32_t lock = int_lock();
                 if (g_async_request_contexts[context_index].cancelled) {
+                    /* Cancelled: release the slot and drop the late response. */
                     mcx_release_async_request_context(context_index);
+                    int_unlock(lock);
                     _mcx_message_free(msg);
                     break;
                 }
@@ -2278,6 +2456,7 @@ static void mcx_mailbox_dispatch_one(const mcx_mailbox_t *mail_msg)
                     }
                 }
                 mcx_release_async_request_context(context_index);
+                int_unlock(lock);
                 if (async_ctx.cb) {
                     async_ctx.cb(payload, msg->payload_len, async_ctx.user_data);
                 }
@@ -2338,7 +2517,8 @@ static void _mcx_hwtimer_cb(void *param)
     (void)param;
     g_mcx_pending = 1;
     if (g_mcx_hwtimer_running && g_mcx_hwtimer_id != NULL) {
-        hwtimer_start(g_mcx_hwtimer_id, MCX_HWTIMER_PERIOD_US);
+        /* hwtimer_start() takes ticks, not microseconds. */
+        hwtimer_start(g_mcx_hwtimer_id, US_TO_TICKS(MCX_HWTIMER_PERIOD_US));
     }
 }
 

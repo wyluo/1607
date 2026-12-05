@@ -1,8 +1,4 @@
 #!/bin/bash
-#dongle 盒子
-# ./tools/cust/build_1702_cmd_01.sh best1702 best1702_ibrt cp_decode_customer null null null null auto_test compress_ota dongle fs=1 interval=7.5
-#tws耳机
-# ./tools/cust/build_1702_cmd_01.sh best1702 best1702_ibrt cp_decode_customer null  null null null null compress_ota fs=1 interval=7.5
 [ -z "$1" ] &&{
     echo USAGE:
     echo e.g :
@@ -26,7 +22,6 @@
     echo [6]:"null" , with param , is the "default or include_findmy"
     echo [7]:"release "  , with param ,  is the "<anc open or not>"
     echo "lst=1",           build with all lst
-    echo "SKIP_PATCH=1",    "skip applying built-in patches (env: SKIP_PATCH=1 ./xxx, or arg: ./xxx ... SKIP_PATCH=1)"
 
     echo ""
     echo ""
@@ -77,12 +72,15 @@ commitid=`git rev-parse --short HEAD`
 if [[ $ROLE == "dongle" ]];
 then
 BTH_LEA_ENABLE_CFG="BLE=1 BLE_AUDIO_ENABLED=1 IS_CTKD_OVER_BR_EDR_ENABLED=0 CTKD_ENABLE=0 BLE_CONNECTION_MAX=3"
+CP_LEA_ENABLE_CFG="BLE_CONNECTION_MAX=3"
 LIB_DIR_CFG="BES_LIB_DIR=lib/bes/$CHIPID/1702_02"
 ALIAS_NAME="box"
 CP_PREFIX="out/${TARGET_LIST}/${TARGET_LIST}_dongle"
 else
 BTH_LEA_ENABLE_CFG="BLE=1 BLE_AUDIO_ENABLED=1 IS_CTKD_OVER_BR_EDR_ENABLED=0 CTKD_ENABLE=1 BLE_CONNECTION_MAX=3"
+CP_LEA_ENABLE_CFG="BLE_CONNECTION_MAX=3"
 LIB_DIR_CFG="BES_LIB_DIR=lib/bes/$CHIPID/1702_01"
+
 ALIAS_NAME="tws"
 fi
 
@@ -121,9 +119,6 @@ for arg in $*
 do
     if [ $arg == "lst=1" ];then
         CFG_LST="all lst"
-    fi
-    if [ $arg == "SKIP_PATCH=1" ];then
-        PATCH_SKIP=1
     fi
     if [ $arg == "i2c_debug=1" ];then
         CFG_I2C_DEBUG="DEBUG_PORT=2 UART1_IOMUX_INDEX=20"
@@ -184,7 +179,7 @@ do
     if [ $arg == "interval=5" ];then
         CFG_ISO_INTERVAL="LC3PLUS_SUPPORT=1 AOB_LOW_LATENCY_MODE=1 AF_DELAY_HANDLE_DMA_IRQ_SUPPORT=1"
     elif [ $arg == "interval=7.5" ];then
-        CFG_ISO_INTERVAL="BLE_AUDIO_FRAME_DUR_7_5MS=1"
+        CFG_ISO_INTERVAL="BLE_AUDIO_FRAME_DUR_7_5MS=1 DONGLE_INTERVAL_US=7500 AOB_LOW_LATENCY_MODE=1 AF_DELAY_HANDLE_DMA_IRQ_SUPPORT=0 DONGLE_TX_BITRATE_KBPS=96 DONGLE_RX_BITRATE_KBPS=64"
     elif [ $arg == "interval=2.5" ];then
         CFG_ISO_INTERVAL="LC3PLUS_SUPPORT=1 AOB_LOW_LATENCY_MODE=1 AOB_LOW_LATENCY_2_5_MODE=1 AF_DELAY_HANDLE_DMA_IRQ_SUPPORT=1"
     fi
@@ -255,6 +250,7 @@ BTH_CUSTOMER_CFG="IGNORE_POWER_ON_KEY_DURING_BOOT_UP=1 \
 IS_AUTOPOWEROFF_ENABLED=0 POWER_ON_ENTER_TWS_PAIRING_ENABLED=1 \
 NO_WDT=1 CROSS_CORE_HEAP_SIZE=0x12000 APP_TRACE_RX_ENABLE=1 AUDIO_DEBUG_CMD=1 \
 SMF_OPUS_ENABLE=1 \
+A2DP_AVDTP_CP=1 \
 ${BTH_HIFI} \
 ${BTH_PSAP_SW_CFG} ${BTH_OTA_CFG}"
 
@@ -284,7 +280,7 @@ fi
 function cp_decode_customer()
 {
 CP_DECODE_DECODER_CFG="GAF_CODEC_CROSS_CORE=1 GAF_DECODER_CROSS_CORE_USE_M55=1 GAF_ENCODER_CROSS_CORE_USE_M55=1 \
-A2DP_DECODER_CROSS_CORE_USE_M55=1 APP_RPC=1 APP_RPC_BTH_M55_EN=1 LC3_OPT=1"
+A2DP_DECODER_CROSS_CORE_USE_M55=1 APP_RPC=1 APP_RPC_BTH_M55_EN=1 LC3_OPT=1 ${CP_LEA_ENABLE_CFG}"
 
 BTH_DECODE_CP_DECODER_CFG="A2DP_DECODER_CROSS_CORE_USE_M55=1 A2DP_DECODER_CROSS_CORE=1 GAF_CODEC_CROSS_CORE=1 \
 GAF_DECODER_CROSS_CORE_USE_M55=1 GAF_ENCODER_CROSS_CORE_USE_M55=1 APP_DSP_M55=1 APP_RPC_ENABLE=1 APP_RPC_BTH_M55_EN=1"
@@ -352,7 +348,6 @@ ${ISO_INTERSYS_CFG} \
 ${BTH_DEFAULT_CFG} \
 ${CFG_ISO_INTERVAL} \
 ${CFG_HDT} \
-${BT_TPORTS_CFG} \
 ${CFG_LANTENCY} \
 ${MCPP_BTH_CFG} \
 ${LIB_DIR_CFG} \
@@ -416,67 +411,6 @@ if [[ $AUTO_TEST == "auto_test" ]];
 then
 BTH_CUSTOMER_CFG="${BTH_CUSTOMER_CFG} GPIO_WAKEUP_ENABLE=1 BT_DEBUG_TPORTS=0xb1b1"
 fi
-
-##################################### built-in patches (apply before build) #####################################
-# Embedded-patch mechanism: before compiling, apply the diff(s) defined below as heredocs
-# to the local code, so local-only modifications are always restored before each build.
-# - If a patch is already applied, it is detected via `git apply --check --reverse` and skipped.
-# - If a patch cannot be applied (context mismatch/conflict), the build aborts.
-# - To skip all built-in patches: SKIP_PATCH=1 ./build_1702_cmd_01.sh ...
-# - To add another patch: copy one apply_builtin_patch "name" <<'PATCH_EOF' ... PATCH_EOF block.
-# NOTE: run this script from the repo root (same cwd as `make`), git apply paths are repo-relative.
-PATCH_SKIP=${PATCH_SKIP:-${SKIP_PATCH:-0}}
-
-apply_builtin_patch()
-{
-    local name="$1"
-    local patch_file
-    patch_file="$(mktemp "${TMPDIR:-/tmp}/bes_patch_XXXXXX.diff")"
-
-    # dump the heredoc (quoted delimiter: no variable expansion) into a temp file
-    cat > "${patch_file}" <<'PATCH_EOF'
-diff --git a/utils/build_info/build_info.c b/utils/build_info/build_info.c
-index 614ae65d4..4d27d3010 100644
---- a/utils/build_info/build_info.c
-+++ b/utils/build_info/build_info.c
-@@ -15,6 +15,8 @@
-  ****************************************************************************/
- #include "plat_addr_map.h"
-
-+/* [PATCH-DEMO] auto-applied by build_1702_cmd_01.sh - demo only, remove me */
-+
- #define BUILD_INFO_LOCATION             __attribute__((section(".build_info")))
-
- #define TO_STR_A(s)                     # s
-PATCH_EOF
-
-    # already applied? (reverse check succeeds => patch is present in the tree)
-    if git apply --check --reverse "${patch_file}" >/dev/null 2>&1; then
-        echo "[patch] ${name}: already applied, skip"
-        rm -f "${patch_file}"
-        return 0
-    fi
-
-    # not applied yet, verify the patch still matches the current context
-    if ! git apply --check "${patch_file}" >/dev/null 2>&1; then
-        echo "[patch] ${name}: check FAILED (context mismatch or conflict), abort build"
-        rm -f "${patch_file}"
-        exit 1
-    fi
-
-    echo "[patch] ${name}: applying ..."
-    git apply "${patch_file}" || {
-        echo "[patch] ${name}: apply FAILED, abort build"
-        rm -f "${patch_file}"
-        exit 1
-    }
-    rm -f "${patch_file}"
-    echo "[patch] ${name}: applied"
-}
-
-# if [[ "${PATCH_SKIP}" != "1" ]]; then
-#     apply_builtin_patch "demo-build-info-comment"
-# fi
 
 if ((CFG_HIFI == 1)); then
     HIFI_DIR=$(cd "$(dirname "$0")/../.."; pwd)/hifi

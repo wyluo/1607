@@ -28,6 +28,7 @@ int ble_legacy_app_deinit(void);
 void ble_legacy_app_tws_sync_info(void);
 void ble_legacy_app_tws_sync_info_receive_handler(uint8_t *p_info, uint16_t len);
 void ble_legacy_app_tws_state_changed(bool connected);
+void ble_legacy_app_ignore_cod_dynamic_set(void);
 
 #ifdef __cplusplus
 }

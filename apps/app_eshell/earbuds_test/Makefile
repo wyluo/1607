@@ -47,7 +47,8 @@ subdir-ccflags-y += \
     -Iservices/audio_process \
     -Iservices/bt_sync \
     -Iutils/hsm \
-    -Iapps/earbuds/conn/
+    -Iapps/earbuds/conn/ \
+    -Ibthost/apps/bta_apps/earbuds/inc
 
 ifeq ($(BLE),1)
 ccflags-y += -DBLE

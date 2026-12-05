@@ -96,6 +96,8 @@ void event_detection_set_anc_on_flag(EventDetectionState* st, bool flag);
 
 void event_detection_set_ff_fir_enable(EventDetectionState *st,bool flag);
 
+void event_detection_set_convergent_flag(EventDetectionState* st, bool flag);
+
 int32_t event_detection_reset(EventDetectionState* st, EventDetectionRes *res);
 
 void event_detection_set_noise_status(EventDetectionState *st, noise_status_t noise_status);

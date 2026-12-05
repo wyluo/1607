@@ -1028,6 +1028,22 @@ static const struct_psap_cfg POSSIBLY_UNUSED PsapFirCoef_50p7k_mode0 = {
         .psap_cpd_cfg[6]={27069, 0, 27069, 0, 10505, -29491, 32689, 79, 32766, 2, 29491, 3277, 0},
         .psap_cpd_cfg[7]={27069, 0, 27069, 0, 10505, -29491, 32689, 79, 32766, 2, 29491, 3277, 0},
         .psap_limiter_cfg={524287, 31991, 777, 32752, 16, 0},
+#if defined(AUDIO_PSAP_EQ_HW)
+        .psap_dehowling_cfg.dehowling_delay=0,
+        .psap_dehowling_cfg.dehowling_l.total_gain=512,
+        .psap_dehowling_cfg.dehowling_l.iir_bypass_flag=0,
+        .psap_dehowling_cfg.dehowling_l.iir_counter=1,
+        .psap_dehowling_cfg.dehowling_l.iir_coef[0].coef_b={0x08000000, 0xf096cb51, 0x07733cd7},
+        .psap_dehowling_cfg.dehowling_l.iir_coef[0].coef_a={0x08000000, 0xf096cb51, 0x07733cd7},
+        .psap_dehowling_cfg.dehowling_l.limiter_flag=0,
+        .psap_dehowling_cfg.dehowling_l.limiter_reserved=0,
+        .psap_dehowling_cfg.dehowling_l.limiter_th=-20,
+        .psap_dehowling_cfg.dehowling_l.limiter_att_time=20,
+        .psap_dehowling_cfg.dehowling_l.limiter_rls_time=200,
+        .psap_dehowling_cfg.dehowling_l.dac_gain_offset=0,
+        .psap_dehowling_cfg.dehowling_l.adc_gain_offset=0,
+        .psap_type=1,
+#endif
         .psap_dac_gain_offset=0,
         .psap_adc_gain_offset=-12,
     }

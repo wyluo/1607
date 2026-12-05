@@ -137,6 +137,8 @@ static void fill_am_attributes(bt_am_attributes_t *attributes)
     attributes->bt_update_active_device_when_incoming_call = false;
 
     attributes->a2dp_start_select_set_prefer_rate = false;
+
+    attributes->lea_game_cant_preempt_a2dp = false;
 }
 
 static void fill_ux_attributes(bta_ux_attributes_t *attributes)

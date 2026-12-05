@@ -127,7 +127,7 @@ void wifi_test_main(void)
 #ifndef UTILS_ESHELL_EN
     int ret;
 #ifdef __AP_MODE__
-    ret = bwifi_set_softap_config("softap_test", 1, 0, 0, BWIFI_SECURITY_NONE, NULL);
+    ret = bwifi_softap_set_config("softap_test", 1, 0, 0, BWIFI_SECURITY_NONE, NULL);
     if (ret) {
         TRACE(0, "softap config fail, ret:%d\n", ret);
         return;

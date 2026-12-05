@@ -53,10 +53,12 @@ bool mcx_node_check_useful(mcx_node_id_t node);
 mcx_node_id_t mcx_node_get_master(void);
 
 /**
- * @brief Query whether a node is currently running (powered on).
+ * @brief Query the backend lifecycle indication used for ownership decisions.
+ *
+ * This is not guaranteed to be a physical power-state query.
  *
  * @param node Node ID to query.
- * @return true if the node is running, false otherwise.
+ * @return true if the backend treats the node as externally managed.
  */
 bool mcx_node_is_running(mcx_node_id_t node);
 
@@ -71,8 +73,9 @@ bool mcx_node_is_opened(mcx_node_id_t node);
 /**
  * @brief Open (power on / boot) a node with reference counting.
  *
- * The first call actually boots the remote core; subsequent calls
- * increment the reference count without re-booting.
+ * The first call boots the remote core only if it is not already running.
+ * An externally started core retains an extra reference so balanced closes do
+ * not power it off. Subsequent calls increment the count without rebooting.
  *
  * @param node Node ID to open.
  * @return MCX_OK on success.
@@ -82,8 +85,9 @@ mcx_status_t mcx_node_open(mcx_node_id_t node);
 /**
  * @brief Close a node with reference counting.
  *
- * Decrements the reference count. When the count reaches zero the
- * remote core is actually shut down.
+ * Decrements the reference count. For a node booted by MCX, reaching zero
+ * shuts down the remote core. An externally started node retains one reference
+ * and is not powered off by balanced MCX closes.
  *
  * @param node Node ID to close.
  * @return MCX_OK on success, otherwise error code.

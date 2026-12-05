@@ -57,7 +57,7 @@ void audio_datapath_ble_del_nv_record(uint8_t *bleAddr);
 void audio_datapath_ble_del_all_nv_record(void);
 
 /**
- * @brief Get ble all nv record (max BLE_RECORD_NUM 5)
+ * @brief Get ble all nv record (max BLE_NV_RECORD_NUM 5)
  *
  * @return uint8_t
  */

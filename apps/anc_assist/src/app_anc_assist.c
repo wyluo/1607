@@ -396,7 +396,10 @@ uint32_t app_anc_assist_get_current_max_fs(uint32_t user_status)
 
     for (uint32_t i=0; i<ANC_ASSIST_USER_MAX; i++) {
         if (((user_status & (0x1 << i)) != 0) && (g_user_stream_handler[i] != NULL) && (g_user_stream_handler[i]->get_mic_cfg != NULL)) {
-            if (g_user_stream_handler[i]->get_mic_cfg().fs > max_user_sample_rate) {
+            /* fs==0: heartbeat-type user consumes no data, excluded from
+             * the capture rate decision */
+            if ((g_user_stream_handler[i]->get_mic_cfg().fs > max_user_sample_rate) &&
+                (g_user_stream_handler[i]->get_mic_cfg().fs != 0)) {
                 max_user_sample_rate = g_user_stream_handler[i]->get_mic_cfg().fs;
             }
         }
@@ -447,6 +450,11 @@ static int32_t update_stream_cfg(uint32_t user_status)
 #endif
     g_loop_cnt      = _LOOP_CNT;
     g_sample_rate   = app_anc_assist_get_current_max_fs(user_status);
+    /* All opened users are heartbeat-type (fs==0): fall back to the
+     * default 16K capture rate */
+    if (g_sample_rate == 0) {
+        g_sample_rate = SAMPLE_RATE_16K;
+    }
 
     enum AUD_IO_PATH_T app_path = AUD_IO_PATH_NULL;
 
@@ -1606,7 +1614,9 @@ int32_t POSSIBLY_UNUSED _process_frame(float **adc_ch_buf, uint8_t adc_ch_num,
 
     for (uint16_t i=0; i<ANC_ASSIST_USER_MAX; i++) {
         if (((g_user_status & (0x1 << i)) != 0) && (g_user_algo_handler[i] != NULL) && (g_user_algo_handler[i]->cap_process != NULL)) {
-            if ((app_anc_assist_get_fs(i) == 48000) || (app_anc_assist_get_fs(i) == 32000)) {
+            /* fs==0: heartbeat-type user reads no data, invoked
+             * periodically in the native-rate branch */
+            if ((app_anc_assist_get_fs(i) == 48000) || (app_anc_assist_get_fs(i) == 32000) || (app_anc_assist_get_fs(i) == 0)) {
                 g_user_algo_handler[i]->cap_process(&process_frame_date);
             }
         }

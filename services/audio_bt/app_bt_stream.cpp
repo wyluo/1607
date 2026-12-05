@@ -4521,6 +4521,7 @@ static uint8_t app_bt_stream_volumeup_generic(bool isToUpdateLocalVolumeLevel, u
 
         volume_changed_device_id = curr_device->device_id;
     }
+    else
 #endif
     if ((app_bt_stream_isrun(APP_BT_STREAM_A2DP_SBC)) ||
         (app_bt_stream_isrun(APP_BT_STREAM_INVALID)))
@@ -4680,6 +4681,7 @@ static uint8_t app_bt_stream_volumedown_generic(bool isToUpdateLocalVolumeLevel,
 
         volume_changed_device_id = curr_device->device_id;
     }
+    else
 #endif
     if ((app_bt_stream_isrun(APP_BT_STREAM_A2DP_SBC)) ||
         (app_bt_stream_isrun(APP_BT_STREAM_INVALID)))

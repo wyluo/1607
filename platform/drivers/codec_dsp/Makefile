@@ -58,3 +58,19 @@ endif
 ifeq ($(AUDIO_RESAMPLE),1)
 CFLAGS_eq_cfg.o += -D__AUDIO_RESAMPLE__
 endif
+
+ANC_DRIVER_OLD ?= 1
+ifneq ($(ANC_DRIVER_OLD),1)
+# New ANC driver implementation add here.
+DRIVER_SUPPORTED_CHIPS := best1702
+ifneq ($(filter $(CHIP),$(DRIVER_SUPPORTED_CHIPS)),)
+obj-y := $(filter-out $(CHIP)/anc_process_$(CHIP).o,$(obj-y))
+obj-y += $(CHIP)/anc/
+endif
+endif
+
+ANC_FIR_ZERO_CROSS ?= 1
+ifeq ($(ANC_FIR_ZERO_CROSS),1)
+CFLAGS_anc_process_best1605.o += -DANC_FIR_ZERO_CROSS
+CFLAGS_anc_fir_coeff_config_best1605.o += -DANC_FIR_ZERO_CROSS
+endif

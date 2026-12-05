@@ -453,12 +453,12 @@ static bt_status_t POSSIBLY_UNUSED nv_record_ddbrec_add(const btif_device_record
     if (-1 == indexOfEntry)
     {
         // don't exist,  need to add to the head of the entry list
-        if (MAX_BT_PAIRED_DEVICE_COUNT == pBtDevInfo->pairedDevNum)
+        if (BT_NV_RECORD_NUM == pBtDevInfo->pairedDevNum)
         {
-            for (uint8_t k = 0; k < MAX_BT_PAIRED_DEVICE_COUNT - 1; k++)
+            for (uint8_t k = 0; k < BT_NV_RECORD_NUM - 1; k++)
             {
-                memcpy((uint8_t *)&(pBtDevInfo->pairedBtDevInfo[MAX_BT_PAIRED_DEVICE_COUNT - 1 - k]),
-                       (uint8_t *)&(pBtDevInfo->pairedBtDevInfo[MAX_BT_PAIRED_DEVICE_COUNT - 2 - k]),
+                memcpy((uint8_t *)&(pBtDevInfo->pairedBtDevInfo[BT_NV_RECORD_NUM - 1 - k]),
+                       (uint8_t *)&(pBtDevInfo->pairedBtDevInfo[BT_NV_RECORD_NUM - 2 - k]),
                        sizeof(nvrec_btdevicerecord));
             }
             pBtDevInfo->pairedDevNum--;

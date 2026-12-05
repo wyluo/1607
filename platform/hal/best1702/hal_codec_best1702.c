@@ -8377,7 +8377,7 @@ int hal_codec_dac2_set_chan_vol(enum AUD_CHANNEL_MAP_T ch_map, uint8_t vol)
 #else
     CODEC_DAC_VOL_T dac_gain_db;
 
-    dac_gain_db = hal_codec_get_dac_volume(vol);
+    dac_gain_db = hal_codec_get_dac2_volume(vol);
     if (ch_map & AUD_CHANNEL_MAP_CH0) {
         hal_codec_set_dig_dac2_gain((enum AUD_CHANNEL_MAP_T)AUD_CHANNEL_MAP_CH0, dac_gain_db);
     }
@@ -8395,7 +8395,7 @@ int hal_codec_dac3_set_chan_vol(enum AUD_CHANNEL_MAP_T ch_map, uint8_t vol)
 #else
     CODEC_DAC_VOL_T dac_gain_db;
 
-    dac_gain_db = hal_codec_get_dac_volume(vol);
+    dac_gain_db = hal_codec_get_dac3_volume(vol);
     if (ch_map & AUD_CHANNEL_MAP_CH0) {
         hal_codec_set_dig_dac3_gain((enum AUD_CHANNEL_MAP_T)AUD_CHANNEL_MAP_CH0, dac_gain_db);
     }
@@ -8413,7 +8413,7 @@ int hal_codec_dac4_set_chan_vol(enum AUD_CHANNEL_MAP_T ch_map, uint8_t vol)
 #else
     CODEC_DAC_VOL_T dac_gain_db;
 
-    dac_gain_db = hal_codec_get_dac_volume(vol);
+    dac_gain_db = hal_codec_get_dac4_volume(vol);
     if (ch_map & AUD_CHANNEL_MAP_CH0) {
         hal_codec_set_dig_dac4_gain((enum AUD_CHANNEL_MAP_T)AUD_CHANNEL_MAP_CH0, dac_gain_db);
     }
@@ -9536,7 +9536,7 @@ int hal_codec_dac2_setup_stream(enum HAL_CODEC_ID_T id, const struct HAL_CODEC_C
     if (HAL_CODEC_CONFIG_VOL & cfg->set_flag) {
         CODEC_DAC_VOL_T dac_gain_db;
 
-        dac_gain_db = hal_codec_get_dac_volume(cfg->vol);
+        dac_gain_db = hal_codec_get_dac2_volume(cfg->vol);
 #ifdef AUDIO_OUTPUT_DAC2_SW_GAIN
         hal_codec_set_dac2_sw_gain(dac_gain_db);
 #else
@@ -9666,7 +9666,7 @@ int hal_codec_dac3_setup_stream(enum HAL_CODEC_ID_T id, const struct HAL_CODEC_C
     if (HAL_CODEC_CONFIG_VOL & cfg->set_flag) {
         CODEC_DAC_VOL_T dac_gain_db;
 
-        dac_gain_db = hal_codec_get_dac_volume(cfg->vol);
+        dac_gain_db = hal_codec_get_dac3_volume(cfg->vol);
 #ifdef AUDIO_OUTPUT_DAC3_SW_GAIN
         hal_codec_set_dac3_sw_gain(dac_gain_db);
 #else
@@ -9762,7 +9762,7 @@ int hal_codec_dac4_setup_stream(enum HAL_CODEC_ID_T id, const struct HAL_CODEC_C
     if (HAL_CODEC_CONFIG_VOL & cfg->set_flag) {
         CODEC_DAC_VOL_T dac_gain_db;
 
-        dac_gain_db = hal_codec_get_dac_volume(cfg->vol);
+        dac_gain_db = hal_codec_get_dac4_volume(cfg->vol);
 #ifdef AUDIO_OUTPUT_DAC4_SW_GAIN
         hal_codec_set_dac4_sw_gain(dac_gain_db);
 #else
@@ -9937,9 +9937,9 @@ int hal_codec_anc_adc_enable(enum ANC_TYPE_T type)
                 codec->REG_0C4 &= ~(CODEC_CODEC_PDM_ADC_SEL_CH0 << i);
             }
             codec->REG_C14 = SET_BITFIELD(codec->REG_C14, CODEC_FF_ADC_SEL_CH0, i);
-#if defined(ANC_FF_CHECK) && defined(ANC_2CH_CHECK)
-            codec->REG_C18 = SET_BITFIELD(codec->REG_C18, CODEC_FF_ADC_SEL_CH1, i);
-#endif
+            if (hal_codec_anc_2ch_check_route_to(HAL_CODEC_ANC_CHECK_PATH_FF)) {
+                codec->REG_C18 = SET_BITFIELD(codec->REG_C18, CODEC_FF_ADC_SEL_CH1, i);
+            }
             map |= AUD_CHANNEL_MAP_CH0 << i;
             mic_map |= ANC_FF_MIC_CH_L;
             anc_adc_user_map[i] |= ANC_FEEDFORWARD;
@@ -10013,9 +10013,9 @@ int hal_codec_anc_adc_enable(enum ANC_TYPE_T type)
                 codec->REG_0C4 &= ~(CODEC_CODEC_PDM_ADC_SEL_CH0 << i);
             }
             codec->REG_C14 = SET_BITFIELD(codec->REG_C14, CODEC_FB_ADC_SEL_CH0, i);
-#if defined(ANC_FB_CHECK) && defined(ANC_2CH_CHECK)
-            codec->REG_C18 = SET_BITFIELD(codec->REG_C18, CODEC_FB_ADC_SEL_CH1, i);
-#endif
+            if (hal_codec_anc_2ch_check_route_to(HAL_CODEC_ANC_CHECK_PATH_FB)) {
+                codec->REG_C18 = SET_BITFIELD(codec->REG_C18, CODEC_FB_ADC_SEL_CH1, i);
+            }
             map |= AUD_CHANNEL_MAP_CH0 << i;
             mic_map |= ANC_FB_MIC_CH_L;
             anc_adc_user_map[i] |= ANC_FEEDBACK;
@@ -10089,6 +10089,9 @@ int hal_codec_anc_adc_enable(enum ANC_TYPE_T type)
                 codec->REG_0C4 &= ~(CODEC_CODEC_PDM_ADC_SEL_CH0 << i);
             }
             codec->REG_C14 = SET_BITFIELD(codec->REG_C14, CODEC_FF1_ADC_SEL_CH0, i);
+            if (hal_codec_anc_2ch_check_route_to(HAL_CODEC_ANC_CHECK_PATH_FF1)) {
+                codec->REG_C18 = SET_BITFIELD(codec->REG_C18, CODEC_FF1_ADC_SEL_CH1, i);
+            }
             map |= AUD_CHANNEL_MAP_CH0 << i;
             mic_map |= ANC_FF1_MIC_CH_L;
             anc_adc_user_map[i] |= ANC_FEEDFORWARD1;
@@ -10162,6 +10165,9 @@ int hal_codec_anc_adc_enable(enum ANC_TYPE_T type)
                 codec->REG_0C4 &= ~(CODEC_CODEC_PDM_ADC_SEL_CH0 << i);
             }
             codec->REG_C14 = SET_BITFIELD(codec->REG_C14, CODEC_FF2_ADC_SEL_CH0, i);
+            if (hal_codec_anc_2ch_check_route_to(HAL_CODEC_ANC_CHECK_PATH_FF2)) {
+                codec->REG_C18 = SET_BITFIELD(codec->REG_C18, CODEC_FF2_ADC_SEL_CH1, i);
+            }
             map |= AUD_CHANNEL_MAP_CH0 << i;
             mic_map |= ANC_FF2_MIC_CH_L;
             anc_adc_user_map[i] |= ANC_FEEDFORWARD2;
@@ -10235,6 +10241,9 @@ int hal_codec_anc_adc_enable(enum ANC_TYPE_T type)
                 codec->REG_0C4 &= ~(CODEC_CODEC_PDM_ADC_SEL_CH0 << i);
             }
             codec->REG_C14 = SET_BITFIELD(codec->REG_C14, CODEC_FF3_ADC_SEL_CH0, i);
+            if (hal_codec_anc_2ch_check_route_to(HAL_CODEC_ANC_CHECK_PATH_FF3)) {
+                codec->REG_C18 = SET_BITFIELD(codec->REG_C18, CODEC_FF3_ADC_SEL_CH1, i);
+            }
             map |= AUD_CHANNEL_MAP_CH0 << i;
             mic_map |= ANC_FF3_MIC_CH_L;
             anc_adc_user_map[i] |= ANC_FEEDFORWARD3;
@@ -10308,6 +10317,9 @@ int hal_codec_anc_adc_enable(enum ANC_TYPE_T type)
                 codec->REG_0C4 &= ~(CODEC_CODEC_PDM_ADC_SEL_CH0 << i);
             }
             codec->REG_C14 = SET_BITFIELD(codec->REG_C14, CODEC_FB1_ADC_SEL_CH0, i);
+            if (hal_codec_anc_2ch_check_route_to(HAL_CODEC_ANC_CHECK_PATH_FB1)) {
+                codec->REG_C18 = SET_BITFIELD(codec->REG_C18, CODEC_FB1_ADC_SEL_CH1, i);
+            }
             map |= AUD_CHANNEL_MAP_CH0 << i;
             mic_map |= ANC_FB1_MIC_CH_L;
             anc_adc_user_map[i] |= ANC_FEEDBACK1;
@@ -10382,9 +10394,9 @@ int hal_codec_anc_adc_enable(enum ANC_TYPE_T type)
                 codec->REG_0C4 &= ~(CODEC_CODEC_PDM_ADC_SEL_CH0 << i);
             }
             codec->REG_22C = SET_BITFIELD(codec->REG_22C, CODEC_CODEC_TT_ADC_SEL_CH0, i);
-#if defined(ANC_TT_CHECK) && defined(ANC_2CH_CHECK)
-            codec->REG_22C = SET_BITFIELD(codec->REG_22C, CODEC_CODEC_TT_ADC_SEL_CH1, i);
-#endif
+            if (hal_codec_anc_2ch_check_route_to(HAL_CODEC_ANC_CHECK_PATH_TT)) {
+                codec->REG_22C = SET_BITFIELD(codec->REG_22C, CODEC_CODEC_TT_ADC_SEL_CH1, i);
+            }
 #ifdef PSAP_APP
             hal_codec_psap_setup(AUD_CHANNEL_MAP_CH0, &psap_cfg);
 #endif
@@ -12090,6 +12102,30 @@ void hal_codec_anc_fb_check_set_irq_handler(HAL_CODEC_IRQ_CALLBACK cb)
     } else {
         hal_codec_set_irq_handler(CODEC_IRQ_TYPE_ANC_FB_CHECK, NULL);
     }
+}
+
+/* Single source of truth for 2ch howling check topology: route the L mic
+ * ADC to the CH1 sel of the given ANC path, so the R-channel FB_CHECK block
+ * monitors L-channel data. Configured by the ANC driver (defaults derived
+ * from build macros) before the first ANC ADC setup. */
+static bool anc_2ch_check_en = false;
+static enum HAL_CODEC_ANC_CHECK_PATH_T anc_2ch_check_path = HAL_CODEC_ANC_CHECK_PATH_NONE;
+
+void hal_codec_anc_2ch_check_config(bool en, enum HAL_CODEC_ANC_CHECK_PATH_T path)
+{
+    TRACE(3, "[%s]: en=%d path=%d", __func__, en, path);
+    anc_2ch_check_en = en;
+    anc_2ch_check_path = path;
+}
+
+bool hal_codec_anc_2ch_check_enabled(void)
+{
+    return anc_2ch_check_en;
+}
+
+bool hal_codec_anc_2ch_check_route_to(enum HAL_CODEC_ANC_CHECK_PATH_T path)
+{
+    return anc_2ch_check_en && (anc_2ch_check_path == path);
 }
 
 int hal_codec_dac_dc_auto_calib_enable(void)

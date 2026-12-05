@@ -5,6 +5,9 @@
 #include "cqueue.h"
 #include "bluetooth_bt_api.h"
 #include "bluetooth_ble_api.h"
+#if defined(BES_OTA) && !defined(OTA_OVER_TOTA_ENABLED)
+#include "app_ble.h"
+#endif
 #include "app_bt_func.h"
 #include "ota_control.h"
 #include "ota_bes.h"
@@ -169,50 +172,68 @@ static void mota_ble_event_callback(app_mota_event_param_t *param)
 }
 #endif /* CFG_APP_OTAC */
 
+void ota_ble_update_conn_param_mode(uint8_t conidx, bool enable)
+{
+    if (conidx == INVALID_CONNECTION_INDEX || conidx != ota_ble_env.connectionIndex ||
+        (enable && !ota_ble_env.isNotificationEnabled)) {
+        return;
+    }
+
+    const uint8_t ble_conidx = gap_zero_based_conidx(conidx);
+    if (ble_conidx < BLE_CONNECTION_MAX) {
+        const uint16_t connhdl = app_ble_get_conhdl_from_conidx(ble_conidx);
+        if (connhdl != GAP_INVALID_CONN_HANDLE && connhdl == ota_ble_env.connhdl) {
+            app_ble_update_conn_param_mode_of_specific_connection(ble_conidx, BLE_CONN_PARAM_MODE_OTA, enable);
+        }
+    }
+}
+
 static void ota_ble_event_callback(bes_ble_ota_event_param_t  *param)
 {
     switch (param->event_type){
     case BES_BLE_OTA_CCC_CHANGED:
         TRACE(1,"ota data ccc changed to %d", param->param.ntf_en);
-        ota_ble_env.isNotificationEnabled = (param->param.ntf_en > 0);
-
-        if (ota_ble_env.isNotificationEnabled)
+        if (param->param.ntf_en > 0)
         {
 #ifdef CFG_APP_OTAC
             bool same_local_session = ota_ble_local_claimed &&
                 ota_ble_env.connectionIndex == param->conidx;
             if (!same_local_session && !ota_app_try_claim_local_ota()) {
                 TRACE(1, "%s OTA relay/local session is active", __func__);
-                ota_ble_env.isNotificationEnabled = false;
                 break;
             }
             ota_ble_local_claimed = true;
 #endif
             TRACE(2, "%s %d", __func__, param->conidx);
+            if (ota_ble_env.isNotificationEnabled && ota_ble_env.connectionIndex != param->conidx) {
+                ota_ble_update_conn_param_mode(ota_ble_env.connectionIndex, false);
+            }
+            ota_ble_env.isNotificationEnabled = true;
             ota_ble_env.connectionIndex = param->conidx;
             ota_ble_env.connhdl = param->connhdl;
             app_ota_connected(APP_OTA_CONNECTED);
             ota_control_set_datapath_type(DATA_PATH_BLE);
             ota_control_register_transmitter(ota_ble_send_notification);
-            bes_ble_gap_conn_update_param(param->conidx, 10, 15, 20000, 0);
 
             if (ota_ble_env.mtu)
             {
                 ota_control_update_MTU(ota_ble_env.mtu);
             }
         }
-#ifdef CFG_APP_OTAC
-        else if (ota_ble_local_claimed &&
-                 ota_ble_env.connectionIndex == param->conidx)
+        else if (ota_ble_env.connectionIndex == param->conidx)
         {
-            ota_ble_local_claimed = false;
-            ota_ble_env.connectionIndex = INVALID_CONNECTION_INDEX;
-            ota_ble_env.mtu = 0;
-            app_ota_disconnected(APP_OTA_DISCONNECTED,
-                                 APP_OTA_LINK_TYPE_BLE);
-            ota_app_release_local_ota();
-        }
+            ota_ble_env.isNotificationEnabled = false;
+            ota_ble_update_conn_param_mode(param->conidx, false);
+#ifdef CFG_APP_OTAC
+            if (ota_ble_local_claimed) {
+                ota_ble_local_claimed = false;
+                ota_ble_env.connectionIndex = INVALID_CONNECTION_INDEX;
+                ota_ble_env.mtu = 0;
+                app_ota_disconnected(APP_OTA_DISCONNECTED, APP_OTA_LINK_TYPE_BLE);
+                ota_app_release_local_ota();
+            }
 #endif
+        }
         break;
     case BES_BLE_OTA_DISCONN:
         if (param->conidx == ota_ble_env.connectionIndex)
@@ -231,16 +252,16 @@ static void ota_ble_event_callback(bes_ble_ota_event_param_t  *param)
         break;
     case BES_BLE_OTA_RECEVICE_DATA:
         TRACE(2, "%s", __func__);
+        if (
 #ifdef CFG_APP_OTAC
-        if (!ota_ble_local_claimed ||
+            !ota_ble_local_claimed ||
+#endif
             !ota_ble_env.isNotificationEnabled ||
             param->conidx != ota_ble_env.connectionIndex) {
-            TRACE(1, "%s drop data from unclaimed local OTA link",
-                  __func__);
+            TRACE(1, "%s drop data from inactive local OTA link", __func__);
             break;
         }
-#endif
-        ota_ble_push_rx_data(BLE_RX_DATA_SELF_OTA, ota_ble_env.connectionIndex,
+        ota_ble_push_rx_data(BLE_RX_DATA_SELF_OTA, param->conidx,
                              param->param.receive_data.data, param->param.receive_data.data_len);
         break;
     case BES_BLE_OTA_MTU_UPDATE:
@@ -380,6 +401,10 @@ static void ota_ble_rx_handler_thread(void const *argument)
             {
                 #if defined(BES_OTA) && !defined(OTA_OVER_TOTA_ENABLED)
                 case BLE_RX_DATA_SELF_OTA:
+                    if (!ota_ble_env.isNotificationEnabled ||
+                        rx_event->conidx != ota_ble_env.connectionIndex) {
+                        break;
+                    }
                     #if defined(IBRT)
                     #ifdef IBRT_OTA
                     #if defined(__GATT_OVER_BR_EDR__)
@@ -390,14 +415,14 @@ static void ota_ble_rx_handler_thread(void const *argument)
                     else
                     #endif
                     {
-                        ota_control_handle_received_data(tmpData, true, rx_event->len);
+                        ota_control_handle_local_ble_received_data(tmpData, rx_event->len, rx_event->conidx);
                     }
 
                     // TODO: freddie comment: should not send confirm here
-                    bes_ble_ota_send_rx_cfm(ota_ble_env.connectionIndex);
+                    bes_ble_ota_send_rx_cfm(rx_event->conidx);
                     #endif
                     #else
-                        ota_control_handle_received_data(tmpData, true,rx_event->len);
+                        ota_control_handle_local_ble_received_data(tmpData, rx_event->len, rx_event->conidx);
                     #endif
                     break;
 #ifdef CFG_APP_OTAC

@@ -74,6 +74,9 @@ osSemaphoreId MCU2M55_API(app_dsp_m55_bridge_wait_tx_done_id) = NULL;
 osSemaphoreDef(app_dsp_m55_bridge_wait_cmd_rsp);
 osSemaphoreId MCU2M55_API(app_dsp_m55_bridge_wait_cmd_rsp_id) = NULL;
 
+osSemaphoreDef(app_dsp_m55_deinit_sem);
+osSemaphoreId MCU2M55_API(app_dsp_m55_deinit_sem_id) = NULL;
+
 static heap_handle_t app_dsp_m55_bridge_data_packet_heap;
 static SYNC_FLAGS_LOC uint8_t app_dsp_m55_bridge_data_packet_heap_pool[44 + APP_DSP_M55_BRIDGE_DATA_PACKET_POOL_CNT * (sizeof(app_dsp_m55_bridge_data_packet_t) + sizeof(intptr_t))];
 
@@ -732,6 +735,12 @@ void MCU2M55_API(app_dsp_m55_bridge_tx_thread)(const void *arg)
         }
         else if ((0 == ret) && (CORE_BRIDGE_CMD_GROUP_INSTANT == CORE_BRIDGE_CMD_GROUP(msg_p->cmdCode)))
         {
+            if (MCU_DSP_M55_INSTANT_CMD_DISABLE_M55 == msg_p->cmdCode ||
+                MCU_DSP_M55C1_INSTANT_CMD_DISABLE_M55C1 == msg_p->cmdCode ||
+                MCU_DSP_M55C2_INSTANT_CMD_DISABLE_M55C2 == msg_p->cmdCode) {
+                osSemaphoreRelease(MCU2M55_API(app_dsp_m55_deinit_sem_id));
+            }
+
             app_dsp_m55_bridge_instant_cmd_instance_t* pInstantCmdInstance =
                 app_dsp_m55_bridge_get_instant_cmd_entry(msg_p->cmdCode);
 
@@ -921,7 +930,8 @@ static int32_t app_dsp_m55_bridge_queue_push(CQueue* ptrQueue, const void* ptrDa
         }
         else
         {
-            ASSERT(0, "core bridge:queue full !!!");
+            ASSERT(0, "core bridge:queue full queueAvailableLen:%d dataLen:%d!!!",
+                                                    queueAvailableLen, dataLen);
         }
     }
     int_unlock(lock);
@@ -1122,6 +1132,10 @@ void MCU2M55_API(app_dsp_m55_bridge_init)(void)
             osSemaphoreWait(MCU2M55_API(app_dsp_m55_bridge_wait_tx_done_id), 0);
         }
 
+        if (MCU2M55_API(app_dsp_m55_deinit_sem_id)) {
+            osSemaphoreWait(MCU2M55_API(app_dsp_m55_deinit_sem_id), 0);
+        }
+
         if (!app_dsp_m55_enabled) {
             // free all of the tx mailbox
             MCU2M55_API(app_dsp_m55_bridge_free_tx_mailbox)();
@@ -1151,8 +1165,6 @@ void MCU2M55_API(app_dsp_m55_bridge_init)(void)
         "core bridge rx thread: stack size %d too small, should larger than tmp size %d",
         APP_DSP_M55_BRIDGE_RX_THREAD_STACK_SIZE, APP_DSP_M55_BRIDGE_RX_THREAD_TMP_BUF_SIZE * 2);
 
-    memset(&app_dsp_m55_bridge_receive_queue, 0, sizeof(app_dsp_m55_bridge_receive_queue));
-
     app_dsp_m55_bridge_queue_init(&app_dsp_m55_bridge_receive_queue, \
                             app_dsp_m55_bridge_rx_buff, \
                             sizeof(app_dsp_m55_bridge_rx_buff));
@@ -1163,6 +1175,9 @@ void MCU2M55_API(app_dsp_m55_bridge_init)(void)
 
     MCU2M55_API(app_dsp_m55_bridge_wait_cmd_rsp_id) =
         osSemaphoreCreate(osSemaphore(app_dsp_m55_bridge_wait_cmd_rsp), 0);
+
+    MCU2M55_API(app_dsp_m55_deinit_sem_id) =
+        osSemaphoreCreate(osSemaphore(app_dsp_m55_deinit_sem), 0);
 
     app_dsp_m55_bridge_data_packet_heap =
         heap_register(app_dsp_m55_bridge_data_packet_heap_pool,
@@ -1186,8 +1201,6 @@ void MCU2M55_API(app_dsp_m55_bridge_init)(void)
 
 void MCU2M55_API(app_dsp_m55_bridge_deinit)(void)
 {
-    memset(&app_dsp_m55_bridge_receive_queue, 0, sizeof(app_dsp_m55_bridge_receive_queue));
-
     app_dsp_m55_bridge_queue_init(&app_dsp_m55_bridge_receive_queue, \
                             app_dsp_m55_bridge_rx_buff, \
                             sizeof(app_dsp_m55_bridge_rx_buff));
@@ -1207,6 +1220,16 @@ void MCU2M55_API(app_dsp_m55_bridge_deinit)(void)
     if (MCU2M55_API(app_dsp_m55_bridge_wait_cmd_rsp_id)) {
         osSemaphoreRelease(MCU2M55_API(app_dsp_m55_bridge_wait_cmd_rsp_id));
     }
+
+    // release the m55 deinit semphore
+    if (MCU2M55_API(app_dsp_m55_deinit_sem_id)) {
+        osSemaphoreRelease(MCU2M55_API(app_dsp_m55_deinit_sem_id));
+    }
+}
+
+osSemaphoreId MCU2M55_API(app_dsp_m55_get_deinit_sem_id)(void)
+{
+    return MCU2M55_API(app_dsp_m55_deinit_sem_id);
 }
 
 void MCU2M55_API(app_dsp_m55_notify_tx_thread_status)(bool isEnabled)

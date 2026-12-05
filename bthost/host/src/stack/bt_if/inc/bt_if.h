@@ -131,6 +131,11 @@ void btif_register_mhdt_mode_change_callback(void (*cb)(struct bdaddr_t remote, 
 void btif_register_is_pts_address_check_callback(bool (*cb)(void *remote));
 btif_remote_device_t *btif_cmgr_pts_get_remDev(btif_cmgr_handler_t *cmgr_handler);
 
+void btif_sdp_set_profile_discoverable(const bt_bdaddr_t *addr, const uint8_t *uuid_data,
+                                       uint8_t uuid_len, bool discoverable);
+
+bool btif_sdp_get_profile_discoverable(const bt_bdaddr_t *addr, const uint8_t *uuid_data, uint8_t uuid_len);
+
 /**
  ****************************************************************************************
  *    ____ _____ ___ _____   ___ ____  ____ _____   _____ _   _ _   _  ____

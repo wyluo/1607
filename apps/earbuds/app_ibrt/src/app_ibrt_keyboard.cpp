@@ -345,6 +345,8 @@ void app_ibrt_keyboard_sync_volume_info_v2(uint8_t device_id)
     {
         TWS_VOLUME_SYNC_INFO_T_V2 volume_info;
 
+        memset(&volume_info, 0, sizeof(volume_info));
+
         volume_info.remote = curr_device->remote;
 
         volume_info.a2dp_local_volume = a2dp_volume_local_get(device_id);

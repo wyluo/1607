@@ -45,6 +45,7 @@ typedef struct
 {
     uint32_t    debug_en;
     uint32_t    init_state;
+    uint32_t    first_status_cycle;
     float       energy_offset;
     int         noise_level_update_cnt;
     float       strong_low_thd;
@@ -100,6 +101,7 @@ typedef enum
 typedef struct
 {
     uint32_t debug_en;
+    float energy_offset;
     int32_t up_thresh;
     int32_t quiet_thresh;
     int32_t low_thresh;
@@ -121,6 +123,15 @@ typedef struct {
     uint32_t wear_change_num;
     uint32_t noise_change_num;
 } WeakDectionCfg;
+
+typedef struct {
+    uint32_t debug_level;
+    int32_t freq_start;
+    int32_t freq_end;
+    float ref_min_threshold;
+    float ref_max_threshold;
+    float ff_ref_diff_threshold;
+} NmrDetectionConfig;
 
 #define NOISE_ADAPT_CONTROL_INIT_MODE_FLAG (1u << 31)
 #define NOISE_ADAPT_LEVEL_CNT  (9)
@@ -153,9 +164,16 @@ typedef struct {
 } NoiseAdaptControlCfg;
 
 typedef struct {
+    uint32_t debug_level;
     float low_freq_threshold;
+    float low_energy_ratio_th;
     float high_freq_threshold;
-    float ratio_threshold;
+    float high_energy_ratio_th;
+    float msc_threshold;
+    int32_t low_freq_start;
+    int32_t low_freq_end;
+    int32_t high_freq_start;
+    int32_t high_freq_end;
 } NearSpeechDetectionConfig;
 
 typedef struct {
@@ -206,5 +224,6 @@ typedef struct
     WeakDectionCfg weak_fir_cfg;
     NearSpeechDetectionConfig vpu_speech_detection_cfg;
     MicrophoneNearSpeechDetectionConfig mic_speech_detection_cfg;
+    NmrDetectionConfig nmr_detection_cfg;
 } EventDetectionConfig;
 #endif

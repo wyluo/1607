@@ -285,7 +285,7 @@ static void audio_datapath_ble_scan_report_handler(uint8_t *bleAddr,
 
 void audio_datapath_ble_enter_create_ble_link_handler(void)
 {
-    BLE_ADDR_INFO_T nv_addr[BLE_RECORD_NUM] = {0};
+    BLE_ADDR_INFO_T nv_addr[BLE_NV_RECORD_NUM] = {0};
     uint8_t pairedDevNum = nv_record_blerec_enum_paired_dev_addr(nv_addr);
 
     TRACE(0, "%s paired num %d", __func__, pairedDevNum);
@@ -542,7 +542,7 @@ uint8_t audio_datapath_ble_get_connect_device_num(void)
 
 uint8_t audio_datapath_ble_get_all_paired_dev(bes_ble_bdaddr_t *bleAddr)
 {
-    BLE_ADDR_INFO_T nv_addr[BLE_RECORD_NUM] = {0};
+    BLE_ADDR_INFO_T nv_addr[BLE_NV_RECORD_NUM] = {0};
     uint8_t pairedDevNum = nv_record_blerec_enum_paired_dev_addr(nv_addr);
 
     TRACE(0,"ble paired dev %d", pairedDevNum);

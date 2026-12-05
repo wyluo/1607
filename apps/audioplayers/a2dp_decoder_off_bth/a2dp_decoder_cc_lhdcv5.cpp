@@ -345,7 +345,6 @@ static bool a2dp_decoder_cc_lhdc_decode_frame(a2dp_decoder_cc_media_data_t* pEnc
     int bits_depth = a2dp_decoder_cc_get_bits_depth();
 #endif
 
-    int32_t ret = 0;
 #if defined(A2DP_LHDC_PLC_ENABLED)
     if (!pEncodedPacket->isPLC)
 #else
@@ -353,7 +352,7 @@ static bool a2dp_decoder_cc_lhdc_decode_frame(a2dp_decoder_cc_media_data_t* pEnc
 #endif
     {
         if (lhdc_should_decode == 1) {
-            ret = lhdcv5_util_dec_process(cc_codec_mem_pool,
+            lhdcv5_util_dec_process(cc_codec_mem_pool,
                                           decoded_buf, pEncodedPacket->data,
                                           encoded_len, &wrote_bytes);
         } else {

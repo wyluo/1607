@@ -1554,5 +1554,30 @@ KBUILD_CPPFLAGS += -DTEST_LEVEL=$(BTHOST_LOGGER_TEST_LEVEL)
 KBUILD_CPPFLAGS += -DSTACK_LEVEL=$(BTHOST_LOGGER_STACK_LEVEL)
 KBUILD_CPPFLAGS += -DSERVICE_LEVEL=$(BTHOST_LOGGER_SERVICE_LEVEL)
 KBUILD_CPPFLAGS += -DBTH_MID_LEVEL=$(BTHOST_LOGGER_BTH_MID_LEVEL)
+
 #***************************** PRIVATE CONFIG END ***********************************
 endif
+
+#***************************** NV RECORD CONFIG *************************************
+# BT paired device record count, range [8, 16], default 8.
+# A default is assigned with ?= so the variable is always defined: the -D macro
+# is always emitted and any other Makefile referencing $(BT_NV_RECORD_NUM) sees a
+# consistent value instead of an empty expansion.
+BT_NV_RECORD_NUM ?= 8
+ifeq ($(shell test $(BT_NV_RECORD_NUM) -ge 8 -a $(BT_NV_RECORD_NUM) -le 16 2>/dev/null && echo ok),ok)
+KBUILD_CPPFLAGS += -DBT_NV_RECORD_NUM=$(BT_NV_RECORD_NUM)
+else
+$(error BT_NV_RECORD_NUM=$(BT_NV_RECORD_NUM) out of range [8,16], must be an integer within [8,16])
+endif
+
+# BLE paired device record count, range [5, 10], default 5.
+# A default is assigned with ?= so the variable is always defined: the -D macro
+# is always emitted and any other Makefile referencing $(BLE_NV_RECORD_NUM) sees a
+# consistent value instead of an empty expansion.
+BLE_NV_RECORD_NUM ?= 5
+ifeq ($(shell test $(BLE_NV_RECORD_NUM) -ge 5 -a $(BLE_NV_RECORD_NUM) -le 10 2>/dev/null && echo ok),ok)
+KBUILD_CPPFLAGS += -DBLE_NV_RECORD_NUM=$(BLE_NV_RECORD_NUM)
+else
+$(error BLE_NV_RECORD_NUM=$(BLE_NV_RECORD_NUM) out of range [5,10], must be an integer within [5,10])
+endif
+#***************************** NV RECORD CONFIG END *********************************

@@ -160,6 +160,12 @@ uint32_t bts_bt_get_remote_class_of_device(const bt_bdaddr_t *addr);
 uint32_t bts_bt_get_local_class_of_device(void);
 
 bt_role_t bts_bt_get_report_bt_role(void);
+
+bool bts_sdp_get_profile_discoverable(const bt_bdaddr_t *addr, const uint8_t *uuid_data, uint8_t uuid_len);
+
+void bts_sdp_set_profile_discoverable(const bt_bdaddr_t *addr, const uint8_t *uuid_data,
+                                      uint8_t uuid_len, bool discoverable);
+
 #ifdef __cplusplus
 }
 #endif

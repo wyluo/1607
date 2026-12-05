@@ -36,10 +36,23 @@
 #define section_name_ddbrec "ddbrec"
 
 /* BT paired device info */
-#define MAX_BT_PAIRED_DEVICE_COUNT 8
+#ifndef BT_NV_RECORD_NUM
+#define BT_NV_RECORD_NUM 8
+#endif
+
+#if (BT_NV_RECORD_NUM < 8) || (BT_NV_RECORD_NUM > 16)
+#error "BT_NV_RECORD_NUM out of range"
+#endif
 
 /* BLE paired device information */
-#define BLE_RECORD_NUM 5
+#ifndef BLE_NV_RECORD_NUM
+#define BLE_NV_RECORD_NUM 5
+#endif
+
+#if (BLE_NV_RECORD_NUM < 5) || (BLE_NV_RECORD_NUM > 10)
+#error "BLE_NV_RECORD_NUM out of range"
+#endif
+
 #define BLE_GATT_CACHE_NUM 1
 
 #define BLE_STATIC_ADDR 0
@@ -281,7 +294,7 @@ typedef struct {
 
 typedef struct {
     uint32_t pairedDevNum;
-    nvrec_btdevicerecord pairedBtDevInfo[MAX_BT_PAIRED_DEVICE_COUNT];
+    nvrec_btdevicerecord pairedBtDevInfo[BT_NV_RECORD_NUM];
 } NV_RECORD_PAIRED_BT_DEV_INFO_T;
 
 typedef enum {
@@ -293,7 +306,7 @@ typedef struct {
     uint32_t saved_list_num;
     BLE_BASIC_INFO_T self_info;
     uint8_t local_database_hash[16];
-    BleDeviceinfo ble_nv[BLE_RECORD_NUM];
+    BleDeviceinfo ble_nv[BLE_NV_RECORD_NUM];
     gattc_nv_cache_t gatt_cache[BLE_GATT_CACHE_NUM];
 } __attribute__ ((packed)) NV_RECORD_PAIRED_BLE_DEV_INFO_T;
 
@@ -642,7 +655,7 @@ typedef struct GATTC_NV_SRV_ATTR_t
 #endif
 
 #ifdef BT_DIP_SUPPORT
-    // 94 bytes are from MAX_BT_PAIRED_DEVICE_COUNT times of dip_pnp_info_t
+    // 94 bytes are from BT_NV_RECORD_NUM times of dip_pnp_info_t
     #define NV_SDK_RESERVED_LEN  (368-106)
 #else
     #define NV_SDK_RESERVED_LEN  (368)

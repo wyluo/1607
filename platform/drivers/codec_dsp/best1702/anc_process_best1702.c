@@ -4731,18 +4731,18 @@ static int iir3_gainb_cfg_gain(void)
 #endif
 #endif
 
-static int anc_limiter_att_rls_coef_generate(anc_iir_coefs *limiter_coef, float lmiter_time)
+int anc_limiter_att_rls_coef_generate(anc_iir_coefs *limiter_coef, float limiter_time)
 {
-    if((lmiter_time >= 0.1f ) && (lmiter_time <= 671088.64f )) {
+    if((limiter_time >= 0.1f) && (limiter_time <= 671088.64f)) {
         limiter_coef->coef_b[0] = 0;
-        limiter_coef->coef_b[1] = 134217728/(uint32_t)(lmiter_time*100);
+        limiter_coef->coef_b[1] = 134217728 / (uint32_t)(limiter_time * 100);
         limiter_coef->coef_b[2] = 0;
 
         limiter_coef->coef_a[0] = 134217728;
-        limiter_coef->coef_a[1] = -(134217728 -limiter_coef->coef_b[1]);
+        limiter_coef->coef_a[1] = -(134217728 - limiter_coef->coef_b[1]);
         limiter_coef->coef_a[2] = 0;
     } else {
-        TRACE(1,"%s: [warning]Error lmiter_time:%d", __func__, (uint32_t)(lmiter_time*100));
+        TRACE(2, "%s: [warning]Error limiter_time:%d", __func__, (uint32_t)(limiter_time * 100));
     }
 
     return 0;

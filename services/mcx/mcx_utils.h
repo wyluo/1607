@@ -94,9 +94,9 @@ bool mcx_is_valid_message_buffer(const void *data, uint32_t len);
 /**
  * @brief Log MCX message details for debugging.
  *
- * Gated by MCX_VERBOSE_TRACE (see mcx_cfg.h). When the switch is 0,
- * calls to mcx_log_message are eliminated at compile time so neither
- * the argument evaluation nor the function call cost is incurred.
+ * Gated by MCX_VERBOSE_TRACE (see mcx_cfg.h). When the switch is 0, the
+ * logging call and formatting are compiled out. The fallback macro void-casts
+ * its arguments, so expressions with side effects are still evaluated.
  *
  * @param tag Log tag prefix.
  * @param msg Pointer to the message to log.
@@ -111,7 +111,7 @@ void mcx_log_message(const char *tag, const mcx_message_t *msg);
  * @brief Get a short, human-readable name for a node ID.
  *
  * Returns a static string such as "BTH", "M55", "HIFI", etc., useful for
- * logging and diagnostics. Unknown nodes return "??.
+ * logging and diagnostics. Unknown nodes return "??".
  *
  * @param node Node ID.
  * @return Static string name (never NULL).

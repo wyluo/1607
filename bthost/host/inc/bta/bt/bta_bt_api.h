@@ -543,6 +543,57 @@ bool bta_is_remote_support_lea(const bt_bdaddr_t *addr);
 
 /**
  ****************************************************************************************
+ * @brief Check whether the profile corresponding to the specified UUID allows SDP query from target device
+ *
+ * @param addr Pointer to remote Bluetooth device address
+ *             - If NULL: The judgment takes effect globally for all connected devices
+ *             - If valid non-NULL address: Only judge permission for this specific device
+ * @param uuid_data Pointer to buffer storing binary UUID data of target profile
+ * @param uuid_len Byte length of the UUID binary data
+ *
+ * @return bool Permission status
+ *             true: The profile is discoverable via SDP by the target device
+ *             false: SDP query of this profile is blocked for the target device
+ *                   or the UUID corresponding SDP record is not registered.
+ ****************************************************************************************
+ */
+bool bta_sdp_get_profile_discoverable(const bt_bdaddr_t *addr, const uint8_t *uuid_data, uint8_t uuid_len);
+
+/**
+ ****************************************************************************************
+ * @brief Set the SDP discoverable state of the profile matched by target UUID
+ *
+ * The undiscoverable state is used to prevent remote devices from connecting to the corresponding profile.
+ * Common supported profiles include HFP HF, HFP AG, A2DP SRC, A2DP SINK, HID DEVICE, AVRCP CT, AVRCP TG.
+ * HFP HF UUID           0x11,0x1E
+ * HFP AG UUID           0x11,0x1F
+ * A2DP SRC UUID         0x11,0x0A
+ * A2DP SINK UUID        0x11,0x0B
+ * AVRCP CT UUID         0x11,0x0E
+ * AVRCP TG UUID         0x11,0x0C
+ * HID DEVICE UUID       0x11,0x24
+ *
+ * @param addr Pointer to remote Bluetooth device address
+ *             - NULL: Configuration applies globally to all remote devices
+ *             - Valid non-NULL address: Configuration only takes effect for this single specified device
+ *               Logic when discoverable = false:
+ *               1. addr == NULL: The target profile cannot be connected by ANY remote device
+ *               2. valid non-NULL addr: The target profile cannot be connected only by this specific device
+ * @param uuid_data Pointer to binary UUID data of the target profile
+ * @param uuid_len Byte length of the UUID binary data buffer
+ * @param discoverable Profile SDP discoverable flag
+ *             true: SDK default value of discoverable flag for registered UUID SDP records is true, the profile
+ *                   is visible via SDP query; Setting true for an existing UUID will clear all restricted
+ *                   non-discoverable device addresses forcibly
+ *             false: Hide this profile from SDP queries of matched devices
+ *
+ ****************************************************************************************
+ */
+void bta_sdp_set_profile_discoverable(const bt_bdaddr_t *addr, const uint8_t *uuid_data,
+                                      uint8_t uuid_len, bool discoverable);
+
+/**
+ ****************************************************************************************
  * @brief       Set the maximum DAC volume level for Bluetooth audio path
  * @param[in]   max_level: Maximum DAC volume index value obtained from codec HAL
  * @return      None

@@ -333,6 +333,26 @@ WEAK int32_t anc_fir_ramp_set_time(uint32_t ms)
     return 0;
 }
 
+WEAK int anc_howling_check_set_default_data(void)
+{
+    return 0;
+}
+
+WEAK int anc_howling_check_set_status(bool flag)
+{
+    return 0;
+}
+
+WEAK int anc_howling_check_set_2ch_mode(bool en)
+{
+    return 0;
+}
+
+WEAK int32_t anc_mixed_limiter_set_status(bool flag)
+{
+    return 0;
+}
+
 static void app_anc_af_open(enum ANC_TYPE_T type)
 {
     af_anc_open(type, g_sample_rate_series, g_sample_rate_series, anc_sample_rate_change);
@@ -1428,14 +1448,10 @@ int32_t app_anc_init(void)
 #endif
 
     anc_process_set_cfg(&anc_cfg);
-
-#if defined(ANC_FF_CHECK)
-    anc_howling_check_data_select(FF_CALIB_GAIN_OUT);
-#elif defined(ANC_FB_CHECK)
-    anc_howling_check_data_select(FB_MC_OUT);
-#elif defined(ANC_TT_CHECK)
-    anc_howling_check_data_select(FF_TT_CALIB_GAIN_OUT);
-#endif
+    anc_mixed_limiter_set_status(false);
+    anc_howling_check_set_status(false);
+    anc_howling_check_set_default_data();
+    anc_howling_check_set_2ch_mode(false);
 
     g_anc_work_status = ANC_STATUS_OFF;
 

@@ -7,8 +7,9 @@ subdir-ccflags-y += \
     -Iapps/voice_assist/inc \
     -Iservices/voice_assist/inc \
     -Iservices/mcx \
-    -Iservices/mcx/corebridge \
-    -Iservices/mcx/ipc \
+    -Iservices/mcx/transports \
+    -Iservices/mcx/transports/corebridge \
+    -Iservices/mcx/transports/ipc \
     -Iutils/simo_fifo \
     -Iutils/list \
     -Iutils/heap \

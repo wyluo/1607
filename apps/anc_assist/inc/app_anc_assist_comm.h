@@ -20,6 +20,12 @@
 #include "anc_assist.h"
 #include "mcx_comm.h"
 
+#if defined(ANC_ASSIST_VPU_MIC)
+#define VOICE_ASSIST_VPU_MIC_CH_NUM  (1)
+#else
+#define VOICE_ASSIST_VPU_MIC_CH_NUM  (0)
+#endif
+
 // VOICE_ASSIST_CH_NUM = mic_ch_num+ref_ch_num
 #if !defined(FREEMAN_ENABLED_STERO)
 #define VOICE_ASSIST_COMMON_MIC_CH_NUM  (5)
@@ -27,7 +33,7 @@
 #define VOICE_ASSIST_COMMON_MIC_CH_NUM  (10)
 #endif
 
-#define VOICE_ASSIST_ADC_CH_NUM  (VOICE_ASSIST_COMMON_MIC_CH_NUM)
+#define VOICE_ASSIST_ADC_CH_NUM  (VOICE_ASSIST_COMMON_MIC_CH_NUM + VOICE_ASSIST_VPU_MIC_CH_NUM)
 
 #if defined(ANC_ASSIST_VPU_TDM)
 #define VOICE_ASSIST_VPU_TDM_CH_NUM  (1)
@@ -114,6 +120,13 @@ typedef struct {
     uint32_t mic_ch_num;
 } app_anc_assist_core_share_info_t;
 
+/* fs convention:
+ *   16000/32000/48000 - the user consumes mic data at this sample rate
+ *   0                 - the user consumes no audio data and only needs a
+ *                       periodic callback (heartbeat-type user): excluded
+ *                       from the max_fs decision, never triggers 16K
+ *                       resampling, and its cap_process is invoked
+ *                       periodically at the native capture rate */
 typedef struct {
     uint32_t fs;
     uint32_t mic_ch_map;

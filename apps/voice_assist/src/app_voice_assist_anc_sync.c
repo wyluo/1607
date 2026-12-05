@@ -73,7 +73,12 @@ static int32_t voice_assist_anc_sync_process(anc_assist_frame_data_t *buf)
 static anc_assist_user_mic_cfg_t voice_assist_anc_sync_get_mic_cfg(void)
 {
     anc_assist_user_mic_cfg_t anc_sync_mic_cfg = {0};
-    anc_sync_mic_cfg.fs = 16000;
+    /* anc_sync only uses cap_process as a heartbeat tick and consumes no
+     * mic data. Declare fs=0 (heartbeat-type user): excluded from the
+     * capture rate decision, never triggers 16K resampling, and its
+     * cap_process is invoked periodically by the framework at the native
+     * capture rate */
+    anc_sync_mic_cfg.fs = 0;
 
     return anc_sync_mic_cfg;
 }

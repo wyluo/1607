@@ -2911,6 +2911,36 @@ __STATIC_FORCEINLINE void sys_wdt_nmi_irq_disable(void)
 #endif
 }
 
+// Clear the QoS field to 0 before writing the target value, for the async CDC
+// only generates an update trigger when the value actually changes.
+void BOOT_TEXT_FLASH_LOC hal_cmu_m55c0_qos_init(void)
+{
+    cmu->AWQOS_CFG1 = SET_BITFIELD(cmu->AWQOS_CFG1, CMU_AWQOS_M55_C0_M, 0);
+    cmu->AWQOS_CFG1 = SET_BITFIELD(cmu->AWQOS_CFG1, CMU_AWQOS_M55_C0_M, 2);
+    cmu->AWQOS_CFG1 = SET_BITFIELD(cmu->AWQOS_CFG1, CMU_ARQOS_M55_C0_M, 0);
+    cmu->AWQOS_CFG1 = SET_BITFIELD(cmu->AWQOS_CFG1, CMU_ARQOS_M55_C0_M, 2);
+}
+
+// Clear the QoS field to 0 before writing the target value, for the async CDC
+// only generates an update trigger when the value actually changes.
+void BOOT_TEXT_FLASH_LOC hal_cmu_m55c1_qos_init(void)
+{
+    cmu->AWQOS_CFG2 = SET_BITFIELD(cmu->AWQOS_CFG2, CMU_AWQOS_M55_C1_M, 0);
+    cmu->AWQOS_CFG2 = SET_BITFIELD(cmu->AWQOS_CFG2, CMU_AWQOS_M55_C1_M, 2);
+    cmu->AWQOS_CFG2 = SET_BITFIELD(cmu->AWQOS_CFG2, CMU_ARQOS_M55_C1_M, 0);
+    cmu->AWQOS_CFG2 = SET_BITFIELD(cmu->AWQOS_CFG2, CMU_ARQOS_M55_C1_M, 2);
+}
+
+// Clear the QoS field to 0 before writing the target value, for the async CDC
+// only generates an update trigger when the value actually changes.
+void BOOT_TEXT_FLASH_LOC hal_cmu_m55c2_qos_init(void)
+{
+    cmu->AWQOS_CFG2 = SET_BITFIELD(cmu->AWQOS_CFG2, CMU_AWQOS_M55_C2_M, 0);
+    cmu->AWQOS_CFG2 = SET_BITFIELD(cmu->AWQOS_CFG2, CMU_AWQOS_M55_C2_M, 2);
+    cmu->AWQOS_CFG2 = SET_BITFIELD(cmu->AWQOS_CFG2, CMU_ARQOS_M55_C2_M, 0);
+    cmu->AWQOS_CFG2 = SET_BITFIELD(cmu->AWQOS_CFG2, CMU_ARQOS_M55_C2_M, 2);
+}
+
 void BOOT_TEXT_FLASH_LOC hal_cmu_sys_module_init(void)
 {
     // Init AXI bus clock auto gating count
@@ -3197,17 +3227,9 @@ void BOOT_TEXT_FLASH_LOC hal_cmu_sys_module_init(void)
         CMU_SRAM5_CLK_FORCE | CMU_SRAM6_CLK_FORCE | CMU_SRAM7_CLK_FORCE | CMU_SRAM_MAIN_CLK_FORCE |
         CMU_STORE_CLK_FORCE | CMU_U55_0_CLK_FORCE | CMU_U55_1_CLK_FORCE);
 
-    /* m55 c0 */
-    cmu->AWQOS_CFG1 = SET_BITFIELD(cmu->AWQOS_CFG1, CMU_AWQOS_M55_C0_M, 2);
-    cmu->AWQOS_CFG1 = SET_BITFIELD(cmu->AWQOS_CFG1, CMU_ARQOS_M55_C0_M, 2);
-
-    /* m55 c1 */
-    cmu->AWQOS_CFG2 = SET_BITFIELD(cmu->AWQOS_CFG2, CMU_AWQOS_M55_C1_M, 2);
-    cmu->AWQOS_CFG2 = SET_BITFIELD(cmu->AWQOS_CFG2, CMU_ARQOS_M55_C1_M, 2);
-
-    /* m55 c2 */
-    cmu->AWQOS_CFG2 = SET_BITFIELD(cmu->AWQOS_CFG2, CMU_AWQOS_M55_C2_M, 2);
-    cmu->AWQOS_CFG2 = SET_BITFIELD(cmu->AWQOS_CFG2, CMU_ARQOS_M55_C2_M, 2);
+    hal_cmu_m55c0_qos_init();
+    hal_cmu_m55c1_qos_init();
+    hal_cmu_m55c2_qos_init();
 }
 
 #if !(defined(CHIP_SUBSYS_DSP))

@@ -10,8 +10,9 @@ subdir-ccflags-y += \
     -Iservices/voice_assist/inc \
     -Iservices/multimedia/speech/inc \
     -Iservices/mcx \
-    -Iservices/mcx/corebridge \
-    -Iservices/mcx/ipc \
+    -Iservices/mcx/transports \
+    -Iservices/mcx/transports/corebridge \
+    -Iservices/mcx/transports/ipc \
     -Iservices/app_utils \
     -Iservices/audio_dump/include \
     -Iutils/simo_fifo \

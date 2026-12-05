@@ -51,7 +51,7 @@ typedef struct bta_bis_cfg_param_t
     uint16_t company_id;                        /**< Company identifier */
     const char* bcast_name;                     /**< Broadcast name */
     void (*bt_svc_bis_stream_state_cb)(bool state, uint8_t role); /**< Stream state callback function */
-    void (*bt_svc_bis_param_set_cb)(bta_bis_cfg_param_t *param); /**< Parameter set callback function */
+    void (*bt_svc_bis_param_set_cb)(struct bta_bis_cfg_param_t *param); /**< Parameter set callback function */
 } bta_bis_cfg_param_t;
 
 /**

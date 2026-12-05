@@ -62,6 +62,9 @@ ccflags-y +=  \
     -Iapps/anc_assist/inc \
     -Iutils/simo_fifo \
     -Imultimedia/inc/speech/inc \
+    -Imultimedia/algorithms/inc/speech/inc \
+    -Iservices/mcx \
+    -Iservices/mcpp \
     -Iapps/anc/inc \
     -Iplatform/drivers/dsp_m55c1 \
     -Itests/anc_usb \

@@ -3,13 +3,13 @@
     echo USAGE:
     echo e.g :
     echo "**************    build     **************"
-    echo ./tools/cust/build_1702_cmd_16.sh best1702 best1702_ibrt cp_decode_customer null stereo_open null null null compress_ota c0_as_main=1 lea=1
+    echo ./tools/cust/build_1702_cmd_16.sh best1702 best1702_ibrt cp_decode_customer null stereo_open null null null compress_ota  c0_as_main=1 lea=1
 
     echo ""
     echo "**************    release     **************"
     echo ""
 
-    echo ./tools/cust/build_1702_cmd_16.sh best1702 best1702_ibrt cp_decode_customer null stereo_open null release null compress_ota c0_as_main=1 lea=1
+    echo ./tools/cust/build_1702_cmd_16.sh best1702 best1702_ibrt cp_decode_customer stereo_open null release null compress_ota  c0_as_main=1 lea=1
 
     echo ""
     echo "**************    opt start    **************"
@@ -198,7 +198,7 @@ BT_PAN_SUPPORT=1 UTILS_ESHELL_EN=0 BQB_PROFILE_TEST=1 \
 ${BTH_PSAP_SW_CFG} ${BTH_OTA_CFG} ${BTH_HIFI}"
 
 # BT_SOURCE compiles bt_source service (AG app glue e.g. app_hfp_ag_event_callback), BT_HFP_AG_ROLE enables HFP AG role
-BTH_HFP_AG_CFG="BT_SOURCE=1 BT_HFP_AG_ROLE=1 BT_A2DP_SINK_SOURCE_BOTH_SUPPORT=1"
+BTH_HFP_AG_CFG="BT_SOURCE=1 BT_HFP_AG_ROLE=1"
 
 BTH_CP_SUBSYS_CFG="CP_SUBSYS_TRC_TO_MCU=1 CP_AS_SUBSYS=1 CROSS_CORE_CP_SUBSYS=1"
 

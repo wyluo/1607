@@ -170,6 +170,7 @@ WEAK ANC_FF_IIR_LMS_CFG_T iir_lms_cfg = {
     },
     .noise_cfg = {
         .debug_en = 0,
+        .first_status_cycle = 3,
         .energy_offset = 62,
         .noise_level_update_cnt = 48,
         .strong_low_thd = 75,
@@ -243,9 +244,10 @@ WEAK ANC_FF_IIR_LMS_CFG_T iir_lms_cfg = {
     },
     .env_noise_cfg = {
         .debug_en = 0,
-        .up_thresh = -3,
-        .quiet_thresh = -60,
-        .low_thresh = -85,
+        .energy_offset = 62,
+        .up_thresh = 120,
+        .quiet_thresh = 65,
+        .low_thresh = 55,
         .thresh_delta = 3,
         .trans_table = {
             {0, 67, 67, 67},
@@ -289,10 +291,25 @@ WEAK ANC_FF_IIR_LMS_CFG_T iir_lms_cfg = {
         .speech_out_cnt_thd = 10,
     },
     .vpu_speech_detection_cfg  = {
-            .low_freq_threshold = 0.2,
-            .high_freq_threshold = 0.06,
-            .ratio_threshold = 50,
-        },
+        .debug_level = 0, //0:no trace 1:trace when speech 2:keep trace
+        .low_freq_start = 0,
+        .low_freq_end = 3,
+        .high_freq_start = 4,
+        .high_freq_end = 15, // max 15
+        .low_freq_threshold = 200e-6,
+        .high_freq_threshold = 600e-6,
+        .high_energy_ratio_th = 50, // ff/vpu
+        .low_energy_ratio_th = 0.2, // ff/fb
+        .msc_threshold = 0.7, // ff&vpu
+    },
+    .nmr_detection_cfg  = { // energy ratio detection of noise and music
+        .debug_level = 0,   // 0:no trace 1:trace when trigger 2:keep trace
+        .freq_start = 1,
+        .freq_end = 30,
+        .ref_min_threshold = -130,
+        .ref_max_threshold = -50,
+        .ff_ref_diff_threshold = 0,
+    },
     }
 };
 

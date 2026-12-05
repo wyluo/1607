@@ -72,6 +72,7 @@ typedef struct
     bool delay_abandon_a2dp_focus_depends_hfp_status;
     bool bt_update_active_device_when_incoming_call;
     bool a2dp_start_select_set_prefer_rate;   //Only enable when 3M packet is enabled
+    bool lea_game_cant_preempt_a2dp;   //LEA game(FLEXIBLE) stream cant preempt streaming A2DP
 } bt_am_attributes_t;
 
 enum app_bt_base_event_t {

@@ -255,6 +255,7 @@ void bt_drv_reg_op_global_symbols_init(void)
         btc_symbol_addr.llm_local_le_feats_addr = LLM_LOCAL_LE_FEATS_T0_ADDR;
         btc_symbol_addr.bt_sass_support_addr = BT_SASS_SUPPORT_1702_T0_ADDR;
         btc_symbol_addr.le_rx_mic_workaround_addr = LE_RX_MIC_WORKAROUND_1702_T0_ADDR;
+        btc_symbol_addr.turning_offset_addr = TUNING_OFFSET_1702_T0_ADDR;
         //BT ROM T0 struct offset
         btc_symbol_offset.off_rr_in_laet_ld_val = OFF_RR_IN_LAET_LD_T0;
         btc_symbol_offset.off_lsbo_in_laet_ld_val = OFF_LSBO_IN_LAET_LD_T0;
@@ -297,6 +298,8 @@ void bt_drv_reg_op_global_symbols_init(void)
         btc_symbol_offset.off_bfsm_in_dbcst_dbg_val = OFF_BFSM_IN_DBCST_DBG_T0;
         #endif
         btc_symbol_offset.off_dcm_in_dbcst_dbg_val = OFF_DCM_IN_DBCST_DBG_T0;
+        btc_symbol_offset.off_mcspe_in_dbcstc_dbg_val = OFF_MCSPE_IN_DBCST_DBG_T0;
+        btc_symbol_offset.off_mcii_in_dbcstc_dbg_val = OFF_MCII_IN_DBCST_DBG_T0;
     }
 #else
 #ifdef __NEW_SWAGC_MODE__

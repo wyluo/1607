@@ -113,10 +113,10 @@ void nvrecord_rebuild_paired_ble_dev_info(NV_RECORD_PAIRED_BLE_DEV_INFO_T *pPair
 static uint8_t blerec_specific_value_prepare(const BleDevicePairingInfo *param_rec)
 {
     // Preparations before adding new ble record:
-    // 1. If not existing. Check the record count. If it's BLE_RECORD_NUM,
-    //     move 0-(BLE_RECORD_NUM-2) right side by one slot, to discard the last one and
+    // 1. If not existing. Check the record count. If it's BLE_NV_RECORD_NUM,
+    //     move 0-(BLE_NV_RECORD_NUM-2) right side by one slot, to discard the last one and
     //     leave slot 0, decrease the record number.
-    //     If it's smaller than BLE_RECORD_NUM, move 0-(count-1) right side by one slot, leave slot 0,
+    //     If it's smaller than BLE_NV_RECORD_NUM, move 0-(count-1) right side by one slot, leave slot 0,
     //     don't change the record number.
     // 2. If existing already and the location is entryToFree , move 0-(entryToFree-1)
     //        right side by one slot, leave slot 0. Decrease the record number for adding the new one.
@@ -160,14 +160,14 @@ static uint8_t blerec_specific_value_prepare(const BleDevicePairingInfo *param_r
     uint32_t lock = nv_record_pre_write_operation();
     if (!isEntryExisting)
     {
-        if (BLE_RECORD_NUM == dest_ptr->saved_list_num)
+        if (BLE_NV_RECORD_NUM == dest_ptr->saved_list_num)
         {
 #ifdef FINDMY_ENABLED
-            if (dest_ptr->ble_nv[BLE_RECORD_NUM - 1].pairingInfo.isFindMy)
+            if (dest_ptr->ble_nv[BLE_NV_RECORD_NUM - 1].pairingInfo.isFindMy)
             {
-                uint8_t dropRecord = BLE_RECORD_NUM - 1;
+                uint8_t dropRecord = BLE_NV_RECORD_NUM - 1;
                 bool isAnyOtherFindMy = false;
-                for (uint8_t k = 0; k < BLE_RECORD_NUM - 1; k++)
+                for (uint8_t k = 0; k < BLE_NV_RECORD_NUM - 1; k++)
                 {
                     if (!dest_ptr->ble_nv[k].pairingInfo.isFindMy) {
                         dropRecord = k;
@@ -180,16 +180,16 @@ static uint8_t blerec_specific_value_prepare(const BleDevicePairingInfo *param_r
 
                 if (!isAnyOtherFindMy) {
                     memcpy(&(dest_ptr->ble_nv[dropRecord]),
-                        &(dest_ptr->ble_nv[BLE_RECORD_NUM - 1]),
+                        &(dest_ptr->ble_nv[BLE_NV_RECORD_NUM - 1]),
                         sizeof(BleDeviceinfo));
                 }
             }
 #endif
             // [0,1,2,3,4] -> [x,0,1,2,3]
-            for (uint8_t k = 0; k < BLE_RECORD_NUM - 1; k++)
+            for (uint8_t k = 0; k < BLE_NV_RECORD_NUM - 1; k++)
             {
-                memcpy(&(dest_ptr->ble_nv[BLE_RECORD_NUM - 1 - k]),
-                       &(dest_ptr->ble_nv[BLE_RECORD_NUM - 2 - k]),
+                memcpy(&(dest_ptr->ble_nv[BLE_NV_RECORD_NUM - 1 - k]),
+                       &(dest_ptr->ble_nv[BLE_NV_RECORD_NUM - 2 - k]),
                        sizeof(BleDeviceinfo));
             }
             dest_ptr->saved_list_num--;

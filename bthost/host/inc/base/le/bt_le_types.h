@@ -835,6 +835,8 @@ typedef struct
     const uint8_t *ble_public_addr;
     /// Disable iOS BR/EDR SMP ID Key bit
     bool disable_ios_bredr_smp_id_key;
+    /// Ignore LE ctrl COD LEA bit
+    bool ignore_dynamic_lea_cod;
 } bt_ble_dev_cfg_t;
 
 typedef struct

@@ -35,8 +35,6 @@ extern "C" {
 
 #define BLE_CONN_MAX_INTERVAL (200) // 200*1.25 = 250ms Peripheral Preferred Max Connection Parameters
 
-#define BLE_SUPERV_TO_FROM_DONGLE_10MS    (501)
-
 #if defined(BISTO_ENABLED)||defined(__AI_VOICE_BLE_ENABLE__)|| \
     defined(CTKD_ENABLE)||defined(GFPS_ENABLED)||(BLE_AUDIO_ENABLED)
 #ifndef BLE_USB_AUDIO_USE_LE_LAGACY_NO_SECURITY_CON
@@ -89,6 +87,8 @@ typedef struct
     const uint8_t *ble_public_addr;
     /// Disable iOS BREDR SMP ID key distribute
     bool disable_ios_bredr_smp_id_key;
+    /// Ignore LE ctrl COD LEA bit
+    bool ignore_dynamic_lea_cod;
 } ble_dev_cfg_t;
 
 typedef enum

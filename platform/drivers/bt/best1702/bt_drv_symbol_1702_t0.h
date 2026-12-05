@@ -153,6 +153,10 @@
 #define OFF_HTPCLT_IN_LAET_LD_T0                                      0X192
 // dbg_bt_common_setting_t2/dhkey_calc_mode
 #define OFF_DCM_IN_DBCST_DBG_T0                                       0X41
+// dbg_bt_common_setting_t2/multi_cis_sch_plan_en
+#define OFF_MCSPE_IN_DBCST_DBG_T0                                     0X3F
+// dbg_bt_common_setting_t2/multi_cis_iso_interval
+#define OFF_MCII_IN_DBCST_DBG_T0                                      0X40
 
 
 #define HCI_FC_ENV_T0_ADDR                                            0XC000B784

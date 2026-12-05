@@ -98,6 +98,12 @@ int32_t app_anc_fadein(uint32_t types)
 {
     TRACE(0, "[%s] types: 0x%0x, APP_ANC_FADE_IN ...", __func__, types);
 
+#if defined(AUDIO_PSAP_EQ_HW)
+    if (types & PSAP_FEEDFORWARD) {
+        types |= PSAP_EQ;
+    }
+#endif
+
 #if defined(PSAP_SW_APP)
     if (types & PSAP_SW) {
         // Don't need to call fadein API
@@ -131,6 +137,12 @@ int32_t app_anc_fadein(uint32_t types)
 int32_t app_anc_fadeout(uint32_t types)
 {
     TRACE(0, "[%s] types: 0x%0x, APP_ANC_FADE_OUT ...", __func__, types);
+
+#if defined(AUDIO_PSAP_EQ_HW)
+    if (types & PSAP_FEEDFORWARD) {
+        types |= PSAP_EQ;
+    }
+#endif
 
 #if defined(PSAP_SW_APP)
     if (types & PSAP_SW) {

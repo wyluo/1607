@@ -47,7 +47,7 @@ void mcx_init(void);
 void mcx_run(void);
 
 /* MCAPI-style API: void return + trailing mcx_status_t* out-param, opaque
- * endpoint handles, and _i non-blocking variants (test/wait/cancel). */
+ * endpoint handles, and _i asynchronous variants (test/wait/cancel). */
 
 /**
  * @brief Allocate (or look up) a service @p type by name from the master core.
@@ -67,8 +67,10 @@ void mcx_run(void);
  *
  * @param name        NUL-terminated service name (1..MCX_TYPE_NAME_MAX_LEN-1).
  * @param[out] out_type Receives the assigned type when status==MCX_OK.
- * @param[out] status MCX_OK; or MCX_ERR_TYPE_NAME / MCX_ERR_TYPE_FULL /
- *                    MCX_ERR_NO_MASTER / MCX_ERR_TIMEOUT on failure.
+ * @param[out] status MCX_OK on success; otherwise MCX_ERR_INVALID_PARAM,
+ *                    MCX_ERR_NOT_INIT, MCX_ERR_NO_MEM, MCX_ERR_TYPE_NAME,
+ *                    MCX_ERR_TYPE_FULL, MCX_ERR_NO_MASTER, MCX_ERR_TIMEOUT,
+ *                    MCX_ERR_MSG_TRUNCATED, or a transport/backend error.
  */
 void mcx_type_alloc(const char *name, mcx_type_t *out_type, mcx_status_t *status);
 
@@ -142,8 +144,14 @@ mcx_endpoint_t mcx_endpoint_open(mcx_node_id_t node,
 /**
  * @brief Open the channel to the peer described by @p ep.
  *
- * Replaces mcx_type_init(): opens the underlying transport to the endpoint's
- * node if needed and waits for it to become ready.
+ * Replaces mcx_type_init(): initializes the local channel and opens the peer
+ * node transport when required, but does not wait for the peer core to boot.
+ *
+ * On DSP cores, receive readiness is reported only after the endpoint is open
+ * and the corresponding receive callback is registered, so either call order is
+ * supported. Unregistering the callback or closing the endpoint withdraws that
+ * readiness. The call that first completes this combination must run after all
+ * application receive and response dependencies are initialized.
  *
  * @param ep          Remote endpoint handle.
  * @param[out] status MCX_OK on success, otherwise an error code.
@@ -163,9 +171,10 @@ void mcx_close(mcx_endpoint_t ep, mcx_status_t *status);
 /**
  * @brief Wait for the peer of @p ep to finish booting.
  *
- * mcx_open() returns immediately after kicking off the peer core's boot;
- * use this to wait explicitly when sending right after open. If skipped,
- * every send path falls back to a bounded wait (MCX_NODE_WAIT_TIMEOUT_MS).
+ * mcx_open() returns immediately after kicking off the peer core's boot.
+ * Master data-send/request paths perform bounded peer-boot and registration
+ * waits when needed. DSP peer-open waits are no-ops, and response sending has
+ * no fallback wait.
  *
  * @param ep          Endpoint handle whose peer node should be ready.
  * @param timeout_ms  Maximum wait time in milliseconds.
@@ -188,17 +197,18 @@ void mcx_send(mcx_endpoint_t ep,
                         mcx_status_t *status);
 
 /**
- * @brief Non-blocking fire-and-forget send (MCAPI _i variant).
+ * @brief Asynchronous fire-and-forget send (MCAPI _i variant).
  *
- * Enqueues the message and returns immediately. Completion (and the optional
- * @p async_cb) is delivered from mcx_run()/the worker thread. The supplied
- * @p request is filled in and may be polled with mcx_test() / waited on with
- * mcx_wait().
+ * Submission may perform bounded readiness waiting before enqueueing.
+ * Transmission and the optional @p async_cb are handled asynchronously from
+ * mcx_run()/the worker thread. For a valid endpoint, a non-NULL @p request is
+ * completed with the submission result before return; it does not track
+ * transmission or callback execution.
  *
  * @param ep          Destination endpoint handle.
  * @param ptr         Pointer to payload (may be NULL when @p len is 0).
  * @param len         Payload length in bytes.
- * @param async_cb    Optional completion callback (may be NULL).
+ * @param async_cb    Optional callback invoked after the transport send attempt.
  * @param user_data   Opaque pointer forwarded to @p async_cb.
  * @param[out] request Caller-owned request handle (may be NULL).
  * @param[out] status MCX_OK if accepted, otherwise an error code.
@@ -232,7 +242,10 @@ void mcx_recv_send_register(mcx_endpoint_t ep,
  * @param ptr_len     Request payload length in bytes.
  * @param[out] resp   Response buffer.
  * @param[in,out] resp_len On entry, size of @p resp; on exit, bytes received.
- * @param timeout_ms  Maximum wait time in milliseconds.
+ * @param timeout_ms  Maximum wait time in milliseconds; 0 = do not wait
+ *                    (MCAPI_TIMEOUT_NO_WAIT). MCX_WAIT_FOREVER waits forever
+ *                    on RTOS; the bare-metal transport treats 0xFFFFFFFF as
+ *                    an ordinary finite millisecond budget.
  * @param[out] status MCX_OK on success, MCX_ERR_MSG_TRUNCATED if @p resp was
  *                    too small, otherwise an error code.
  */
@@ -245,11 +258,11 @@ void mcx_request(mcx_endpoint_t ep,
                         mcx_status_t *status);
 
 /**
- * @brief Non-blocking request (MCAPI _i variant).
+ * @brief Asynchronous request (MCAPI _i variant).
  *
- * Returns immediately after enqueuing. The response is delivered to
- * @p async_cb and/or written into @p request's bound buffer; completion is
- * observed with mcx_test() / mcx_wait().
+ * Submission may perform bounded readiness waiting before enqueueing. The
+ * response is delivered asynchronously to @p async_cb and/or written into
+ * @p request's bound buffer; completion is observed with mcx_test()/mcx_wait().
  *
  * @param ep          Destination endpoint handle.
  * @param ptr         Request payload (may be NULL when @p len is 0).
@@ -293,10 +306,10 @@ void mcx_respond(void *response_ctx,
                         uint16_t len,
                         mcx_status_t *status);
 
-/* ---- Non-blocking request completion (test / wait / cancel) ---- */
+/* ---- Asynchronous request completion (test / wait / cancel) ---- */
 
 /**
- * @brief Poll a non-blocking request for completion (mcapi_test).
+ * @brief Poll an asynchronous request for completion (mcapi_test).
  *
  * @param request     Request handle previously filled by an _i() call.
  * @param[out] status On completion, the request's final status; if still
@@ -307,20 +320,23 @@ void mcx_respond(void *response_ctx,
 bool mcx_test(mcx_request_t *request, mcx_status_t *status);
 
 /**
- * @brief Block until a non-blocking request completes (mcapi_wait).
+ * @brief Block until an asynchronous request completes (mcapi_wait).
  *
  * @param request     Request handle previously filled by an _i() call.
- * @param timeout_ms  Maximum wait time in milliseconds.
+ * @param timeout_ms  Maximum wait time in milliseconds; 0 = do not wait
+ *                    (MCAPI_TIMEOUT_NO_WAIT), MCX_WAIT_FOREVER = wait
+ *                    indefinitely.
  * @param[out] status The request's final status, or MCX_ERR_WAIT_TIMEOUT.
  * @return true if the request completed within @p timeout_ms.
  */
 bool mcx_wait(mcx_request_t *request, uint32_t timeout_ms, mcx_status_t *status);
 
 /**
- * @brief Cancel an outstanding non-blocking request (mcapi_cancel).
+ * @brief Cancel an outstanding asynchronous request (mcapi_cancel).
  *
  * @param request     Request handle previously filled by an _i() call.
- * @param[out] status MCX_OK if cancelled, otherwise an error code.
+ * @param[out] status MCX_OK if cancelled or already not in flight;
+ *                    MCX_ERR_REQUEST_INVALID for a malformed/stale handle.
  */
 void mcx_cancel(mcx_request_t *request, mcx_status_t *status);
 
@@ -356,7 +372,10 @@ void mcx_msg_free(mcx_message_t *msg);
 void mcx_msg_send(mcx_message_t *msg, mcx_status_t *status);
 
 /**
- * @brief Send a pre-built message (non-blocking).
+ * @brief Send a pre-built message asynchronously.
+ *
+ * Submission may perform bounded readiness waiting before enqueueing;
+ * transmission and callback dispatch are asynchronous.
  *
  * @param msg         Pointer to the message.
  * @param async_cb    Optional completion callback (may be NULL).
@@ -383,7 +402,10 @@ void mcx_msg_request(mcx_message_t *msg,
                         mcx_status_t *status);
 
 /**
- * @brief Send a pre-built request message (non-blocking).
+ * @brief Send a pre-built request message asynchronously.
+ *
+ * Submission may perform bounded readiness waiting before enqueueing;
+ * response and callback processing are asynchronous.
  *
  * @param msg         Pointer to the request message.
  * @param async_cb    Callback invoked with the response payload.
@@ -409,11 +431,11 @@ unsigned int mcx_received_handler(const void *data, unsigned int len);
 /**
  * @brief Transport-agnostic TX-done entry point for the outside-world dispatcher.
  *
- * Companion of @ref mcx_received_handler. Forwards to the first MCX
- * transport whose send_done_handler hook is non-NULL.
+ * Companion of @ref mcx_received_handler. Validates the message buffer and
+ * forwards it to the transport selected by the message header's dst_node when
+ * that transport provides a send_done_handler hook.
  *
- * @param data Pointer to the buffer whose transmission has completed
- *             (may be NULL for drivers that do not echo the pointer back).
+ * @param data Pointer to a valid MCX message buffer whose transmission completed.
  * @param len  Length of the buffer in bytes.
  */
 void mcx_send_done_handler(const void *data, unsigned int len);

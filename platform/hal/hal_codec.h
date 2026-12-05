@@ -218,6 +218,14 @@ uint32_t hal_codec_get_input_path_chan_num(enum AUD_IO_PATH_T io_path);
 void hal_codec_set_dac_volume_table(const CODEC_DAC_VOL_T *table_ptr, uint32_t table_num);
 CODEC_DAC_VOL_T hal_codec_get_dac_volume(uint32_t index);
 CODEC_ADC_VOL_T hal_codec_get_adc_volume(uint32_t index);
+
+/* DAC2/3/4 independent volume table interfaces (all initialized to codec_dac_vol) */
+void hal_codec_set_dac2_volume_table(const CODEC_DAC_VOL_T *table_ptr, uint32_t table_num);
+CODEC_DAC_VOL_T hal_codec_get_dac2_volume(uint32_t index);
+void hal_codec_set_dac3_volume_table(const CODEC_DAC_VOL_T *table_ptr, uint32_t table_num);
+CODEC_DAC_VOL_T hal_codec_get_dac3_volume(uint32_t index);
+void hal_codec_set_dac4_volume_table(const CODEC_DAC_VOL_T *table_ptr, uint32_t table_num);
+CODEC_DAC_VOL_T hal_codec_get_dac4_volume(uint32_t index);
 uint32_t hal_codec_get_mic_chan_volume_level(uint32_t map);
 uint8_t hal_codec_get_digmic_hw_index(uint8_t chan);
 
@@ -334,6 +342,21 @@ uint32_t hal_codec_timer_ticks_to_us(uint32_t ticks);
 void hal_codec_timer_trigger_read(void);
 
 void hal_codec_anc_fb_check_set_irq_handler(HAL_CODEC_IRQ_CALLBACK cb);
+
+enum HAL_CODEC_ANC_CHECK_PATH_T {
+    HAL_CODEC_ANC_CHECK_PATH_NONE = 0,
+    HAL_CODEC_ANC_CHECK_PATH_FF,
+    HAL_CODEC_ANC_CHECK_PATH_FB,
+    HAL_CODEC_ANC_CHECK_PATH_TT,
+    HAL_CODEC_ANC_CHECK_PATH_FF1,
+    HAL_CODEC_ANC_CHECK_PATH_FF2,
+    HAL_CODEC_ANC_CHECK_PATH_FF3,
+    HAL_CODEC_ANC_CHECK_PATH_FB1,
+};
+
+void hal_codec_anc_2ch_check_config(bool en, enum HAL_CODEC_ANC_CHECK_PATH_T path);
+bool hal_codec_anc_2ch_check_enabled(void);
+bool hal_codec_anc_2ch_check_route_to(enum HAL_CODEC_ANC_CHECK_PATH_T path);
 
 #if defined(CODEC_VAD_VER) && (CODEC_VAD_VER >= 1)
 int hal_codec_vad_open(enum HAL_CODEC_ID_T id);

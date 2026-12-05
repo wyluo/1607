@@ -16,6 +16,7 @@
 #ifndef __OTA_BLE_ADAPTER_H__
 #define __OTA_BLE_ADAPTER_H__
 #ifdef __IAG_BLE_INCLUDE__
+#include <stdbool.h>
 #ifdef __cplusplus
 extern "C" {
 #endif  // #ifdef __cplusplus
@@ -48,6 +49,11 @@ typedef struct {
 void ota_ble_adapter_init(void);
 
 uint8_t ota_ble_get_conidx(void);
+
+#if defined(BES_OTA) && !defined(OTA_OVER_TOTA_ENABLED)
+void ota_ble_update_conn_param_mode(uint8_t conidx, bool enable);
+void ota_control_handle_local_ble_received_data(uint8_t *data, uint16_t len, uint8_t conidx);
+#endif
 
 void ota_ble_push_rx_data(uint8_t flag, uint8_t conidx, uint8_t *ptr, uint16_t len);
 

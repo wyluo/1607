@@ -1112,8 +1112,10 @@ int aiot_platform_deinit(int deinit_case)
         osDelay(200);
 #else
         osDelay(500);
+#ifdef BT_SVC_FW_PRODUCT_EARBUDS
         bta_tws_remove_all_bt_devices();
         osDelay(500);
+#endif
         app_status_indication_set(APP_STATUS_INDICATION_POWEROFF);
 #ifdef MEDIA_PLAYER_SUPPORT
         media_PlayAudio_standalone_locally(AUD_ID_POWER_OFF, 0);

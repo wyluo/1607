@@ -153,6 +153,11 @@ int32 sdp_gather_global_service_uuids(uint8 in_uuid_size, uint8 *out_buff, uint3
 void sdp_register_ibrt_tws_switch_protect_handle(void (*cb)(uint8_t, bt_bdaddr_t *, bool));
 const char *bt_sdp_event_to_string(bt_sdp_event_t event);
 
+void sdp_set_profile_discoverable(const bt_bdaddr_t *addr, const uint8_t *uuid_data,
+                                  uint8_t uuid_len, bool discoverable);
+
+bool sdp_get_profile_discoverable(const bt_bdaddr_t *addr, const uint8_t *uuid_data, uint8_t uuid_len);
+
 #ifdef __cplusplus
 }
 #endif

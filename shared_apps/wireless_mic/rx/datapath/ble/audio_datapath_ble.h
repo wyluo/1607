@@ -26,7 +26,7 @@
 uint8_t audio_datapath_ble_get_connect_device_num(void);
 
 /**
- * @brief Get ble all nv record (max BLE_RECORD_NUM 5)
+ * @brief Get ble all nv record (max BLE_NV_RECORD_NUM 5)
  *
  * @return uint8_t
  */

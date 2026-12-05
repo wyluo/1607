@@ -157,7 +157,7 @@ VOICE_ASSIST_CUSTOM_LEAK_DETECT_ENABLED=1 VOICE_ASSIST_PSAP_SW_ENABLED=0 VOICE_A
 VOICE_ASSIST_USE_ADCX=1 ANC_IIR_DYNAMIC_RAMP_TIME=1 ANC_SET_GAIN_DELAY_LONG_MS=100 ANC_ASSIST_VPU=MIC DISABLE_OPTIMAL_TF=0 ENABLE_ADAPTIVE_FF_IIR=1 ENABLE_EVENT_DETECTION_VPU_AEC=1"
 FIR_LMS_M55_ANC_CFG="VOICE_ASSIST_FIR_LMS_ENABLED=1 FIR_ADAPT_ANC_DSP=M55 SPEECH_ARMCC_LIB=1 FIR_LMS_AEC_ENABLED=1 ANC_ASSIST_SUPPORT_FOUR_REF=0 VOICE_ASSIST_ASC_ENABLED=1 VOICE_ASSIST_ASC_DSP=M55 VOICE_ASSIST_LL=1 VOICE_ASSIST_LL_HOWLING=1 SUBSYS_CACHE_ENABLE=1 \
 NN_LIB=1 DSP_LIB=1 CMSIS_M55_LIB=0 CMSIS_NN_M55_LIB=0 ANC_ASSIST_VPU=1 DISABLE_OPTIMAL_TF=0 ENABLE_ADAPTIVE_FF_IIR=1 USE_CMSIS_FFT_LEN_1024=1 ENABLE_EVENT_DETECTION_VPU_AEC=1"
-ANC_TARGET_CFG_CUSTOM="ANC_TARGET_CMD_01=1 ENABLE_FIR_HEAP_FROM_AXIRAM=1"
+ANC_TARGET_CFG_CUSTOM="ANC_TARGET_CMD_01=1 ENABLE_FIR_HEAP_FROM_AXIRAM=1 ANC_FIR_ZERO_CROSS=0"
 
 #===== 对话感知语音助手(VAD/AIVAD) =====
 BTH_VPU_WSD_STANDALONE="VOICE_ASSIST_VPU_WSD_STANDALONE_STREAM_ENABLED=1 VOICE_ASSIST_VPU_WSD_STANDALONE=HIFI ANC_ASSIST_VPU=MIC \
@@ -172,6 +172,9 @@ ota_cfg="BES_OTA=0 OTA_CODE_OFFSET=0x20000 OTA_BOOT_INFO_OFFSET=0x16000 OTA_BIN_
 
 #===== bthost 日志控制 =====
 bthost_stack_Log_level="BTHOST_LOGGER_STACK_LEVEL=LOGGER_LEVEL_ERROR"
+
+#===== 通話下行配置 =====
+speech_cfg="SPEECH_CODEC_CAPTURE_CHANNEL_NUM=4 SPEECH_TX_THIRDPARTY=1 SPEECH_TX_AEC_CODEC_REF=1 SPEECH_PROCESS_FRAME_MS=15 CALL_BYPASS_SLAVE_TX_PROCESS=1"
 
 #===== ADC DAC调试 =====
 ADC_DAC_CFG="AUDIO_ADC_DC_AUTO_CALIB=1 ADC_DC_CALIB_USE_FIXED_DC=1 AUDIO_ADC_DIG_DC_CALIB=1 AUDIO_OUTPUT_DC_AUTO_CALIB=1"
@@ -242,11 +245,11 @@ MM_ENABLED=1 MM_PLATFORM=hifi4 SPEECH_ALGO=1 SPEECH_LIB=1 PSRAM_ENABLE=1 MEMMAP_
 #m33核/bth核编译
 #项目需要两套不同的库:1外銷版本带GEMINI、GFPS 2内銷版本不带GEMINI、GFPS
 bth_build_cmd="make T=$target CHIP=best1605 -j64 GEN_LIB=1 POWER_ON_ENTER_TWS_PAIRING_ENABLED=1 CUSTOMER_ADAPTER_OPPO_SUPPORT=1 OPT_LEVEL=s MEMMAP_CMD_01=1 UNIFY_HEAP_ENABLED=1 \
-$base_cfg $bthost_stack_Log_level $bt_cfg $ble_cfg $gfps_off_cfg $codec_cfg $m33_control_m55_cfg $m33_cp_cfg $audio_algo_cfg $prompt_cfg $cap_cfg $ota_cfg $buff_cfg \
+$base_cfg $bthost_stack_Log_level $bt_cfg $ble_cfg $gfps_off_cfg $codec_cfg $m33_control_m55_cfg $m33_cp_cfg $audio_algo_cfg $prompt_cfg $cap_cfg $ota_cfg $buff_cfg $speech_cfg \
 $FIR_LMS_BTH_ANC_CFG $ADC_DAC_CFG $ANC_TARGET_CFG_CUSTOM $BTH_VPU_WSD_STANDALONE"
 
 bth_build_cmd_gemini="make T=$target CHIP=best1605 -j64 GEN_LIB=1 POWER_ON_ENTER_TWS_PAIRING_ENABLED=1 CUSTOMER_ADAPTER_OPPO_SUPPORT=1 OPT_LEVEL=s MEMMAP_CMD_01=1 UNIFY_HEAP_ENABLED=1 \
-$base_cfg $bthost_stack_Log_level $bt_cfg $ble_cfg $gfps_on_cfg $codec_cfg $m33_control_m55_cfg $m33_cp_cfg $audio_algo_cfg $prompt_cfg $cap_cfg $ota_cfg $buff_cfg \
+$base_cfg $bthost_stack_Log_level $bt_cfg $ble_cfg $gfps_on_cfg $codec_cfg $m33_control_m55_cfg $m33_cp_cfg $audio_algo_cfg $prompt_cfg $cap_cfg $ota_cfg $buff_cfg $speech_cfg \
 $FIR_LMS_BTH_ANC_CFG $ADC_DAC_CFG $ANC_TARGET_CFG_CUSTOM $BTH_VPU_WSD_STANDALONE $GEMINI_CFG"
 
 #===========================================
@@ -258,6 +261,14 @@ bth_build_cmd_trace_id="$bth_build_cmd USE_TRACE_ID=1"
 bth_build_cmd_gemini_trace_id="$bth_build_cmd_gemini USE_TRACE_ID=1"
 
 #===========================================
+#clean libs
+rm -rf lib
+
+mkdir -p lib/bth_build_cmd
+mkdir -p lib/bth_build_cmd_gemini
+mkdir -p lib/bth_build_cmd_trace_id
+mkdir -p lib/bth_build_cmd_gemini_trace_id
+
 #build here:
 #=====debug version=====
 $bootloader_build_cmd
@@ -265,9 +276,20 @@ $speech_lib_build_cmd
 # 编译hifi4(没环境的可以注释掉:$BTH_VPU_WSD_STANDALONE 和 build_hifi4)
 build_hifi4
 $m55_build_cmd
+cp -a ./lib/bes/* ./lib/bth_build_cmd
+cp -a ./lib/bes/* ./lib/bth_build_cmd_gemini
+cp -a ./lib/bes/* ./lib/bth_build_cmd_trace_id
+cp -a ./lib/bes/* ./lib/bth_build_cmd_gemini_trace_id
+
 $bth_build_cmd
-$bth_build_cmd_gemini
 mv ./out/$target/best1605_ibrt_01.bin ./out/$target/best1605_ibrt_01_debug.bin
+cp -a ./lib/bes/* ./lib/bth_build_cmd
+rm -rf ./lib/bes
+
+$bth_build_cmd_gemini
+mv ./out/$target/best1605_ibrt_01.bin ./out/$target/best1605_ibrt_01_gemini_debug.bin
+cp -a ./lib/bes/* ./lib/bth_build_cmd_gemini
+rm -rf ./lib/bes
 
 #=====trace_id version=====
 # $bootloader_build_cmd_trace_id
@@ -275,10 +297,14 @@ mv ./out/$target/best1605_ibrt_01.bin ./out/$target/best1605_ibrt_01_debug.bin
 # 编译hifi4(没环境的可以注释掉:$BTH_VPU_WSD_STANDALONE 和 build_hifi4)
 # build_hifi4
 $bth_build_cmd_trace_id
+mv ./out/$target/best1605_ibrt_01.bin ./out/$target/bth_build_cmd_trace_id.bin
+cp -a ./lib/bes/* ./lib/bth_build_cmd_trace_id
+rm -rf ./lib/bes
+
 $bth_build_cmd_gemini_trace_id
 mv ./out/$target/best1605_ibrt_01.bin ./out/$target/best1605_ibrt_01_trace_id.bin
-
-
+cp -a ./lib/bes/* ./lib/bth_build_cmd_gemini_trace_id
+rm -rf ./lib/bes
 
 echo "---------------------------------"
 echo "=====debug version====="
