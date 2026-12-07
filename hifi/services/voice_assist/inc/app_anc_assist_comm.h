@@ -19,6 +19,12 @@
 #include "simo_fifo.h"
 #include "mcx_comm.h"
 
+#if defined(ANC_ASSIST_VPU_MIC)
+#define VOICE_ASSIST_VPU_MIC_CH_NUM  (1)
+#else
+#define VOICE_ASSIST_VPU_MIC_CH_NUM  (0)
+#endif
+
 // VOICE_ASSIST_CH_NUM = mic_ch_num+ref_ch_num
 #if !defined(FREEMAN_ENABLED_STERO)
 #define VOICE_ASSIST_COMMON_MIC_CH_NUM  (5)
@@ -26,7 +32,7 @@
 #define VOICE_ASSIST_COMMON_MIC_CH_NUM  (10)
 #endif
 
-#define VOICE_ASSIST_ADC_CH_NUM  (VOICE_ASSIST_COMMON_MIC_CH_NUM)
+#define VOICE_ASSIST_ADC_CH_NUM  (VOICE_ASSIST_COMMON_MIC_CH_NUM + VOICE_ASSIST_VPU_MIC_CH_NUM)
 
 #if defined(ANC_ASSIST_VPU_TDM)
 #define VOICE_ASSIST_VPU_TDM_CH_NUM  (1)

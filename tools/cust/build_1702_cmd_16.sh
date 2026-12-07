@@ -157,20 +157,87 @@ else
     HIFI__DEFAULT_CFG="M55C1_AS_MAIN_MCU=1  CHIP_DMA_CFG_IDX=1 CHIP_SUBSYS_M55C1=1"
 fi
 
+##################################### built-in mem_cfg patch (client-only) #####################################
+# - 跳过本 patch：SKIP_PATCH=1 ./build_1702_cmd_16.sh ...
+REPO_ROOT=$(git -C "$(dirname "$0")/../.." rev-parse --show-toplevel)
+PATCH_SKIP=${PATCH_SKIP:-${SKIP_PATCH:-0}}
+MEMCFG_PATCH_FILE="$(mktemp "${TMPDIR:-/tmp}/bes_memcfg_XXXXXX.diff")"
+MEMCFG_PATCH_APPLIED=0
+
+cat > "${MEMCFG_PATCH_FILE}" <<'PATCH_EOF'
+diff --git a/config/best1702/mem_cfg.mk b/config/best1702/mem_cfg.mk
+--- a/config/best1702/mem_cfg.mk
++++ b/config/best1702/mem_cfg.mk
+@@ -186,9 +186,9 @@ KBUILD_CPPFLAGS += \
+                         -DSYS_M55C0_DTCM_BASE=0x21000000 \
+                         -DSYS_M55C0_DTCM_SIZE=0x00320000 \
+                         -DSYS_M55C1_ITCM_BASE=0x01900000 \
+-                        -DSYS_M55C1_ITCM_SIZE=0x00040000 \
++                        -DSYS_M55C1_ITCM_SIZE=0x00060000 \
+                         -DSYS_M55C1_DTCM_BASE=0x218E0000 \
+-                        -DSYS_M55C1_DTCM_SIZE=0x000E0000 \
++                        -DSYS_M55C1_DTCM_SIZE=0x000C0000 \
+                         -DSYS_M55C2_ITCM_BASE=0x01E20000 \
+                         -DSYS_M55C2_ITCM_SIZE=0x00020000 \
+                         -DSYS_M55C2_DTCM_BASE=0x21CA0000 \
+diff --git a/hifi/config/best1702/mem_cfg.mk b/hifi/config/best1702/mem_cfg.mk
+--- a/hifi/config/best1702/mem_cfg.mk
++++ b/hifi/config/best1702/mem_cfg.mk
+@@ -75,9 +75,9 @@ KBUILD_CPPFLAGS += \
+                         -DSYS_M55C0_DTCM_BASE=0x21000000 \
+                         -DSYS_M55C0_DTCM_SIZE=0x00320000 \
+                         -DSYS_M55C1_ITCM_BASE=0x01900000 \
+-                        -DSYS_M55C1_ITCM_SIZE=0x00040000 \
++                        -DSYS_M55C1_ITCM_SIZE=0x00060000 \
+                         -DSYS_M55C1_DTCM_BASE=0x218E0000 \
+-                        -DSYS_M55C1_DTCM_SIZE=0x000E0000 \
++                        -DSYS_M55C1_DTCM_SIZE=0x000C0000 \
+                         -DSYS_M55C2_ITCM_BASE=0x01E20000 \
+                         -DSYS_M55C2_ITCM_SIZE=0x00020000 \
+                         -DSYS_M55C2_DTCM_BASE=0x21CA0000 \
+PATCH_EOF
+
+restore_memcfg_patch()
+{
+    if [[ "${MEMCFG_PATCH_APPLIED}" == "1" ]] && [[ -f "${MEMCFG_PATCH_FILE}" ]]; then
+        if git -C "${REPO_ROOT}" apply --check --reverse "${MEMCFG_PATCH_FILE}" >/dev/null 2>&1; then
+            git -C "${REPO_ROOT}" apply --reverse "${MEMCFG_PATCH_FILE}" \
+                && echo "[patch] mem-cfg: restored"
+        fi
+        rm -f "${MEMCFG_PATCH_FILE}"
+    fi
+}
+
+if [[ "${PATCH_SKIP}" != "1" ]]; then
+    if git -C "${REPO_ROOT}" apply --check --reverse "${MEMCFG_PATCH_FILE}" >/dev/null 2>&1; then
+        echo "[patch] mem-cfg: already applied, leave as-is"
+        rm -f "${MEMCFG_PATCH_FILE}"
+    elif git -C "${REPO_ROOT}" apply --check "${MEMCFG_PATCH_FILE}" >/dev/null 2>&1; then
+        git -C "${REPO_ROOT}" apply "${MEMCFG_PATCH_FILE}" || { echo "[patch] mem-cfg: apply FAILED, abort"; rm -f "${MEMCFG_PATCH_FILE}"; exit 1; }
+        MEMCFG_PATCH_APPLIED=1
+        trap restore_memcfg_patch EXIT
+        echo "[patch] mem-cfg: applied"
+    else
+        echo "[patch] mem-cfg: check FAILED (context mismatch), abort"
+        rm -f "${MEMCFG_PATCH_FILE}"
+        exit 1
+    fi
+fi
+
 if ((CFG_HIFI == 1)); then
-    HIFI4_DIR=$(cd "$(dirname "$0")/../.."; pwd)/hifi4
-    echo "enter hifi4 dir: ${HIFI4_DIR}"
-    pushd "${HIFI4_DIR}" > /dev/null
+    HIFI4_DIR=$(cd "$(dirname "$0")/../.."; pwd)/hifi
+    echo "enter hifi dir: ${HIFI4_DIR}"
+    pushd "${HIFI4_DIR}" > /dev/null || exit 1
     hifi_build_cmd="T=best1702_dsp RMT_TRACE=1 APP_MCPP_CLI=HIFI APP_MCPP_SRV=thirdparty APP_MCPP_M55_HIFI=1 MCPP_HIFI_TEST=1 ${HIFI__DEFAULT_CFG} -j"
-    make $hifi_build_cmd
-    mkdir -p ../out/hifi4
-    cp out/best1702_dsp/best1702_dsp.bin ../out/hifi4/hifi4.bin
-    echo "copy hifi4.bin to ../out/hifi4/hifi4.bin done"
+    make $hifi_build_cmd || { echo "ERROR: hifi5s build failed"; popd > /dev/null; exit 1; }
+    mkdir -p ../out/hifi5s
+    cp out/best1702_dsp/best1702_dsp.bin ../out/hifi5s/hifi5s.bin || { echo "ERROR: hifi5s.bin not generated"; popd > /dev/null; exit 1; }
+    echo "copy hifi5s.bin to ../out/hifi5s/hifi5s.bin done"
     popd > /dev/null
 fi
 
-MCPP_CP_CFG="APP_MCPP_CLI=CP_SUBSYS APP_MCPP_SRV=thirdparty APP_MCPP_M55_CP_SUBSYS=1"
-MCPP_CP1_CFG="APP_MCPP_CLI=CP_SUBSYS1 APP_MCPP_SRV=thirdparty APP_MCPP_M55_CP_SUBSYS1=1"
+#MCPP_CP_CFG="APP_MCPP_CLI=CP_SUBSYS APP_MCPP_SRV=thirdparty APP_MCPP_M55_CP_SUBSYS=1"
+#MCPP_CP1_CFG="APP_MCPP_CLI=CP_SUBSYS1 APP_MCPP_SRV=thirdparty APP_MCPP_M55_CP_SUBSYS1=1"
 # MCPP_BTH_CFG="APP_MCPP_CLI=M55 APP_MCPP_M55_CP_SUBSYS=1 APP_MCPP_M55_CP_SUBSYS1=1"
 
 
@@ -223,13 +290,13 @@ if [[ $RELEASE == "rel_make" ]];
 then
 REPO_CFG="NO_REPO_INFO=1"
 fi
-BTH_BIS_CFG="APP_BLE_BIS_SRC_ENABLE=1 APP_BLE_BIS_SINK_ENABLE=1 BT_SVC_MODULE_LEA_BC_SRC_ENABLED=1 BT_SVC_LEA_BC_SRC_INPUT_BT=1"
+BTH_BIS_CFG="APP_BLE_BIS_SRC_ENABLE=1 APP_BLE_BIS_SINK_ENABLE=1 BT_SVC_MODULE_LEA_BC_SRC_ENABLED=1 BT_SVC_LEA_BC_SRC_INPUT_BT=1 AUDIO_OUTPUT_ROUTE_SELECT=1"
 
 
 function cp_decode_customer()
 {
 CP_DECODE_DECODER_CFG="GAF_CODEC_CROSS_CORE=1 GAF_DECODER_CROSS_CORE_USE_M55=1 GAF_ENCODER_CROSS_CORE_USE_M55=1 \
-A2DP_DECODER_CROSS_CORE_USE_M55=1 APP_RPC=1 APP_RPC_BTH_M55_EN=1"
+A2DP_DECODER_CROSS_CORE_USE_M55=1 APP_RPC_ENABLE=1 APP_RPC_BTH_M55_EN=1"
 
 BTH_DECODE_CP_DECODER_CFG="A2DP_DECODER_CROSS_CORE_USE_M55=1 A2DP_DECODER_CROSS_CORE=1 GAF_CODEC_CROSS_CORE=1 \
 GAF_DECODER_CROSS_CORE_USE_M55=1 GAF_ENCODER_CROSS_CORE_USE_M55=1 APP_DSP_M55=1 APP_RPC_ENABLE=1 APP_RPC_BTH_M55_EN=1"

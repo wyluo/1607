@@ -141,10 +141,8 @@
  * Minimal heap size to make sure examples can run on memory limited configs.
  * Adjust this to suit your system.
  */
-#ifdef RTOS_TEST
-    #define configTOTAL_HEAP_SIZE                       ( ( size_t ) ( 128 * 1024 ) )
-#else
-    #define configTOTAL_HEAP_SIZE                       ( ( size_t ) ( 12 * 1024 ) )
+#ifndef configTOTAL_HEAP_SIZE
+    #define configTOTAL_HEAP_SIZE                       ( ( size_t ) ( 32 * 1024 ) )
 #endif
 #define configUSE_MALLOC_FAILED_HOOK                    1
 

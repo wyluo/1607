@@ -25,7 +25,8 @@ extern "C" {
 /**
  * @brief Validate whether a raw buffer looks like a valid MCX message.
  *
- * Checks the magic number, version, node range, and type range.
+ * Checks the magic number, accepts version 0 or the current MCX version, and
+ * validates source and destination node ranges. The opaque type is not checked.
  *
  * @param msg Pointer to the message to inspect.
  * @return true if all checks pass, false otherwise.
@@ -68,10 +69,13 @@ mcx_status_t mcx_transport_send(mcx_message_t *msg, uint32_t timeout_ms);
 /**
  * @brief Send a synchronous request and block until a response arrives.
  *
- * Internally allocates a semaphore-based request context, sends the
- * message, and waits up to @p timeout_ms for the matching response.
+ * Acquires a slot from the fixed request-context pool, sends the message, and
+ * waits up to @p timeout_ms for the matching response. RTOS builds wait on a
+ * per-slot semaphore pre-created by mcx_transport_init(); bare-metal builds
+ * poll the slot and call mcx_run() to pump inbound messages.
  *
- * @param msg           Pointer to the request message.
+ * @param msg           Pointer to the request message. The caller must set
+ *                      MCX_FLAG_REQ_SYNC so the response uses this context.
  * @param[out] resp_msg On success, points to a heap-allocated response
  *                      message. Caller is responsible for freeing it.
  * @param timeout_ms    Maximum wait time in milliseconds.

@@ -850,8 +850,8 @@ int32_t anc_assist_dsp_open(void)
     osSignalSet(anc_assist_thread_tid, 0x0);
 
     anc_assist_cmd_init();
-    anc_assist_core_channel_open(g_anc_assist_srv_cfg.core_cli);
     anc_assist_cmd_received_server_cb_register(anc_assist_dsp_rcv_cmd);
+    anc_assist_core_channel_open(g_anc_assist_srv_cfg.core_cli);
 
     ANC_ASSIST_LOG_I("Init cfg: max sample rate=%d, frame cnt=%d, fifo cnt=%d",
             ANC_ASSIST_SAMPLE_RATE_MAX,

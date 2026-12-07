@@ -53,7 +53,8 @@ void mcx_example_deinit(void);
  *   3. Synchronous request (with response)
  *   4. Asynchronous request (with response callback)
  *
- * Calls mcx_example_deinit() at the end to clean up.
+ * Calls mcx_example_deinit() only when the initial type allocation fails;
+ * normal completion does not deinitialize the example.
  */
 void mcx_example_main(void);
 

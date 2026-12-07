@@ -193,6 +193,7 @@ endif
 KBUILD_CPPFLAGS += -Iplatform/cmsis/inc -Iplatform/hal -Iporting
 
 ifeq ($(RTOS_TEST)-$(RTOS),1-1)
+export configTOTAL_HEAP_SIZE := 128*1024
 KBUILD_CPPFLAGS += -DRTOS_TEST
 endif
 

@@ -82,6 +82,11 @@ void mcx_example_init(void)
         mcx_open(ep, &status);                                                \
         if (status != MCX_OK) {                                               \
             MCX_LOG_E("mcx_open failed: %d", status);                         \
+        } else {                                                              \
+            mcx_wait_opened(ep, 1000, &status);                               \
+            if (status != MCX_OK) {                                           \
+                MCX_LOG_E("mcx_wait_opened failed: %d", status);              \
+            }                                                                 \
         }                                                                     \
     } while (0);
 #include "mcx_link_table.h"
@@ -201,7 +206,7 @@ void mcx_example_main(void)
         mcx_send(ep, (const uint8_t *)ptr1, sizeof(ptr1), &status);           \
         if (status != MCX_OK) { MCX_LOG_E("mcx_send failed: %d", status); }   \
                                                                               \
-        /* 2. Non-blocking send (_i) + poll the request handle. */            \
+        /* 2. Async send (_i) + wait on the submission handle. */            \
         {                                                                     \
             mcx_request_t req;                                                \
             mcx_send_i(ep, (const uint8_t *)ptr2, sizeof(ptr2),               \

@@ -38,8 +38,8 @@ extern "C" {
 #endif
 
 #define MCX_VERSION_MAJOR 1
-#define MCX_VERSION_MINOR 3
-#define MCX_VERSION_PATCH 4
+#define MCX_VERSION_MINOR 4
+#define MCX_VERSION_PATCH 1
 
 #define MCX_VERSION(a, b, c) (((a) << 16) | ((b) << 8) | (c))
 #define MCX_VERSION_CODE     MCX_VERSION(MCX_VERSION_MAJOR, MCX_VERSION_MINOR, MCX_VERSION_PATCH)
@@ -76,13 +76,13 @@ typedef enum {
     MCX_ERR_ENDP_INVALID,       /* malformed / unknown endpoint handle       */
     MCX_ERR_ENDP_LIMIT,         /* no more endpoint slots available          */
     MCX_ERR_ENDP_NOTCONN,       /* endpoint peer not connected / inited      */
-    MCX_ERR_ENDP_INUSE,         /* (type,node) already owned by another cb   */
+    MCX_ERR_ENDP_INUSE,         /* (type,node,kind) slot has another owner   */
 
     /* ---- dynamic type allocation errors ---- */
     MCX_ERR_TYPE_NAME,          /* service name NULL / empty / too long      */
     MCX_ERR_TYPE_FULL,          /* master name->type table exhausted         */
     MCX_ERR_NO_MASTER,          /* DSP core cannot locate the master node    */
-    MCX_ERR_PEER_NOT_REG,       /* peer DSP core has not registered (type)   */
+    MCX_ERR_PEER_NOT_REG,       /* peer has not advertised this type/kind    */
 
     /* ---- MCAPI-style message errors ---- */
     MCX_ERR_MSG_SIZE,           /* payload exceeds transport limit           */
@@ -119,7 +119,7 @@ typedef uint8_t mcx_type_t;
  * (one-way). Fixed-width fields keep the structs layout-stable across cores. */
 typedef enum {
     MCX_MASTER_OP_TYPE_ALLOC = 0,   /* request a type by name (req/rsp)       */
-    MCX_MASTER_OP_REG_NOTIFY = 1,   /* report a (un)registration (one-way)    */
+    MCX_MASTER_OP_REG_NOTIFY = 1,   /* receive-readiness transition (one-way) */
 } mcx_master_op_t;
 
 typedef struct {
@@ -146,9 +146,9 @@ typedef enum {
 
 typedef struct {
     uint8_t  op;                          /* MCX_MASTER_OP_REG_NOTIFY          */
-    uint8_t  type;                        /* service type being (un)registered */
+    uint8_t  type;                        /* service type whose readiness changed */
     uint8_t  node;                        /* reporting DSP core (mcx_node_id_t)*/
-    uint8_t  registered;                  /* 1 = registered, 0 = unregistered  */
+    uint8_t  registered;                  /* 1 = open + callback, 0 = not ready */
     uint8_t  kind;                        /* mcx_reg_kind_t of this callback   */
     uint8_t  ver;                         /* MCX_REG_NOTIFY_VER of the sender  */
     uint8_t  reserved[2];                 /* keep 4-byte alignment             */
@@ -243,7 +243,7 @@ typedef struct {
     uint32_t sequence;
     mcx_message_async_cb_t cb;
     void *user_data;
-    /* Optional back-pointer to a caller-owned non-blocking request handle. */
+    /* Optional back-pointer to a caller-owned asynchronous request handle. */
     mcx_request_t *req;
 } mcx_async_request_context_t;
 

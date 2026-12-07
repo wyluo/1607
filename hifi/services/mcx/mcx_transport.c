@@ -445,7 +445,10 @@ mcx_status_t mcx_transport_request(mcx_message_t *msg, mcx_message_t **resp_msg,
             }
             int_unlock(lock);
 
-            if (timeout_ms != 0 && elapsed_ms >= timeout_ms) {
+            /* timeout_ms == 0 performs a no-wait check, matching the RTOS
+             * branch. MCX_WAIT_FOREVER has no special case in this loop:
+             * 0xFFFFFFFF is compared as an ordinary finite millisecond budget. */
+            if (elapsed_ms >= timeout_ms) {
                 break;
             }
             /* Bare-metal has no worker thread: pump the mailbox here so the
