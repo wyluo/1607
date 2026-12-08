@@ -28,7 +28,13 @@
 #include "bt_drv_ramrun_symbol_1607.h"
 #else
 #include "bt_drv_symbol_1607_t0.h"
+#if (BTC_ROM_RAM_BASE == 0xC0440000)
 #include "bt_patch_1607_t0.h"
+#elif (BTC_ROM_RAM_BASE == 0xC0480000)
+#include "bt_patch_1607_t0_c4.h"
+#else
+#error "BTC_ROM_RAM_BASE must be 0xC0440000 or 0xC0480000"
+#endif
 #endif // __BT_RAMRUN_NEW__
 
 //CHIP related
@@ -3878,19 +3884,6 @@ void bt_drv_reg_op_fa_newfarx_mode_bt_en(uint8_t en)
 
     BT_DRV_REG_OP_CLK_DIB();
     BT_DRV_REG_OP_EXIT();
-}
-
-void bt_drv_reg_op_set_sram_offset(uint32_t offset)
-{
-    /*
-    * NO need for clock gating protection,
-    * because this function can only be called before HCI reset
-    */
-    // if (btc_symbol_addr.sram_offset_addr)
-    // {
-    //     *(volatile uint32_t *)(btc_symbol_addr.sram_offset_addr) = offset;
-    //     BT_DRV_TRACE(1,"BTC patch set sram offset %x", offset);
-    // }
 }
 
 void bt_drv_reg_op_set_dhkey_calc_mode(uint8_t calc_by_host)

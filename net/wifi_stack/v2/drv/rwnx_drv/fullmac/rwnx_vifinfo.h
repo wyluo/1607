@@ -118,6 +118,10 @@ enum vif_info_ops {
     VIF_INFO_OPS_CCA_BUSY_DETECT,
     // Notify the allocated IP address
     VIF_INFO_OPS_NOTIFY_IP,
+    // Do AFH detection on specified channels
+    VIF_INFO_OPS_AFH_DETECT,
+    // Add BA agreement for a peer station/TID
+    VIF_INFO_OPS_ADD_BA,
 };
 
 /// Scheduled channel switch flags
@@ -188,13 +192,48 @@ struct vif_info_cca_busy_detect_req
     u64 start_tsf;
     u8  flags;
 };
+
+#ifdef CONFIG_WIFI_RM_EXTEND_AFH_SUPPORT
+struct vif_info_afh_detect_req
+{
+    struct mm_custom_req_hdr hdr;
+    uint8_t vif_index;
+    uint8_t channel_count;
+    uint8_t afh_band_type;
+    uint8_t detect_counter;
+    uint32_t ch_detect_interval;
+    uint64_t start_tsf;
+    uint32_t detect_time;
+    struct mac_chan_op mac_chan[MM_AFH_MAX_CHANNELS];
+    uint8_t mode;
+};
+#endif
 #endif /* CONFIG_WIFI_RM_EXTEND */
 
 struct vif_info_notify_ip_req
 {
+    /// Custom command header
     struct mm_custom_req_hdr hdr;
+    /// Virtual interface id
     u8 vif_index;
+    /// Reserved
+    u8 reserved[3];
+    /// IPV4 address(network byte order)
     u32 ip_addr;
+};
+
+struct vif_info_add_ba_req
+{
+    /// Custom command header
+    struct mm_custom_req_hdr hdr;
+    /// Virtual interface index
+    u8 vif_index;
+    /// Peer station index
+    u8 sta_index;
+    /// TID to add BA agreement
+    u8 tid;
+    /// Reserved
+    u8 reserved;
 };
 
 /**
@@ -398,16 +437,49 @@ int rwnx_vif_info_get_chan_loading(struct rwnx_vif *vif, uint32_t *busy_time, ui
  */
 int rwnx_vif_info_chan_cca_busy_detect(struct rwnx_vif *vif, struct mac_chan_op *chan,
                                        uint32_t detect_time, uint64_t start_tsf, uint8_t flags);
+
+#ifdef CONFIG_WIFI_RM_EXTEND_AFH_SUPPORT
+/**
+ * rwnx_vif_info_chan_afh_detect - AFH detect with given parameters
+ *
+ *
+ * @vif: struct rwnx_vif(virtual Interface)
+ * @chan: the chan to detect
+ * @detect_time: detection duration
+ * @start_time: detect start time
+ * @channel_count: total number of channels to be detected
+ * @type: detect band type, 2.4 GHz or 5 GHz
+ * @mode: detect mode
+ * @detect_counter: total detect counters
+ * @ch_detect_interval: Channel detect interval
+ *
+ * @return: 0 on success and <0 upon error.
+ */
+int rwnx_vif_info_chan_afh_detect(struct rwnx_vif *vif, struct mac_chan_op *chan,
+                                  uint32_t detect_time, uint64_t start_time, uint8_t channel_count,
+                                  uint8_t type, uint8_t mode, uint8_t detect_counter, uint32_t ch_detect_interval);
+#endif
 #endif /* CONFIG_WIFI_RM_EXTEND */
 
 /**
  * rwnx_vif_info_notify_ip - notify the IP address to the firmware
  *
- * @vif_idx: VIF index
+ * @vif: struct rwnx_vif (Virtual Interface)
  * @ip: IP address of the vif
  *
  * @return: 0 on success and <0 upon error.
  */
 int rwnx_vif_info_notify_ip(struct rwnx_vif *vif, u32 ip);
+
+/**
+ * rwnx_vif_info_add_ba - add BA agreement for a peer station/TID
+ *
+ * @vif: struct rwnx_vif (Virtual Interface)
+ * @mac_addr: Peer station MAC address
+ * @tid: TID for which the BA agreement is added
+ *
+ * @return: 0 on success and <0 upon error.
+ */
+int rwnx_vif_info_add_ba(struct rwnx_vif *vif, const u8 *mac_addr, u8 tid);
 
 #endif /* _RWNX_DEBUG_H_ */

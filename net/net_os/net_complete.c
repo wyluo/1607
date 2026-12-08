@@ -1,6 +1,4 @@
 #include "net_defs.h"
-#include "net_wait.h"
-#include "net_debug.h"
 #include "net_complete.h"
 
 /**

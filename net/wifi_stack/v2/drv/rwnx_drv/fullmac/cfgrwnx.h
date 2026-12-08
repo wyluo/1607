@@ -18,12 +18,9 @@
 #define _CFGRWNX_H_
 
 #include "cfgrwnx_msg.h"
+#include "net_link_mgr.h"
 
 struct cfgrwnx_msg_hdr;
-
-/// Bitfields to compose link status
-#define CFGRWNX_LINK_MSG_PENDING_CNT_MSK     (0x7FFFFFFF)
-#define CFGRWNX_LINK_CLOSE                   (1<<31)
 
 /// Structure containing parameters to establish link with CFGRWNX
 struct cfgrwnx_link
@@ -32,16 +29,14 @@ struct cfgrwnx_link
     rtos_queue queue;
     /// Mutex to avoid preemption when get response
     rtos_mutex mutex;
-    /// Semaphore to wait for pending messages done (including cmds and events)
-    rtos_semaphore sem;
     /// Retry event list
     struct qlist retry_list;
     /// Socket for CFGRWNX to send events
     int sock_send;
     /// Socket to receive events from CFGRWNX
     int sock_recv;
-    /// Link status, contain the pending message count
-    u32 link_status;
+    /// Common link manager to monitor the link status
+    struct net_link_mgr link_mgr;
 };
 
 #ifdef CONFIG_RWNX_IEEE80211R
@@ -116,6 +111,10 @@ int cfgrwnx_send_remain_on_channel_exp(struct rwnx_vif *rwnx_vif, int freq, int 
 int cfgrwnx_send_probe_status(struct rwnx_vif *rwnx_vif, struct mac_addr *addr, bool client_present);
 int cfgrwnx_send_pktloss_notify(struct rwnx_vif *rwnx_vif, const uint8 *peer,
                                 uint32 tx_pktloss);
+
+#ifdef CONFIG_WIFI_SCHED_SCAN
+int cfgrwnx_send_sched_scan_results(struct rwnx_hw *rwnx_hw, uint8_t vif_idx, uint32_t reqid);
+#endif
 
 #ifdef CONFIG_RWNX_RADAR
 int cfgrwnx_send_cac_event(struct rwnx_vif *rwnx_vif, struct mac_chan_op *chanop,

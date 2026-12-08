@@ -1038,9 +1038,6 @@ void btdrv_start_bt(void)
 #ifndef BT_PLD_SIMU
     btdrv_ins_patch_init();
 #endif
-#ifdef BTC_ROM_RAM_BASE
-    bt_drv_reg_op_set_sram_offset(BTC_ROM_RAM_BASE - SRAM_BASE_ADDR);
-#endif
 #endif
 #ifdef BTC_CPUDUMP_BASE
     btdrv_cpudump_clk_enable();

@@ -43,6 +43,12 @@ struct rwnx_hw *rwnx_hw_get(void);
 struct rwnx_sta *rwnx_get_sta(struct rwnx_hw *rwnx_hw, const u8 *mac_addr);
 
 struct mac_chan_def *rwnx_chan_get(struct rwnx_hw *rwnx_hw, int freq);
+/*
+ * Convert a linear channel index (same scheme as rwnx_freq_to_idx(), bands in
+ * PHY_BAND_2G4->5G->6G order, NULL bands skipped) into the channel center
+ * frequency in MHz, or 0 if idx is negative or out of the enabled range.
+ */
+u16 rwnx_idx_to_freq(struct rwnx_hw *rwnx_hw, int idx);
 u8 rwnx_get_chan_flags(struct rwnx_hw *rwnx_hw, u16 freq);
 u8 rwnx_freq_to_chan(u16 freq);
 u16 rwnx_chan_to_freq(u8 chan, enum mac_chan_band band);
@@ -57,8 +63,11 @@ void rwnx_external_auth_enable(struct rwnx_vif *vif);
 void rwnx_external_auth_disable(struct rwnx_vif *vif);
 
 const u8 *rwnx80211_find_ie(u8 eid, const u8 *ies, int len);
+const u8 *rwnx80211_find_ext_ie(u8 ext_eid, const u8 *ies, int len);
+const u8 *rwnx80211_find_oui_ie(u32 oui_type, const u8 *ies, int len);
+const u8 *rwnx80211_find_p2p_attr(u8 attr_id, const u8 *attr, int len);
 
-int rwnx_set_country_code(struct rwnx_hw *rwnx_hw, char *country_code);
+bool rwnx_vif_is_sta_aux(struct rwnx_vif *vif);
 
 /*********************************************************************
  * Management Operations
@@ -164,6 +173,8 @@ int rwnx_switch_channel_bypass_csa(struct rwnx_hw *rwnx_hw, struct rwnx_vif *rwn
 int rwnx_ap_change_beaconing(struct rwnx_hw *rwnx_hw, struct rwnx_vif *rwnx_vif, bool bcn_enable);
 int rwnx_set_tsf_sw_update(struct rwnx_hw *rwnx_hw, u8 enable);
 int rwnx_set_hw_bssid(struct rwnx_hw *rwnx_hw, u8 *bssid);
+
+int rwnx_set_country_code(struct rwnx_hw *rwnx_hw, char *country_code);
 
 /*********************************************************************
  * Device/Interface Operations

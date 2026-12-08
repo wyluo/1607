@@ -20,8 +20,8 @@
 #define FSEC_PER_SEC    1000000000000000LL
 #endif
 
-#define before_nettime(t) (t < NET_TICKS)
-#define after_nettime(t)  (t > NET_TICKS)
+#define before_nettime(t) ((long)((t) - (NET_TICKS)) < 0)
+#define after_nettime(t)  ((long)((NET_TICKS) - (t)) < 0)
 
 static inline unsigned int gettime_seconds(void)
 {

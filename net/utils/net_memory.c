@@ -870,7 +870,7 @@ void *__wrap__malloc_r(void *reent, size_t nbytes)
     return nts_malloc(nbytes);
 }
 
-void __wrap__free_r(struct _reent *reent, void *aptr)
+void __wrap__free_r(void *reent, void *aptr)
 {
     if (aptr == NULL) {
         return;
@@ -889,7 +889,7 @@ void *__wrap_calloc(size_t count, size_t size)
     return nts_calloc(count, size);
 }
 
-void *__wrap__calloc_r(struct _reent *reent, size_t nitems, size_t size)
+void *__wrap__calloc_r(void *reent, size_t nitems, size_t size)
 {
     void *ptr = NULL;
 

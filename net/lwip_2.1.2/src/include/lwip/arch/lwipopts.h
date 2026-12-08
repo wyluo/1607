@@ -492,10 +492,6 @@ The STM32F107 allows computing and verifying the IP, UDP, TCP and ICMP checksums
  */
 #define LWIP_NET_STATUS					0
 /**
- * LWIP_PBUF_NEW_API==1: bes add new PBUF api
- */
-#define LWIP_PBUF_NEW_API				0
-/**
  * LWIP_PBUF_NEW_MEMCPY==1: bes add for PBUF use mymemcpy
  */
 #define LWIP_PBUF_NEW_MEMCPY			1

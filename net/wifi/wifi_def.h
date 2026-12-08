@@ -21,7 +21,11 @@
 extern "C" {
 #endif
 #include "plat_addr_map.h"
+//FIXME: Should not use chip-specific wifi_def header file.
+//Move chip-specific definitions to platform/drivers/wifi/bestXXXX.
+#if (WIFI_STACK_VER == 1)
 #include CHIP_SPECIFIC_HDR(wifi_def)
+#endif
 
 /*
  * TYPE and STRUCT DEFINITIONS
@@ -53,9 +57,11 @@ enum ENUM_WIFI_BAND_WIDTH {
 };
 
 enum ENUM_WIFI_PROTOCOL {
-    PROTOCOL_HT,               /* HT */
-    PROTOCOL_VHT,              /* VHT */
-    PROTOCOL_HE,               /* HE */
+    PROTOCOL_LEGACY,           /* 802.11a/b/g, non-HT */
+    PROTOCOL_HT,               /* 802.11n, HT */
+    PROTOCOL_VHT,              /* 802.11ac, VHT */
+    PROTOCOL_HE,               /* 802.11ax, HE */
+    PROTOCOL_EHT,              /* 802.11be, EHT */
 };
 
 /// Cipher suites

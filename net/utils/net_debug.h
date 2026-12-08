@@ -93,9 +93,9 @@ extern int g_wifi_log_level;
 
 #define BUILD_BUG_ON(condition)
 
-#define BUG()
-
 #define BUG_ON(cond)  ASSERT(!(cond), "ASSERT:%s line:%d", __func__, __LINE__)
+
+#define BUG() BUG_ON(1)
 
 #define NET_ASSERT(cond, ...)  ASSERT(cond, "NET ASSERT:%s %d", __func__, __LINE__)
 
@@ -154,12 +154,23 @@ static inline const char *TR_IPV4(uint32_t addr)
     return addr_str;
 }
 
+static inline const char *TR_IPV6(const uint8_t *addr)
+{
+    static char addr_str[25];
+
+    snprintf(addr_str, sizeof(addr_str), "%x:%x:%x:x:x:x:x:x",
+             (addr[0] << 8) | addr[1], (addr[2] << 8) | addr[3],
+             (addr[4] << 8) | addr[5]);
+
+    return addr_str;
+}
+
 #else /* !SENSITIVE_LOG_HIDE */
 
 #define TR_MAC2STR(a)  MAC2STR(a)
 #define TR_MACSTR      MACSTR
 #define TR_PASSWD(k)   k
-#define TR_IPV4(a)     (char *)inet_ntoa(a)
+
 static inline const char *TR_SSID(const uint8_t *k, uint8_t len)
 {
     static char ssid_buf[SSID_MAX_LEN + 1] = {0};
@@ -167,6 +178,48 @@ static inline const char *TR_SSID(const uint8_t *k, uint8_t len)
     memcpy(ssid_buf, k, len);
     ssid_buf[len] = '\0';
     return ssid_buf;
+}
+
+static inline const char *TR_IPV4(uint32_t addr)
+{
+    static char addr_str[16];
+    int n = 0, len = 0;
+
+    for (; n < 4; n++) {
+        uint8_t temp = ((uint8_t *)(&addr))[n];
+        char num_str[4] = {0};
+        uint8_t num_len = 0;
+
+        do {
+            uint8_t rem = temp % (uint8_t)10;
+            temp /= (uint8_t)10;
+            num_str[num_len++] = '0' + rem;
+        } while (temp != 0);
+
+        while (num_len--) {
+            addr_str[len++] = num_str[num_len];
+        }
+        if (n != 3) {
+            addr_str[len++] = '.';
+        }
+    }
+
+    addr_str[len++] = '\0';
+
+    return addr_str;
+}
+
+static inline const char *TR_IPV6(const uint8_t *addr)
+{
+    static char addr_str[40];
+
+    snprintf(addr_str, sizeof(addr_str), "%x:%x:%x:%x:%x:%x:%x:%x",
+             (addr[0] << 8) | addr[1], (addr[2] << 8) | addr[3],
+             (addr[4] << 8) | addr[5], (addr[6] << 8) | addr[7],
+             (addr[8] << 8) | addr[9], (addr[10] << 8) | addr[11],
+             (addr[12] << 8) | addr[13], (addr[14] << 8) | addr[15]);
+
+    return addr_str;
 }
 
 #endif /* SENSITIVE_LOG_HIDE */

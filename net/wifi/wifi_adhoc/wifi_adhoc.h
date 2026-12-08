@@ -41,8 +41,8 @@ extern "C" {
 #define ADHOC_BCN_LEN                 (25)
 #define ADHOC_BCN_MAX_LEN             (ADHOC_BCN_LEN + ADHOC_BCN_IE_MAX_LEN)
 
-#define ADHOC_TX_FLAG_NO_ACK  (1<<0)
-#define ADHOC_TX_FLAG_TRIGGER_BCN  (1<<1)
+#define ADHOC_TX_FLAG_NO_ACK          (1<<0)
+#define ADHOC_TX_FLAG_TRIGGER_BCN     (1<<1)
 
 struct tx_infos {
     uint64_t timestamp;
@@ -120,6 +120,13 @@ enum param_type {
     TX_MCS,
     RX_MCS,
     BA_WIN_SIZE,
+};
+
+enum afh_detect_mode {
+    AFH_DETECT_STOP = 0,                    /* stop detect */
+    AFH_DETECT_TX_IDLE_TRIGGER,             /* TX done trigger AFH detect */
+    AFH_DETECT_SCAN_ALL_CONTINUOUS,         /* Scan all given channels in one pass */
+    AFH_DETECT_MAX,
 };
 
 struct local_capa {
@@ -217,6 +224,43 @@ struct adhoc_switch_target {
 struct adhoc_switch_target_list {
     u8 num;
     struct adhoc_switch_target targets[WIFI_MAX_CHAN_SWITCH_NUM];
+};
+
+struct afh_detect_param {
+    u8 mode;               // Channel detection mode, see enum afh_detect_mode
+    u8 user_process_result;// User process origin detect result
+    u8 detect_counter;     // Channel detection counter, 255 stand for detect forever
+    u32 detect_interval;   // Channel detection interval in us
+    u32 detect_time;       // Per channel detection time in us
+    u64 start_time;        // Channel detection start time in us
+    u32 selected_channel;  // Target filter channel selected by the user, bit map, 2g4 or 5g
+                           // 2g4:channel 1~13 --> [1,2,3,4,5,6,7,8,9,10,11,12,13]
+                           // 5g: 1~28 -->
+                           // [36,  40,  44,  48,  52,  56,  60,  64, 100, 104, 108, 112, 116, 120,
+                           //  124, 128, 132, 136, 140, 144, 149, 153, 157, 161, 165, 169, 173, 177]
+    u8 diff_th;            // Threshold of RSSI max-min difference in data preprocessing
+    u8 max_acp;            // Difference between channel RSSI and maximum RSSI in data preprocessing
+    u8 beta;               // Used to smooth the calculation of interference distribution.
+    u8 target_ch_num;      // Number of non-overlapping channels desired by the user for selecting
+};
+
+/*
+ * Per-frame header prepended to every burst-tx buffer that is carried by
+ * the burst transmit path (see rwnx_burst_tx_start()).
+ *
+ * @dst_mac:     destination mac address
+ * @src_mac:     source mac address
+ * @payload_len: length in bytes of the payload that follows this header
+ * @tid:         TID used to select the TXQ for the frame
+ * @rate_info:   rate-control word, bit layout is identical to
+ *               union rwnx_rate_ctrl_info.value (see hal_desc.h)
+ */
+struct burst_tx_info {
+    u8  dst_mac[ETH_ALEN];
+    u8  src_mac[ETH_ALEN];
+    u16 payload_len;
+    u8  tid;
+    u32 rate_info;
 };
 
 /**
@@ -365,11 +409,15 @@ u64 adhoc_tsf_get(void);
  * @security: security policy, wpa/wpa2/wpa-wpa2..., see BWIFI_SEC_TYPE_T
  * @passwd: password
  * @ssid: ssid
+ * @hidden: Whether to ignore broadcast SSID
+ *          0 = broadcast ssid;
+ *          1 = hide ssid with zero length;
+ *          2 = hide ssid with zero contents
  *
  * @returns: see enum adhoc_status_code
 */
 u8 adhoc_start(u8 channel_id, enum bandwidth_type bandwidth, bool is_6ghz, bool bcn,
-               BWIFI_SEC_TYPE_T security, char *passwd, char *ssid);
+               BWIFI_SEC_TYPE_T security, char *passwd, char *ssid, uint8_t hidden);
 
 /**
  * adhoc_stop - Stop adhoc
@@ -443,6 +491,25 @@ typedef void (*adhoc_bcn_q_tx_done_handler)(uint32_t tx_retry_cnt, uint32_t tx_a
 typedef void (*adhoc_tx_data_frame_ack_handler)(void *arg);
 
 typedef void (*adhoc_tx_pktloss_info_handler)(u8 vif_idx, u8 *addr, u32 tx_cont_fail_pkts);
+
+/**
+ * adhoc_afh_candidate_ch_result_handler - Callback for AFH (Adaptive Frequency Hopping)
+ *                                         candidate channel detection results.
+ *
+ * This handler is invoked when the AFH channel detection completes, providing
+ * the list of candidate channels along with their RSSI measurements.
+ *
+ * If process by WiFi driver, the following parameters are matter.
+ * @ch_cnt:    Number of candidate channels the AFH scan found.
+ * @ch_list:   Pointer to the array of candidate channel numbers (length = ch_cnt).
+ *
+ * If processed by user, the following parameters are not matter.
+ * @avg_rssi:  Pointer to the array of average RSSI values for each channel (dBm).
+ * @sm_rssi:   Pointer to the array of smoothed RSSI values for each channel (dBm).
+ * @rssi_len:  Length of the RSSI arrays (equals AFH_MAX_CHANNELS).
+ */
+typedef void (*adhoc_afh_candidate_ch_result_handler)(u8 ch_cnt, u16 *ch_list,
+                                                      s32 *avg_rssi, s16 *sm_rssi, int rssi_len);
 
 /**
  * adhoc_recv_cb_register - Register the data recive callback function
@@ -544,6 +611,16 @@ int adhoc_tx_data_frame_ack_cb_register(adhoc_tx_data_frame_ack_handler cb);
 int adhoc_tx_pktloss_info_cb_register(adhoc_tx_pktloss_info_handler cb);
 
 /**
+ * adhoc_afh_candidate_ch_cb_register - Register AFH candidate channel callback
+ *
+ * @cb: receive callback function pointer
+ *
+ * @returns: 0 on success, others on fail
+ *
+*/
+int adhoc_afh_candidate_ch_cb_register(adhoc_afh_candidate_ch_result_handler cb);
+
+/**
  * adhoc_xmit - Transmit data in normal
  *
  * @dest: destination mac address
@@ -568,6 +645,8 @@ int adhoc_xmit(const u8 *dest, const u8 *source, const u8 *data, int data_len);
  * @data_len: data length
  *
  * @returns: 0 on success, others on fail
+ *
+ * @Notes: Only support in adhoc_start(param bcn=0 mode)
  *
 */
 int adhoc_xmit_sync(u64 timestamp, const u8 *dest, const u8 *source,
@@ -604,7 +683,7 @@ void adhoc_fhss_tx(u64 timestamp, const u8 *dest, const u8 *source,
 void adhoc_fhss_bcn_tx(u64 timestamp, u8 fhss_tx_cnt, struct adhoc_fhss_tx_info *fhss_tx_info);
 
 /**
- * adhoc_xmit_sync_set_rates - fix rate
+ * adhoc_xmit_sync_set_rates - fix rate ( (Used for adhoc_xmit_sync API))
  *
  * @retry_cnt: retry_cnt
  * @rates: an array with retry_cnt size.
@@ -622,9 +701,9 @@ void adhoc_xmit_sync_set_rates(u8 retry_cnt, u32 *rates);
 void adhoc_set_tx_ack_mode(bool no_ack);
 
 /**
- * adhoc_trigger_bcn
+ * adhoc_trigger_bcn: trigger send beacon frame
  *
- * @no_ack: TRUE:no excepted ack; FALSE:normal ack
+ * @timestamp: expect beacon transmit time
  *
 */
 int adhoc_trigger_bcn(u64 timestamp);
@@ -654,7 +733,7 @@ int adhoc_bcn_ie_update(const u8 *ie, u32 ie_len);
 int adhoc_freq_hop_cfg(u8 *ch_array, u8 ch_num, u32 start_time, u32 period);
 
 /**
- * adhoc_tx_cfg - Config some tx parameters
+ * adhoc_tx_cfg - Config some tx parameters (Used for adhoc_xmit API)
  *
  * @cfg_id: the id of config data
     0 - fix rate retry count
@@ -788,6 +867,30 @@ int adhoc_harq_xmit(const u8 *dest, const u8 *source, const u8 *data, int data_l
 */
 int adhoc_xmit_data_ctrl(struct tx_data_frame_ctrl *tx_ctrl);
 #endif
+
+/**
+ * adhoc_afh_channel_detect - Detect given channels' RSSI
+ *      Detect result will report by cb register by user.
+ *
+ * @band: detect band
+ * @param: detect params, reference to struct afh_detect_param
+ *
+ * @returns: 0 on success to set/start detect, others on fail
+ *
+*/
+int adhoc_afh_channel_detect(u8 band, struct afh_detect_param *param);
+
+/**
+ * adhoc_burst_xmit - Transmit burst data, max 128 packets
+ * @tx_buf_list: list of net_buf_struct
+ * @timestamp: expect transmit time
+ *
+ * Each net buffer payload shall start with struct burst_tx_info, followed by the frame data.
+ *
+ * @returns: 0 on success, others on fail
+ *
+*/
+int adhoc_burst_xmit(struct qlist *tx_buf_list, u64 timestamp);
 
 #ifdef __cplusplus
 }

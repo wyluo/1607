@@ -19,7 +19,6 @@
 #include "string.h"
 #include "stdio.h"
 #include "cmsis_os2.h"
-#include "list.h"
 #include "bwifi_hal.h"
 #include "factory_section.h"
 #include "hal_bootmode.h"

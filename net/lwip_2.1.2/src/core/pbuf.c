@@ -188,44 +188,6 @@ pbuf_init_alloced_pbuf(struct pbuf *p, void *payload, u16_t tot_len, u16_t len, 
   p->if_idx = NETIF_NO_INDEX;
 }
 
-#if LWIP_PBUF_NEW_API
-#include "skbuff.h"
-struct pbuf *low_level_input(struct netif *netif, void *p_buf,int size);
-struct pbuf* skbuff_to_pbuf(struct sk_buff* skb)
-{
-	struct pbuf* p;
-
-	//printk("bes_flag:%u.\n", skb->bes_flag);
-	/* skb has both sram head and psram payload */
-	if(skb->bes_flag == 3)
-	{
-		
-		WARN_ON((skb->data - skb->head) < (SIZEOF_STRUCT_PBUF + ETH_PAD_SIZE));
-		
-		p = (struct pbuf*)(skb->head - 4);
-		p->type_internal = (u8_t)PBUF_RAM;
-		p->payload = (void *)(((u8_t *)skb->mac_header) - ETH_PAD_SIZE);
-		WARN_ON((uint32)p->payload % 4);
-			
-		p->len = p->tot_len = skb->len + 16;
-		p->next = NULL;
-		//p->type_internal = PBUF_RAM;
-		
-		/* set reference count */
-		p->ref = 1;
-		/* set flags */
-		p->flags = 0;
-		
-		skb->bes_flag = 4;
-	}else
-	{
-		p = low_level_input(NULL, skb, skb->len + 14);
-	}
-	
-	return p;
-}
-#endif
-
 /**
  * @ingroup pbuf
  * Allocates a pbuf of the given type (possibly a chain for PBUF_POOL type).

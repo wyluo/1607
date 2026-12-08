@@ -1,7 +1,6 @@
 #!/bin/bash
 # ============================================================================
-# build_1702_cmd_19.sh : E26Lite style feature-set build for best1702_ibrt
-# 基于	build_1702_cmd_base.sh，显式传参风格：所有功能默认关闭，开启什么必须在命令行传入：
+# build_1702_cmd_19.sh : feature-set build for best1702_ibrt
 #   1. 基础 TWS(IBRT) + 蓝牙 1 拖 2 (固定 BT_DEVICE_NUM=3)
 #   2. BLE / SPP / BT GATT (BLE=1, GATT_OVER_BR_EDR=1, SPP 栈默认编入)
 #   3. 通话算法 mic 可配置 (enc=1mic / enc=2mic，不传不开 ENC)

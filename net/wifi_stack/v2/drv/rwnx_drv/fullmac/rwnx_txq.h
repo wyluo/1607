@@ -61,7 +61,7 @@
  */
 #define NX_NB_TID_PER_STA 8
 #define NX_NB_TXQ_PER_STA (NX_NB_TID_PER_STA + 1)
-#if WIFI_NAN_SUPPORT
+#ifdef WIFI_NAN_SUPPORT
 #define NX_NB_TXQ_PER_VIF 5
 #else
 #define NX_NB_TXQ_PER_VIF 2
@@ -77,7 +77,7 @@
                              (NX_VIRT_DEV_MAX * NX_NB_TXQ_PER_VIF))
 #define NX_BCMC_TXQ_TYPE 0
 #define NX_UNK_TXQ_TYPE  1
-#if WIFI_NAN_SUPPORT
+#ifdef WIFI_NAN_SUPPORT
 #define NX_NAN_SYNC_BEACON_TXQ_TYPE 2
 #define NX_NAN_SYNC_BCAST_TXQ_TYPE  3
 #define NX_NAN_ACTION_TXQ_TYPE      4
@@ -91,8 +91,8 @@
 
 #define NX_TXQ_INITIAL_CREDITS 4
 
-#define RWNX_TXQ_CLEANUP_INTERVAL (10 * NET_HZ) //10s in NET_TICKS
-#define RWNX_TXQ_MAX_QUEUE_JIFFIES (20 * NET_HZ)
+#define RWNX_TXQ_CLEANUP_INTERVAL (10 * NET_HZ) //10s
+#define RWNX_TXQ_MAX_QUEUE_TIME   (20 * NET_HZ) //20s
 
 /**
  * TXQ tid sorted by decreasing priority

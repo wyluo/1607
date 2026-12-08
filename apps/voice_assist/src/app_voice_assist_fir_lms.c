@@ -1552,6 +1552,16 @@ int32_t voice_assist_anc_ff_fir_lms_process(process_frame_data_t *buf, EventCont
 #endif
         res[i] = anc_ff_fir_lms_process(fir_st[i], mic_data, FIR_BLOCK_SIZE, ctx->stage, event_control, AUD_CHANNEL_MAP_CH0 << i);
     }
+
+    bool convergent_flag = true;
+    for (uint32_t i = 0; i < FIR_CHANNEL_NUM; i++) {
+        if (res[i] != ANC_FF_FIR_LMS_RES_CONVERGENT) {
+            convergent_flag = false;
+            break;
+        }
+    }
+    event_detection_set_convergent_flag(event_st, convergent_flag);
+
 // TRACE(0,"------------ff_fir--------%d us",FAST_TICKS_TO_US(hal_fast_sys_timer_get() - start_time2));
 #if defined(FIR_ADAPT_ANC_DSP)
     // mcpp_srv_ff_fir_process_done();

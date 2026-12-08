@@ -59,7 +59,7 @@ int wifi_p2p_cmd_peer(char *mac, char *buf, int len)
 
     ret = snprintf(cmd_buf, sizeof(cmd_buf), "P2P_PEER %s", mac);
     if (ret < 0 || ret >= sizeof(cmd_buf))
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
     return BWIFI_HAL_API_CALL(p2p_cmd, (uint8_t *)cmd_buf, strlen(cmd_buf), buf, &len);
 }
 
@@ -79,7 +79,7 @@ int wifi_p2p_cmd_wps_cancel(char *p2p_dev_addr)
 int wifi_p2p_cmd_wps_pbc(char *p2p_dev_addr)
 {
     char cmd_buf[64] = { 0 };
-    int ret = WIFI_P2P_R_OK;
+    int ret = BWIFI_R_OK;
 
     wifi_p2p_cmd_wps_cancel(NULL);
 
@@ -88,7 +88,7 @@ int wifi_p2p_cmd_wps_pbc(char *p2p_dev_addr)
     else
         ret = snprintf(cmd_buf, sizeof(cmd_buf), "WPS_PBC %s", p2p_dev_addr);
     if (ret < 0 || ret >= sizeof(cmd_buf))
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
 
     return BWIFI_HAL_API_CALL(p2p_cmd, (uint8_t *)cmd_buf, strlen(cmd_buf), NULL, NULL);
 }
@@ -96,10 +96,10 @@ int wifi_p2p_cmd_wps_pbc(char *p2p_dev_addr)
 int wifi_p2p_cmd_wps_pin(char *p2p_dev_addr, char *pin)
 {
     char cmd_buf[64] = { 0 };
-    int ret = WIFI_P2P_R_OK;
+    int ret = BWIFI_R_OK;
 
     if (!pin)
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
 
     wifi_p2p_cmd_wps_cancel(NULL);
 
@@ -108,7 +108,7 @@ int wifi_p2p_cmd_wps_pin(char *p2p_dev_addr, char *pin)
     else
         ret = snprintf(cmd_buf, sizeof(cmd_buf), "WPS_PIN %s %s", p2p_dev_addr, pin);
     if (ret < 0 || ret >= sizeof(cmd_buf))
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
 
     return BWIFI_HAL_API_CALL(p2p_cmd, (uint8_t *)cmd_buf, strlen(cmd_buf), NULL, NULL);
 }
@@ -123,7 +123,7 @@ int wifi_p2p_cmd_find(char *find_params)
     else
         ret = snprintf(cmd_buf, sizeof(cmd_buf), "P2P_FIND %s", find_params);
     if (ret < 0 || ret >= sizeof(cmd_buf))
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
 
     return BWIFI_HAL_API_CALL(p2p_cmd, (uint8_t *)cmd_buf, strlen(cmd_buf), NULL, NULL);
 }
@@ -139,7 +139,7 @@ int wifi_p2p_cmd_listen(int time)
         ret = snprintf(cmd_buf, sizeof(cmd_buf), "P2P_LISTEN");
     }
     if (ret < 0 || ret >= sizeof(cmd_buf))
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
 
     return BWIFI_HAL_API_CALL(p2p_cmd, (uint8_t *)cmd_buf, strlen(cmd_buf), NULL, NULL);
 }
@@ -150,12 +150,12 @@ int wifi_p2p_cmd_remove_client(u8 *mac)
     int ret;
     u8 zero[6] = { 0 };
     if (mac == NULL || memcmp(zero, mac, 6) == 0) {
-        return WIFI_P2P_R_STATUS_ERROR;
+        return BWIFI_R_STATUS_ERROR;
     }
 
     ret = snprintf(cmd_buf, sizeof(cmd_buf), "P2P_REMOVE_CLIENT "MACSTR, MAC2STR(mac));
     if (ret < 0 || ret >= sizeof(cmd_buf))
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
 
     return BWIFI_HAL_API_CALL(p2p_cmd, (uint8_t *)cmd_buf, strlen(cmd_buf), NULL, NULL);
 }
@@ -179,7 +179,7 @@ int wifi_p2p_cmd_group_add(char *cmd)
 
     ret = snprintf(cmd_buf, sizeof(cmd_buf), "P2P_GROUP_ADD %s", cmd);
     if (ret < 0 || ret >= sizeof(cmd_buf))
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
 
     return BWIFI_HAL_API_CALL(p2p_cmd, (uint8_t *)cmd_buf, strlen(cmd_buf), NULL, NULL);
 }
@@ -191,10 +191,10 @@ int wifi_p2p_cmd_group_remove(char *cmd)
 
     ret = snprintf(cmd_buf, sizeof(cmd_buf), "P2P_GROUP_REMOVE %s", cmd);
     if (ret < 0 || ret >= sizeof(cmd_buf))
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
 
     ret = BWIFI_HAL_API_CALL(p2p_cmd, (uint8_t *)cmd_buf, strlen(cmd_buf), NULL, NULL);
-    return ret ? WIFI_P2P_R_COMMON_FAIL : WIFI_P2P_R_OK;
+    return ret ? BWIFI_R_COMMON_FAIL : BWIFI_R_OK;
 }
 
 int wifi_p2p_cmd_set_persistent_apinfo(char *ssid, char *psk)
@@ -204,16 +204,16 @@ int wifi_p2p_cmd_set_persistent_apinfo(char *ssid, char *psk)
 
     ret = snprintf(cmd_buf, sizeof(cmd_buf), "P2P_SET fix_passphrase %s", psk);
     if (ret < 0 || ret >= sizeof(cmd_buf))
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
 
     ret = BWIFI_HAL_API_CALL(p2p_cmd, (uint8_t *)cmd_buf, strlen(cmd_buf), NULL, NULL);
-    if (ret == WIFI_P2P_R_COMMON_FAIL) {
+    if (ret == BWIFI_R_COMMON_FAIL) {
         return ret;
     }
 
     ret = snprintf(cmd_buf, sizeof(cmd_buf), "P2P_SET fix_ssid %s", ssid);
     if (ret < 0 || ret >= sizeof(cmd_buf))
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
 
     return BWIFI_HAL_API_CALL(p2p_cmd, (uint8_t *)cmd_buf, strlen(cmd_buf), NULL, NULL);
 }
@@ -236,16 +236,16 @@ int wifi_p2p_cmd_set_listen_ch(int reg_class, int listen_ch)
     if (reg_class == 0 || reg_class == 81) {
         reg_class = 81;
     } else {
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
     }
 
     if (listen_ch < 0 || listen_ch > 180) {
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
     }
 
     ret = snprintf(cmd_buf, sizeof(cmd_buf), "P2P_SET listen_channel %d %d", listen_ch, reg_class);
     if (ret < 0 || ret >= sizeof(cmd_buf))
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
     return BWIFI_HAL_API_CALL(p2p_cmd, (uint8_t *)cmd_buf, strlen(cmd_buf), NULL, NULL);
 }
 
@@ -257,15 +257,15 @@ int wifi_p2p_cmd_set_op_ch(int reg_class, int op_ch)
     if (reg_class == 0 || reg_class == 81) {
         reg_class = 81;
     } else {
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
     }
 
     if (op_ch < 0 || op_ch > 180) {
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
     }
     ret = snprintf(cmd_buf, sizeof(cmd_buf), "P2P_SET override_pref_op_chan %d:%d", reg_class, op_ch);
     if (ret < 0 || ret >= sizeof(cmd_buf))
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
     return BWIFI_HAL_API_CALL(p2p_cmd, (uint8_t *)cmd_buf, strlen(cmd_buf), NULL, NULL);
 }
 
@@ -285,7 +285,7 @@ int wifi_p2p_cmd_set_wps_methods(int wps_methods)
 
     ret = snprintf(cmd_buf, sizeof(cmd_buf), "SET config_methods %s", config_methods);
     if (ret < 0 || ret >= sizeof(cmd_buf))
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
 
     return BWIFI_HAL_API_CALL(p2p_cmd, (uint8_t *)cmd_buf, strlen(cmd_buf), NULL, NULL);
 }
@@ -297,7 +297,7 @@ int wifi_p2p_cmd_set_ssid_postfix(char *ssid_postfix)
     int ret = snprintf(cmd_buf, sizeof(cmd_buf), "P2P_SET ssid_postfix %s", ssid_postfix);
 
     if (ret < 0 || ret >= sizeof(cmd_buf))
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
 
     return BWIFI_HAL_API_CALL(p2p_cmd, (uint8_t *)cmd_buf, strlen(cmd_buf), NULL, NULL);
 }
@@ -310,7 +310,7 @@ int wifi_p2p_cmd_connect(char *cmd)
 
     ret = snprintf(cmd_buf, sizeof(cmd_buf), "P2P_CONNECT %s", cmd);
     if (ret < 0 || ret >= sizeof(cmd_buf))
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
 
     return BWIFI_HAL_API_CALL(p2p_cmd, (uint8_t *)cmd_buf, strlen(cmd_buf), NULL, NULL);
 }
@@ -322,7 +322,7 @@ int wifi_p2p_cmd_invite(char *cmd)
 
     ret = snprintf(cmd_buf, sizeof(cmd_buf), "P2P_INVITE %s", cmd);
     if (ret < 0 || ret >= sizeof(cmd_buf))
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
 
     return BWIFI_HAL_API_CALL(p2p_cmd, (uint8_t *)cmd_buf, strlen(cmd_buf), NULL, NULL);
 }
@@ -427,7 +427,7 @@ int wifi_p2p_cmd_set_2g4_ht40(int ht40)
     int ret = snprintf(cmd_buf, sizeof(cmd_buf), "SET p2p_ht40_2g4 %d", ht40);
 
     if (ret < 0 || ret >= sizeof(cmd_buf))
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
 
     return BWIFI_HAL_API_CALL(p2p_cmd, (uint8_t *)cmd_buf, strlen(cmd_buf), NULL, NULL);
 }
@@ -438,7 +438,7 @@ int wifi_p2p_cmd_set_go_ht40(int ht40)
     int ret = snprintf(cmd_buf, sizeof(cmd_buf), "SET p2p_go_ht40 %d", ht40);
 
     if (ret < 0 || ret >= sizeof(cmd_buf))
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
 
     return BWIFI_HAL_API_CALL(p2p_cmd, (uint8_t *)cmd_buf, strlen(cmd_buf), NULL, NULL);
 }
@@ -449,7 +449,7 @@ int wifi_p2p_cmd_set_go_vht(int ht40)
     int ret = snprintf(cmd_buf, sizeof(cmd_buf), "SET p2p_go_vht %d", ht40);
 
     if (ret < 0 || ret >= sizeof(cmd_buf))
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
 
     return BWIFI_HAL_API_CALL(p2p_cmd, (uint8_t *)cmd_buf, strlen(cmd_buf), NULL, NULL);
 }
@@ -460,7 +460,7 @@ int wifi_p2p_cmd_set_wildcard_ssid(char *ssid)
     int ret = snprintf(cmd_buf, sizeof(cmd_buf), "P2P_SET wildcard_ssid %s", ssid);
 
     if (ret < 0 || ret >= sizeof(cmd_buf))
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
 
     return BWIFI_HAL_API_CALL(p2p_cmd, (uint8_t *)cmd_buf, strlen(cmd_buf), NULL, NULL);
 }
@@ -471,7 +471,7 @@ int wifi_p2p_cmd_set_p2p_name(char *p2p_name)
     int ret = snprintf(cmd_buf, sizeof(cmd_buf), "SET device_name %s", p2p_name);
 
     if (ret < 0 || ret >= sizeof(cmd_buf))
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
 
     return BWIFI_HAL_API_CALL(p2p_cmd, (uint8_t *)cmd_buf, strlen(cmd_buf), NULL, NULL);
 }
@@ -482,7 +482,7 @@ int wifi_p2p_cmd_set_model_name(char *model_name)
     int ret = snprintf(cmd_buf, sizeof(cmd_buf), "SET model_name %s", model_name);
 
     if (ret < 0 || ret >= sizeof(cmd_buf))
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
 
     return BWIFI_HAL_API_CALL(p2p_cmd, (uint8_t *)cmd_buf, strlen(cmd_buf), NULL, NULL);
 }
@@ -492,16 +492,16 @@ int wifi_p2p_cmd_set_device_type(const char *device_type)
     char cmd_buf[80] = { 0 };
 
     if (!device_type) {
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
     }
 
     if (!strchr(device_type, '-')) {
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
     }
 
     int ret = snprintf(cmd_buf, sizeof(cmd_buf), "SET device_type %s", device_type);
     if (ret < 0 || ret >= sizeof(cmd_buf))
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
 
     return BWIFI_HAL_API_CALL(p2p_cmd, (uint8_t *)cmd_buf, strlen(cmd_buf), NULL, NULL);
 }
@@ -511,16 +511,16 @@ int wifi_p2p_cmd_set_sec_device_type(const char *sec_device_type)
     char cmd_buf[80] = { 0 };
 
     if (!sec_device_type) {
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
     }
 
     if (!strchr(sec_device_type, '-')) {
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
     }
 
     int ret = snprintf(cmd_buf, sizeof(cmd_buf), "SET sec_device_type %s", sec_device_type);
     if (ret < 0 || ret >= sizeof(cmd_buf))
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
 
     return BWIFI_HAL_API_CALL(p2p_cmd, (uint8_t *)cmd_buf, strlen(cmd_buf), NULL, NULL);
 }
@@ -537,7 +537,7 @@ int wifi_p2p_cmd_ext_connect(u8 *peer, int freq, int go_intent, int method, int 
 
     ret = snprintf(cmd, end - pos, MACSTR, MAC2STR(peer));
     if (ret < 0 || ret >= (end - pos))
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
     pos += ret;
 
     if (method & WIFI_P2P_DEV_PW_PUSHBUTTON) {
@@ -546,11 +546,11 @@ int wifi_p2p_cmd_ext_connect(u8 *peer, int freq, int go_intent, int method, int 
     } else if (method & WIFI_P2P_DEV_PW_PIN) {
         ret = snprintf(pos, end - pos, " %s", wifi_p2p_cfg_get_wps_pin());
         if (ret < 0 || ret >= (end - pos))
-            return WIFI_P2P_R_INVALID_ARG;
+            return BWIFI_R_INVALID_ARG;
         pos += ret;
     } else {
         WIFI_P2P_TRACE("%s error, only support wps pbc\n", __func__);
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
     }
 
     if (join) {
@@ -564,14 +564,14 @@ int wifi_p2p_cmd_ext_connect(u8 *peer, int freq, int go_intent, int method, int 
     }
     ret = snprintf(pos, end - pos, " go_intent=%d", go_intent);
     if (ret < 0 || ret >= (end - pos))
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
     pos += ret;
 
 
     if (freq != 0) {
         ret = snprintf(pos, end - pos, " freq=%d", freq);
         if (ret < 0 || ret >= (end - pos))
-            return WIFI_P2P_R_INVALID_ARG;
+            return BWIFI_R_INVALID_ARG;
         pos += ret;
     }
 
@@ -590,23 +590,23 @@ int wifi_p2p_cmd_reinvoke(int nid, u8 *peer, int freq)
 
     if (nid <= 0) {
         WIFI_P2P_TRACE("%s nid %d error\n", __func__, nid);
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
     }
 
     ret = snprintf(pos, end - pos, "persistent=%d", nid);
     if (ret < 0 || ret >= (end - pos))
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
     pos += ret;
 
     ret = snprintf(pos, end - pos, " peer=" MACSTR, MAC2STR(peer));
     if (ret < 0 || ret >= (end - pos))
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
     pos += ret;
 
     if (freq != 0) {
         ret = snprintf(pos, end - pos, " freq=%d", freq);
         if (ret < 0 || ret >= (end - pos))
-            return WIFI_P2P_R_INVALID_ARG;
+            return BWIFI_R_INVALID_ARG;
         pos += ret;
     }
 
@@ -621,9 +621,9 @@ int wifi_p2p_cmd_reconnect(void)
 
     ret = BWIFI_HAL_API_CALL(p2p_cmd, (uint8_t *)cmd_buf, strlen(cmd_buf), NULL, NULL);
 
-    return ret ? WIFI_P2P_R_CONN_FAIL : WIFI_P2P_R_OK;
+    return ret ? BWIFI_R_CONN_FAIL : BWIFI_R_OK;
 #else
-    return WIFI_P2P_R_CONN_FAIL;
+    return BWIFI_R_CONN_FAIL;
 #endif
 }
 
@@ -634,7 +634,7 @@ int wifi_p2p_cmd_disable_ip_addr_req(void)
 
     return BWIFI_HAL_API_CALL(p2p_cmd, (uint8_t *)cmd_buf, strlen(cmd_buf), NULL, NULL);
 #else
-    return WIFI_P2P_R_CONN_FAIL;
+    return BWIFI_R_CONN_FAIL;
 #endif
 }
 
@@ -650,11 +650,11 @@ int wifi_p2p_cmd_set_beacon_int(int bcn_int)
     char cmd_buf[32] = {0};
 
     if (bcn_int != P2P_GO_BCN_INT_100TU && bcn_int != P2P_GO_BCN_INT_200TU)
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
 
     int ret = snprintf(cmd_buf, sizeof(cmd_buf), "SET beacon_int %d", bcn_int);
     if (ret < 0 || ret >= sizeof(cmd_buf))
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
 
     return BWIFI_HAL_API_CALL(p2p_cmd, (uint8_t *)cmd_buf, strlen(cmd_buf), NULL, NULL);
 }
@@ -663,8 +663,8 @@ int wifi_p2p_cmd_init(void)
 {
     int i;
 
-    if (wifi_p2p_cmd_send_init() != WIFI_P2P_R_OK)
-        return WIFI_P2P_R_COMMON_FAIL;
+    if (wifi_p2p_cmd_send_init() != BWIFI_R_OK)
+        return BWIFI_R_COMMON_FAIL;
     wifi_p2p_cmd_set_wps_methods(wifi_p2p_cfg_get_wps_methods());
     wifi_p2p_cmd_set_listen_ch(81, wifi_p2p_cfg_get_listen_chan());
     wifi_p2p_cmd_set_op_ch(81, wifi_p2p_cfg_get_op_chan());
@@ -685,7 +685,7 @@ int wifi_p2p_cmd_init(void)
         wifi_p2p_cmd_set_sec_device_type(wifi_p2p_cfg_get_sec_device_type(i));
     }
 
-    return WIFI_P2P_R_OK;
+    return BWIFI_R_OK;
 }
 
 int wifi_p2p_cmd_deinit(void)

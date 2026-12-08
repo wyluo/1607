@@ -18,10 +18,11 @@
 
 #include "stdint.h"
 #include "stdbool.h"
+#include "stdio.h"
 
 #if !(defined(__NuttX__) && (WIFI_STACK_VER == 2))
 #ifndef htons
-#if CPU_ARCH_BIG_ENDIAN
+#ifdef CPU_ARCH_BIG_ENDIAN
 #define htons(x) ((uint16_t)(x))
 #define ntohs(x) ((uint16_t)(x))
 #define htonl(x) ((uint32_t)(x))
@@ -46,9 +47,14 @@
 #define SSID_MAX_LEN 32
 #endif
 
-static inline int net_is_zero_mac(const uint8_t *addr)
+static inline bool net_is_zero_mac(const uint8_t *addr)
 {
     return !(addr[0] | addr[1] | addr[2] | addr[3] | addr[4] | addr[5]);
+}
+
+static inline bool net_is_broadcast_mac(const uint8_t *addr)
+{
+    return (addr[0] & addr[1] & addr[2] & addr[3] & addr[4] & addr[5]) == 0xff;
 }
 
 static inline bool net_is_multicast_mac(const uint8_t *addr)

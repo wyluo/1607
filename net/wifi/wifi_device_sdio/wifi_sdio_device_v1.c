@@ -21,7 +21,6 @@
 #include "reg_sdio_device.h"
 #include "hal_sdio_device.h"
 #include "cmsis_os2.h"
-#include "list.h"
 #include "bwifi_interface.h"
 #include "wifi_rf_test_def.h"
 #include "wifi_drv.h"

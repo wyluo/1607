@@ -22,57 +22,16 @@
 #include "cmsis_os.h"
 #endif
 #include "wifi_def.h"
+#include "bwifi_common.h"
 #include "bwifi_hal.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-enum {
-    BWIFI_R_OK                  = 0,
-    BWIFI_R_COMMON_FAIL         = -1,
-    BWIFI_R_INVALID_ARG         = -2,  //invalid argument
-    BWIFI_R_INVALID_PASSWORD    = -3,  //invalid password
-    BWIFI_R_MEMORY_ERROR        = -4,  //no memory to allocate resource
-    BWIFI_R_INIT_FAIL           = -5,  //init wifi fail
-    BWIFI_R_NOT_INITED          = -6,  //wifi is not initialized
-    BWIFI_R_STATUS_ERROR        = -7,  //request in error STATUS
-    BWIFI_R_SCAN_REQ_FAIL       = -8,  //scan fail to start
-    BWIFI_R_SCAN_NO_AP_FOUND    = -9,  //scan result is NULL (didn't find any SSID)
-    BWIFI_R_NO_SUITABLE_NETWORK = -10, //no suitable network to connect
-    BWIFI_R_CONN_REQ_FAIL       = -11, //connect fail to start
-    BWIFI_R_CONN_FAIL           = -12, //connect procedure result in fail
-    BWIFI_R_CONN_NO_SSID_CONFIG = -13, //no saved SSID config to connect
-    BWIFI_R_DISC_FAIL           = -14, //disconnect procedure result in fail
-    BWIFI_R_WPS_NOT_FOUND       = -15, //couldn't find WPS AP
-    BWIFI_R_WPS_REQ_FAIL        = -16, //WPS fail to start
-};
-
-#ifndef FHOST_DEVICE
-#include "bwifi_event.h"
-#if LWIP_ETHERNETIF
-#include "lwip/netif.h"
-#endif
-
 typedef enum {
-    BWIFI_STATUS_IDLE            = 0,
-    BWIFI_STATUS_DISCONNECTING   = 1,
-    BWIFI_STATUS_SCANNING        = 2,
-    BWIFI_STATUS_CONNECTING      = 3,
-    BWIFI_STATUS_WPS_CONNECTING  = 4,
-    BWIFI_STATUS_CONNECTED       = 5,
-    BWIFI_STATUS_DHCPING         = 6,
-    BWIFI_STATUS_GOT_IP          = 7,
-    BWIFI_STATUS_ONLINE_SCANNING = 8,
-    BWIFI_STATUS_END_DEF,
-} BWIFI_STATUS_T;
-
-typedef enum bwifi_softap_status {
-    BWIFI_SOFTAP_STATUS_OFF   = 0,
-    BWIFI_SOFTAP_STATUS_ON,
-} BWIFI_SOFTAP_STATUS_T;
-
-typedef enum {
+    WIFI_USER_EVT_SCAN_DONE,
+    WIFI_USER_EVT_SCHED_SCAN_DONE,
     WIFI_USER_EVT_CONN_INTER_STATE,
     WIFI_USER_EVT_CONNECTED,
     WIFI_USER_EVT_GOT_IP,
@@ -85,16 +44,21 @@ typedef enum {
     WIFI_USER_EVT_WORK_CHANNEL_CHANGE,
     WIFI_USER_EVT_COEX_MODE_CHANGE,
     WIFI_USER_EVT_P2PMODE_EVENT,
+
+#if (WIFI_STACK_VER == 2)
     WIFI_USER_EVT_RM_EXT_EVENT,
+    /* Wakeup source event: MCU woken up by Wi-Fi FW, reports the wakeup source. */
+    WIFI_USER_EVT_WAKEUP_SRC,
+#endif
 
     WIFI_USER_EVT_FATAL_ERROR,
 
-    /* If user layer wants to take over the initiative of wifi reset,
+    /* If user layer wants to take over the initiative of Wi-Fi reset,
      * register this event for the timing to trigger reset.
      * Mutually exclusive with RESET_START/RESET_DONE.
      */
     WIFI_USER_EVT_MAC_RESET_REQUEST,
-    /* If user layer is only interested in the process of wifi reset,
+    /* If user layer is only interested in the process of Wi-Fi reset,
      * register these events to get notify when reset start/end.
      */
     WIFI_USER_EVT_MAC_RESET_START,
@@ -103,57 +67,67 @@ typedef enum {
     WIFI_USER_EVT_MAX
 } WIFI_USER_EVT_ID;
 
-enum {
-    FATAL_ERROR  = 1,
-    UMAC_CRASH   = 2,
-    USER_REQUEST = 3
-};
-
 enum bwifi_logic_dbg_report_type {
     LOGIC_DBG_REPORT_TYPE_TRIGGER = 0, /* Report the logic debug results by manual triggering */
     LOGIC_DBG_REPORT_TYPE_AUTO,        /* Report the logic debug results automatically */
     LOGIC_DBG_REPORT_TYPE_MAX          /* The maximum value of the count of reporting types */
 };
 
-struct bwifi_quick_connect_config {
-    struct bwifi_network_config config;
-    uint8_t channel;
-    uint32_t ip[3];//struct ip_info ip;
-};
+/* Maximum number of subscribers for Wi-Fi user events. */
+#define WIFI_USER_EVT_SUBSCRIBER_CNT             4
 
-struct bwifi_low_power_config {
-    uint8_t bcast_filter;   /* 0 - disable, 1 - enable, 0xFF - unset */
-    uint8_t arp_offload;    /* 0 - disable, 1 - enable, 0xFF - unset */
-    uint8_t arp_keep_alive; /* 0 - disable, 1 - enable, 0xFF - unset */
-};
-
-struct bwifi_connect_config_extra {
-    uint8_t mfp;           /* @ref BWIFI_MFP_OPTION_T enum */
-    uint8_t sec_type;      /* @ref BWIFI_SEC_TYPE_T */
-};
-
-#ifdef __AP_MODE__
-struct bwifi_softap_config_extra {
-    uint16_t bcn_int;
-    uint8_t dtim;
-    uint8_t adhoc_flags;
-    bool is_6ghz;
-};
-#endif
+/* Generate bit mask for the specific Wi-Fi user event.
+ * Usage: pass the suffix of the enum name, e.g., WIFI_USER_EVT_BIT(CONNECTED) expands
+ * to (1UL << WIFI_USER_EVT_CONNECTED). */
+#define WIFI_USER_EVT_BIT(suffix)                (1UL << (WIFI_USER_EVT_##suffix))
 
 typedef void (*user_evt_handler_t)(WIFI_USER_EVT_ID evt_id, void *arg);
 
-void bwifi_reg_user_evt_handler(WIFI_USER_EVT_ID evt_id, user_evt_handler_t cb);
-void bwifi_unreg_user_evt_handler(WIFI_USER_EVT_ID evt_id);
-#ifdef WIFI_BT_COEX_SUPPORT
-void bwifi_reg_coex_service_evt_handler(user_evt_handler_t cb);
-void bwifi_unreg_coex_service_evt_handler(void);
-#endif
+/*
+ * Register the user event handler for Wi-Fi user events.
+ * return 0 on success, or negative on failure.
+ *
+ * Note: sub_events is a bitmap indicating which events are subscribed.
+ */
+int bwifi_reg_user_evt_handler(uint32_t sub_events, user_evt_handler_t cb);
+/*
+ * Unregister the user event handler for Wi-Fi user events.
+ * return 0 on success, or negative on failure.
+ *
+ * Note: sub_events is a bitmap indicating which events are unsubscribed.
+ */
+int bwifi_unreg_user_evt_handler(uint32_t sub_events, user_evt_handler_t cb);
+/*
+ * Register the handler for Wi-Fi management frames.
+ * Note: subscribe_types is a bitmap of mgmt frame subtypes to subscribe, @ref wifi_mgmt_stype
+ *       for definitions of specific frame types.
+ */
+void bwifi_reg_mgmt_recv_handler(wifi_mgmt_recv_handler cb, uint16_t subscribe_types);
+/*
+ * Unregister the handler for Wi-Fi management frames.
+ */
+void bwifi_unreg_mgmt_recv_handler(void);
+/*
+ * Register the handler for ethernet frame.
+ */
 void bwifi_reg_eth_input_handler(eth_input_handler cb);
-void bwifi_unreg_eth_input_handler();
+/*
+ * Unregister the handler for ethernet frame.
+ */
+void bwifi_unreg_eth_input_handler(void);
 #ifdef __SNIFFER_MODE__
+/*
+ * Register the handler for sniffer frame.
+ */
 void bwifi_reg_sniffer_recv_handler(sniffer_recv_handler cb);
-void bwifi_unreg_sniffer_recv_handler();
+/*
+ * Unregister the handler for sniffer frame.
+ */
+void bwifi_unreg_sniffer_recv_handler(void);
+/*
+ * Send sniffer cmd.
+ * return 0 on success, or negative on failure.
+ */
 int bwifi_sniffer_cmd(int cmd, void *param);
 #endif
 #if WIFI_NET_TOOL_SUPPORT
@@ -163,11 +137,6 @@ int bwifi_sniffer_cmd(int cmd, void *param);
 typedef void (*bwifi_tcpdump_callback)(unsigned char *buf, int len);
 void bwifi_reg_tcpdump_handler(bwifi_tcpdump_callback cb);
 void bwifi_unreg_tcpdump_handler(void);
-/*
- * Add network test tool wifi status query pta element to wpa_supplicant
- * return the pta of current wifi status.
- */
-float bwifi_get_epta_ratio(void);
 #endif
 /*
  * Add network config to wifi stack
@@ -180,12 +149,10 @@ int bwifi_add_network(struct bwifi_network_config *config);
  */
 int bwifi_modify_network(struct bwifi_config_item *item);
 /*
- * Get the number of saved network configs from wifi stack.
- */
-int bwifi_count_configured_networks(void);
-/*
  * Get network configs saved in wifi stack
- * return the number of networks
+ * Set a maximum number of items to fetch, if count is 0,
+ * just return the actual number of network configs currently saved.
+ * return the number of fetched networks
  */
 int bwifi_get_configured_networks(struct bwifi_network_info *network, int count);
 /*
@@ -342,6 +309,14 @@ int bwifi_get_current_ssid(uint8_t *ssid, uint8_t *ssid_len);
 int bwifi_get_current_bssid(uint8_t *bssid);
 
 /**
+ * Get current connected BSS capability of station interface.
+ *
+ * @capa: Pointer to the structure containing the retrieved capability.
+ * Returns: 0 - success, other - failure (e.g. not connected)
+ */
+int bwifi_get_current_bss_capa(struct bwifi_bss_capa *capa);
+
+/**
  * Get the working channel of current connection.
  *
  * Returns: Current channel number.
@@ -431,40 +406,11 @@ uint8_t bwifi_get_ifa_ps_cfg(BWIFI_INTF_TYPE_T type);
 int bwifi_set_ifa_ps_cfg(BWIFI_INTF_TYPE_T type, uint8_t ps);
 
 /**
- * Change current wifi status
- *
- * @new_status: The new wifi status
- * Returns: void
- */
-void bwifi_change_current_status(BWIFI_STATUS_T new_status);
-
-/**
  * Test whether wifi module is initialized
  *
  * Returns: true or false
  */
 bool bwifi_init_done(void);
-
-/**
- * Enable or disable the statistics of the frames sent out and received
- * in the last interval_sec time.
- * @en: 0 = disable, 1 = enable
- * @interval_sec: time of the statistics in seconds
- * Returns: void
- *
- * @note    If enabled, the statistics information will be output via uart log.
- */
-void bwifi_trans_stat_en(uint8_t en, uint8_t interval_sec);
-/**
- * Get trans statistics which can be used to evaluate network traffic.
- * @stat: pointer to a bwifi_trans_stat struct to retrieve trans statistics
- * @clear: 1 = clear, 0 = keep
- * Returns: void
- *
- * @note    Elements in bwifi_trans_stat will be cleared every time this function
- *          is called if clear is set to 1.
- */
-void bwifi_trans_stat_get(struct bwifi_trans_stat *stat, int8_t clear);
 
 /*
  * Initialize wifi hardware and interface
@@ -476,13 +422,6 @@ int bwifi_init(void);
  * @flag: deinit control flag, refer to WIFI_DEINIT_FLAG_XXX in wifi_def.h
  */
 int bwifi_deinit(uint8_t flag);
-
-#ifdef WIFI_ON_CP
-/*
- * reset wifi stack on cp
- */
-int bwifi_reinit(void);
-#endif
 
 /*
  * Set country code
@@ -501,13 +440,6 @@ int bwifi_get_country_code(char *country);
  * Returns: Number of available channels - success, negative - failure
  */
 int bwifi_get_supported_chan_list(int *chan_list);
-
-/**
- * set_probe_req_filter - set driver to recive probe request frame or not
- * @enable: filter switch, 0 - close filter to rx probe request frame, other - opposite
- * Returns: 0 - success, other - failure
- */
-int bwifi_set_probe_req_filter(uint8_t enable);
 
 /*
  * Set wpa log level
@@ -535,7 +467,7 @@ int bwifi_softap_start(void);
 /*
  * softap mode disconnect a station
  */
-int bwifi_softap_disconnect_sta(uint8_t *ucMac);
+int bwifi_softap_disconnect_sta(uint8_t *mac_addr);
 
 /*
  * Stop softap
@@ -561,31 +493,28 @@ void bwifi_softap_stop(void);
  *
  * Returns: 0 on success, nagtive if invalid arguments
  */
-int bwifi_set_softap_config(char *ssid,
+int bwifi_softap_set_config(char *ssid,
                             uint8_t channel, uint8_t bandwidth,
                             uint8_t hidden,
                             BWIFI_SEC_TYPE_T security,
                             char *passwd,
                             struct bwifi_softap_config_extra *extra);
 
-/* Newer SDK code uses bwifi_softap_set_config(); keep both names working. */
-#define bwifi_softap_set_config bwifi_set_softap_config
-
 /*
  * Set softap's maximum client number
- * This function should be called after bwifi_set_softap_config and
+ * This function should be called after bwifi_softap_set_config and
  * before bwifi_softap_start.
  * @sta_num: Maximum number of STAs
  * Returns: 0 on success, nagtive on failure
  */
-int bwifi_set_softap_max_sta_num(int sta_num);
+int bwifi_softap_set_max_client(int sta_num);
 /*
  * Add vendor elements in softap's Beacon/ProbeRsp
  * @ie: Pointer to raw data of vendor elements
  * @ie_len: Length of vendor elements
  * Returns: 0 on success, nagtive on failure
  */
-int bwifi_add_softap_vendor_elements(const uint8_t *ie, size_t ie_len);
+int bwifi_softap_add_vendor_elements(const uint8_t *ie, size_t ie_len);
 /*
  * Get softap's client list
  * @mac_list: Pointer to buffer to store the mac address list
@@ -603,13 +532,20 @@ int bwifi_softap_get_sta_linkinfo(uint8_t *mac_addr, struct bwifi_station_linkin
 #endif
 
 /*
- * Get current Wi-Fi status
+ * Get the current status of STA interface
+ *
+ * Returns: Current status @ref BWIFI_STATUS_T, or BWIFI_STATUS_INVALID if the
+ * status query failed (e.g. wifi not inited / mgmt send fail).
  */
 BWIFI_STATUS_T bwifi_get_current_status(void);
+
 /*
- * Get current softap status
+ * Get the current status of SoftAP interface
+ *
+ * Returns: Current status @ref BWIFI_SOFTAP_STATUS_T, or BWIFI_SOFTAP_STATUS_INVALID
+ * if the status query failed.
  */
-BWIFI_SOFTAP_STATUS_T bwifi_get_softap_status(void);
+BWIFI_SOFTAP_STATUS_T bwifi_softap_get_current_status(void);
 
 /*
  * This function is used for userspace to send an encapsulated mgmt frame.
@@ -647,51 +583,6 @@ void bwifi_recovery_enable(bool en);
  *               bit[24-27] is MCS, bit[28-29] is BW, bit[30] is S-GI, bit[31] is HE DCM
  */
 void bwifi_set_fix_rate(const uint8_t *addr, uint32_t fix_rate_idx);
-
-/**
- * Notice of Absence schedule request
- *
- * @type: Type of interface to schedule NoA
- * @config: NoA config parameters
- *
- * Returns: 0 on success, nagtive on failure
- */
-int bwifi_noa_request(BWIFI_INTF_TYPE_T type, struct bwifi_noa_config *config);
-
-/**
- * Extend the NOA absence window for P2P GC on special scenario.
- *
- * This function can only take effect on P2P GC and initial configuration of NOA advanced
- * PS must be set before NOA starts. After NOA starts, this function can be called again
- * to reconfigure the extend parameter.
- *
- * @abs_offset: Offset time to current NOA absence window, in ms.
- *              Positive: forward; Negative: backward; 0: no extension.
- *
- * Returns: 0 on success, negative on failure.
- */
-int bwifi_noa_gc_abs_extend(int abs_offset);
-
-/**
- * Send TWT setup request to AP
- *
- * @mac_addr: MAC address of the peer STA
- * @setup_type: Setup request type (0 - request, 1 - suggest, 2 - demand)
- * @config: TWT config parameters
- *
- * Returns: 0 on success, nagtive on failure
- */
-int bwifi_twt_setup(const uint8_t *addr, uint8_t setup_type,
-                    struct bwifi_twt_config *config);
-
-/**
- * Send TWT teardown request
- * @mac_addr: MAC address of the peer STA
- * @flow_id: TWT flow id
- *
- * Returns: 0 on success, nagtive on failure
- */
-int bwifi_twt_teardown(const uint8_t *addr, uint8_t flow_id);
 
 #ifdef ENABLE_FW_KEEP_ALIVE
 /*
@@ -743,27 +634,6 @@ int bwifi_set_broadcast_filter(uint8_t enable);
  * Returns: 0 on success, nagtive on failure
  */
 int bwifi_set_arp_offload(uint8_t enable, uint8_t ext_flag, uint32_t ipv4_addr);
-#endif
-
-#ifdef __SET_ARP_KEEP_ALIVE__
-/*
- * Enable/disable arp keepalive function
- * @iftype: Type of interface @ref BWIFI_INTF_TYPE_T
- * @enable: 1 - start, 0 - stop
- *
- * Returns: 0 on success, nagtive on failure
- */
-int bwifi_set_arp_keep_alive(uint8_t iftype, uint8_t enable);
-#endif
-
-#ifdef __SET_BEACON_FILTER__
-/*
- * Enable/disable beacon filter function.
- * @enable: 1 - enable beacon filter, 0 - disable beacon filter
- *
- * Returns: 0 on success, nagtive on failure
- */
-int bwifi_set_beacon_filter(uint8_t enable);
 #endif
 
 /*
@@ -913,12 +783,169 @@ int bwifi_vendor_custom_ie_add(const uint8_t *ie_info, uint8_t ie_length, uint16
  */
 int bwifi_vendor_custom_ie_del(uint16_t trans_type);
 
-/*
- * Set rx frame handler
+/**
+ * bwifi_set_driver_log_level - set driver log mode
+ * @module: to do
+ * @log_level: log level as KERN_XXX in net_debug.h
+ * Returns: 0 - success, other - failure
  */
-int bwifi_vendor_set_rx_frame_handler(int enable, wifi_frame_recv_handler cb, void *param);
+int bwifi_set_driver_log_level(char *module, int log_level);
+
+#ifdef WIFI_BT_COEX_SUPPORT
+/*
+ * bwifi_set_epta_param - Set epta parameters for wifi/bt coex
+ *
+ * @wifi_dur: wifi duration of active window
+ * @bt_dur: bt duration of active window
+ * @mode: epta mode
+ *        0 - periodic mode in which the wifi/bt active time is specified by wifi_dur/bt_dur, only support 100ms period
+ *        1 - arbitrate mode by hw itself
+ *        2 - wifi active only mode
+ */
+void bwifi_set_epta_param(int wifi_dur, int bt_dur, int mode);
+
+/*
+ * bwifi_bt_state_notify - Notify bt working state to wifi
+ *
+ * @state: bt state
+ *         0 - bt not active, allow to alloc max duration for wlan
+ *         1 - bt active, allow to alloc medium duration for wlan
+ *         2 - bt a2dp active
+ */
+void bwifi_bt_state_notify(int state);
+
+/**
+ * bwifi_coex_test_cmd - execute the coex command
+ * @value: pointer to the array of command arguments
+ * @len: number of the arguments
+ * Returns: BWIFI_R_OK on success, others on failure
+ */
+int bwifi_coex_test_cmd(uint32_t *value, uint8_t len);
+#endif
+
+/********************************************************************************
+ * Wi-Fi stack v1 only
+ *******************************************************************************/
+
+#if (WIFI_STACK_VER == 1)
+
+#if WIFI_NET_TOOL_SUPPORT
+/*
+ * Add network test tool wifi status query pta element to wpa_supplicant
+ * return the pta of current wifi status.
+ */
+float bwifi_get_epta_ratio(void);
+#endif
+
+/**
+ * Enable or disable the statistics of the frames sent out and received
+ * in the last interval_sec time.
+ * @en: 0 = disable, 1 = enable
+ * @interval_sec: time of the statistics in seconds
+ * Returns: void
+ *
+ * @note    If enabled, the statistics information will be output via uart log.
+ */
+void bwifi_trans_stat_en(uint8_t en, uint8_t interval_sec);
+
+/**
+ * Get trans statistics which can be used to evaluate network traffic.
+ * @stat: pointer to a bwifi_trans_stat struct to retrieve trans statistics
+ * @clear: 1 = clear, 0 = keep
+ * Returns: void
+ *
+ * @note    Elements in bwifi_trans_stat will be cleared every time this function
+ *          is called if clear is set to 1.
+ */
+void bwifi_trans_stat_get(struct bwifi_trans_stat *stat, int8_t clear);
+
+#ifdef WIFI_ON_CP
+/*
+ * reset wifi stack on cp
+ */
+int bwifi_reinit(void);
+#endif
+#endif  /* WIFI_STACK_VER == 1 */
+
+/********************************************************************************
+ * Wi-Fi stack v2 only
+ *******************************************************************************/
 
 #if (WIFI_STACK_VER == 2)
+
+/**
+ * Set driver to receive probe request frame or not
+ * @enable: filter switch, 0 - close filter to rx probe request frame, other - opposite
+ * Returns: 0 - success, other - failure
+ */
+int bwifi_set_probe_req_filter(uint8_t enable);
+
+/**
+ * Notice of Absence schedule request
+ *
+ * @type: Type of interface to schedule NoA
+ * @config: NoA config parameters
+ *
+ * Returns: 0 on success, nagtive on failure
+ */
+int bwifi_noa_request(BWIFI_INTF_TYPE_T type, struct bwifi_noa_config *config);
+
+/**
+ * Extend the NOA absence window for P2P GC on special scenario.
+ *
+ * This function can only take effect on P2P GC and initial configuration of NOA advanced
+ * PS must be set before NOA starts. After NOA starts, this function can be called again
+ * to reconfigure the extend parameter.
+ *
+ * @abs_offset: Offset time to current NOA absence window, in ms.
+ *              Positive: forward; Negative: backward; 0: no extension.
+ *
+ * Returns: 0 on success, negative on failure.
+ */
+int bwifi_noa_gc_abs_extend(int abs_offset);
+
+/**
+ * Send TWT setup request to AP
+ *
+ * @mac_addr: MAC address of the peer STA
+ * @setup_type: Setup request type (0 - request, 1 - suggest, 2 - demand)
+ * @config: TWT config parameters
+ *
+ * Returns: 0 on success, nagtive on failure
+ */
+int bwifi_twt_setup(const uint8_t *addr, uint8_t setup_type,
+                    struct bwifi_twt_config *config);
+
+/**
+ * Send TWT teardown request
+ * @mac_addr: MAC address of the peer STA
+ * @flow_id: TWT flow id
+ *
+ * Returns: 0 on success, nagtive on failure
+ */
+int bwifi_twt_teardown(const uint8_t *addr, uint8_t flow_id);
+
+#ifdef __SET_ARP_KEEP_ALIVE__
+/*
+ * Enable/disable arp keepalive function
+ * @iftype: Type of interface @ref BWIFI_INTF_TYPE_T
+ * @enable: 1 - start, 0 - stop
+ *
+ * Returns: 0 on success, nagtive on failure
+ */
+int bwifi_set_arp_keep_alive(uint8_t iftype, uint8_t enable);
+#endif
+
+#ifdef __SET_BEACON_FILTER__
+/*
+ * Enable/disable beacon filter function.
+ * @enable: 1 - enable beacon filter, 0 - disable beacon filter
+ *
+ * Returns: 0 on success, nagtive on failure
+ */
+int bwifi_set_beacon_filter(uint8_t enable);
+#endif
+
 /**
  * bwifi_set_lmac_module_log_level - set lmac modules log level
  * @module: module name string  match with rwnx_lmac_modules[]
@@ -934,18 +961,8 @@ int bwifi_set_lmac_module_log_level(char *module, int level);
  * Returns: 0 - success, other - failure
  */
 int bwifi_set_lmac_log_mode(uint8_t log_mode);
-#endif
-#endif
+#endif /* DUMP_DEV_LOG_TO_DRIVER */
 
-/**
- * bwifi_set_driver_log_level - set driver log mode
- * @module: to do
- * @level: log level as KERN_XXX in net_debug.h
- * Returns: 0 - success, other - failure
- */
-int bwifi_set_driver_log_level(char *module, int log_level);
-
-#if (WIFI_STACK_VER == 2)
 /**
  * bwifi_set_vif_info - set lmac vif info ext
  * @vif_idx: VIF index maintained in driver
@@ -980,10 +997,8 @@ int bwifi_change_vif_type(int vif_idx, BWIFI_INTF_WORK_TYPE_T iftype);
  * Returns: 0 - success, other - failure
 */
 int bwifi_vendor_get_mac_capa(struct bwifi_mac_config *info);
-#endif
 
 #ifdef __AP_MODE__
-#if (WIFI_STACK_VER == 2)
 /**
  * bwifi_vendor_softap_add_entry - add an entry
  * @info: peer info, see struct bwifi_peer_info
@@ -1027,7 +1042,6 @@ int bwifi_vendor_softap_change_beaconing(bool enable);
  * Returns: 0 on success, others on failure
  */
 int bwifi_softap_tbtt_move(int32_t offset);
-#endif
 #endif
 
 /**
@@ -1178,7 +1192,6 @@ int bwifi_get_logic_dbg_param(bool *start, uint8_t *report_types);
 int bwifi_set_logic_dbg_param(bool start, uint8_t report_types);
 #endif
 
-#if (WIFI_STACK_VER == 2)
 /**
  * bwifi_trigger_lmac_crash - trigger lmac crash
  * @ops: 0: Trigger exception by illegal access
@@ -1186,7 +1199,6 @@ int bwifi_set_logic_dbg_param(bool start, uint8_t report_types);
  * Returns: 0 - success, other - failure
  */
 int bwifi_trigger_lmac_crash(uint8_t ops);
-#endif
 
 /**
  * bwifi_trigger_send - send data in trigger mode
@@ -1196,6 +1208,15 @@ int bwifi_trigger_lmac_crash(uint8_t ops);
  * Returns: BWIFI_R_OK on success, others on failure
  */
 int bwifi_trigger_send(const uint8_t *data, int data_len, int info_oft);
+
+/**
+ * bwifi_burst_tx_send - send a burst of frame list to the wifi subsystem
+ * @list: qlist of net buffers (net_buf_tx_t) to send, payload starts with a
+ *        struct burst_tx_info followed by the frame payload
+ * @timestamp: expected transmit time stamp forwarded to the firmware. If 0, send immediately.
+ * Returns: BWIFI_R_OK on success, others on failure
+ */
+int bwifi_burst_tx_send(void *list, uint64_t timestamp);
 
 /**
  * bwifi_bcn_q_tx_done_cb_set - Register BCN queue tx done callback
@@ -1217,6 +1238,7 @@ int bwifi_bcn_q_tx_done_cb_set(wifi_mac_bcn_q_tx_done_handler cb);
  */
 int bwifi_spurious_frame_recv_cb_set(spurious_frame_recv_handler cb);
 #endif
+
 /**
  * bwifi_radar_detected_info_cb_set - Register radar detected receive callback
  *
@@ -1365,7 +1387,6 @@ int bwifi_enable_hw_adaptive_cca(uint8_t enable);
  * Returns: BWIFI_R_OK on success, others on failure
  */
 int bwifi_config_hw_adaptive_cca(struct hw_adaptive_cca_params *params);
-
 #endif
 
 /**
@@ -1406,47 +1427,6 @@ int bwifi_set_txq_params(BWIFI_INTF_TYPE_T iftype, BWIFI_AC_TYPE_T ac, uint16_t 
  * Returns: BWIFI_R_OK on success, others on failure
  */
 int bwifi_set_freq_shift_1M(uint8_t en);
-#endif /* !FHOST_DEVICE */
-
-/*
- * bwifi_set_epta_param - Set epta parameters for wifi/bt coex
- *
- * @wifi_dur: wifi duration of active window
- * @bt_dur: bt duration of active window
- * @mode: epta mode
- *        0 - periodic mode in which the wifi/bt active time is specified by wifi_dur/bt_dur, only support 100ms period
- *        1 - arbitrate mode by hw itself
- *        2 - wifi active only mode
- */
-void bwifi_set_epta_param(int wifi_dur, int bt_dur, int mode);
-
-/*
- * bwifi_bt_state_notify - Notify bt working state to wifi
- *
- * @state: bt state
- *         0 - bt not active, allow to alloc max duration for wlan
- *         1 - bt active, allow to alloc medium duration for wlan
- *         2 - bt a2dp active
- */
-void bwifi_bt_state_notify(int state);
-
-/**
- * bwifi_coex_test_cmd - execute the coex command
- * @value: pointer to the array of command arguments
- * @len: number of the arguments
- * Returns: BWIFI_R_OK on success, others on failure
- */
-int bwifi_coex_test_cmd(uint32_t *value, uint8_t len);
-
-/**
- * bwifi_coex_set_wifi_pri_map - set the WiFi priority map for coexistence
- * @type: WiFi state priority map type, refer to enum coex_wifi_state_type, valid range [0, 14]
- * @priority: 8-bit priority value,
- *            bits[7:4] - priority when bt_duration > 0
- *            bits[3:0] - priority when bt_duration = 0, each nibble range [0, 15]
- * Returns: BWIFI_R_OK on success, others on failure
- */
-int bwifi_coex_set_wifi_pri_map(uint16_t type, uint8_t priority);
 
 #ifdef WIFI_ACKINFO
 /**
@@ -1476,15 +1456,14 @@ int bwifi_set_ackinfo(uint32_t val);
 int bwifi_set_ht_gf(uint8_t en);
 #endif
 
-
-enum phy_misc_config_ops
-{
-    PHY_STF_12US,
-    PHY_PREAMBLE_GAIN,
-    PHY_PRECOMP_GAIN_FLATNESS_OFF,
-    PHY_DUAL_ANTE,
-    PHY_PEAK_SEARCH_NDL,
-};
+#ifdef WIFI_AGC_DYN_UPDATE
+/**
+ * bwifi_update_agc_bin - Update agc bin
+ * @idx: 0 - agc bin index0, 1 - agc bin index1
+ * Returns: BWIFI_R_OK on success, others on failure
+ */
+int bwifi_update_agc_bin(uint8_t idx);
+#endif
 
 /**
  * bwifi_set_phy_misc_config - Set phy misc config
@@ -1494,28 +1473,25 @@ enum phy_misc_config_ops
  */
 int bwifi_set_phy_misc_config(uint16_t type, uint16_t val);
 
-#ifdef WIFI_NAN_SUPPORT
-int bwifi_nan_get_local_nmi(u8 *nmi);
+/**
+ * bwifi_set_mac_misc_config - Set mac misc config
+ * @type: config type. refer to enum mac_misc_config_ops
+ * @val:  config val
+ * Returns: BWIFI_R_OK on success, others on failure
+ */
+int bwifi_set_mac_misc_config(uint16_t type, uint16_t val);
 
-int bwifi_nan_sub_test(void);
-
-int bwifi_nan_sub_stop(void);
-
-int bwifi_nan_sub_dp_test(void);
-
-int bwifi_nan_pub_test(void);
-
-int bwifi_nan_pub_stop(void);
-
-int bwifi_nan_pub_dp_test(void);
-
-int bwifi_nan_bootstrapping(u8 *addr, int sub_id, int pub_id);
-
-int bwifi_nan_pairing_setup(u8 *addr, int sub_id, int pub_id, char *pwd);
-
-int bwifi_nan_datapath_end(u8 *initiator_ndi, u8 reason, u8 ndp_id);
-
-#endif /* WIFI_NAN_SUPPORT */
+#ifdef WIFI_BT_COEX_SUPPORT
+/**
+ * bwifi_coex_set_wifi_pri_map - set the WiFi priority map for coexistence
+ * @type: WiFi state priority map type, refer to enum coex_wifi_state_type, valid range [0, 14]
+ * @priority: 8-bit priority value,
+ *            bits[7:4] - priority when bt_duration > 0
+ *            bits[3:0] - priority when bt_duration = 0, each nibble range [0, 15]
+ * Returns: BWIFI_R_OK on success, others on failure
+ */
+int bwifi_coex_set_wifi_pri_map(uint16_t type, uint8_t priority);
+#endif
 
 #ifdef WIFI_BT_P2P_TWS
 /**
@@ -1527,10 +1503,82 @@ int bwifi_nan_datapath_end(u8 *initiator_ndi, u8 reason, u8 ndp_id);
 int bwifi_tws_audio_switch(bool to_wifi);
 #endif
 
-/*
- * Only the APIs that need to be used by both FHOST_MASTER and
- * FHOST_DEVICE can be declared here.
+#ifdef WIFI_BIGDATA_COLLECT
+/**
+ * Get the last connected BSS info at disconnect time for Big-Data collection.
+ * Upper layer should call this upon receiving a disconnect notification.
+ *
+ * @info: Pointer to a bwifi_bss_bigdata struct.
+ * Returns: 0 - success, other - failure.
  */
+int bwifi_get_last_bss_info(struct bwifi_bss_bigdata *info);
+#endif
+
+#ifdef WIFI_DIAG
+/**
+ * bwifi_get_fw_hang_info() - Retrieve accumulated Wi-Fi FW hang information.
+ *
+ * The driver-side context is reset on a successful fetch,
+ * so each hang event is reported once.
+ *
+ * @info: Pointer to store the hang information, see @ref struct bwifi_fw_hang_info
+ *
+ * Returns: 0 - success, other - failure (e.g. no hang recorded yet)
+ */
+int bwifi_get_fw_hang_info(struct bwifi_fw_hang_info *info);
+#endif
+
+#ifdef WIFI_WAKEUP_SRC_DIAG
+/**
+ * bwifi_set_wakeup_report - enable/disable wakeup event reporting
+ * @enable: true to enable reporting wakeup source events, false to disable
+ *
+ * When enabled, a wakeup event is reported to the upper layer each time
+ * the MCU is woken by the Wi-Fi firmware.
+ *
+ * Returns: 0 - success, other - failure
+ */
+int bwifi_set_wakeup_report(bool enable);
+#endif
+
+/**
+ * bwifi_get_chan_survey - get the channel survey data
+ * @survey: buffer to receive survey info; must be non-NULL
+ * @max_cnt: capacity of @survey, must be > 0 and <= BWIFI_SURVEY_MAX_CNT
+ *
+ * Fills at most @max_cnt entries; only fully-validated channels are counted.
+ * Uses signed counts so callers and cross-core peers stay symmetric (negative
+ * @max_cnt is rejected).
+ *
+ * Returns: number of entries written (>=0), or BWIFI_R_INVALID_ARG /
+ *          BWIFI_R_MEMORY_ERROR / other BWIFI_R_* on failure.
+ */
+int bwifi_get_chan_survey(struct bwifi_chan_survey_info *survey, int max_cnt);
+
+#ifdef WIFI_SCHED_SCAN
+/**
+ * bwifi_set_sched_scan - set sched scan plans and start or stop sched scan
+ * @type: Type of interface @ref BWIFI_INTF_TYPE_T
+ * @start: False - stop, True - start
+ * @plans: Plans string as "<interval>[:<iterations>] <interval>[:<iterations>] ..."
+ *         where <interval> is in seconds and may end with <iterations>;
+ *         the last plan loops forever. Must be non-empty when @start is
+ *         true, ignored when @start is false.
+ * Returns: BWIFI_R_OK - success, other - failure
+ */
+int bwifi_set_sched_scan(BWIFI_INTF_TYPE_T type, bool start, const char *plans);
+#endif /* WIFI_SCHED_SCAN */
+
+/**
+ * bwifi_add_ba - Add a BA agreement for a peer station/TID
+ * @vif_type: VIF type, @ref BWIFI_INTF_TYPE_T (WIFI_IF_STATION/WIFI_IF_SOFTAP/...)
+ * @mac_addr: Peer station MAC address
+ * @tid: TID for which the BA agreement is added
+ *
+ * Returns: 0 on success, others on failure.
+ */
+int bwifi_add_ba(int vif_type, const uint8_t *mac_addr, uint8_t tid);
+#endif /* WIFI_STACK_VER == 2 */
 
 #ifdef __cplusplus
 }

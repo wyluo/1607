@@ -23,6 +23,11 @@
 extern "C" {
 #endif
 
+struct wifi_rx_frame_info {
+    int8_t signal;
+    uint16_t freq;
+};
+
 extern struct wifi_init_param wifi_param;
 typedef void (*wifi_mac_alive_handler)(int period, bool low_memory);
 typedef int (*wifi_mac_rx_data_handler)(void *skb);
@@ -36,7 +41,7 @@ extern void wifi_mac_reg_alive_handler(wifi_mac_alive_handler cb);
 extern void wifi_mac_unreg_alive_handler();
 extern void wifi_mac_reg_rx_data_handler(wifi_mac_rx_data_handler cb);
 extern void wifi_mac_unreg_rx_data_handler();
-extern void wifi_mac_rx_frame_handler_set(wifi_frame_recv_handler cb);
+extern void wifi_mac_reg_rx_mgmt_frame_handler(wifi_mgmt_recv_handler cb, uint16_t subscribe_types);
 
 #ifdef CSI_REPORT
 extern void wifi_mac_reg_rx_csi_handler(csi_recv_handler cb);
@@ -54,7 +59,6 @@ extern void wifi_mac_ind_csi(uint8_t *data, int len, uint8_t stbc);
 #endif
 extern void wifi_mac_ind_alive(int period, bool low_memory);
 extern int wifi_mac_ind_data(void *skb);
-extern void wifi_mac_rx_frame(void* _skb, int rx_status, int rcpirssi, int rx_channel);
 #ifdef __SNIFFER_MODE__
 extern void wifi_mac_ind_sniffer_pkt(void *skb, uint8_t rssi);
 #endif
@@ -63,6 +67,11 @@ extern void wifi_mac_ind_sniffer_pkt(void *skb, uint8_t rssi);
 extern void wifi_mac_reg_spurious_recv_handler(spurious_frame_recv_handler cb);
 extern void wifi_mac_ind_spurious_recv(uint8_t *data, int len, struct bwifi_rx_info *rx_info);
 #endif
+
+extern void wifi_mac_rx_beacon_frame(uint8_t *ies, int ies_len, struct bwifi_rx_info *rx_info);
+
+extern void wifi_mac_rx_mgmt_frame(uint8_t *data, int data_len, uint8_t stype,
+                                   int8_t rssi, uint16_t freq);
 
 extern void wifi_mac_reg_radar_detected_recv_handler(radar_detected_info_recv_handler cb);
 

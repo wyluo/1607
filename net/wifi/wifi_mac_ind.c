@@ -13,25 +13,24 @@
  * trademark and other intellectual property rights.
  *
  ****************************************************************************/
-#include "hal_trace.h"
-
-#include "wifi_def.h"
 #include "wifi_mac_ind.h"
-#include "skbuff.h"
+#include "net_defs.h"
 
-static  evt_recv_handler _evt_notify_cb;
+static  evt_recv_handler _evt_notify_cb = NULL;
 #ifdef CSI_REPORT
-static  csi_recv_handler _rx_csi_cb;
+static  csi_recv_handler _rx_csi_cb = NULL;
 #endif
-static  wifi_mac_alive_handler      _alive_cb;
-static  wifi_mac_rx_data_handler    _rx_data_cb;
-static  wifi_frame_recv_handler     _rx_mgmt_cb;
+static  wifi_mac_alive_handler      _alive_cb = NULL;
+static  wifi_mac_rx_data_handler    _rx_data_cb = NULL;
+static  wifi_mgmt_recv_handler      _rx_mgmt_cb = NULL;
+static  uint16_t                    _rx_mgmt_subscribe = 0;
+
 #ifdef __SNIFFER_MODE__
-static  wifi_mac_rx_sniffer_handler _rx_sniffer_cb;
+static  wifi_mac_rx_sniffer_handler _rx_sniffer_cb = NULL;
 #endif
 
 #ifdef WIFI_SPURIOUS_FRAME_RECV_SUPPORT
-static  spurious_frame_recv_handler _spurious_frame_recv_cb;
+static  spurious_frame_recv_handler _spurious_frame_recv_cb = NULL;
 #endif
 static  radar_detected_info_recv_handler _radar_detected_recv_cb = NULL;
 
@@ -54,7 +53,7 @@ void wifi_mac_reg_rx_event_handler(evt_recv_handler cb)
     _evt_notify_cb = cb;
 }
 
-void wifi_mac_unreg_rx_event_handler()
+void wifi_mac_unreg_rx_event_handler(void)
 {
     _evt_notify_cb = NULL;
 }
@@ -64,7 +63,7 @@ void wifi_mac_reg_alive_handler(wifi_mac_alive_handler cb)
     _alive_cb = cb;
 }
 
-void wifi_mac_unreg_alive_handler()
+void wifi_mac_unreg_alive_handler(void)
 {
     _alive_cb = NULL;
 }
@@ -74,35 +73,32 @@ void wifi_mac_reg_rx_data_handler(wifi_mac_rx_data_handler cb)
     _rx_data_cb = cb;
 }
 
-void wifi_mac_unreg_rx_data_handler()
+void wifi_mac_unreg_rx_data_handler(void)
 {
     _rx_data_cb = NULL;
 }
 
-
-void wifi_mac_rx_frame_handler_set(wifi_frame_recv_handler cb)
+void wifi_mac_reg_rx_mgmt_frame_handler(wifi_mgmt_recv_handler cb, uint16_t subscribe_types)
 {
     _rx_mgmt_cb = cb;
+    _rx_mgmt_subscribe = subscribe_types;
 }
 
-void wifi_mac_rx_beacon_frame(uint8_t *bssid, uint8_t *ies, int ies_len,
-                              struct bwifi_rx_info *rx_info)
+void wifi_mac_rx_beacon_frame(uint8_t *ies, int ies_len, struct bwifi_rx_info *rx_info)
 {
-    if (_rx_mgmt_cb) {
+    if (_rx_mgmt_cb && (_rx_mgmt_subscribe & BIT(WIFI_MGMT_STYPE_BEACON))) {
         _rx_mgmt_cb(ies, ies_len, rx_info);
     }
 }
 
-void wifi_mac_rx_frame(void* _skb, int rx_status, int rcpirssi, int rx_channel)
+void wifi_mac_rx_mgmt_frame(uint8_t *data, int data_len, uint8_t stype, int8_t rssi, uint16_t freq)
 {
-    const struct sk_buff *skb = (struct sk_buff *)_skb;
-    struct bwifi_frame_info param_cb;
+    struct wifi_rx_frame_info param_cb = {0};
 
-    if (_rx_mgmt_cb) {
-        param_cb.frame_is_ok = rx_status ? 0 : 1;
-        param_cb.wifi_strength = rcpirssi;
-        param_cb.rx_channel = rx_channel;
-        _rx_mgmt_cb(skb->data, skb->len, &param_cb);
+    if (_rx_mgmt_cb && (_rx_mgmt_subscribe & BIT(stype))) {
+        param_cb.signal = rssi;
+        param_cb.freq = freq;
+        _rx_mgmt_cb(data, data_len, &param_cb);
     }
 }
 
@@ -112,7 +108,7 @@ void wifi_mac_reg_rx_csi_handler(csi_recv_handler cb)
     _rx_csi_cb = cb;
 }
 
-void wifi_mac_unreg_rx_csi_handler()
+void wifi_mac_unreg_rx_csi_handler(void)
 {
     _rx_csi_cb = NULL;
 }
@@ -124,7 +120,7 @@ void wifi_mac_reg_rx_sniffer_handler(wifi_mac_rx_sniffer_handler cb)
 {
     _rx_sniffer_cb = cb;
 }
-void wifi_mac_unreg_rx_sniffer_handler()
+void wifi_mac_unreg_rx_sniffer_handler(void)
 {
     _rx_sniffer_cb = NULL;
 }

@@ -1,7 +1,6 @@
 # WiFi & BT coex config
 ifeq ($(WIFI_BT_COEX_SUPPORT),1)
 KBUILD_CPPFLAGS += -DWIFI_BT_COEX_SUPPORT
-KBUILD_CPPFLAGS += -D__WIFI_APP_SUPPORT__
 
 # WIFI_BT_COEX_VER, value range from 1 ~ 3
 # ver 1: BT notify its work mode through hci & coex adpter, in mcu.
@@ -52,8 +51,12 @@ endif
 
 ifeq ($(WIFI_BT_COEX_SERVICE),1)
 core-y += services/aiot/coex/
+export WIFI_MODEM_COEX_ENABLE ?= 0
 KBUILD_CFLAGS += -Iservices/aiot/coex/wifi_adapter/v$(WIFI_STACK_VER)/coex_service/
 KBUILD_CFLAGS += -Iservices/aiot/coex/wifi_adapter/v$(WIFI_STACK_VER)/wifi_status/
+ifeq ($(WIFI_MODEM_COEX_ENABLE),1)
+KBUILD_CFLAGS += -Iservices/aiot/coex/wifi_adapter/v$(WIFI_STACK_VER)/mdm_status/
+endif
 KBUILD_CPPFLAGS += -DWIFI_BT_COEX_SERVICE
 export WIFI_BT_COEX_HCI ?= 0
 ifeq ($(WIFI_BT_COEX_HCI),1)
@@ -172,6 +175,13 @@ endif
 
 ifeq ($(WIFI_BT_COEX_UART),1)
 KBUILD_CPPFLAGS += -DWIFI_BT_COEX_UART
+endif
+
+export WIFI_BT_COEX_HYBRID ?= 0
+ifeq ($(WIFI_BT_COEX_HYBRID),1)
+KBUILD_CPPFLAGS += -D__COEX_MODE_HYBRID__
+export WIFI_BT_COEX_HYBRID_RSSI_THRES ?= -50
+KBUILD_CPPFLAGS += -DWIFI_BT_COEX_HYBRID_RSSI_THRES=$(WIFI_BT_COEX_HYBRID_RSSI_THRES)
 endif
 
 else

@@ -34,8 +34,8 @@ enum wpa_interface_mode
     WPA_INTERFACE_MODE_AP,
     /// Interface is working as Wi-Fi P2P
     WPA_INTERFACE_MODE_P2P,
-    /// Interface is working as an auxiliary station
-    WPA_INTERFACE_MODE_STA_AUX,
+    /// Interface is working as Wi-Fi Aware
+    WPA_INTERFACE_MODE_NAN,
 };
 
 /**
@@ -259,7 +259,7 @@ typedef void (*wpa_agent_cb_t) (int vif_idx, enum wpa_event event,
 #define AP_VIF  1
 #endif
 #define P2P_VIF 2
-#ifdef WIFI_NAN_SUPPORT
+#ifdef __AWARE_MODE_SUPPORT__
 #define NAN_VIF AP_VIF
 #endif
 #ifdef __STA_AUX_SUPPORT__

@@ -162,10 +162,10 @@ void net_system_init(void)
 #elif defined(__WIFI_RF_TEST_ONLY__)
     wifi_rf_none_signal();
 #else
-#if !(defined(__NuttX__) && (WIFI_STACK_VER == 2))
     /* regular wifi init flow */
+#if !(defined(__NuttX__) && (WIFI_STACK_VER == 2))
     bwifi_init();
-#endif /* __NuttX__ */
+#endif /* (defined(__NuttX__) && (WIFI_STACK_VER == 2)) */
 #endif
 
 #ifdef __NET_MBEDTLS__

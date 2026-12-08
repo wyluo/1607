@@ -15,13 +15,16 @@
  ****************************************************************************/
 #include <stdlib.h>
 #include "wifi_p2p_main.h"
+#if (WIFI_STACK_VER == 2)
+#include "bwifi_mgmt.h"
+#endif
 
 static osTimerId           wifi_p2p_search_timer_id = NULL;
 static void wifi_p2p_search_timer_handler(void const *param);
 static void wifi_p2p_search_timer_restart(int time);
 osTimerDef(wifi_p2p_search_timer, wifi_p2p_search_timer_handler);
 
-static void wifi_p2p_search_timer_handler(void const *param)
+static void wifi_p2p_search_timer_post_handler(void *param)
 {
     int timeout = 0;
 
@@ -65,20 +68,31 @@ static void wifi_p2p_search_timer_handler(void const *param)
         } else {
             wifi_p2p_search_timer_restart(WIFI_P2P_LISTEN_MAX_TIMEOUT * 1000);
         }
-        return;
     } else if (wifi_p2p_cfg_check_flag(WIFI_P2P_FORCE_LISTEN)) {
         wifi_p2p_cmd_stop_find();
         p2p_global_params.p2p_listen_time = WIFI_P2P_FORCE_LISTEN_FIND_TIME_PERIOD / 1000;
         wifi_p2p_cmd_listen(p2p_global_params.p2p_listen_time);
         wifi_p2p_search_timer_restart(p2p_global_params.p2p_listen_time * 1000);
-        return;
     } else {
         wifi_p2p_stop_listen();
         wifi_p2p_stop_find();
-        return;
     }
-
 }
+
+#if (WIFI_STACK_VER == 2)
+static void wifi_p2p_search_timer_handler(void const *param)
+{
+    int ret = bwifi_mgmt_send_nonblock(BWIFI_REQ_P2P, BWIFI_REQ_P2P_TIMER,
+                                       (void *)wifi_p2p_search_timer_post_handler);
+    if (ret)
+        TRACE(0, "%s, send fail: %d", __func__, ret);
+}
+#else /* WIFI_STACK_VER == 1 */
+static void wifi_p2p_search_timer_handler(void const *param)
+{
+    wifi_p2p_search_timer_post_handler(NULL);
+}
+#endif
 
 static void wifi_p2p_search_timer_init(void)
 {
@@ -104,7 +118,7 @@ static void wifi_p2p_search_timer_restart(int time)
         if (time != 0) {
             osTimerStart(wifi_p2p_search_timer_id, time);
         } else {
-            wifi_p2p_search_timer_handler(NULL);
+            wifi_p2p_search_timer_post_handler(NULL);
         }
     }
 }

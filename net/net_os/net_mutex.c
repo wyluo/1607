@@ -1,4 +1,22 @@
 #include "net_mutex.h"
+
+#ifdef NET_NUTTX_LOCAL_BH_USE_SCHED_LOCK
+#include <sched.h>
+
+/* Compatibility wrappers for Linux local_bh_* users in the imported net code.
+ * NuttX has no bottom-half concept, so use scheduler locking here.
+ */
+void local_bh_enable(void)
+{
+    sched_unlock();
+}
+
+void local_bh_disable(void)
+{
+    sched_lock();
+}
+
+#else
 #include "cmsis.h"
 
 void local_bh_enable(void)
@@ -10,6 +28,7 @@ void local_bh_disable(void)
 {
     NVIC_DisableIRQ(SVCall_IRQn);
 }
+#endif
 
 void net_mutex_init_def(struct net_mutex *mutex)
 {
@@ -36,4 +55,3 @@ void net_mutex_init_def(struct net_mutex *mutex)
 #endif
 #endif
 }
-

@@ -15,24 +15,25 @@
  ****************************************************************************/
 
 #include "bwifi_rxf.h"
-#include "stdio.h"
-#include "stdlib.h"
-#include "string.h"
+#include "bwifi_interface.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include "errno.h"
 #include "hal_trace.h"
 
-static void bwifi_rxf_set_common_item(struct bwifi_rxf_common_item *item, uint8_t type, int len,
-                                      uint8_t vif_idx, uint8_t match_mode, uint8_t action)
+static int bwifi_rxf_set_common_item(struct bwifi_rxf_common_item *item, uint8_t type, int len,
+                                     uint8_t vif_idx, uint8_t match_mode, uint8_t action)
 {
     /* Check if the rxf common parameters is valid */
-    ASSERT((type <= BWIFI_RXF_TYPE_MAX) &&
-           (len > 0) &&
-           (vif_idx < WIFI_IF_MAX) &&
-           (match_mode < BWIFI_RXF_MATCH_MODE_MAX) &&
-           (action < BWIFI_RXF_ACTION_TYPE_ACTION_MAX),
-           "%s Invalid rxf common parameters.type:%d,len:%d,"
-           "vif_idx:%d,match_mode:%d,action:%d",
-           __func__, type, len, vif_idx, match_mode, action);
+    if ((!item) ||
+        (type > BWIFI_RXF_TYPE_MAX) ||
+        (len <= 0) ||
+        (vif_idx >= WIFI_IF_MAX) ||
+        (match_mode >= BWIFI_RXF_MATCH_MODE_MAX) ||
+        (action >= BWIFI_RXF_ACTION_TYPE_ACTION_MAX)) {
+        return BWIFI_R_INVALID_ARG;
+    }
 
     /* Update the rxf common parameters */
     item->type = type;
@@ -40,6 +41,8 @@ static void bwifi_rxf_set_common_item(struct bwifi_rxf_common_item *item, uint8_
     item->vif_idx = vif_idx;
     item->match_mode = match_mode;
     item->action = action;
+
+    return BWIFI_R_OK;
 }
 
 int bwifi_rxf_add_mac_addr(uint8_t *buf, const int max_size, uint8_t if_type, uint8_t rxf_type,
@@ -47,22 +50,30 @@ int bwifi_rxf_add_mac_addr(uint8_t *buf, const int max_size, uint8_t if_type, ui
 {
     const int cur_size = sizeof(BWIFI_RXF_ITEM_MAC_ADDR_T);
     BWIFI_RXF_ITEM_MAC_ADDR_T *rxf_item = (BWIFI_RXF_ITEM_MAC_ADDR_T *)buf;
+    int ret = 0;
 
     /* Check if the rxf buffer is invalid */
-    ASSERT((buf) && (max_size > 0) && (cur_size <= max_size),
-           "%s Rxf buffer is NULL or not enough.buf:%p,cur:%d,max:%d",
-           __func__, buf, cur_size, max_size);
+    if (!buf || max_size <= 0) {
+        return BWIFI_R_INVALID_ARG;
+    }
+    if (cur_size > max_size) {
+        return BWIFI_R_MEMORY_ERROR;
+    }
 
     /* Check if the rxf private parameters is valid */
-    ASSERT((rxf_type == BWIFI_RXF_TYPE_MAC_DA ||
-            rxf_type == BWIFI_RXF_TYPE_MAC_SA) &&
-           (addr),
-           "%s Invalid rxf private parameters.if_type:%d,addr:%p",
-           __func__, rxf_type, addr);
+    if ((rxf_type != BWIFI_RXF_TYPE_MAC_DA &&
+         rxf_type != BWIFI_RXF_TYPE_MAC_SA) ||
+        !addr) {
+        return BWIFI_R_INVALID_ARG;
+    }
 
     /* Set the content of rx filter item */
-    bwifi_rxf_set_common_item(&rxf_item->common_item, rxf_type,
-                              cur_size, if_type, match_mode, action);
+    ret = bwifi_rxf_set_common_item(&rxf_item->common_item, rxf_type,
+                                    cur_size, if_type, match_mode, action);
+    if (ret) {
+        return ret;
+    }
+
     memcpy(&rxf_item->addr, addr, ETH_ALEN);
 
     return cur_size;
@@ -74,15 +85,23 @@ int bwifi_rxf_add_eth_type(uint8_t *buf, const int max_size, uint8_t if_type,
     const uint8_t rxf_type = BWIFI_RXF_TYPE_ETH_TYPE;
     const int cur_size = sizeof(BWIFI_RXF_ITEM_ETH_TYPE_T);
     BWIFI_RXF_ITEM_ETH_TYPE_T *rxf_item = (BWIFI_RXF_ITEM_ETH_TYPE_T *)buf;
+    int ret = 0;
 
     /* Check if the rxf buffer is invalid */
-    ASSERT((buf) && (max_size > 0) && (cur_size <= max_size),
-           "%s Rxf buffer is NULL or not enough.buf:%p,cur:%d,max:%d",
-           __func__, buf, cur_size, max_size);
+    if (!buf || max_size <= 0) {
+        return BWIFI_R_INVALID_ARG;
+    }
+    if (cur_size > max_size) {
+        return BWIFI_R_MEMORY_ERROR;
+    }
 
     /* Set the content of rx filter item */
-    bwifi_rxf_set_common_item(&rxf_item->common_item, rxf_type,
-                              cur_size, if_type, match_mode, action);
+    ret = bwifi_rxf_set_common_item(&rxf_item->common_item, rxf_type,
+                                    cur_size, if_type, match_mode, action);
+    if (ret) {
+        return ret;
+    }
+
     rxf_item->eth_type = eth_type;
 
     return cur_size;
@@ -93,21 +112,29 @@ int bwifi_rxf_add_ipv4_addr(uint8_t *buf, const int max_size, uint8_t if_type, u
 {
     const int cur_size = sizeof(BWIFI_RXF_ITEM_IPV4_ADDR_T);
     BWIFI_RXF_ITEM_IPV4_ADDR_T *rxf_item = (BWIFI_RXF_ITEM_IPV4_ADDR_T *)buf;
+    int ret = 0;
 
     /* Check if the rxf buffer is invalid */
-    ASSERT((buf) && (max_size > 0) && (cur_size <= max_size),
-           "%s Rxf buffer is NULL or not enough.buf:%p,cur:%d,max:%d",
-           __func__, buf, cur_size, max_size);
+    if (!buf || max_size <= 0) {
+        return BWIFI_R_INVALID_ARG;
+    }
+    if (cur_size > max_size) {
+        return BWIFI_R_MEMORY_ERROR;
+    }
 
     /* Check if the rxf private parameters is valid */
-    ASSERT(rxf_type == BWIFI_RXF_TYPE_IPV4_SRC ||
-           rxf_type == BWIFI_RXF_TYPE_IPV4_DST,
-           "%s Invalid rxf private parameters.if_type:%d",
-           __func__, rxf_type);
+    if (rxf_type != BWIFI_RXF_TYPE_IPV4_SRC &&
+        rxf_type != BWIFI_RXF_TYPE_IPV4_DST) {
+        return BWIFI_R_INVALID_ARG;
+    }
 
     /* Set the content of rx filter item */
-    bwifi_rxf_set_common_item(&rxf_item->common_item, rxf_type,
-                              cur_size, if_type, match_mode, action);
+    ret = bwifi_rxf_set_common_item(&rxf_item->common_item, rxf_type,
+                                    cur_size, if_type, match_mode, action);
+    if (ret) {
+        return ret;
+    }
+
     rxf_item->ip = ip;
 
     return cur_size;
@@ -119,15 +146,23 @@ int bwifi_rxf_add_ipv4_proto(uint8_t *buf, const int max_size, uint8_t if_type,
     const uint8_t rxf_type = BWIFI_RXF_TYPE_IPV4_PROTO;
     const int cur_size = sizeof(BWIFI_RXF_ITEM_IPV4_PROTO_T);
     BWIFI_RXF_ITEM_IPV4_PROTO_T *rxf_item = (BWIFI_RXF_ITEM_IPV4_PROTO_T *)buf;
+    int ret = 0;
 
     /* Check if the rxf buffer is invalid */
-    ASSERT((buf) && (max_size > 0) && (cur_size <= max_size),
-           "%s Rxf buffer is NULL or not enough.buf:%p,cur:%d,max:%d",
-           __func__, buf, cur_size, max_size);
+    if (!buf || max_size <= 0) {
+        return BWIFI_R_INVALID_ARG;
+    }
+    if (cur_size > max_size) {
+        return BWIFI_R_MEMORY_ERROR;
+    }
 
     /* Set the content of rx filter item */
-    bwifi_rxf_set_common_item(&rxf_item->common_item, rxf_type,
-                              cur_size, if_type, match_mode, action);
+    ret = bwifi_rxf_set_common_item(&rxf_item->common_item, rxf_type,
+                                    cur_size, if_type, match_mode, action);
+    if (ret) {
+        return ret;
+    }
+
     rxf_item->proto = proto;
 
     return cur_size;
@@ -139,30 +174,74 @@ int bwifi_rxf_add_ipv4_arp(uint8_t *buf, const int max_size, uint8_t if_type, ui
     const uint8_t rxf_type = BWIFI_RXF_TYPE_IPV4_ARP;
     const int cur_size = sizeof(BWIFI_RXF_ITEM_ARP_T);
     BWIFI_RXF_ITEM_ARP_T *rxf_item = (BWIFI_RXF_ITEM_ARP_T *)buf;
+    int ret = 0;
 
     /* Check if the rxf buffer is invalid */
-    ASSERT((buf) && (max_size > 0) && (cur_size <= max_size),
-           "%s Rxf buffer is NULL or not enough.buf:%p,cur:%d,max:%d",
-           __func__, buf, cur_size, max_size);
+    if (!buf || max_size <= 0) {
+        return BWIFI_R_INVALID_ARG;
+    }
+    if (cur_size > max_size) {
+        return BWIFI_R_MEMORY_ERROR;
+    }
 
     /* Check if the rxf private parameters is valid */
-    ASSERT((offload_idx < BWIFI_RXF_OFFLOAD_FUNC_MAX &&
-            arp_op == BWIFI_ARPOP_REQUEST &&
-            ip != 0 &&
-            match_mode == BWIFI_RXF_MATCH_MODE_EQUAL &&
-            action == BWIFI_RXF_ACTION_TYPE_ACCEPT) ||
-           (offload_idx == BWIFI_RXF_INVALID_OFFLOAD_IDX &&
-            ip != 0),
-           "%s Invalid rxf private parameters.arp_op:%d,offload_idx:%d,"
-           "ip:%08x,match_mode:%d,action%d",
-           __func__, arp_op, offload_idx, ip, match_mode, action);
+    if ((offload_idx >= BWIFI_RXF_OFFLOAD_FUNC_MAX ||
+         arp_op != BWIFI_ARPOP_REQUEST ||
+         ip == 0 ||
+         match_mode != BWIFI_RXF_MATCH_MODE_EQUAL ||
+         action != BWIFI_RXF_ACTION_TYPE_ACCEPT) &&
+        (offload_idx != BWIFI_RXF_INVALID_OFFLOAD_IDX ||
+         ip == 0)) {
+        return BWIFI_R_INVALID_ARG;
+    }
 
     /* Set the content of rx filter item */
-    bwifi_rxf_set_common_item(&rxf_item->common_item, rxf_type,
-                              cur_size, if_type, match_mode, action);
+    ret = bwifi_rxf_set_common_item(&rxf_item->common_item, rxf_type,
+                                    cur_size, if_type, match_mode, action);
+    if (ret) {
+        return ret;
+    }
+
     rxf_item->arp_op = arp_op;
     rxf_item->offload_idx = offload_idx;
     rxf_item->ip = ip;
+
+    return cur_size;
+}
+
+int bwifi_rxf_add_ipv4_igmp_offload(uint8_t *buf, const int max_size, uint8_t if_type, uint8_t offload_idx,
+                                    struct bwifi_igmp_offload_cfg *cfg)
+{
+    const uint8_t rxf_type = BWIFI_RXF_TYPE_IPV4_IGMP_OFFLOAD;
+    const int cur_size = sizeof(BWIFI_RXF_ITEM_IPV4_IGMP_OFFLOAD_T);
+    BWIFI_RXF_ITEM_IPV4_IGMP_OFFLOAD_T *rxf_item = (BWIFI_RXF_ITEM_IPV4_IGMP_OFFLOAD_T *)buf;
+    int ret = 0;
+
+    /* Check if the rxf buffer is invalid */
+    if (!buf || max_size <= 0) {
+        return BWIFI_R_INVALID_ARG;
+    }
+    if (cur_size > max_size) {
+        return BWIFI_R_MEMORY_ERROR;
+    }
+
+    /* Check if the rxf private parameters is valid */
+    if (offload_idx >= BWIFI_RXF_OFFLOAD_FUNC_MAX ||
+        !cfg || cfg->num_groups > BWIFI_IGMP_OFFLOAD_MAX_GROUPS) {
+        return BWIFI_R_INVALID_ARG;
+    }
+
+    /* Set the content of rx filter item */
+    ret = bwifi_rxf_set_common_item(&rxf_item->common_item, rxf_type,
+                                    cur_size, if_type,
+                                    BWIFI_RXF_MATCH_MODE_EQUAL,
+                                    BWIFI_RXF_ACTION_TYPE_ACCEPT);
+    if (ret) {
+        return ret;
+    }
+
+    rxf_item->offload_idx = offload_idx;
+    memcpy(&rxf_item->cfg, cfg, sizeof(struct bwifi_igmp_offload_cfg));
 
     return cur_size;
 }
@@ -172,23 +251,31 @@ int bwifi_rxf_add_ipv4_port_single(uint8_t *buf, const int max_size, uint8_t if_
 {
     const int cur_size = sizeof(BWIFI_RXF_ITEM_IPV4_PORT_SINGLE_T);
     BWIFI_RXF_ITEM_IPV4_PORT_SINGLE_T *rxf_item = (BWIFI_RXF_ITEM_IPV4_PORT_SINGLE_T *)buf;
+    int ret = 0;
 
     /* Check if the rxf buffer is invalid */
-    ASSERT((buf) && (max_size > 0) && (cur_size <= max_size),
-           "%s Rxf buffer is NULL or not enough.buf:%p,cur:%d,max:%d",
-           __func__, buf, cur_size, max_size);
+    if (!buf || max_size <= 0) {
+        return BWIFI_R_INVALID_ARG;
+    }
+    if (cur_size > max_size) {
+        return BWIFI_R_MEMORY_ERROR;
+    }
 
     /* Check if the rxf private parameters is valid */
-    ASSERT(rxf_type == BWIFI_RXF_TYPE_IPV4_UDP_DST_SINGLE ||
-           rxf_type == BWIFI_RXF_TYPE_IPV4_UDP_SRC_SINGLE ||
-           rxf_type == BWIFI_RXF_TYPE_IPV4_TCP_DST_SINGLE ||
-           rxf_type == BWIFI_RXF_TYPE_IPV4_TCP_SRC_SINGLE,
-           "%s Invalid rxf private parameters.if_type:%d",
-           __func__, rxf_type);
+    if (rxf_type != BWIFI_RXF_TYPE_IPV4_UDP_DST_SINGLE &&
+        rxf_type != BWIFI_RXF_TYPE_IPV4_UDP_SRC_SINGLE &&
+        rxf_type != BWIFI_RXF_TYPE_IPV4_TCP_DST_SINGLE &&
+        rxf_type != BWIFI_RXF_TYPE_IPV4_TCP_SRC_SINGLE) {
+        return BWIFI_R_INVALID_ARG;
+    }
 
     /* Set the content of rx filter item */
-    bwifi_rxf_set_common_item(&rxf_item->common_item, rxf_type,
-                              cur_size, if_type, match_mode, action);
+    ret = bwifi_rxf_set_common_item(&rxf_item->common_item, rxf_type,
+                                    cur_size, if_type, match_mode, action);
+    if (ret) {
+        return ret;
+    }
+
     rxf_item->port = port;
 
     return cur_size;
@@ -199,24 +286,32 @@ int bwifi_rxf_add_ipv4_port_range(uint8_t *buf, const int max_size, uint8_t if_t
 {
     const int cur_size = sizeof(BWIFI_RXF_ITEM_IPV4_PORT_RANGE_T);
     BWIFI_RXF_ITEM_IPV4_PORT_RANGE_T *rxf_item = (BWIFI_RXF_ITEM_IPV4_PORT_RANGE_T *)buf;
+    int ret = 0;
 
     /* Check if the rxf buffer is invalid */
-    ASSERT((buf) && (max_size > 0) && (cur_size <= max_size),
-           "%s Rxf buffer is NULL or not enough.buf:%p,cur:%d,max:%d",
-           __func__, buf, cur_size, max_size);
+    if (!buf || max_size <= 0) {
+        return BWIFI_R_INVALID_ARG;
+    }
+    if (cur_size > max_size) {
+        return BWIFI_R_MEMORY_ERROR;
+    }
 
     /* Check if the rxf private parameters is valid */
-    ASSERT((rxf_type == BWIFI_RXF_TYPE_IPV4_UDP_DST_RANGE ||
-            rxf_type == BWIFI_RXF_TYPE_IPV4_UDP_SRC_RANGE ||
-            rxf_type == BWIFI_RXF_TYPE_IPV4_TCP_DST_RANGE ||
-            rxf_type == BWIFI_RXF_TYPE_IPV4_TCP_DST_RANGE) &&
-           (s_port < d_port),
-           "%s Invalid rxf private parameters.if_type:%d,s_port:%d,d_port:%d",
-           __func__, rxf_type, s_port, d_port);
+    if ((rxf_type != BWIFI_RXF_TYPE_IPV4_UDP_DST_RANGE &&
+         rxf_type != BWIFI_RXF_TYPE_IPV4_UDP_SRC_RANGE &&
+         rxf_type != BWIFI_RXF_TYPE_IPV4_TCP_DST_RANGE &&
+         rxf_type != BWIFI_RXF_TYPE_IPV4_TCP_SRC_RANGE) ||
+        s_port >= d_port) {
+        return BWIFI_R_INVALID_ARG;
+    }
 
     /* Set the content of rx filter item */
-    bwifi_rxf_set_common_item(&rxf_item->common_item, rxf_type,
-                              cur_size, if_type, match_mode, action);
+    ret = bwifi_rxf_set_common_item(&rxf_item->common_item, rxf_type,
+                                    cur_size, if_type, match_mode, action);
+    if (ret) {
+        return ret;
+    }
+
     rxf_item->s_port = s_port;
     rxf_item->d_port = d_port;
 
@@ -228,21 +323,29 @@ int bwifi_rxf_add_ipv4_port_srt_and_dst(uint8_t *buf, const int max_size, uint8_
 {
     const int cur_size = sizeof(BWIFI_RXF_ITEM_IPV4_PORT_SRC_AND_DST_T);
     BWIFI_RXF_ITEM_IPV4_PORT_SRC_AND_DST_T *rxf_item = (BWIFI_RXF_ITEM_IPV4_PORT_SRC_AND_DST_T *)buf;
+    int ret = 0;
 
     /* Check if the rxf buffer is invalid */
-    ASSERT((buf) && (max_size > 0) && (cur_size <= max_size),
-           "%s Rxf buffer is NULL or not enough.buf:%p,cur:%d,max:%d",
-           __func__, buf, cur_size, max_size);
+    if (!buf || max_size <= 0) {
+        return BWIFI_R_INVALID_ARG;
+    }
+    if (cur_size > max_size) {
+        return BWIFI_R_MEMORY_ERROR;
+    }
 
     /* Check if the rxf private parameters is valid */
-    ASSERT(rxf_type == BWIFI_RXF_TYPE_IPV4_UDP_SRC_AND_DST_SINGLE ||
-           rxf_type == BWIFI_RXF_TYPE_IPV4_TCP_SRC_AND_DST_SINGLE,
-           "%s Invalid rxf private parameters.if_type:%d",
-           __func__, rxf_type);
+    if (rxf_type != BWIFI_RXF_TYPE_IPV4_UDP_SRC_AND_DST_SINGLE &&
+        rxf_type != BWIFI_RXF_TYPE_IPV4_TCP_SRC_AND_DST_SINGLE) {
+        return BWIFI_R_INVALID_ARG;
+    }
 
     /* Set the content of rx filter item */
-    bwifi_rxf_set_common_item(&rxf_item->common_item, rxf_type,
-                              cur_size, if_type, match_mode, action);
+    ret = bwifi_rxf_set_common_item(&rxf_item->common_item, rxf_type,
+                                    cur_size, if_type, match_mode, action);
+    if (ret) {
+        return ret;
+    }
+
     rxf_item->s_port = s_port;
     rxf_item->d_port = d_port;
 
@@ -254,25 +357,32 @@ int bwifi_rxf_add_multicast(uint8_t *buf, const int max_size, uint8_t if_type, u
 {
     const int cur_size = sizeof(BWIFI_RXF_ITEM_MULTICAST_T);
     BWIFI_RXF_ITEM_MULTICAST_T *rxf_item = (BWIFI_RXF_ITEM_MULTICAST_T *)buf;
+    int ret = 0;
 
     /* Check if the rxf buffer is invalid */
-    ASSERT((buf) && (max_size > 0) && (cur_size <= max_size),
-           "%s Rxf buffer is NULL or not enough.buf:%p,cur:%d,max:%d",
-           __func__, buf, cur_size, max_size);
+    if (!buf || max_size <= 0) {
+        return BWIFI_R_INVALID_ARG;
+    }
+    if (cur_size > max_size) {
+        return BWIFI_R_MEMORY_ERROR;
+    }
 
     /* Check if the rxf private parameters is valid */
-    ASSERT(((rxf_type == BWIFI_RXF_TYPE_IPV4_MULTICAST ||
-             rxf_type == BWIFI_RXF_TYPE_IPV6_MULTICAST ||
-             rxf_type == BWIFI_RXF_TYPE_ALL_MULTICAST) &&
-            (match_mode < BWIFI_RXF_MATCH_MODE_MAX)) ||
-           ((rxf_type == BWIFI_RXF_TYPE_ALL_MULTICAST_EXCLUDE_BOARDCAST) &&
-            (match_mode == BWIFI_RXF_MATCH_MODE_EQUAL)),
-           "%s Invalid rxf private parameters.if_type:%d,match_mode:%d",
-           __func__, rxf_type, match_mode);
+    if (((rxf_type != BWIFI_RXF_TYPE_IPV4_MULTICAST &&
+          rxf_type != BWIFI_RXF_TYPE_IPV6_MULTICAST &&
+          rxf_type != BWIFI_RXF_TYPE_ALL_MULTICAST) ||
+         match_mode >= BWIFI_RXF_MATCH_MODE_MAX) &&
+        (rxf_type != BWIFI_RXF_TYPE_ALL_MULTICAST_EXCLUDE_BOARDCAST ||
+         match_mode != BWIFI_RXF_MATCH_MODE_EQUAL)) {
+        return BWIFI_R_INVALID_ARG;
+    }
 
     /* Set the content of rx filter item */
-    bwifi_rxf_set_common_item((struct bwifi_rxf_common_item *)rxf_item, rxf_type,
-                              cur_size, if_type, match_mode, action);
+    ret = bwifi_rxf_set_common_item((struct bwifi_rxf_common_item *)rxf_item, rxf_type,
+                                    cur_size, if_type, match_mode, action);
+    if (ret) {
+        return ret;
+    }
 
     return cur_size;
 }
@@ -283,21 +393,28 @@ int bwifi_rxf_add_magic_pkt(uint8_t *buf, const int max_size, uint8_t if_type, s
     const uint8_t rxf_type = BWIFI_RXF_TYPE_MAGIC_PACKET;
     const int cur_size = sizeof(BWIFI_RXF_ITEM_MAGIC_PKT_T);
     BWIFI_RXF_ITEM_MAGIC_PKT_T *rxf_item = (BWIFI_RXF_ITEM_MAGIC_PKT_T *)buf;
+    int ret = 0;
 
     /* Check if the rxf buffer is invalid */
-    ASSERT((buf) && (max_size > 0) && (cur_size <= max_size),
-           "%s Rxf buffer is NULL or not enough.buf:%p,cur:%d,max:%d",
-           __func__, buf, cur_size, max_size);
+    if (!buf || max_size <= 0) {
+        return BWIFI_R_INVALID_ARG;
+    }
+    if (cur_size > max_size) {
+        return BWIFI_R_MEMORY_ERROR;
+    }
 
     /* Check if the rxf private parameters is valid */
-    ASSERT((match_mode == BWIFI_RXF_MATCH_MODE_EQUAL) &&
-           (addr),
-           "%s Invalid rxf private parameters.match_mode:%d,addr:%p",
-           __func__, match_mode, addr);
+    if (match_mode != BWIFI_RXF_MATCH_MODE_EQUAL || !addr) {
+        return BWIFI_R_INVALID_ARG;
+    }
 
     /* Set the content of rx filter item */
-    bwifi_rxf_set_common_item(&rxf_item->common_item, rxf_type,
-                              cur_size, if_type, match_mode, action);
+    ret = bwifi_rxf_set_common_item(&rxf_item->common_item, rxf_type,
+                                    cur_size, if_type, match_mode, action);
+    if (ret) {
+        return ret;
+    }
+
     memcpy(&rxf_item->addr, addr, ETH_ALEN);
 
     return cur_size;
@@ -310,23 +427,28 @@ int bwifi_rxf_add_pattern(uint8_t *buf, const int max_size, uint8_t if_type, int
     const int cur_size = sizeof(BWIFI_RXF_ITEM_PATTERN_T) + (pattern_len << 1);
     BWIFI_RXF_ITEM_PATTERN_T *rxf_item = (BWIFI_RXF_ITEM_PATTERN_T *)buf;
     uint8_t *mask_and_pattern = (uint8_t *)(rxf_item + 1);
-
-    /* Check if the rxf buffer is invalid */
-    ASSERT((buf) && (max_size > 0) && (cur_size <= max_size),
-           "%s Rxf buffer is NULL or not enough.buf:%p,cur:%d,max:%d",
-           __func__, buf, cur_size, max_size);
+    int ret = 0;
 
     /* Check if the rxf private parameters is valid */
-    ASSERT((pkt_offset >= 0) &&
-           (pattern_len > 0) &&
-           (mask) && (pattern),
-           "%s Invalid rxf private parameters.pkt_offset:%d,pattern_len:%d,"
-           "mask:%p,pattern:%p",
-           __func__, pkt_offset, pattern_len, mask, pattern);
+    if (pkt_offset < 0 || pattern_len <= 0 || !mask || !pattern) {
+        return BWIFI_R_INVALID_ARG;
+    }
+
+    /* Check if the rxf buffer is invalid */
+    if (!buf || max_size <= 0) {
+        return BWIFI_R_INVALID_ARG;
+    }
+    if (cur_size > max_size) {
+        return BWIFI_R_MEMORY_ERROR;
+    }
 
     /* Set the content of rx filter item */
-    bwifi_rxf_set_common_item((struct bwifi_rxf_common_item *)rxf_item, rxf_type,
-                              cur_size, if_type, match_mode, action);
+    ret = bwifi_rxf_set_common_item((struct bwifi_rxf_common_item *)rxf_item, rxf_type,
+                                    cur_size, if_type, match_mode, action);
+    if (ret) {
+        return ret;
+    }
+
     rxf_item->pkt_offset = pkt_offset;
     rxf_item->pattern_len = pattern_len;
     memcpy(mask_and_pattern, mask, pattern_len);
@@ -342,15 +464,18 @@ int bwifi_rxf_change_mismatch_action(uint8_t *buf, const int max_size, uint8_t m
     BWIFI_RXF_ITEM_MISMATCH_ACTION_T *rxf_item = (BWIFI_RXF_ITEM_MISMATCH_ACTION_T *)buf;
 
     /* Check if the rxf buffer is invalid */
-    ASSERT((buf) && (max_size > 0) && (cur_size <= max_size),
-           "%s Rxf buffer is NULL or not enough.buf:%p,cur:%d,max:%d",
-           __func__, buf, cur_size, max_size);
+    if (!buf || max_size <= 0) {
+        return BWIFI_R_INVALID_ARG;
+    }
+    if (cur_size > max_size) {
+        return BWIFI_R_MEMORY_ERROR;
+    }
 
     /* Check if the rxf private parameters is valid */
-    ASSERT(mismatch_action == BWIFI_FILTER_ACTION_TYPE_DISCARD ||
-           mismatch_action == BWIFI_FILTER_ACTION_TYPE_ACCEPT,
-           "%s Invalid rxf private parameters.mismatch_action:%d",
-           __func__, mismatch_action);
+    if (mismatch_action != BWIFI_FILTER_ACTION_TYPE_DISCARD &&
+        mismatch_action != BWIFI_FILTER_ACTION_TYPE_ACCEPT) {
+        return BWIFI_R_INVALID_ARG;
+    }
 
     /* Set the content of rx filter item */
     rxf_item->common_item.type = rxf_type;
@@ -367,9 +492,9 @@ int bwifi_rxf_enable(uint8_t en)
 
 int bwifi_rxf_update(uint8_t *buf, uint16_t len)
 {
-    ASSERT((buf && len) || (!buf && !len),
-           "%s Parameter mismatch.buf:%p,len:%d",
-           __func__, buf, len);
+    if ((!buf || !len) && (buf || len)) {
+        return BWIFI_R_INVALID_ARG;
+    }
 
     return BWIFI_HAL_API_CALL(rxf_update, buf, len);
 }

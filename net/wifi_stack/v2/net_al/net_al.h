@@ -558,34 +558,61 @@ void net_buf_tx_cat(net_buf_tx_t *net_buf_tx_1, net_buf_tx_t *net_buf_tx_2);
  */
 typedef void (*net_if_output_cfm_fn)(uint32_t net_buf, bool acknowledged, void *arg);
 
-#define MAC_HAED_LEN    24
-#define QOS_MAC_OFFSET  2
-#define WSM_PRPTECT_OFF 8
+/* ICMP message types */
+#define ICMP_ER                 0    /* echo reply */
+#define ICMP_DUR                3    /* destination unreachable */
+#define ICMP_SQ                 4    /* source quench */
+#define ICMP_RD                 5    /* redirect */
+#define ICMP_ECHO               8    /* echo */
 
-#define ICMP_ER   0    /* echo reply */
-#define ICMP_DUR  3    /* destination unreachable */
-#define ICMP_SQ   4    /* source quench */
-#define ICMP_RD   5    /* redirect */
-#define ICMP_ECHO 8    /* echo */
+/* ICMPv6 message types for MLD */
+#define ICMPV6_MGM_QUERY        130
+#define ICMPV6_MGM_REPORT       131
+#define ICMPV6_MGM_REDUCTION    132
+#define ICMPV6_MLD2_REPORT      143
 
-#define IPPROTO_ICMP  1
-#define IPPROTO_ICMP6 58
-#define IPPROTO_UDP   17
+/* IP protocol numbers */
+#define IPPROTO_ICMP            1
+#define IPPROTO_IGMP            2
+#define IPPROTO_TCP             6
+#define IPPROTO_UDP             17
+#define IPPROTO_ICMP6           58
 
-#define ETH_P_802_3_MIN 0x0600
-#define ETH_P_IP        0x0800
-#define ETH_P_PAE       0x888E
-#define ETH_P_WAPI      0x88b4
-#define ETH_P_ARP       0x0806
+/* IPv6 extension header / next-header values */
+#define IPPROTO_HOPOPTS         0
+#define IPPROTO_ROUTING         43
+#define IPPROTO_FRAGMENT        44
+#define IPPROTO_NONE            59
+#define IPPROTO_DSTOPTS         60
 
-#define ARPOP_REQUEST   1
-#define ARPOP_REPLY     2
+/* EtherType values */
+#define ETH_P_802_3_MIN         0x0600
+#define ETH_P_IP                0x0800
+#define ETH_P_ARP               0x0806
+#define ETH_P_8021Q             0x8100
+#define ETH_P_IPV6              0x86DD
+#define ETH_P_PAE               0x888E
+#define ETH_P_WAPI              0x88b4
 
-#define DNS_PORT          53
+/* Common header lengths, bytes */
+#define IP_HDR_MIN_LEN          20
+#define IPV6_HDR_LEN            40
+#define TCP_HDR_MIN_LEN         20
+#define UDP_HDR_LEN             8
+
+/* Mask for fragmenting bits */
+#define IP_OFFMASK              0x1fffU
+
+/* ARP operation codes */
+#define ARPOP_REQUEST           1
+#define ARPOP_REPLY             2
+
+/* DNS service port */
+#define DNS_PORT                53
 
 /* DHCP port types */
-#define DHCP_SERVER_PORT  67
-#define DHCP_CLIENT_PORT  68
+#define DHCP_SERVER_PORT        67
+#define DHCP_CLIENT_PORT        68
 
 /* DHCP message types */
 #define DHCPDISCOVER            1
@@ -595,6 +622,7 @@ typedef void (*net_if_output_cfm_fn)(uint32_t net_buf, bool acknowledged, void *
 #define DHCPNAK                 6
 #define DHCPRELEASE             7
 
+/* DHCP magic cookie */
 #define DHCP_MAGIC              0x63825363
 
 /* DHCP option type */
@@ -616,13 +644,106 @@ typedef void (*net_if_output_cfm_fn)(uint32_t net_buf, bool acknowledged, void *
 #define DHCP_OPTION_FQDN        0x51
 #define DHCP_OPTION_END         0xFF
 
+/* Membership Query */
+#define IGMP_MEMBERSHIP_QUERY   0x11
+
+/* Ethernet header */
+struct ethhdr
+{
+    uint8_t  padding[ETH_PAD_SIZE];
+    uint8_t  dst[6];  /* Ethernet destination address (6 bytes) */
+    uint8_t  src[6];  /* Ethernet source address (6 bytes) */
+    uint16_t type;    /* Type code (2 bytes) */
+};
+
+/* ARP header */
+struct arphdr
+{
+    uint16_t hrd;
+    uint16_t pro;
+    uint8_t  hln;
+    uint8_t  pln;
+    uint16_t op;
+};
+
+/* Accessors for struct iphdr.v_hl */
+#define NET_IPV4_V(iph)   (((iph)->v_hl) >> 4)
+#define NET_IPV4_HL(iph)  (((iph)->v_hl) & 0x0F)
+
+/* IPv4 header */
+struct iphdr
+{
+    uint8_t  v_hl;
+    uint8_t  tos;
+    uint16_t tot_len;
+    uint16_t id;
+    uint16_t frag_off;
+    uint8_t  ttl;
+    uint8_t  proto;
+    uint16_t chksum;
+    uint32_t src;
+    uint32_t dst;
+};
+
+/* IGMP header */
+struct igmphdr
+{
+    uint8_t  type;          /* IGMP message type */
+    uint8_t  max_resp_time; /* Maximum response time */
+    uint16_t chksum;        /* IGMP checksum */
+    uint32_t group_address; /* Group address */
+} __PACKED;
+
+/* IPv6 header */
+struct ipv6hdr
+{
+    uint32_t ver_tc_flow;   /* version(4) + traffic class(8) + flow label(20) */
+    uint16_t payload_len;   /* payload length (excludes the 40-byte header) */
+    uint8_t  next_header;   /* next header / protocol */
+    uint8_t  hop_limit;
+    uint8_t  src[16];       /* network byte order */
+    uint8_t  dst[16];       /* network byte order */
+} __PACKED;
+
+/* ICMPv6 header */
+struct icmp6hdr
+{
+    uint8_t  type;
+    uint8_t  code;
+    uint16_t chksum;
+} __PACKED;
+
+/* TCP header */
+struct tcphdr
+{
+    uint16_t src_port;
+    uint16_t dest_port;
+    uint8_t  seqno[4];
+    uint8_t  ackno[4];
+    uint8_t  offset;
+    uint8_t  flags;
+    uint8_t  wnd[2];
+    uint16_t chksum;
+    uint8_t  urgp[2];
+    uint8_t  options[0];
+};
+
+/* UDP header */
+struct udphdr
+{
+    uint16_t src;
+    uint16_t dst;
+    uint16_t len;
+    uint16_t chksum;
+};
+
 /* DHCP message type */
 struct dhcp_message
 {
-    uint8_t op;
-    uint8_t htype;
-    uint8_t hlen;
-    uint8_t hops;
+    uint8_t  op;
+    uint8_t  htype;
+    uint8_t  hlen;
+    uint8_t  hops;
     uint32_t xid;
     uint16_t secs;
     uint16_t flags;
@@ -630,11 +751,11 @@ struct dhcp_message
     uint32_t yiaddr;
     uint32_t siaddr;
     uint32_t giaddr;
-    uint8_t chaddr[16];
-    uint8_t sname[64];
-    uint8_t file[128];
+    uint8_t  chaddr[16];
+    uint8_t  sname[64];
+    uint8_t  file[128];
     uint32_t cookie;
-    uint8_t options[308]; /* 312 - cookie */
+    uint8_t  options[308]; /* 312 - cookie */
 };
 
 /* DHCP options */
@@ -643,67 +764,6 @@ struct dhcp_option
     uint8_t code;
     uint8_t length;
     uint8_t value[0];
-};
-
-struct ethhdr
-{
-    uint8_t  padding[ETH_PAD_SIZE];
-    uint8_t  dest[6]; /* Ethernet destination address (6 bytes) */
-    uint8_t  src[6];  /* Ethernet source address (6 bytes) */
-    uint16_t type;    /* Type code (2 bytes) */
-};
-
-struct iphdr
-{
-#if __BYTE_ORDER == __LITTLE_ENDIAN
-    unsigned int ihl:4;
-    unsigned int version:4;
-#elif __BYTE_ORDER == __BIG_ENDIAN
-    unsigned int version:4;
-    unsigned int ihl:4;
-#else
-# error "unknown endian"
-#endif
-    uint8_t tos;
-    uint16_t tot_len;
-    uint16_t id;
-    uint16_t frag_off;
-    uint8_t ttl;
-    uint8_t protocol;
-    uint16_t check;
-    uint32_t saddr;
-    uint32_t daddr;
-};
-
-struct tcphdr
-{
-    uint16_t srcport;
-    uint16_t destport;
-    uint8_t  seqno[4];
-    uint8_t  ackno[4];
-    uint8_t  tcpoffset;
-    uint8_t  flags;
-    uint8_t  wnd[2];
-    uint16_t tcpchksum;
-    uint8_t  urgp[2];
-    uint8_t  optdata[0];
-};
-
-struct udphdr
-{
-    uint16_t source;
-    uint16_t dest;
-    uint16_t len;
-    uint16_t check;
-};
-
-struct arphdr
-{
-    uint16_t ar_hrd;
-    uint16_t ar_pro;
-    uint8_t ar_hln;
-    uint8_t ar_pln;
-    uint16_t ar_op;
 };
 
 #endif // NET_AL_H_

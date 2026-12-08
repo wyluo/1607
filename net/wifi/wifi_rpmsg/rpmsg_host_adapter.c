@@ -48,7 +48,7 @@
 
 #ifdef CONFIG_BES_WIFI_RPMSG_ZERO_COPY
 SRAM_BSS_LOC static struct rpmsg_host_tx_header rpmsg_host_tx_hdr;
-static struct list_head rpmsg_host_tx_list, rpmsg_host_free_rx_list;
+static struct dlist rpmsg_host_tx_list, rpmsg_host_free_rx_list;
 static uint32_t rpmsg_host_free_rx_cnt = 0;
 osMutexId_t rpmsg_host_tx_mutex;
 const osMutexAttr_t rpmsg_host_tx_mutex_attr = {
@@ -104,8 +104,8 @@ static int rpmsg_host_adapter_init(void)
         return -12;
     }
 
-    INIT_LIST_HEAD(&rpmsg_host_tx_list);
-    INIT_LIST_HEAD(&rpmsg_host_free_rx_list);
+    dlist_init(&rpmsg_host_tx_list);
+    dlist_init(&rpmsg_host_free_rx_list);
 #endif
 
     txrx_mutex = osMutexNew(&txrx_mutex_attr);
@@ -142,31 +142,31 @@ static int rpmsg_host_adapter_deinit(void)
 }
 
 #ifdef CONFIG_BES_WIFI_RPMSG_ZERO_COPY
-static bool rpmsg_host_get_tx_list(struct list_head *tx_list)
+static bool rpmsg_host_get_tx_list(struct dlist *tx_list)
 {
-    irqstate_t flags;
+    uint32_t lock;
 
     /* Merge the tx-list and free-rx-list */
-    flags = enter_critical_section();
+    lock = int_lock();
     rpmsg_host_free_rx_cnt = 0;
-    list_splice_tail_init(&rpmsg_host_free_rx_list, tx_list);
-    list_splice_tail_init(&rpmsg_host_tx_list, tx_list);
-    leave_critical_section(flags);
+    dlist_splice_tail_init(tx_list, &rpmsg_host_free_rx_list);
+    dlist_splice_tail_init(tx_list, &rpmsg_host_tx_list);
+    int_unlock(lock);
 
-    return !list_empty(tx_list);
+    return !dlist_empty(tx_list);
 }
 
-static int rpmsg_host_aggr_tx(struct list_head *tx_list)
+static int rpmsg_host_aggr_tx(struct dlist *tx_list)
 {
     int ret = 0;
     struct rpmsg_ctrl_header *ctrl_hdr = (struct rpmsg_ctrl_header *)&rpmsg_host_tx_hdr.ctrl_hdr;
     struct rpmsg_data_header *hdr = NULL;
-    struct rpmsg_buf_desc *desc = NULL;
+    struct rpmsg_buf_desc *desc = NULL, *tmp = NULL;
     uint16_t hdr_len = 0;
-    struct list_head list_sent;
 
     /* Construct the rpmsg header */
-    list_for_each_entry(desc, tx_list, head) {
+    dlist_for_each_entry_safe(desc, tmp, tx_list, struct rpmsg_buf_desc, head) {
+        dlist_del(&desc->head);
         hdr = (struct rpmsg_data_header *)desc->buf;
         memcpy(rpmsg_host_tx_hdr.data_hdr + hdr_len, hdr, RPMSG_DATA_HEADER_LEN);
         hdr_len += RPMSG_DATA_HEADER_LEN;
@@ -176,19 +176,11 @@ static int rpmsg_host_aggr_tx(struct list_head *tx_list)
     }
 
     if (hdr_len > 0) {
-        /* Delete the processed nodes from the tx list */
-        if (tx_list == &desc->head) {
-            INIT_LIST_HEAD(tx_list);
-        } else {
-            INIT_LIST_HEAD(&list_sent);
-            list_cut_position(&list_sent, tx_list, &desc->head);
-        }
-
         /* Fill in the rpmsg control header and send it */
         rpmsg_ctrl_header_fill(ctrl_hdr, IF_RPMSG_CTRL_HDR_TYPE_DATA_SEND, hdr_len);
         ret = bwifi_send_data_buf(0, (uint8_t **)&rpmsg_host_tx_hdr, RPMSG_CTRL_HDR_LEN + hdr_len);
         if (ret) {
-            TRACE(0, "%s,Error! Send rpmsg data failed.ret:%d", __func__, ret);
+            TRACE(0, "%s Error! Send rpmsg data failed, ret:%d", __func__, ret);
         }
     }
 
@@ -198,13 +190,13 @@ static int rpmsg_host_aggr_tx(struct list_head *tx_list)
 static int rpmsg_host_tx_process(void)
 {
     int ret = 0;
-    struct list_head tx_list;
+    struct dlist tx_list;
 
     /* Hold the mutex lock */
     osMutexAcquire(rpmsg_host_tx_mutex, osWaitForever);
 
     /* Init the local tx list */
-    INIT_LIST_HEAD(&tx_list);
+    dlist_init(&tx_list);
 
     /* Aggregate sending data */
     while (rpmsg_host_get_tx_list(&tx_list)) {
@@ -220,32 +212,32 @@ static int rpmsg_host_tx_process(void)
     return ret;
 }
 
-int rpmsg_host_wifi_notify_tx(uint8_t *buf)
+int rpmsg_host_wifi_notify_tx(void *buf)
 {
     struct rpmsg_buf_desc *desc = (struct rpmsg_buf_desc *)buf;
-    irqstate_t flags;
+    uint32_t lock;
 
-    flags = enter_critical_section();
-    list_add_tail(&desc->head, &rpmsg_host_tx_list);
-    leave_critical_section(flags);
+    lock = int_lock();
+    dlist_add_tail(&rpmsg_host_tx_list, &desc->head);
+    int_unlock(lock);
 
     osSignalSet(rpmsg_host_bus_tid, SIGNAL_RPMSG_HOST_BUS_TX_NOTIFY);
 
     return 0;
 }
 
-int rpmsg_host_wifi_notify_rx_done(uint8_t *buf)
+int rpmsg_host_wifi_notify_rx_done(void *buf)
 {
     int ret = 0;
     struct rpmsg_buf_desc *desc = (struct rpmsg_buf_desc *)buf;
-    irqstate_t flags;
+    uint32_t lock;
     bool tx_direct = false;
 
-    flags = enter_critical_section();
-    list_add_tail(&desc->head, &rpmsg_host_free_rx_list);
+    lock = int_lock();
+    dlist_add_tail(&rpmsg_host_free_rx_list, &desc->head);
     rpmsg_host_free_rx_cnt++;
     tx_direct = rpmsg_host_free_rx_cnt >= RPMSG_HOST_FREE_RX_CNT_MAX;
-    leave_critical_section(flags);
+    int_unlock(lock);
 
     if (tx_direct) { // When the rx free count reaches the threshold, send immediately
         ret = rpmsg_host_tx_process();

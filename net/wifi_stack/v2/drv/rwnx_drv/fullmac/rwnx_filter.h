@@ -72,6 +72,11 @@ struct rwnx_pkt_pattern {
 #define RXF_INVALID_OFFLOAD_IDX             (0xff)
 #define RXF_OFFLOAD_FUNC_MAX                (8)
 #define ARP_OFFLOAD_FUNC_IDX                (0)
+#define NS_OFFLOAD_FUNC_IDX                 (1)
+#define GTK_OFFLOAD_FUNC_IDX                (2)
+#define IGMP_OFFLOAD_FUNC_IDX               (3)
+
+#define IGMP_OFFLOAD_MAX_GROUPS             (3)
 
 #define RXF_LEN_CHECK(oft, item_len)                \
 do {                                                \
@@ -162,6 +167,23 @@ struct beacon_filter_switch_req {
     bool valid;
 };
 
+struct igmp_offload_cfg {
+    u32 local_ip;
+    u8 num_groups;
+    u32 groups[IGMP_OFFLOAD_MAX_GROUPS];
+};
+
+struct igmp_offload_set_req {
+    struct mm_custom_req_hdr hdr;
+    u8 vif_idx;
+    struct igmp_offload_cfg cfg;
+};
+
+struct igmp_offload_clear_req {
+    struct mm_custom_req_hdr hdr;
+    u8 vif_idx;
+};
+
 /* ipv4 data filter */
 int rwnx_filter_add_mac_da_match(struct rwnx_hw *rwnx_hw, u8 vif_idx, struct mac_addr *addr, u8 match_mode, u8 action);
 int rwnx_filter_add_mac_sa_match(struct rwnx_hw *rwnx_hw, u8 vif_idx, struct mac_addr *addr, u8 match_mode, u8 action);
@@ -170,6 +192,7 @@ int rwnx_filter_add_ipv4_src_match(struct rwnx_hw *rwnx_hw, u8 vif_idx, u32 ip, 
 int rwnx_filter_add_ipv4_dst_match(struct rwnx_hw *rwnx_hw, u8 vif_idx, u32 ip, u8 match_mode, u8 action);
 int rwnx_filter_add_ipv4_proto_match(struct rwnx_hw *rwnx_hw, u8 vif_idx, u8 proto, u8 match_mode, u8 action);
 int rwnx_filter_add_ipv4_arp_match(struct rwnx_hw *rwnx_hw, u8 vif_idx, u16 arp_op, u8 offload_idx, u8 match_mode, u8 action);
+int rwnx_filter_add_ipv4_igmp_match(struct rwnx_hw *rwnx_hw, u8 vif_idx, u8 igmp_type, u8 offload_idx, u8 match_mode, u8 action);
 int rwnx_filter_add_ipv4_udp_dst_match_single(struct rwnx_hw *rwnx_hw, u8 vif_idx, u16 port, u8 match_mode, u8 action);
 int rwnx_filter_add_ipv4_udp_dst_match_range(struct rwnx_hw *rwnx_hw, u8 vif_idx, u16 s_port, u16 d_port, u8 match_mode, u8 action);
 int rwnx_filter_add_ipv4_udp_src_match_single(struct rwnx_hw *rwnx_hw, u8 vif_idx, u16 port, u8 match_mode, u8 action);
@@ -196,6 +219,8 @@ int rwnx_filter_add_pattern_match(struct rwnx_hw *rwnx_hw, u8 vif_idx, const str
 int rwnx_filter_enable(struct rwnx_hw *rwnx_hw, u8 vif_idx, bool enable);
 int rwnx_filter_set_arp_offload(struct rwnx_hw *rwnx_hw, u8 vif_idx, const u32 ifa_local_ip);
 int rwnx_filter_clear_arp_offload(struct rwnx_hw *rwnx_hw, u8 vif_idx);
+int rwnx_filter_set_igmp_offload(struct rwnx_hw *rwnx_hw, u8 vif_idx, const struct igmp_offload_cfg *cfg);
+int rwnx_filter_clear_igmp_offload(struct rwnx_hw *rwnx_hw, u8 vif_idx);
 int rwnx_filter_set_ns_offload(struct rwnx_hw *rwnx_hw, u8 vif_idx, const u8 *addr);
 int rwnx_filter_reset(struct rwnx_hw *rwnx_hw);
 int rwnx_filter_set_offload_idx(struct rwnx_hw *rwnx_hw, u8 f_idx, u8 ofl_idx);
@@ -204,8 +229,8 @@ int rwnx_filter_set_mismatch_action(struct rwnx_hw *rwnx_hw, eFilterAction actio
 int rwnx_filter_get_config_param(struct rwnx_hw *rwnx_hw, u8 *max_rxf_idx, u16 *max_rxf_arry_idx, u8 *mismatch_action);
 
 /* hardware filter */
-int rwnx_filter_get_hw_filter(struct rwnx_hw *rwnx_hw, struct mm_hw_filter *hw_filter);
 int rwnx_filter_set_hw_filter(struct rwnx_hw *rwnx_hw, struct mm_hw_filter *hw_filter);
+int rwnx_filter_get_hw_filter(struct rwnx_hw *rwnx_hw, struct mm_hw_filter *hw_filter);
 
 /* beacon filter */
 int rwnx_filter_set_beacon_filter(struct rwnx_hw *rwnx_hw, u8 vif_idx,

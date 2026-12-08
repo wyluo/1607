@@ -25,6 +25,15 @@
 #define BWIFI_RXF_OFFLOAD_FUNC_MAX                (8)
 /* This macro is consistent with ARP_OFFLOAD_FUNC_IDX in rwnx_filter.h */
 #define BWIFI_ARP_OFFLOAD_FUNC_IDX                (0)
+/* This macro is consistent with NS_OFFLOAD_FUNC_IDX in rwnx_filter.h */
+#define BWIFI_NS_OFFLOAD_FUNC_IDX                 (1)
+/* This macro is consistent with GTK_OFFLOAD_FUNC_IDX in rwnx_filter.h */
+#define BWIFI_GTK_OFFLOAD_FUNC_IDX                (2)
+/* This macro is consistent with IGMP_OFFLOAD_FUNC_IDX in rwnx_filter.h */
+#define BWIFI_IGMP_OFFLOAD_FUNC_IDX               (3)
+
+/* This macro is consistent with IGMP_OFFLOAD_MAX_GROUPS in rwnx_filter.h */
+#define BWIFI_IGMP_OFFLOAD_MAX_GROUPS             (3)
 
 /* IP protocol type
  * BWIFI_IP_PROT_ICMP: ICMP protocol
@@ -67,6 +76,7 @@ enum bwifi_rxf_type {
     BWIFI_RXF_TYPE_IPV4_DST,
     BWIFI_RXF_TYPE_IPV4_PROTO,
     BWIFI_RXF_TYPE_IPV4_ARP,
+    BWIFI_RXF_TYPE_IPV4_IGMP_OFFLOAD,
     BWIFI_RXF_TYPE_IPV4_UDP_DST_SINGLE,
     BWIFI_RXF_TYPE_IPV4_UDP_DST_RANGE,
     BWIFI_RXF_TYPE_IPV4_UDP_SRC_SINGLE,
@@ -113,6 +123,13 @@ enum bwifi_filter_action_type {
     BWIFI_FILTER_ACTION_TYPE_ACCEPT
 };
 
+/* This structure is consistent with struct igmp_offload_cfg in rwnx_filter.h */
+struct bwifi_igmp_offload_cfg {
+    uint32_t local_ip;
+    uint8_t num_groups;
+    uint32_t groups[BWIFI_IGMP_OFFLOAD_MAX_GROUPS];
+};
+
 /* The common part of rx filter item */
 struct bwifi_rxf_common_item {
     uint8_t type;
@@ -155,6 +172,13 @@ typedef struct {
     uint8_t offload_idx;
     uint32_t ip;
 } BWIFI_RXF_ITEM_ARP_T;
+
+/* The rx filter item for IGMP offload */
+typedef struct {
+    struct bwifi_rxf_common_item common_item;
+    uint8_t offload_idx;
+    struct bwifi_igmp_offload_cfg cfg;
+} BWIFI_RXF_ITEM_IPV4_IGMP_OFFLOAD_T;
 
 /* The rx filter item for ipv4 tcp/udp src/dst port single match
  */
@@ -217,6 +241,8 @@ int bwifi_rxf_add_ipv4_proto(uint8_t *buf, const int max_size, uint8_t if_type,
                              uint8_t proto, uint8_t match_mode, uint8_t action);
 int bwifi_rxf_add_ipv4_arp(uint8_t *buf, const int max_size, uint8_t if_type, uint16_t arp_op,
                            uint8_t offload_idx, uint32_t ip, uint8_t match_mode, uint8_t action);
+int bwifi_rxf_add_ipv4_igmp_offload(uint8_t *buf, const int max_size, uint8_t if_type, uint8_t offload_idx,
+                                    struct bwifi_igmp_offload_cfg *cfg);
 int bwifi_rxf_add_ipv4_port_single(uint8_t *buf, const int max_size, uint8_t if_type, uint8_t rxf_type,
                                    uint16_t port, uint8_t match_mode, uint8_t action);
 int bwifi_rxf_add_ipv4_port_range(uint8_t *buf, const int max_size, uint8_t if_type, uint8_t rxf_type,

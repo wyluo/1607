@@ -6,10 +6,6 @@ ifeq ($(USE_TRACE_ID), 1)
 WIFI_LIB_NAME := $(WIFI_LIB_NAME)_log_compressed
 endif
 
-ifneq ($(WIFI_RF_SW_IO_SELECT),)
-WIFI_LIB_NAME := $(WIFI_LIB_NAME)_EVB_$(WIFI_RF_SW_IO_SELECT)
-endif
-
 ifneq ($(SDK),1)
 obj_c := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.c $(cur_dir)common/*.c))
 obj_s := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.S $(cur_dir)common/*.S))
@@ -57,4 +53,12 @@ endif
 
 ifeq ($(USE_FEM),1)
 subdir-ccflags-y += -DUSE_FEM
+endif
+
+ifeq ($(SYS_USE_MDLL), 1)
+subdir-ccflags-y += -DSYS_USE_MDLL
+endif
+
+ifeq ($(USE_OSCILLATOR), 1)
+subdir-ccflags-y += -DUSE_OSCILLATOR
 endif

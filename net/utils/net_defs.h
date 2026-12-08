@@ -10,6 +10,16 @@
 #include <string.h>
 #include "hal_location.h"
 
+// This is to check whether this is nuttx later than the version from open-vela 5.5
+#if defined(__NuttX__) && defined(__has_include)
+#if __has_include(<nuttx/spinlock_type.h>)
+#define NET_NUTTX_HAS_NATIVE_SPINLOCK 1
+#endif
+#if __has_include(<nuttx/atomic.h>)
+#define NET_NUTTX_HAS_NATIVE_ATOMIC 1
+#endif
+#endif
+
 #ifndef __ASSEMBLY__
 
 //#define NEED_KEEP
@@ -209,6 +219,10 @@ typedef __u32 __bitwise __wsum;
 #endif
 
 
+#ifdef NET_NUTTX_HAS_NATIVE_ATOMIC
+#include <nuttx/atomic.h>
+typedef atomic_t atomic32_t;
+#else
 typedef struct {
     int counter;
 } atomic32_t;
@@ -216,6 +230,7 @@ typedef struct {
 typedef struct {
     uint64_t counter;
 } atomic64_t;
+#endif
 
 typedef enum {
     GFP_KERNEL = 0,
@@ -233,14 +248,25 @@ typedef enum {
 #define smp_mb(x)
 
 #define net_swap(a, b) \
-	do { typeof(a) __tmp = (a); (a) = (b); (b) = __tmp; } while (0)
+    do { typeof(a) __tmp = (a); (a) = (b); (b) = __tmp; } while (0)
 
 #ifndef container_of
 #define container_of(ptr, type, member) \
-	((type *)((char *)(ptr)-(char *)(&((type *)0)->member)))
+    ((type *)((char *)(ptr) - (size_t)(&((type *)0)->member)))
 #endif
 
-#define DIV_ROUND_UP(n,d) (((n) + (d) - 1) / (d))
+/**
+ * Divide and round to the upper integer
+ * @param[in] n Number to be divided
+ * @param[in] d Divisor
+ * @return The up-rounded result of the division
+ */
+#define DIV_ROUND_UP(n, d) (((n) + (d) - 1) / (d))
+
+#ifndef FIELD_SIZEOF
+#define FIELD_SIZEOF(type, member) sizeof(((type *)0)->member)
+#endif
+
 /**
  * struct rcu_head - callback structure for use with RCU
  * @next: next update requests in a list
@@ -256,18 +282,16 @@ static inline void *__must_check ERR_PTR(long error)
     return (void *) error;
 }
 
-#define BITS_PER_LONG 32
-
 /* Defined for the NFSv3 protocol */
-#define EBADHANDLE	521	/* Illegal NFS file handle */
-#define ENOTSYNC	522	/* Update synchronization mismatch */
-#define EBADCOOKIE	523	/* Cookie is stale */
-#define ENOTSUPP	524	/* Operation is not supported */
-#define ETOOSMALL	525	/* Buffer or request is too small */
-#define ESERVERFAULT	526	/* An untranslatable error occurred */
-#define EBADTYPE	527	/* Type not supported by server */
-#define EJUKEBOX	528	/* Request initiated, but will not complete before timeout */
-#define EIOCBQUEUED	529	/* iocb queued, will get completion event */
+#define EBADHANDLE    521 /* Illegal NFS file handle */
+#define ENOTSYNC      522 /* Update synchronization mismatch */
+#define EBADCOOKIE    523 /* Cookie is stale */
+#define ENOTSUPP      524 /* Operation is not supported */
+#define ETOOSMALL     525 /* Buffer or request is too small */
+#define ESERVERFAULT  526 /* An untranslatable error occurred */
+#define EBADTYPE      527 /* Type not supported by server */
+#define EJUKEBOX      528 /* Request initiated, but will not complete before timeout */
+#define EIOCBQUEUED   529 /* iocb queued, will get completion event */
 
 typedef struct {
     unsigned int tm_year;

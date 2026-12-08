@@ -345,7 +345,7 @@ struct netif {
   u8_t flags;
   /** descriptive abbreviation */
   char name[2];
-  /** number of this interface. Used for @ref if_api and @ref netifapi_netif, 
+  /** number of this interface. Used for @ref if_api and @ref netifapi_netif,
    * as well as for IPv6 zones */
   u8_t num;
 #if LWIP_IPV6_AUTOCONFIG
@@ -407,8 +407,6 @@ extern struct netif *netif_list;
 #endif /* LWIP_SINGLE_NETIF */
 /** The default network interface. */
 extern struct netif *netif_default;
-extern struct netif *p_netif;
-extern struct netif *p_netif_ap;
 
 void netif_init(void);
 void netif_deinit(void);

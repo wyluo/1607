@@ -25,6 +25,45 @@
 #include "reg_access.h"
 #include "rwnx_rm.h"
 #include "rwnx_vifinfo.h"
+#include "rwnx_debug.h"
+
+enum LL_MSG_ENUM {
+    LL_IRQ_TRIGGER = 0,
+    LL_BCN_CHANGE_REQ,
+    LL_REQ_SWITCH_CHANNEL,
+    LL_REQ_NARROW_BW,
+    LL_REQ_CCA_BUSY_DETECT,
+};
+
+struct mm_low_latency_msg
+{
+    uint32_t msg_mask;
+
+    /// Beacon change message
+    struct {
+        struct mm_bcn_change_req bcn_param;
+        uint64_t tx_time;
+        uint8_t  fhss_tx_cnt;
+    } bcn_req;
+
+    /// Custom request message - switch channel
+    struct vif_info_switch_channel_req switch_channel;
+
+    /// Custom request message - narrow bandwidth
+    struct narrow_bw_req narrow_bw;
+
+    /// Custom request message - CCA busy detect
+    struct vif_info_cca_busy_detect_req cca_busy_detect;
+
+    /// Other low latency message
+};
+
+/* Compile-time guard: struct mm_low_latency_msg must fit within the
+ * shared memory (1024 bytes). If it grows beyond this
+ * limit the low-latency message transfer would be truncated, so fail the
+ * build instead of silently overflowing at run time. */
+STATIC_ASSERT(sizeof(struct mm_low_latency_msg) <= 1024,
+              "struct mm_low_latency_msg exceeds 1024 bytes");
 
 void rwnx_ll_msg_init(struct rwnx_plat *rwnx_plat);
 int rwnx_ll_switch_channel(struct rwnx_hw *rwnx_hw, struct rwnx_vif *rwnx_vif,

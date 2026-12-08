@@ -35,11 +35,8 @@ extern uint32_t wait_sem_timeout(wait_queue_head_t *wq,
  * change the result of the wait condition.
  *
  * Returns:
- * 0 if the @condition evaluated to %false after the @timeout elapsed,
- * 1 if the @condition evaluated to %true after the @timeout elapsed,
- * or the remaining NET_TICKS (at least 1) if the @condition evaluated
- * to %true before the @timeout elapsed.
- * note: *******return only 0 or 1. no remaining jiffies*******
+ * 0 if the @condition evaluates to %false after the @timeout elapsed,
+ * 1 if the @condition evaluates to %true eventually.
  */
 #define wait_event_timeout(wq, condition, timeout) (\
     { \

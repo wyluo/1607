@@ -120,6 +120,8 @@ int rpmsg_host_wifi_handle_reg(RPMSG_RECV_DATA_HANDLER cb);
 int rpmsg_host_wifi_init(void);
 int rpmsg_host_wifi_deinit(void);
 int rpmsg_host_wifi_wakeup_tx(bool wakeup);
+int rpmsg_host_wifi_notify_tx(void *buf);
+int rpmsg_host_wifi_notify_rx_done(void *buf);
 void rpmsg_host_notify_data_done(void);
 
 #ifdef __cplusplus

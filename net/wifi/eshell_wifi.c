@@ -70,6 +70,13 @@
 #include "wifi_eap_config.h"
 #endif
 
+#ifdef __AWARE_MODE_SUPPORT__
+#include "bwifi_aware.h"
+#ifdef AWARE_BUILD_IN_APP
+#include "nan_app/nan_ios_app.h"
+#endif
+#endif
+
 #define HW_READ_REG(a) *(volatile uint32_t *)(a)
 #define HW_WRITE_REG(a,v) *(volatile uint32_t *)(a) = v
 
@@ -801,12 +808,40 @@ static void do_netid_conn(int argc, char *argv[])
     eshell_putstring("%s OK\r\n",__func__);
 }
 
+static const char *sectype_txt(BWIFI_SEC_TYPE_T sec_type)
+{
+    switch (sec_type) {
+    case BWIFI_SECURITY_UNSPEC:         return "UNSPEC";
+    case BWIFI_SECURITY_NONE:           return "NONE";
+    case BWIFI_SECURITY_WEP40:          return "WEP40";
+    case BWIFI_SECURITY_WEP104:         return "WEP104";
+    case BWIFI_SECURITY_WPA:            return "WPA";
+    case BWIFI_SECURITY_WPA2:           return "WPA2";
+    case BWIFI_SECURITY_WPA_WPA2:       return "WPA_WPA2";
+    case BWIFI_SECURITY_WPA3_SAE:       return "WPA3_SAE";
+    case BWIFI_SECURITY_WPA3_SAE_WPA2:  return "WPA3_SAE_WPA2";
+    default:                            return "UNKNOWN";
+    }
+}
+
+static const char *wifi_proto_txt(uint8_t proto)
+{
+    switch (proto) {
+    case PROTOCOL_LEGACY:  return "802.11a/b/g";
+    case PROTOCOL_HT:      return "802.11n";
+    case PROTOCOL_VHT:     return "802.11ac";
+    case PROTOCOL_HE:      return "802.11ax";
+    case PROTOCOL_EHT:     return "802.11be";
+    default:               return "UNKNOWN";
+    }
+}
+
 static void do_get_connected_state(int argc, char *argv[])
 {
     int ret;
     uint8_t ssid[SSID_MAX_LEN] = {0};
     uint8_t ssid_len;
-    u8 bssid[ETH_ALEN];
+    struct bwifi_bss_capa capa = {0};
     u8 channel;
     int8_t rssi;
 #if LWIP_SUPPORT
@@ -815,13 +850,11 @@ static void do_get_connected_state(int argc, char *argv[])
 
     if (argc == 2 && argv[1][0] == '?') {
         BWIFI_STATUS_T status = bwifi_get_current_status();
-        eshell_putstring("current connected status: %d\r\n", status);
-#if LWIP_SUPPORT
-        if (status >= BWIFI_STATUS_GOT_IP) {
-#else
+        const char *state = (status == BWIFI_STATUS_INVALID) ? "invalid" :
+                            (status >= BWIFI_STATUS_CONNECTED) ? "connected" : "not-connected";
+        eshell_putstring("current connected status: %d (%s)\r\n", status, state);
+
         if (status >= BWIFI_STATUS_CONNECTED) {
-#endif
-            eshell_putstring("at connnected status\r\n");
             ret = bwifi_get_current_ssid(ssid, &ssid_len);
             if (!ret) {
                 eshell_putstring("current ssid:%s\r\n", TR_SSID(ssid, ssid_len));
@@ -829,11 +862,13 @@ static void do_get_connected_state(int argc, char *argv[])
                 eshell_putstring("get current ssid fail:%d\r\n", ret);
             }
 
-            ret = bwifi_get_current_bssid(bssid);
+            ret = bwifi_get_current_bss_capa(&capa);
             if (!ret) {
-                eshell_putstring("current bssid:"MACSTR"\r\n", TR_MAC2STR(bssid));
+                eshell_putstring("current bssid:"MACSTR"\r\n", TR_MAC2STR(capa.bssid));
+                eshell_putstring("current security:%s\r\n", sectype_txt(capa.sec_type));
+                eshell_putstring("current wifi proto:%s\r\n", wifi_proto_txt(capa.wifi_proto));
             } else {
-                eshell_putstring("get current bssid fail:%d\r\n", ret);
+                eshell_putstring("get current bss capa fail:%d\r\n", ret);
             }
 
             channel = bwifi_get_current_channel();
@@ -851,18 +886,19 @@ static void do_get_connected_state(int argc, char *argv[])
             }
 
 #if LWIP_SUPPORT
-            ret = bwifi_get_current_ip(WIFI_IF_STATION, &ip);
-            if (!ret) {
-                eshell_putstring("get current ip:%s\r\n", inet_ntoa(ip.ip));
-                eshell_putstring("get current mask:%s\r\n", inet_ntoa(ip.netmask));
-                eshell_putstring("get current gw:%s\r\n", inet_ntoa(ip.gw));
+            if (status >= BWIFI_STATUS_GOT_IP) {
+                ret = bwifi_get_current_ip(WIFI_IF_STATION, &ip);
+                if (!ret) {
+                    eshell_putstring("current ip:%s\r\n", inet_ntoa(ip.ip));
+                    eshell_putstring("current mask:%s\r\n", inet_ntoa(ip.netmask));
+                    eshell_putstring("current gw:%s\r\n", inet_ntoa(ip.gw));
+                } else {
+                    eshell_putstring("get current ip fail:%d\r\n", ret);
+                }
             } else {
-                eshell_putstring("get current ip fail:%d\r\n", ret);
+                eshell_putstring("no IP obtained yet\r\n");
             }
 #endif
-        } else {
-            eshell_putstring("current status(%d) is not connected\r\n", status);
-            eshell_putstring("ERROR_FAIL\r\n");
         }
         return;
     } else {
@@ -952,144 +988,6 @@ error_arg:
     return;
 }
 
-static void do_noa_req(int argc, char *argv[])
-{
-    BWIFI_INTF_TYPE_T type;
-    struct bwifi_noa_config noa_conf;
-
-    if (argc < 5) {
-        goto error_arg;
-    }
-
-    type = (BWIFI_INTF_TYPE_T)atoi(argv[1]);
-    if (type < WIFI_IF_SOFTAP || type > WIFI_IF_P2P) {
-        goto error_arg;
-    }
-
-    noa_conf.count = (uint8_t)atoi(argv[2]);
-    noa_conf.interval = (uint16_t)atoi(argv[3]);
-    noa_conf.duration = (uint16_t)atoi(argv[4]);
-    noa_conf.dyn_noa = false;
-
-    eshell_putstring("NOA REQ: iftype=%d, count=%d, interval=%d,"
-                     " duration=%d, dyn_noa=%d\r\n",
-                     type, noa_conf.count, noa_conf.interval,
-                     noa_conf.duration, noa_conf.dyn_noa);
-
-    if (bwifi_noa_request(type, &noa_conf)) {
-        eshell_putstring("ERROR_FAIL\r\n");
-        return;
-    }
-
-    eshell_putstring("%s OK\r\n", __func__);
-    return;
-
-error_arg:
-    eshell_putstring("ERROR_ARG\r\n");
-    eshell_putstring("wanoa \"iftype\" \"count\" \"interval\" \"duration\" \r\n");
-    eshell_putstring("\tiftype = 1 (SOFTAP) or 2 (P2P)\r\n");
-    eshell_putstring("\tcount = 0 ~ 255, 0 for halt and 255 for continuous\r\n");
-    eshell_putstring("\tinterval (in ms) should larger than duration (in ms)\r\n");
-    return;
-}
-
-static void do_wifi_noa_gc_abs_extend(int argc, char *argv[])
-{
-    int abs_offset;
-
-    if (argc != 2) {
-        eshell_putstring("ERROR_ARG\r\n");
-        return;
-    }
-
-    abs_offset = atoi(argv[1]);
-
-    if (bwifi_noa_gc_abs_extend(abs_offset))
-        eshell_putstring("%s FAIL, abs_offset=%d\r\n", __func__, abs_offset);
-    else
-        eshell_putstring("%s OK, abs_offset=%d\r\n", __func__, abs_offset);
-}
-
-static void do_twt_req(int argc, char *argv[])
-{
-    uint8_t mac[ETH_ALEN];
-
-    if (argc < 3) {
-        goto error_arg;
-    }
-
-    str2mac(argv[2], mac);
-    if (!net_is_valid_mac(mac)) {
-        goto error_arg;
-    }
-
-    if (strcmp(argv[1], "setup") == 0) {
-        uint8_t setup_type;
-        struct bwifi_twt_config twt_conf;
-
-        if (argc < 8) {
-            goto error_arg;
-        }
-
-        setup_type = (uint8_t)atoi(argv[3]);
-        twt_conf.flow_type = (uint8_t)atoi(argv[4]);
-        twt_conf.flow_id = 0;
-        twt_conf.wake_dur_unit = 0;
-        twt_conf.min_wake_dur = (uint8_t)atoi(argv[5]);
-        twt_conf.wake_int_exp = (uint8_t)atoi(argv[6]);
-        twt_conf.wake_int_mantissa = (uint8_t)atoi(argv[7]);
-
-        eshell_putstring("TWT SETUP: addr=" MACSTR ", setup_type=%d, flow_type=%d,"
-                         " wake_dur_unit=%d, min_wake_dur=%d,"
-                         " wake_int_exp=%d, wake_int_mantissa=%d\r\n",
-                         TR_MAC2STR(mac), setup_type, twt_conf.flow_type,
-                         twt_conf.wake_dur_unit, twt_conf.min_wake_dur,
-                         twt_conf.wake_int_exp, twt_conf.wake_int_mantissa);
-
-        if (bwifi_twt_setup(mac, setup_type, &twt_conf)) {
-            eshell_putstring("ERROR_FAIL\r\n");
-            return;
-        }
-
-    } else if (strcmp(argv[1], "teardown") == 0) {
-        uint8_t flow_id;
-
-        if (argc < 4) {
-            goto error_arg;
-        }
-
-        flow_id = (uint8_t)atoi(argv[3]);
-        eshell_putstring("TWT TEARDOWN: addr=" MACSTR ", flow_id=%d\r\n",
-                         TR_MAC2STR(mac), flow_id);
-
-        if (bwifi_twt_teardown(mac, flow_id)) {
-            eshell_putstring("ERROR_FAIL\r\n");
-            return;
-        }
-    } else {
-        goto error_arg;
-    }
-
-    eshell_putstring("%s OK\r\n", __func__);
-    return;
-
-error_arg:
-    eshell_putstring("ERROR_ARG\r\n");
-    eshell_putstring("\r\nFor TWT setup request:\r\n");
-    eshell_putstring("wstwt setup \"peer_addr\" \"setup_type\" \"flow_type\" "
-                     "\"min_wake_duration\" \"wake_interval_exponent\" \"wake_interval_mantissa\""
-                     "\r\n");
-    eshell_putstring("\tpeer_addr = <xx:xx:xx:xx:xx:xx>\r\n");
-    eshell_putstring("\tsetup_type = <0: request, 1: suggest, 2: demand>\r\n");
-    eshell_putstring("\tflow_type = <0: announced, 1: unannounced>\r\n");
-    eshell_putstring("\tmin_wake_duration = <0 if no constraints>, in 256us\r\n");
-    eshell_putstring("\twake_interval_exponent = <0 if no constraints>\r\n");
-    eshell_putstring("\twake_interval_mantissa = <0 if no constraints>\r\n");
-    eshell_putstring("\r\nFor TWT teardown request:\r\n");
-    eshell_putstring("wstwt teardown \"peer_addr\" \"flow_id\"\r\n");
-    return;
-}
-
 /*
   suppilcant log level: wlog wpa <level>
                 <level>: [EXCESSIVE, MSGDUMP, DEBUG, INFO, WARNING, ERROR]
@@ -1130,10 +1028,10 @@ static void do_set_wifi_log_level(int argc, char *argv[])
         ret = bwifi_set_lmac_log_mode(log_mode);
     }
 #endif
-#endif
     else if (strcmp(argv[1], "diag") == 0) {
         ret = bwifi_diag(argv[2]);
     }
+#endif
     else if (strcmp(argv[1], "drv") == 0 && (argc > 2)) {
         char *module = NULL;
         int level = eshell_strtoul(argv[2]);
@@ -1157,102 +1055,6 @@ error_arg:
     eshell_putstring("ERROR_ARG\r\n");
     return;
 }
-
-static void do_set_wifi_dbg_gpio(int argc, char *argv[])
-{
-    int ret;
-    uint8_t enable;
-
-    if (argc < 2) {
-        eshell_putstring("ERROR_ARG\r\n");
-        return;
-    }
-
-    enable = (uint8_t)atoi(argv[1]);
-
-    if (enable == 0) {
-        ret = bwifi_set_debug_gpio(0, NULL, 0);
-    }
-    else if (enable == 1 && argc > 2) {
-        uint8_t gpio[32] = {0};
-        int count = 0;
-
-        for (int i = 0; i < (argc - 2); i++) {
-            uint32_t value = eshell_strtoul(argv[i + 2]);
-            for (int j = 0; (j < 4) && ((j + (i * 4)) < sizeof(gpio)); j++) {
-                gpio[j + (i * 4)] = (value >> (j * 8)) & 0xFF;
-                count++;
-            }
-        }
-        ret = bwifi_set_debug_gpio(1, gpio, count);
-    }
-    else {
-        eshell_putstring("ERROR_ARG\r\n");
-        return;
-    }
-
-    if (ret) {
-        eshell_putstring("ERROR_FAIL\r\n");
-    } else {
-        eshell_putstring("%s OK\r\n", __func__);
-    }
-    return;
-}
-
-static void do_probe_req(int argc, char *argv[])
-{
-    if (argc < 2) {
-        eshell_putstring("ERROR_ARG\r\n");
-        return;
-    }
-    if (bwifi_set_probe_req_filter((uint8_t)atoi(argv[1]))) {
-        eshell_putstring("ERROR_FAIL\r\n");
-    } else {
-        eshell_putstring("%s OK\r\n", __func__);
-    }
-    return;
-}
-
-#if (WIFI_STACK_VER == 2)
-static void do_set_vif_info(int argc, char *argv[])
-{
-    int vif_idx, offset, value, len;
-
-    if (argc < 5) {
-        eshell_putstring("ERROR_ARG\r\n");
-        return;
-    }
-
-    vif_idx = eshell_strtoul(argv[1]);
-    offset = eshell_strtoul(argv[2]);
-    len = eshell_strtoul(argv[3]);
-    value = eshell_strtoul(argv[4]);
-
-    bwifi_set_vif_info(vif_idx, offset, len, &value);
-    return;
-}
-
-#ifdef STA_HAS_P2P_CAPA
-static void do_change_vif_type(int argc, char *argv[])
-{
-    int vif_idx;
-    BWIFI_INTF_WORK_TYPE_T iftype;
-
-    if (argc < 3) {
-        eshell_putstring("ERROR_ARG\r\n");
-        return;
-    }
-
-    vif_idx = atoi(argv[1]);
-    iftype = (BWIFI_INTF_WORK_TYPE_T)atoi(argv[2]);
-
-    if (bwifi_change_vif_type(vif_idx, iftype))
-        eshell_putstring("ERROR_FAIL\r\n");
-    else
-        eshell_putstring("%s OK\r\n",__func__);
-}
-#endif
-#endif
 
 #ifdef __AP_MODE__
 static void do_start_ap(int argc, char *argv[])
@@ -1338,7 +1140,7 @@ static void do_start_ap(int argc, char *argv[])
         }
     }
 
-    if (bwifi_set_softap_config(ssid, channel, bandwidth, hidden, sec, passwd, &extra)) {
+    if (bwifi_softap_set_config(ssid, channel, bandwidth, hidden, sec, passwd, &extra)) {
         goto error;
     }
 
@@ -1374,7 +1176,11 @@ static void do_get_sta_info(int argc, char *argv[])
     num = sizeof(mac) / sizeof(mac[0]);
 
     if (argc == 2 && argv[1][0] == '?') {
-        BWIFI_SOFTAP_STATUS_T softap_status = bwifi_get_softap_status();
+        BWIFI_SOFTAP_STATUS_T softap_status = bwifi_softap_get_current_status();
+        if (softap_status == BWIFI_SOFTAP_STATUS_INVALID) {
+            eshell_putstring("softap status query failed\r\n");
+            return;
+        }
         if (softap_status == BWIFI_SOFTAP_STATUS_ON) {
             if (bwifi_softap_get_station_list(mac, &num)) {
                 eshell_putstring("get current connected sta fail\r\n");
@@ -1407,26 +1213,6 @@ static void do_get_sta_info(int argc, char *argv[])
         return;
     }
 }
-
-#if (WIFI_STACK_VER == 2)
-static void do_ap_tbtt_move(int argc, char *argv[])
-{
-    int ret;
-    int32_t offset;
-
-    if (argc == 2) {
-        offset = atoi(argv[1]);
-
-        ret = bwifi_softap_tbtt_move(offset);
-        if (ret == 0)
-            eshell_putstring("%s success, offset: %d us\r\n", __func__, offset);
-        else
-            eshell_putstring("%s fail, offset: %d us\r\n", __func__, offset);
-    } else {
-        eshell_putstring("ERROR_ARG, usage example: wamove 20000\r\n");
-    }
-}
-#endif
 #endif
 
 #ifdef __P2P_MODE_SUPPORT__
@@ -1656,13 +1442,13 @@ static void do_p2p_cmd(int argc, char *argv[])
         do_p2p_peers(argc, argv);
     } else if (strcmp(argv[1], "P2P_ENHANCE") == 0) {
         if (argc >= 3) {
-            bwifi_p2p_set_p2p_enhance(atoi(argv[2]));
+            ret = bwifi_p2p_set_p2p_enhance(atoi(argv[2]));
         } else {
             goto err_args;
         }
     } else if (strcmp(argv[1], "P2P_RUN_FLAG") == 0) {
         if (argc >= 3) {
-            bwifi_p2p_set_run_flag(atoi(argv[2]));
+            ret = bwifi_p2p_set_run_flag(atoi(argv[2]));
         } else {
             goto err_args;
         }
@@ -1686,7 +1472,7 @@ static void do_p2p_cmd(int argc, char *argv[])
         }
     } else if (strcmp(argv[1], "P2P_OP_CHANNEL") == 0) {
         if (argc >= 3) {
-            bwifi_p2p_set_op_channel(atoi(argv[2]));
+            ret = bwifi_p2p_set_op_channel(atoi(argv[2]));
         } else {
             goto err_args;
         }
@@ -2072,7 +1858,12 @@ static void do_ndns(int argc, char *argv[])
         return;
     }
     status = bwifi_get_current_status();
-    softap_status = bwifi_get_softap_status();
+    softap_status = bwifi_softap_get_current_status();
+    if (status == BWIFI_STATUS_INVALID || softap_status == BWIFI_SOFTAP_STATUS_INVALID) {
+        eshell_putstring("status query failed (sta:%d ap:%d)\r\n", status, softap_status);
+        eshell_putstring("ERROR_FAIL\r\n");
+        return;
+    }
     if ((status < BWIFI_STATUS_GOT_IP) && (softap_status != BWIFI_SOFTAP_STATUS_ON)) {
         eshell_putstring("current status(%d) is not connected and softap status(%d) is not started\r\n",
             status, softap_status);
@@ -2663,53 +2454,6 @@ static void do_client_ipv6(int argc, char *argv[])
 #endif
 #endif
 
-#if (WIFI_STACK_VER == 2) && !defined(FHOST_MASTER)
-extern int test_amsdu_len_set(uint32_t len);
-static void do_amsdu_tx_len_set(int argc, char *argv[])
-{
-    int len = 0;
-
-    if (argc < 2) {
-        eshell_putstring("ERROR_ARG\r\n");
-        return;
-    }
-    len = atoi(argv[1]);
-    test_amsdu_len_set(len);
-}
-
-void do_set_signal_test(int argc, char *argv[])
-{
-    hal_sw_bootmode_set(HAL_SW_BOOTMODE_TEST_SIGNALINGMODE);
-    eshell_platform_reboot();
-}
-
-#ifdef VOWLAN_SUPPORT
-extern void vowlan_app_init(void);
-void do_volwan_test(int argc, char *argv[])
-{
-    eshell_putstring("========== VOWLAN START  ==========\r\n");
-
-    vowlan_app_init();
-}
-#endif
-
-ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "sig_test", "enter into specific signal test", do_set_signal_test);
-ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "amsdu_len", "set amsdu tx length", do_amsdu_tx_len_set);
-#endif
-
-#if (WIFI_STACK_VER == 2) && !defined(FHOST_MASTER)
-void do_debug_netbuf(int argc, char *argv[])
-{
-    eshell_putstring("netbuf used %d\r\n", NETBUF_MEM_USED);
-#ifdef LWIP_MEM_USER_TRACK
-    uint32_t *mem_alloc = NETBUF_MEM_TASK_USED;
-    for (int i = 0; i < MAX_REC_TASK_NUM; i++) {
-        eshell_putstring("task id:%d, used:%d \r\n", i, mem_alloc[i]);
-    }
-#endif
-}
-#endif
-
 #ifdef BWIFI_UNIT_TEST
 extern int bwifi_unit_test(void);
 static void do_bwifi_unit_test(int argc, char *argv[])
@@ -2887,7 +2631,387 @@ static void do_get_wifi_tsf(int argc, char* argv[])
 }
 #endif
 
-#ifdef CSI_REPORT //user how to handle
+static void do_get_country_code(int argc, char *argv[])
+{
+    int ret;
+    char country_code[3]= {0};
+
+    if (argc == 1) {
+        ret = bwifi_get_country_code(country_code);
+        if (ret == 0) {
+            eshell_putstring("country code = %s\r\n", country_code);
+        } else {
+            eshell_putstring("%s get country code failed!\r\n",__func__);
+        }
+    }
+
+    if (argc == 2 && argv[1][0] == '?') {
+        ret = 14 + 28;
+        int *chan_list = (int *)malloc(ret * sizeof(int));
+        memset(chan_list, 0, ret * sizeof(int));
+        ret = bwifi_get_supported_chan_list(chan_list);
+        for (int i = 0; i < ret; i++) {
+            eshell_putstring("channel list: %d\n", chan_list[i]);
+        }
+        free(chan_list);
+    }
+
+    return;
+}
+
+static void do_set_country_code(int argc, char *argv[])
+{
+    int ret;
+
+    if (argc != 2) {
+        eshell_putstring("ERROR_ARG\n");
+        return;
+    }
+
+    ret = bwifi_set_country_code(argv[1]);
+    if (ret == 0) {
+        eshell_putstring("%s OK\r\n",__func__);
+    } else {
+        eshell_putstring("%s set country code failed!\r\n",__func__);
+    }
+
+    return;
+}
+
+/********************************************************************************
+ * Wi-Fi stack v2 only
+ *******************************************************************************/
+
+#if (WIFI_STACK_VER == 2)
+#ifdef WIFI_BIGDATA_COLLECT
+static void do_get_last_bss_bigdata(int argc, char *argv[])
+{
+    struct bwifi_bss_bigdata info;
+    int ret;
+
+    memset(&info, 0, sizeof(info));
+
+    ret = bwifi_get_last_bss_info(&info);
+    if (ret) {
+        eshell_putstring("ERROR_FAIL\r\n");
+        return;
+    }
+
+    eshell_putstring("Last connected BSS (big data):\r\n");
+    eshell_putstring("  oui        : %02x:%02x:%02x\r\n", info.oui[0], info.oui[1], info.oui[2]);
+    eshell_putstring("  roam_cnt   : %d\r\n", info.roam_cnt);
+    eshell_putstring("  akm        : %d\r\n", info.akm);
+    eshell_putstring("  wifi_proto : %d\r\n", info.wifi_proto);
+    eshell_putstring("  antenna    : %d\r\n", info.antenna);
+    eshell_putstring("  mu_mimo    : %d\r\n", info.mu_mimo);
+    eshell_putstring("  kvr_mode   : %d\r\n", info.kvr_mode);
+    eshell_putstring("  passpoint  : %d\r\n", info.passpoint);
+    eshell_putstring("  country    : %c%c\r\n",
+                     (info.country[0] >= 0x20 && info.country[0] <= 0x7e) ? info.country[0] : '-',
+                     (info.country[1] >= 0x20 && info.country[1] <= 0x7e) ? info.country[1] : '-');
+    eshell_putstring("  kvie       : %d\r\n", info.kvie);
+    eshell_putstring("  channel    : %d\r\n", info.channel);
+    eshell_putstring("  bw         : %d\r\n", info.bw);
+    eshell_putstring("  rssi       : %d\r\n", info.rssi);
+    eshell_putstring("  snr        : %d\r\n", info.snr);
+    eshell_putstring("  noise      : %d\r\n", info.noise);
+    eshell_putstring("  data_rate  : %d\r\n", info.data_rate);
+}
+#endif
+
+static void do_noa_req(int argc, char *argv[])
+{
+    BWIFI_INTF_TYPE_T type;
+    struct bwifi_noa_config noa_conf;
+
+    if (argc < 5) {
+        goto error_arg;
+    }
+
+    type = (BWIFI_INTF_TYPE_T)atoi(argv[1]);
+    if (type < WIFI_IF_SOFTAP || type > WIFI_IF_P2P) {
+        goto error_arg;
+    }
+
+    noa_conf.count = (uint8_t)atoi(argv[2]);
+    noa_conf.interval = (uint16_t)atoi(argv[3]);
+    noa_conf.duration = (uint16_t)atoi(argv[4]);
+    noa_conf.dyn_noa = false;
+
+    eshell_putstring("NOA REQ: iftype=%d, count=%d, interval=%d,"
+                     " duration=%d, dyn_noa=%d\r\n",
+                     type, noa_conf.count, noa_conf.interval,
+                     noa_conf.duration, noa_conf.dyn_noa);
+
+    if (bwifi_noa_request(type, &noa_conf)) {
+        eshell_putstring("ERROR_FAIL\r\n");
+        return;
+    }
+
+    eshell_putstring("%s OK\r\n", __func__);
+    return;
+
+error_arg:
+    eshell_putstring("ERROR_ARG\r\n");
+    eshell_putstring("wanoa \"iftype\" \"count\" \"interval\" \"duration\" \r\n");
+    eshell_putstring("\tiftype = 1 (SOFTAP) or 2 (P2P)\r\n");
+    eshell_putstring("\tcount = 0 ~ 255, 0 for halt and 255 for continuous\r\n");
+    eshell_putstring("\tinterval (in ms) should larger than duration (in ms)\r\n");
+    return;
+}
+
+static void do_wifi_noa_gc_abs_extend(int argc, char *argv[])
+{
+    int abs_offset;
+
+    if (argc != 2) {
+        eshell_putstring("ERROR_ARG\r\n");
+        return;
+    }
+
+    abs_offset = atoi(argv[1]);
+
+    if (bwifi_noa_gc_abs_extend(abs_offset))
+        eshell_putstring("%s FAIL, abs_offset=%d\r\n", __func__, abs_offset);
+    else
+        eshell_putstring("%s OK, abs_offset=%d\r\n", __func__, abs_offset);
+}
+
+static void do_twt_req(int argc, char *argv[])
+{
+    uint8_t mac[ETH_ALEN];
+
+    if (argc < 3) {
+        goto error_arg;
+    }
+
+    str2mac(argv[2], mac);
+    if (!net_is_valid_mac(mac)) {
+        goto error_arg;
+    }
+
+    if (strcmp(argv[1], "setup") == 0) {
+        uint8_t setup_type;
+        struct bwifi_twt_config twt_conf;
+
+        if (argc < 8) {
+            goto error_arg;
+        }
+
+        setup_type = (uint8_t)atoi(argv[3]);
+        twt_conf.flow_type = (uint8_t)atoi(argv[4]);
+        twt_conf.flow_id = 0;
+        twt_conf.wake_dur_unit = 0;
+        twt_conf.min_wake_dur = (uint8_t)atoi(argv[5]);
+        twt_conf.wake_int_exp = (uint8_t)atoi(argv[6]);
+        twt_conf.wake_int_mantissa = (uint8_t)atoi(argv[7]);
+
+        eshell_putstring("TWT SETUP: addr=" MACSTR ", setup_type=%d, flow_type=%d,"
+                         " wake_dur_unit=%d, min_wake_dur=%d,"
+                         " wake_int_exp=%d, wake_int_mantissa=%d\r\n",
+                         TR_MAC2STR(mac), setup_type, twt_conf.flow_type,
+                         twt_conf.wake_dur_unit, twt_conf.min_wake_dur,
+                         twt_conf.wake_int_exp, twt_conf.wake_int_mantissa);
+
+        if (bwifi_twt_setup(mac, setup_type, &twt_conf)) {
+            eshell_putstring("ERROR_FAIL\r\n");
+            return;
+        }
+
+    } else if (strcmp(argv[1], "teardown") == 0) {
+        uint8_t flow_id;
+
+        if (argc < 4) {
+            goto error_arg;
+        }
+
+        flow_id = (uint8_t)atoi(argv[3]);
+        eshell_putstring("TWT TEARDOWN: addr=" MACSTR ", flow_id=%d\r\n",
+                         TR_MAC2STR(mac), flow_id);
+
+        if (bwifi_twt_teardown(mac, flow_id)) {
+            eshell_putstring("ERROR_FAIL\r\n");
+            return;
+        }
+    } else {
+        goto error_arg;
+    }
+
+    eshell_putstring("%s OK\r\n", __func__);
+    return;
+
+error_arg:
+    eshell_putstring("ERROR_ARG\r\n");
+    eshell_putstring("\r\nFor TWT setup request:\r\n");
+    eshell_putstring("wstwt setup \"peer_addr\" \"setup_type\" \"flow_type\" "
+                     "\"min_wake_duration\" \"wake_interval_exponent\" \"wake_interval_mantissa\""
+                     "\r\n");
+    eshell_putstring("\tpeer_addr = <xx:xx:xx:xx:xx:xx>\r\n");
+    eshell_putstring("\tsetup_type = <0: request, 1: suggest, 2: demand>\r\n");
+    eshell_putstring("\tflow_type = <0: announced, 1: unannounced>\r\n");
+    eshell_putstring("\tmin_wake_duration = <0 if no constraints>, in 256us\r\n");
+    eshell_putstring("\twake_interval_exponent = <0 if no constraints>\r\n");
+    eshell_putstring("\twake_interval_mantissa = <0 if no constraints>\r\n");
+    eshell_putstring("\r\nFor TWT teardown request:\r\n");
+    eshell_putstring("wstwt teardown \"peer_addr\" \"flow_id\"\r\n");
+    return;
+}
+
+static void do_set_wifi_dbg_gpio(int argc, char *argv[])
+{
+    int ret;
+    uint8_t enable;
+
+    if (argc < 2) {
+        eshell_putstring("ERROR_ARG\r\n");
+        return;
+    }
+
+    enable = (uint8_t)atoi(argv[1]);
+
+    if (enable == 0) {
+        ret = bwifi_set_debug_gpio(0, NULL, 0);
+    } else if (enable == 1 && argc > 2) {
+        uint8_t gpio[32] = {0};
+        int count = 0;
+
+        for (int i = 0; i < (argc - 2); i++) {
+            uint32_t value = eshell_strtoul(argv[i + 2]);
+            for (int j = 0; (j < 4) && ((j + (i * 4)) < (int)sizeof(gpio)); j++) {
+                gpio[j + (i * 4)] = (value >> (j * 8)) & 0xFF;
+                count++;
+            }
+        }
+        ret = bwifi_set_debug_gpio(1, gpio, count);
+    } else {
+        eshell_putstring("ERROR_ARG\r\n");
+        return;
+    }
+
+    if (ret) {
+        eshell_putstring("ERROR_FAIL\r\n");
+    } else {
+        eshell_putstring("%s OK\r\n", __func__);
+    }
+    return;
+}
+
+static void do_probe_req(int argc, char *argv[])
+{
+    if (argc < 2) {
+        eshell_putstring("ERROR_ARG\r\n");
+        return;
+    }
+    if (bwifi_set_probe_req_filter((uint8_t)atoi(argv[1]))) {
+        eshell_putstring("ERROR_FAIL\r\n");
+    } else {
+        eshell_putstring("%s OK\r\n", __func__);
+    }
+    return;
+}
+
+static void do_set_vif_info(int argc, char *argv[])
+{
+    int vif_idx, offset, value, len;
+
+    if (argc < 5) {
+        eshell_putstring("ERROR_ARG\r\n");
+        return;
+    }
+
+    vif_idx = eshell_strtoul(argv[1]);
+    offset = eshell_strtoul(argv[2]);
+    len = eshell_strtoul(argv[3]);
+    value = eshell_strtoul(argv[4]);
+
+    bwifi_set_vif_info(vif_idx, offset, len, &value);
+    return;
+}
+
+#ifdef STA_HAS_P2P_CAPA
+static void do_change_vif_type(int argc, char *argv[])
+{
+    int vif_idx;
+    BWIFI_INTF_WORK_TYPE_T iftype;
+
+    if (argc < 3) {
+        eshell_putstring("ERROR_ARG\r\n");
+        return;
+    }
+
+    vif_idx = atoi(argv[1]);
+    iftype = (BWIFI_INTF_WORK_TYPE_T)atoi(argv[2]);
+
+    if (bwifi_change_vif_type(vif_idx, iftype))
+        eshell_putstring("ERROR_FAIL\r\n");
+    else
+        eshell_putstring("%s OK\r\n",__func__);
+}
+#endif
+
+#ifdef __AP_MODE__
+static void do_ap_tbtt_move(int argc, char *argv[])
+{
+    int ret;
+    int32_t offset;
+
+    if (argc == 2) {
+        offset = atoi(argv[1]);
+
+        ret = bwifi_softap_tbtt_move(offset);
+        if (ret == 0)
+            eshell_putstring("%s success, offset: %d us\r\n", __func__, offset);
+        else
+            eshell_putstring("%s fail, offset: %d us\r\n", __func__, offset);
+    } else {
+        eshell_putstring("ERROR_ARG, usage example: wamove 20000\r\n");
+    }
+}
+#endif
+
+#ifndef FHOST_MASTER
+extern int test_amsdu_len_set(uint32_t len);
+static void do_amsdu_tx_len_set(int argc, char *argv[])
+{
+    int len = 0;
+
+    if (argc < 2) {
+        eshell_putstring("ERROR_ARG\r\n");
+        return;
+    }
+    len = atoi(argv[1]);
+    test_amsdu_len_set(len);
+}
+
+void do_set_signal_test(int argc, char *argv[])
+{
+    hal_sw_bootmode_set(HAL_SW_BOOTMODE_TEST_SIGNALINGMODE);
+    eshell_platform_reboot();
+}
+
+#ifdef VOWLAN_SUPPORT
+extern void vowlan_app_init(void);
+void do_volwan_test(int argc, char *argv[])
+{
+    eshell_putstring("========== VOWLAN START  ==========\r\n");
+
+    vowlan_app_init();
+}
+#endif
+
+void do_debug_netbuf(int argc, char *argv[])
+{
+    eshell_putstring("netbuf used %d\r\n", NETBUF_MEM_USED);
+#ifdef LWIP_MEM_USER_TRACK
+    uint32_t *mem_alloc = NETBUF_MEM_TASK_USED;
+    for (int i = 0; i < MAX_REC_TASK_NUM; i++) {
+        eshell_putstring("task id:%d, used:%d \r\n", i, mem_alloc[i]);
+    }
+#endif
+}
+#endif
+
+#ifdef CSI_REPORT
 #if (CHIP_WIFI_CSICAP_VER == 4)
 #define CSICAP_MEM_SIZE        (2048)
 #else
@@ -3010,53 +3134,6 @@ static void do_set_listen_inteval(int argc , char *argv[])
     eshell_putstring("%s OK\r\n", __func__);
 }
 
-static void do_get_country_code(int argc, char *argv[])
-{
-    int ret;
-    char country_code[3]= {0};
-
-    if (argc == 1) {
-        ret = bwifi_get_country_code(country_code);
-        if (ret == 0) {
-            eshell_putstring("country code = %s\r\n", country_code);
-        } else {
-            eshell_putstring("%s get country code failed!\r\n",__func__);
-        }
-    }
-
-    if (argc == 2 && argv[1][0] == '?') {
-        ret = 14 + 28;
-        int *chan_list = (int *)malloc(ret * sizeof(int));
-        memset(chan_list, 0, ret * sizeof(int));
-        ret = bwifi_get_supported_chan_list(chan_list);
-        for (int i = 0; i < ret; i++) {
-            eshell_putstring("channel list: %d\n", chan_list[i]);
-        }
-        free(chan_list);
-    }
-
-    return;
-}
-
-static void do_set_country_code(int argc, char *argv[])
-{
-    int ret;
-
-    if (argc != 2) {
-        eshell_putstring("ERROR_ARG\n");
-        return;
-    }
-
-    ret = bwifi_set_country_code(argv[1]);
-    if (ret == 0) {
-        eshell_putstring("%s OK\r\n",__func__);
-    } else {
-        eshell_putstring("%s set country code failed!\r\n",__func__);
-    }
-
-    return;
-}
-
 #ifdef __WIFI_RM_EXTEND__
 static void do_radio_measure(int argc, char *argv[])
 {
@@ -3107,9 +3184,53 @@ static void do_radio_measure(int argc, char *argv[])
                     param.cca_busy_detect.flags |= RSSI_DETECT_ENABLE;
                 else if (strncmp(argv[i], "FAST", 4) == 0)
                     param.cca_busy_detect.flags |= FAST_FREQ_SWITCH_ENABLE;
-                }
+            }
         }
     }
+#ifdef __WIFI_RM_EXTEND_AFH__
+    else if (type == RADIO_MEASURE_AFH_2G4 || type == RADIO_MEASURE_AFH_5G) {
+        uint32_t selected_ch_index;
+
+        if (argc < 9) {
+            eshell_putstring("Error arg\n");
+            return;
+        }
+
+        selected_ch_index = eshell_strtoul(argv[3]);
+        if (type == RADIO_MEASURE_AFH_2G4)
+            selected_ch_index &= AFH_MAX_2G4_CHAN_IDX_MASK;
+        else if (type == RADIO_MEASURE_AFH_5G)
+            // AFH in the 5 GHz frequency band
+            selected_ch_index &= AFH_MAX_5G_CHAN_IDX_MASK;
+
+        param.afh_detect.selected_channel = selected_ch_index;
+        param.afh_detect.detect_time = (uint32_t)atoi(argv[4]);
+        param.afh_detect.start_tsf = (uint64_t)strtoull(argv[5], NULL, 10);
+        param.afh_detect.mode = atoi(argv[6]);
+        param.afh_detect.detect_counter = atoi(argv[7]);
+        param.afh_detect.detect_interval = (uint32_t)atoi(argv[8]);
+
+        if (argc > 9 && strlen(argv[9]) > 0)
+            param.afh_detect.diff_th = (uint32_t)atoi(argv[9]);
+        else
+            param.afh_detect.diff_th = 10;
+
+        if (argc > 10 && strlen(argv[10]) > 0)
+            param.afh_detect.max_acp = (uint32_t)atoi(argv[10]);
+        else
+            param.afh_detect.max_acp = 50;
+
+        if (argc > 11 && strlen(argv[11]) > 0)
+            param.afh_detect.beta = (uint32_t)atoi(argv[11]);
+        else
+            param.afh_detect.beta = 26;
+
+        if (argc > 12 && strlen(argv[12]) > 0)
+            param.afh_detect.target_ch_num = (uint32_t)atoi(argv[12]);
+        else
+            param.afh_detect.target_ch_num = 2;
+    }
+#endif
 
     ret = bwifi_radio_measure(iftype, &param);
     if (ret == 0)
@@ -3261,7 +3382,6 @@ static void do_set_logic_dbg_param(int argc, char *argv[])
 }
 #endif
 
-#if (WIFI_STACK_VER == 2)
 // Trigger WiFi lmac crash for Abnormal Scenarios test cases.
 static void do_trigger_lmac_crash(int argc, char *argv[])
 {
@@ -3357,7 +3477,6 @@ static void do_get_fw_sys_stats(int argc, char *argv[])
 
     eshell_putstring("%s", buf);
 }
-#endif
 
 static void do_mib2_dbg_cfg(int argc, char *argv[])
 {
@@ -3382,6 +3501,11 @@ static void do_set_bcn_prefin(int argc, char *argv[])
 {
     uint8_t enable, mode, vif_idx = 0;
     uint32_t pretbtt_margin = 0;
+
+    if (argc < 3) {
+        eshell_putstring("ERROR_ARG\r\n");
+        return;
+    }
 
     enable = atoi(argv[1]);
     mode = atoi(argv[2]);
@@ -3446,160 +3570,6 @@ static void do_nav_cfg_set(int argc, char *argv[])
 
     eshell_putstring("%s OK\r\n",__func__);
 }
-
-#ifdef WIFI_NAN_SUPPORT
-static void do_nan_sub_pairing(int argc, char *argv[])
-{
-    bwifi_nan_sub_test();
-
-    eshell_putstring("%s OK\r\n", __FUNCTION__);
-}
-
-static void do_nan_sub_datapath(int argc, char *argv[])
-{
-    bwifi_nan_sub_dp_test();
-
-    eshell_putstring("%s OK\r\n", __FUNCTION__);
-}
-
-static void do_nan_sub_stop(int argc, char *argv[])
-{
-    bwifi_nan_sub_stop();
-
-    eshell_putstring("%s OK\r\n", __FUNCTION__);
-}
-
-static void do_nan_pub_pairing(int argc, char *argv[])
-{
-    bwifi_nan_pub_test();
-
-    eshell_putstring("%s OK\r\n", __FUNCTION__);
-}
-
-static void do_nan_pub_datapath(int argc, char *argv[])
-{
-    bwifi_nan_pub_dp_test();
-
-    eshell_putstring("%s OK\r\n", __FUNCTION__);
-}
-
-static void do_nan_pub_stop(int argc, char *argv[])
-{
-    bwifi_nan_pub_stop();
-
-    eshell_putstring("%s OK\r\n", __FUNCTION__);
-}
-
-static void do_nan_datapath_end(int argc, char *argv[])
-{
-    extern int wifi_nan_data_terminate(void);
-
-    wifi_nan_data_terminate();
-
-    eshell_putstring("%s OK\r\n", __FUNCTION__);
-}
-
-static void do_nan_bootstrapping(int argc, char *argv[])
-{
-    u8 addr[ETH_ALEN];
-    int sub_id, pub_id;
-
-    if (argc >= 4) {
-        str2mac(argv[1], addr);
-        sub_id = atoi(argv[2]);
-        pub_id = atoi(argv[3]);
-    } else {
-        eshell_putstring("%s argc %d ERROR\r\n", __FUNCTION__, argc);
-        return;
-    }
-
-    bwifi_nan_bootstrapping(addr, sub_id, pub_id);
-
-    eshell_putstring("%s OK\r\n", __FUNCTION__);
-}
-
-static void do_nan_pairing_setup(int argc, char *argv[])
-{
-    u8 addr[ETH_ALEN];
-    int sub_id, pub_id;
-    char *pwd;
-
-    if (argc >= 5) {
-        str2mac(argv[1], addr);
-        sub_id = atoi(argv[2]);
-        pub_id = atoi(argv[3]);
-        pwd = argv[4];
-    } else if (argc == 2) {
-        // for test
-        pwd = argv[1];
-        memset(addr, 0, ETH_ALEN);
-        sub_id = 1;
-        pub_id = 1;
-    } else {
-        eshell_putstring("%s argc %d ERROR\r\n", __FUNCTION__, argc);
-        return;
-    }
-
-    bwifi_nan_pairing_setup(addr, sub_id, pub_id, pwd);
-
-    eshell_putstring("%s OK\r\n", __FUNCTION__);
-}
-
-static void do_nan_get_paired_dev_count(int argc, char *argv[])
-{
-    extern int nan_storage_get_entry_count(u32 * entry_count);
-    u32 count = 0;
-    nan_storage_get_entry_count(&count);
-    eshell_putstring("NAN paired device count [%d]\r\n", count);
-}
-
-static void do_nan_erase(int argc, char *argv[])
-{
-    extern int nan_storage_del_all_entry(void);
-    if (nan_storage_del_all_entry()) {
-        eshell_putstring("%s ERROR\r\n", __FUNCTION__);
-    } else {
-        eshell_putstring("%s OK\r\n", __FUNCTION__);
-    }
-}
-
-static void do_nan_protocol_set(int argc, char *argv[])
-{
-    extern void wifi_nan_set_protocol(enum nan_protocol proto);
-    enum nan_protocol proto = NAN_PROT_UDP;
-    u8 arg = 0;
-    if (argc == 2) {
-        arg = atoi(argv[1]);
-    }
-    if (arg == 2) {
-        proto = NAN_PROT_TCP;
-        eshell_putstring("%s TCP\r\n", __func__);
-    } else {
-        eshell_putstring("%s UDP\r\n", __func__);
-    }
-    wifi_nan_set_protocol(proto);
-}
-
-static void do_nan_tx_test_start(int argc, char *argv[])
-{
-    extern int wifi_nan_tx_test(int time_s, int action);
-    if (wifi_nan_tx_test(10, 1)) {
-        eshell_putstring("%s ERROR\r\n", __FUNCTION__);
-    } else {
-        eshell_putstring("%s OK\r\n", __FUNCTION__);
-    }
-}
-
-static void do_nan_tx_test_stop(int argc, char *argv[])
-{
-    extern int wifi_nan_tx_test(int time_s, int action);
-    if (wifi_nan_tx_test(10, 0)) {
-        eshell_putstring("%s ERROR\r\n", __FUNCTION__);
-    } else {
-        eshell_putstring("%s OK\r\n", __FUNCTION__);
-    }
-}
-#endif
 
 #ifdef WIFI_HW_ADAPTIVE_CCA
 static void do_hw_cca_req(int argc, char *argv[])
@@ -3739,6 +3709,529 @@ static void do_wifi_phy_misc_config(int argc, char *argv[])
     eshell_putstring("%s type %d val %d ret %d\r\n", __func__, type, val, ret);
 }
 
+static void do_wifi_mac_misc_config(int argc, char *argv[])
+{
+    uint16_t type;
+    uint16_t val;
+    int ret;
+
+    if (argc != 3) {
+        eshell_putstring("ERROR_ARG\r\n");
+        return;
+    }
+
+    type = (uint16_t)atoi(argv[1]);
+    val = (uint16_t)atoi(argv[2]);
+    ret = bwifi_set_mac_misc_config(type, val);
+
+    eshell_putstring("%s type %d val %d ret %d\r\n", __func__, type, val, ret);
+}
+
+#ifdef __AWARE_MODE_SUPPORT__
+static void bwa_discover_peer(uint8_t *nmi, bool paired, bool connected)
+{
+    if (!nmi) {
+        eshell_putstring("%s ERROR_ARG\n", __func__);
+        return;
+    }
+
+    eshell_putstring("\n[Wi-Fi Aware] discover peer. NMI " MACSTR " paired %d, connected %d\n\n",
+        MAC2STR(nmi), paired, connected);
+}
+
+static void bwa_bootstrapping_done(uint8_t *nmi, enum bwa_status status)
+{
+    if (!nmi)
+        return;
+
+    eshell_putstring("\n[Wi-Fi Aware] bootstrapping %s, peer NMI " MACSTR " \n\n",
+        status == BWA_SUCCESS ? "SUCCESS" : "FAIL", MAC2STR(nmi));
+}
+
+static void bwa_gen_pin_code(uint8_t *nmi, const char *pin_code)
+{
+    if (!nmi || !pin_code || strlen(pin_code) < 6) {
+        eshell_putstring("%s ERROR_ARG\n", __func__);
+        return;
+    }
+
+    eshell_putstring("\n[Wi-Fi Aware] responder generate PIN Code[%c %c %c %c %c %c] initiator NMI " MACSTR " \n\n",
+        pin_code[0], pin_code[1], pin_code[2], pin_code[3], pin_code[4], pin_code[5], MAC2STR(nmi));
+}
+
+static void bwa_pairing_done(uint8_t *nmi, enum bwa_status status)
+{
+    if (!nmi) {
+        eshell_putstring("%s ERROR_ARG\n", __func__);
+        return;
+    }
+
+    eshell_putstring("\n[Wi-Fi Aware] pairing %s, peer NMI " MACSTR " \n\n",
+        status == BWA_SUCCESS ? "SUCCESS" : "FAIL", MAC2STR(nmi));
+}
+
+static void bwa_datapath_connect_done(uint8_t *nmi, enum bwa_status status,
+                                      uint8_t *peer_ndi, uint16_t peer_port,
+                                      uint8_t *local_ndi, uint16_t local_port)
+{
+    if (!nmi) {
+        eshell_putstring("%s ERROR_ARG\n", __func__);
+        return;
+    }
+
+    eshell_putstring("\n[Wi-Fi Aware] connect %s, peer NMI " MACSTR " \n",
+        status == BWA_SUCCESS ? "SUCCESS" : "FAIL", MAC2STR(nmi));
+
+    if (status == BWA_SUCCESS && peer_ndi && local_ndi) {
+        eshell_putstring("[Wi-Fi Aware] connected peer NDI " MACSTR " peer_port %d\n",
+            MAC2STR(peer_ndi), peer_port);
+        eshell_putstring("[Wi-Fi Aware] connected local NDI " MACSTR " local_port %d\n\n",
+            MAC2STR(local_ndi), local_port);
+#ifdef AWARE_BUILD_IN_APP
+        nan_ios_ndp_connected_handle(nmi, peer_ndi, peer_port, local_ndi, local_port);
+#endif
+    }
+}
+
+static void bwa_datapath_disconnected(uint8_t *nmi)
+{
+    if (!nmi) {
+        eshell_putstring("%s ERROR_ARG\n", __func__);
+        return;
+    }
+
+    eshell_putstring("\n[Wi-Fi Aware] disconnect with NMI " MACSTR " \n\n", MAC2STR(nmi));
+}
+
+#ifdef AWARE_BUILD_IN_APP
+static void nan_ios_connected(uint8_t *nmi, uint8_t *ndi)
+{
+    if (!nmi || !ndi) {
+        eshell_putstring("%s ERROR_ARG\n", __func__);
+        return;
+    }
+
+    eshell_putstring("\n[Wi-Fi Aware iOS Demo] connected with NMI " MACSTR " \n", MAC2STR(nmi));
+    eshell_putstring("[Wi-Fi Aware iOS Demo] connected with NDI " MACSTR " \n\n", MAC2STR(ndi));
+}
+
+static void nan_ios_disconnected(uint8_t *nmi, uint8_t *ndi)
+{
+    if (!nmi || !ndi) {
+        eshell_putstring("%s ERROR_ARG\n", __func__);
+        return;
+    }
+
+    eshell_putstring("\n[Wi-Fi Aware iOS Demo] disconnected with NMI " MACSTR " \n", MAC2STR(nmi));
+    eshell_putstring("[Wi-Fi Aware iOS Demo] disconnected with NDI " MACSTR " \n\n", MAC2STR(ndi));
+
+    bwa_datapath_disconnect(nmi);
+}
+
+static void nan_ios_recv(uint8_t *data, uint32_t len)
+{
+    eshell_putstring("\n[Wi-Fi Aware iOS Demo] recv %d\n\n", len);
+}
+#endif // AWARE_BUILD_IN_APP
+
+static void do_bwa_init(int argc, char *argv[])
+{
+    enum bwa_role role;
+    enum bwa_transport_protocol protocol = BWA_TRANSPORT_TCP;
+    struct bwa_event evt;
+
+    if (argc < 2) {
+        eshell_putstring("ERROR_ARG\n");
+        return;
+    }
+
+    if (strcmp(argv[1], "Initiator") == 0) {
+        role = BWA_INITIATOR;
+    } else if (strcmp(argv[1], "Responder") == 0) {
+        role = BWA_RESPONDER;
+    } else {
+        eshell_putstring("ERROR_ARG role\n");
+        return;
+    }
+
+    if (argc > 2) {
+        if (strcmp(argv[2], "TCP") == 0) {
+            protocol = BWA_TRANSPORT_TCP;
+        } else if (strcmp(argv[2], "UDP") == 0) {
+            protocol = BWA_TRANSPORT_UDP;
+        } else {
+            eshell_putstring("ERROR_ARG protocol\n");
+            return;
+        }
+    }
+
+    memset(&evt, 0, sizeof(evt));
+    if (role == BWA_INITIATOR) {
+        evt.bwa_discover_peer = bwa_discover_peer;
+        evt.bwa_bootstrapping_done = bwa_bootstrapping_done;
+    }
+    if (role == BWA_RESPONDER) {
+        evt.bwa_gen_pin_code = bwa_gen_pin_code;
+    }
+    evt.bwa_pairing_done = bwa_pairing_done;
+    evt.bwa_datapath_connect_done = bwa_datapath_connect_done;
+    evt.bwa_datapath_disconnected = bwa_datapath_disconnected;
+
+    if (bwa_init(role, protocol, &evt, NULL)) {
+        eshell_putstring("%s bwa init ERROR\n", __func__);
+        return;
+    }
+
+#ifdef AWARE_BUILD_IN_APP
+    enum nan_ios_role nan_ios_role = NAN_IOS_CLIENT;
+    enum nan_ios_protocol nan_ios_protocol = NAN_IOS_TCP;
+    struct nan_ios_evt nan_ios_evt;
+
+    if (role == BWA_INITIATOR)
+        nan_ios_role = NAN_IOS_CLIENT;
+    if (role == BWA_RESPONDER)
+        nan_ios_role = NAN_IOS_SERVER;
+
+    if (protocol == BWA_TRANSPORT_TCP)
+        nan_ios_protocol = NAN_IOS_TCP;
+    if (protocol == BWA_TRANSPORT_UDP)
+        nan_ios_protocol = NAN_IOS_UDP;
+
+    memset(&nan_ios_evt, 0, sizeof(nan_ios_evt));
+    nan_ios_evt.nan_ios_connected = nan_ios_connected;
+    nan_ios_evt.nan_ios_disconnected = nan_ios_disconnected;
+    nan_ios_evt.nan_ios_recv = nan_ios_recv;
+
+    if (nan_ios_init(nan_ios_role, nan_ios_protocol, &nan_ios_evt)) {
+        eshell_putstring("%s nan ios init ERROR\n", __func__);
+        bwa_deinit();
+        return;
+    }
+#endif
+    eshell_putstring("%s OK\n", __func__);
+}
+
+static void do_bwa_deinit(int argc, char *argv[])
+{
+#ifdef AWARE_BUILD_IN_APP
+    if (nan_ios_deinit()) {
+        eshell_putstring("%s nan_ios deinit ERROR\n", __func__);
+        return;
+    }
+#endif
+
+    if (bwa_deinit()) {
+        eshell_putstring("%s bwa deinit ERROR\n", __func__);
+        return;
+    }
+    eshell_putstring("%s OK\n", __func__);
+}
+
+static void do_bwa_start_service(int argc, char *argv[])
+{
+    (void)argc;
+    (void)argv;
+    if (bwa_service_start(NULL)) {
+        eshell_putstring("%s bwa service start ERROR\n", __func__);
+        return;
+    }
+    eshell_putstring("%s OK\n", __func__);
+}
+
+static void do_bwa_stop_service(int argc, char *argv[])
+{
+    if (bwa_service_stop()) {
+        eshell_putstring("%s bwa service stop ERROR\n", __func__);
+        return;
+    }
+    eshell_putstring("%s OK\n", __func__);
+}
+
+static void do_bwa_pairing_bootstrapping(int argc, char *argv[])
+{
+    uint8_t nmi[ETH_ALEN];
+
+    if (argc < 2) {
+        eshell_putstring("ERROR_ARG\n");
+        return;
+    }
+    if (strlen(argv[1]) == 17) {
+        str2mac(argv[1], nmi);
+        if (!net_is_valid_mac(nmi)) {
+            eshell_putstring("nmi is not valid\n");
+            return;
+        }
+    } else {
+        eshell_putstring("ERROR_ARG nmi\n");
+        return;
+    }
+
+    if (bwa_pairing_bootstrapping(nmi)) {
+        eshell_putstring("%s bwa pairing bootstrapping ERROR\n", __func__);
+        return;
+    }
+    eshell_putstring("%s OK\n", __func__);
+}
+
+static void do_bwa_pairing_setup(int argc, char *argv[])
+{
+    uint8_t nmi[ETH_ALEN];
+    char pin_code[BWA_PIN_CODE_MAX_SIZE];
+
+    if (argc < 3) {
+        eshell_putstring("ERROR_ARG\n");
+        return;
+    }
+    if (strlen(argv[1]) == 17) {
+        str2mac(argv[1], nmi);
+        if (!net_is_valid_mac(nmi)) {
+            eshell_putstring("nmi is not valid\n");
+            return;
+        }
+    } else {
+        eshell_putstring("ERROR_ARG nmi\n");
+        return;
+    }
+    if (strlen(argv[2]) == BWA_PIN_CODE_LEN) {
+        snprintf(pin_code, BWA_PIN_CODE_MAX_SIZE, "%s", argv[2]);
+    } else {
+        eshell_putstring("ERROR_ARG pin_code\n");
+        return;
+    }
+
+    if (bwa_pairing_setup(nmi, pin_code)) {
+        eshell_putstring("%s bwa pairing setup ERROR\n", __func__);
+        return;
+    }
+    eshell_putstring("%s OK\n", __func__);
+}
+
+static void do_bwa_datapath_connect(int argc, char *argv[])
+{
+    uint8_t nmi[ETH_ALEN];
+
+    if (argc < 2) {
+        eshell_putstring("ERROR_ARG\n");
+        return;
+    }
+    if (strlen(argv[1]) == 17) {
+        str2mac(argv[1], nmi);
+        if (!net_is_valid_mac(nmi)) {
+            eshell_putstring("nmi is not valid\n");
+            return;
+        }
+    } else {
+        eshell_putstring("ERROR_ARG nmi\n");
+        return;
+    }
+
+    if (bwa_datapath_connect(nmi)) {
+        eshell_putstring("%s bwa datapath connect ERROR\n", __func__);
+        return;
+    }
+    eshell_putstring("%s OK\n", __func__);
+}
+
+static void do_bwa_datapath_disconnect(int argc, char *argv[])
+{
+    uint8_t nmi[ETH_ALEN];
+
+    if (argc < 2) {
+        eshell_putstring("ERROR_ARG\n");
+        return;
+    }
+    if (strlen(argv[1]) == 17) {
+        str2mac(argv[1], nmi);
+        if (!net_is_valid_mac(nmi)) {
+            eshell_putstring("nmi is not valid\n");
+            return;
+        }
+    } else {
+        eshell_putstring("ERROR_ARG nmi\n");
+        return;
+    }
+
+    if (bwa_datapath_disconnect(nmi)) {
+        eshell_putstring("%s bwa datapath disconnect ERROR\n", __func__);
+        return;
+    }
+    eshell_putstring("%s OK\n", __func__);
+}
+
+static void do_bwa_get_paired_device_count(int argc, char *argv[])
+{
+    u32 count;
+    if (bwa_get_paired_device_count(&count)) {
+        eshell_putstring("%s ERROR\n", __func__);
+        return;
+    }
+    eshell_putstring("bwa paired device count [%d]\r\n", count);
+}
+
+static void do_bwa_erase_paired_device(int argc, char *argv[])
+{
+    if (bwa_delete_all_paired_device()) {
+        eshell_putstring("%s ERROR\n", __func__);
+        return;
+    }
+    eshell_putstring("%s OK\n", __func__);
+}
+
+static void do_bwa_tp_test(int argc, char *argv[])
+{
+#ifdef AWARE_BUILD_IN_APP
+    uint8_t peer_ndi[ETH_ALEN];
+    bool tx = false;
+    bool start = false;
+
+    if (argc < 4) {
+        eshell_putstring("ERROR_ARG\n");
+        eshell_putstring("Usage: bwa_tp_test <peer_ndi> <tx|rx> <start|stop>\n");
+        return;
+    }
+
+    if (strlen(argv[1]) == 17) {
+        str2mac(argv[1], peer_ndi);
+        if (!net_is_valid_mac(peer_ndi)) {
+            eshell_putstring("peer_ndi is not valid\n");
+            return;
+        }
+    } else {
+        eshell_putstring("ERROR_ARG peer_ndi\n");
+        return;
+    }
+
+    if (strcmp(argv[2], "tx") == 0) {
+        tx = true;
+    } else if (strcmp(argv[2], "rx") == 0) {
+        tx = false;
+    } else {
+        eshell_putstring("ERROR_ARG direction (tx|rx)\n");
+        return;
+    }
+
+    if (strcmp(argv[3], "start") == 0) {
+        start = true;
+    } else if (strcmp(argv[3], "stop") == 0) {
+        start = false;
+    } else {
+        eshell_putstring("ERROR_ARG action (start|stop)\n");
+        return;
+    }
+    if (nan_ios_tp_test(peer_ndi, tx, start)) {
+        eshell_putstring("%s bwa tp test ERROR\n", __func__);
+        return;
+    }
+    eshell_putstring("%s OK\n", __func__);
+#else
+    eshell_putstring("%s Not support\n", __func__);
+#endif
+}
+#endif /* __AWARE_MODE_SUPPORT__ */
+
+#ifdef WIFI_AGC_DYN_UPDATE
+static void do_agc_update(int argc, char *argv[])
+{
+    uint8_t idx;
+    int ret;
+
+    if (argc != 2) {
+        eshell_putstring("ERROR_ARG\r\n");
+        return;
+    }
+
+    idx = (uint8_t)atoi(argv[1]);
+    ret = bwifi_update_agc_bin((uint8_t)idx);
+
+    eshell_putstring("%s idx %d ret %d\r\n", __func__, idx, ret);
+}
+#endif
+
+static void do_get_chan_survey(int argc, char *argv[])
+{
+    struct bwifi_chan_survey_info survey[BWIFI_SURVEY_MAX_CNT];
+    int cnt;
+    int i;
+
+    cnt = bwifi_get_chan_survey(survey, BWIFI_SURVEY_MAX_CNT);
+    if (cnt < 0) {
+        eshell_putstring("get chan survey failed: %d\r\n", cnt);
+        return;
+    }
+
+    eshell_putstring("channel |chan_time(ms)|chan_busy(ms)|util(%%)\r\n");
+    for (i = 0; i < cnt; i++) {
+        uint32_t util = 0;
+        if (survey[i].chan_time_ms > 0)
+            util = survey[i].chan_time_busy_ms * 100 / survey[i].chan_time_ms;
+        eshell_putstring("%-8d|%-13d|%-13d|%-7d\r\n",
+                         survey[i].channel, survey[i].chan_time_ms,
+                         survey[i].chan_time_busy_ms, util);
+    }
+}
+
+#ifdef WIFI_SCHED_SCAN
+static void do_set_sched_scan(int argc, char *argv[])
+{
+    long iftype;
+    bool start;
+    const char *plans = NULL;
+    char *end = NULL;
+    int ret;
+
+    if (argc < 3 || argc > 4) {
+        eshell_putstring("ERROR_ARG\r\n");
+        eshell_putstring("Usage: wsscan <iftype> <0|1> [<plans>]\r\n");
+        eshell_putstring("  plans: interval[:iterations] pairs in seconds,"
+                         " the last plan loops forever\r\n");
+        eshell_putstring("  <plans> is required when starting (1),"
+                         " not needed when stopping (0)\r\n");
+        return;
+    }
+
+    iftype = strtol(argv[1], &end, 10);
+    if (end == argv[1] || *end != '\0' ||
+        iftype < 0 || iftype >= WIFI_IF_MAX) {
+        eshell_putstring("Invalid iftype '%s' (0..%d)\r\n",
+                         argv[1], WIFI_IF_MAX - 1);
+        return;
+    }
+
+    if ((argv[2][0] != '0' && argv[2][0] != '1') ||
+        (argv[2][1] != '\0')) {
+        eshell_putstring("ERROR_ARG\r\n");
+        eshell_putstring("Usage: wsscan <iftype> <0|1> [<plans>]\r\n");
+        return;
+    }
+    start = (bool)atoi(argv[2]);
+
+    if (start) {
+        if (argc < 4) {
+            eshell_putstring("ERROR_ARG\r\n");
+            eshell_putstring("Usage: wsscan <iftype> <0|1> [<plans>]\r\n");
+            eshell_putstring("  <plans> is required when starting (1)\r\n");
+            return;
+        }
+        plans = argv[3];
+        if (plans[0] == '\0') {
+            eshell_putstring("Invalid plans, non-empty string expected\r\n");
+            return;
+        }
+    }
+
+    ret = bwifi_set_sched_scan((BWIFI_INTF_TYPE_T)iftype, start, plans);
+    if (ret != BWIFI_R_OK) {
+        eshell_putstring("%s sched scan fail(%d)\r\n",
+                         start ? "Start" : "Stop",
+                         ret);
+        return;
+    }
+
+    eshell_putstring("%s sched scan OK\r\n", start ? "Start" : "Stop");
+}
+#endif /* WIFI_SCHED_SCAN */
+#endif /* WIFI_STACK_VER == 2 */
+
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "get_mac", "get wifi dev mac addr", do_get_wifi_dev_addr);
 
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "winit", "wifi init", do_init);
@@ -3760,35 +4253,20 @@ ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "wsdisconn", "disconnect AP", do_disconn)
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "wssetrecon", "set reconnect retries", do_set_reconnect_retries);
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "wsglinksig", "get current link signal (RSSI)", do_get_link_signal);
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "wsrate", "set fix rate", do_set_fix_rate);
-ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "wanoa", "send noa req", do_noa_req);
-ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "wsnoa_extend", "wifi noa gc extend", do_wifi_noa_gc_abs_extend);
-ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "wstwt", "send twt req", do_twt_req);
-ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "wlog", "set wifi log level", do_set_wifi_log_level);
-ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "wgpio", "set wifi debug gpio", do_set_wifi_dbg_gpio);
+
 #ifdef WIFI_BT_COEX_SUPPORT
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "wcoex", "execute coex cmd", do_coex_cmd);
 #endif
-ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "waprobe", "set probe req filter", do_probe_req);
 
 #ifdef WFTSF_BASE
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "wifi_tsf_init", "init system wifi tsf module", do_wifi_tsf_init);
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "wifi_tsf_get", "get system wifi tsf", do_get_wifi_tsf);
 #endif
 
-#if (WIFI_STACK_VER == 2)
-ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "wvifinfo", "set vifinfo", do_set_vif_info);
-#ifdef STA_HAS_P2P_CAPA
-ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "wviftype", "change viftype", do_change_vif_type);
-#endif
-#endif
-
 #ifdef __AP_MODE__
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "wastart", "do start softap", do_start_ap);
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "wastop", "do stop softap", do_stop_ap);
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "wagsta", "get current connected sta info", do_get_sta_info);
-#if (WIFI_STACK_VER == 2)
-ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "wamove", "move ap tbtt", do_ap_tbtt_move);
-#endif
 #endif
 
 #ifdef __P2P_MODE_SUPPORT__
@@ -3828,10 +4306,6 @@ ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "netstat", "show net stat", do_netstat);
 #endif
 #endif
 
-#ifdef WIFI_HW_ADAPTIVE_CCA
-ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "whwcca", "start or config hw cca", do_hw_cca_req);
-#endif
-
 #ifdef NET_WIFI_SOCKET_SUPPORT
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "nwifisocket", "open wifi socket", do_wifi_socket);
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "nsrecord", "open socket record", do_srecord);
@@ -3855,10 +4329,6 @@ ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "netdiag", "test net tool", do_net_tool_t
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "socket_test", "socket test", do_wifi_unit_socket_test);
 #endif
 
-#if (WIFI_STACK_VER == 2) && !defined(FHOST_MASTER)
-ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "netbuf", "show net buffer statistic", do_debug_netbuf);
-#endif
-
 #ifdef BWIFI_UNIT_TEST
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "bwifi_test", "test bwifi functions", do_bwifi_unit_test);
 #endif
@@ -3867,12 +4337,41 @@ ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "bwifi_test", "test bwifi functions", do_
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "vowstart", "start volwan test", do_volwan_test);
 #endif
 
-ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "psfilter", "powersave filter test", do_powersave_filter_test);
-
 #ifdef SDIO_WIFI_HOST
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "wsdio_power", "wifi sdio power on/off device", do_wifi_sdio_power_test);
 #endif
 
+ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "set_country", "set country code", do_set_country_code);
+ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "get_country", "get country code", do_get_country_code);
+
+ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "wlog", "set wifi log level", do_set_wifi_log_level);
+ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "psfilter", "powersave filter test", do_powersave_filter_test);
+
+/********************************************************************************
+ * Wi-Fi stack v2 only
+ *******************************************************************************/
+
+#if (WIFI_STACK_VER == 2)
+#ifdef WIFI_BIGDATA_COLLECT
+ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "wsglbss", "get the big data of last connected BSS", do_get_last_bss_bigdata);
+#endif
+ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "wanoa", "send noa req", do_noa_req);
+ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "wsnoa_extend", "wifi noa gc extend", do_wifi_noa_gc_abs_extend);
+ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "wstwt", "send twt req", do_twt_req);
+ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "wgpio", "set wifi debug gpio", do_set_wifi_dbg_gpio);
+ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "waprobe", "set probe req filter", do_probe_req);
+ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "wvifinfo", "set vifinfo", do_set_vif_info);
+#ifdef STA_HAS_P2P_CAPA
+ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "wviftype", "change viftype", do_change_vif_type);
+#endif
+#ifdef __AP_MODE__
+ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "wamove", "move ap tbtt", do_ap_tbtt_move);
+#endif
+#ifndef FHOST_MASTER
+ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "netbuf", "show net buffer statistic", do_debug_netbuf);
+ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "sig_test", "enter into specific signal test", do_set_signal_test);
+ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "amsdu_len", "set amsdu tx length", do_amsdu_tx_len_set);
+#endif
 #ifdef CSI_REPORT
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "csi_cap_req", "dump csi_cap info", do_csi_cap_req);
 #endif
@@ -3880,38 +4379,31 @@ ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "csi_cap_req", "dump csi_cap info", do_cs
 #ifdef WIFI_NARROW_BW_SUPPORT
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "nbset", "set wifi narrow bandwidth mode", do_set_narrow_bw);
 #endif
-
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "wslisten_itv", "set wifi listen interval", do_set_listen_inteval);
-
-ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "get_country", "get country code", do_get_country_code);
-ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "set_country", "set country code", do_set_country_code);
-
 #ifdef __WIFI_RM_EXTEND__
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "rm_ext", "radio measure extend", do_radio_measure);
 #endif
-
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "sleep_mode", "set wifi sleep mode", do_set_sleep_mode);
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "user_sleep", "set wifi user sleep enable", do_set_user_sleep);
 #ifdef WIFI_PD_SLEEP
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "wpd_sleep", "set wifi pd sleep", do_set_pd_sleep);
 #endif
-
 #ifdef WIFI_LOGIC_DBG
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "logic_dbg_get", "get the parameters of logic debug", do_get_logic_dbg_param);
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "logic_dbg_set", "set the parameters of logic debug", do_set_logic_dbg_param);
 #endif
-
-#if (WIFI_STACK_VER == 2)
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "lmac_crash", "trigger lmac crash", do_trigger_lmac_crash);
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "fw_rd", "read fw mem <addr>", do_read_fw_mem);
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "fw_wr", "write fw mem <addr> <val>", do_write_fw_mem);
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "fw_sys_stats", "get wifi fw system statistics", do_get_fw_sys_stats);
-#endif
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "mib2_dbg", "mib2 dbginfo get/enable/clear", do_mib2_dbg_cfg);
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "bcn_prefin", "set bcn_prefin", do_set_bcn_prefin);
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "fix_poltab", "fix policy table set", do_fix_policy_table_set);
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "bss_color_phy", "bss color phy cfg set", do_bss_color_phy_cfg_set);
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "nav_cfg", "nav cfg set", do_nav_cfg_set);
+#ifdef WIFI_HW_ADAPTIVE_CCA
+ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "whwcca", "start or config hw cca", do_hw_cca_req);
+#endif
 
 #ifdef WIFI_ACKINFO
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "ackinfo", "ack info config", do_ackinfo_cfg);
@@ -3919,25 +4411,35 @@ ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "ackinfo", "ack info config", do_ackinfo_
 #ifdef WIFI_HT_GF
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "ht_gf", "HT_GF config", do_ht_gf_cfg);
 #endif
+
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "freq_shift", "wifi freq shift config", do_wifi_freq_shift);
 ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "phy_misc_config", "wifi phy misc config", do_wifi_phy_misc_config);
+ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "mac_misc_config", "wifi mac misc config", do_wifi_mac_misc_config);
 
-#ifdef WIFI_NAN_SUPPORT
-ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "nan_sub_pairing", "nan sub pairing", do_nan_sub_pairing);
-ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "nan_sub_datapath", "nan sub datapath start", do_nan_sub_datapath);
-ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "nan_sub_stop", "nan sub datapath stop", do_nan_sub_stop);
-ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "nan_pub_pairing", "nan pub pairing", do_nan_pub_pairing);
-ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "nan_pub_datapath", "nan pub datapath start", do_nan_pub_datapath);
-ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "nan_pub_stop", "nan pub datapath stop", do_nan_pub_stop);
-ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "nan_datapath_end", "nan terminate datapath", do_nan_datapath_end);
-ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "nan_bootstrapping", "nan bootstrapping", do_nan_bootstrapping);
-ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "nan_pairing_setup", "nan pairing setup", do_nan_pairing_setup);
-ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "nan_paired_dev_count", "nan get paired device count", do_nan_get_paired_dev_count);
-ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "nan_erase", "nan erase storage info", do_nan_erase);
-ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "nan_protocol", "nan protocol", do_nan_protocol_set);
-ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "nan_tx_test_start", "nan tx throughput test start", do_nan_tx_test_start);
-ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "nan_tx_test_stop", "nan tx throughput test stop", do_nan_tx_test_stop);
+#ifdef __AWARE_MODE_SUPPORT__
+ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "bwa_init", "BES Wi-Fi Aware Init <role>(Initiator or Responder) [transport protocol](TCP or UDP) ", do_bwa_init);
+ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "bwa_deinit", "BES Wi-Fi Aware Deinit", do_bwa_deinit);
+ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "bwa_service_start", "BES Wi-Fi Aware start service [service_name](user specific and same on both side)", do_bwa_start_service);
+ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "bwa_service_stop", "BES Wi-Fi Aware stop service", do_bwa_stop_service);
+ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "bwa_pairing_bootstrapping", "BES Wi-Fi Aware Pairing Bootstrapping <nmi of responder>", do_bwa_pairing_bootstrapping);
+ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "bwa_pairing_setup", "BES Wi-Fi Aware Pairing Setup <nmi of responder> <pin_code>(6-character)", do_bwa_pairing_setup);
+ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "bwa_datapath_connect", "BES Wi-Fi Aware Setup Datapath <nmi>", do_bwa_datapath_connect);
+ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "bwa_datapath_disconnect", "BES Wi-Fi Aware Terminate Datapath <nmi>", do_bwa_datapath_disconnect);
+ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "bwa_paired_info", "BES Wi-Fi Aware show paired device count", do_bwa_get_paired_device_count);
+ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "bwa_erase", "BES Wi-Fi Aware erase all paired device info", do_bwa_erase_paired_device);
+ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "bwa_tp_test", "BES Wi-Fi Aware throughput test <peer_ndi> <tx|rx> <start|stop>", do_bwa_tp_test);
+#endif /* __AWARE_MODE_SUPPORT__ */
+
+#ifdef WIFI_AGC_DYN_UPDATE
+ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "wagc_update", "wifi update agc index", do_agc_update);
 #endif
+
+ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "ch_survey", "get channel survey info", do_get_chan_survey);
+
+#ifdef WIFI_SCHED_SCAN
+ESHELL_DEF_COMMAND(ESHELL_CMD_GRP_NET, "wsscan", "start/stop sched scan: wsscan <iftype> <0|1> [<plans>]", do_set_sched_scan);
+#endif /* WIFI_SCHED_SCAN */
+#endif /* WIFI_STACK_VER == 2 */
 
 #endif/*FHOST_DEVICE*/
 #endif/*UTILS_ESHELL_EN*/

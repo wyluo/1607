@@ -16,8 +16,8 @@
 #ifndef WIFI_RPMSG_MSG_H
 #define WIFI_RPMSG_MSG_H
 
-#include "os/list.h"
 #include "hal_cmu.h"
+#include "net_list.h"
 
 #define WIFI_ENTER_NORMAL_MODE   (1 << 0)
 #define WIFI_ENTER_RF_TEST_MODE  (1 << 1)
@@ -224,7 +224,7 @@ enum IF_RMPSG_MSG_TYPE {
     IF_RMPSG_MGMT_DAT_CMD                = 59,
     IF_RMPSG_MGMT_IP_ALIVE               = 60,
 
-    /* p2p related msg */
+    /* P2P related msg */
     IF_RMPSG_P2P_CMD                     = 70,
     IF_RMPSG_P2P_PERSISTENT_CONNECT      = 71,
     IF_RMPSG_MGMT_NOA_REQUEST            = 72,
@@ -323,7 +323,7 @@ struct rpmsg_device_tx_header {
 
 struct rpmsg_buf_desc
 {
-    struct list_head head;
+    struct dlist head;
     enum RPMSG_BUF_TYPE buf_type;
     enum IF_RMPSG_MSG_TYPE msg;
     uint32_t pattern;

@@ -6953,7 +6953,7 @@ int hal_codec_dac2_set_chan_vol(enum AUD_CHANNEL_MAP_T ch_map, uint8_t vol)
 #else
     CODEC_DAC_VOL_T dac_gain_db;
 
-    dac_gain_db = hal_codec_get_dac_volume(vol);
+    dac_gain_db = hal_codec_get_dac2_volume(vol);
     if (ch_map & AUD_CHANNEL_MAP_CH0) {
         hal_codec_set_dig_dac2_gain((enum AUD_CHANNEL_MAP_T)AUD_CHANNEL_MAP_CH0, dac_gain_db);
     }
@@ -6971,7 +6971,7 @@ int hal_codec_dac3_set_chan_vol(enum AUD_CHANNEL_MAP_T ch_map, uint8_t vol)
 #else
     CODEC_DAC_VOL_T dac_gain_db;
 
-    dac_gain_db = hal_codec_get_dac_volume(vol);
+    dac_gain_db = hal_codec_get_dac3_volume(vol);
     if (ch_map & AUD_CHANNEL_MAP_CH0) {
         hal_codec_set_dig_dac3_gain((enum AUD_CHANNEL_MAP_T)AUD_CHANNEL_MAP_CH0, dac_gain_db);
     }
@@ -7960,7 +7960,7 @@ int hal_codec_dac2_setup_stream(enum HAL_CODEC_ID_T id, const struct HAL_CODEC_C
     if (HAL_CODEC_CONFIG_VOL & cfg->set_flag) {
         CODEC_DAC_VOL_T dac_gain_db;
 
-        dac_gain_db = hal_codec_get_dac_volume(cfg->vol);
+        dac_gain_db = hal_codec_get_dac2_volume(cfg->vol);
 #ifdef AUDIO_OUTPUT_DAC2_SW_GAIN
         hal_codec_set_dac2_sw_gain(dac_gain_db);
 #else
@@ -8090,7 +8090,7 @@ int hal_codec_dac3_setup_stream(enum HAL_CODEC_ID_T id, const struct HAL_CODEC_C
     if (HAL_CODEC_CONFIG_VOL & cfg->set_flag) {
         CODEC_DAC_VOL_T dac_gain_db;
 
-        dac_gain_db = hal_codec_get_dac_volume(cfg->vol);
+        dac_gain_db = hal_codec_get_dac3_volume(cfg->vol);
 #ifdef AUDIO_OUTPUT_DAC3_SW_GAIN
         hal_codec_set_dac3_sw_gain(dac_gain_db);
 #else

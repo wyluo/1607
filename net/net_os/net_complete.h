@@ -1,9 +1,7 @@
 #ifndef __NET_COMPLETE_H__
 #define __NET_COMPLETE_H__
+
 #include "net_mutex.h"
-#include "jiffies.h"
-#include "net_debug.h"
-#include "cmsis_os.h"
 #include "net_wait.h"
 
 struct completion {

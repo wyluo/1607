@@ -24,9 +24,6 @@ src_obj += utils/
 
 ifeq ($(CHIP_HAS_WIFI), 1)
 ifeq ($(WIFI_ENABLE), 1)
-ifeq ($(WIFI_STACK_VER), 1)
-src_obj += security/
-endif
 src_obj += net_os/
 endif
 endif
@@ -45,6 +42,19 @@ endif
 
 ifeq ($(NET_JSMN_SUPPORT),1)
 src_obj += jsmn/
+endif
+
+ifeq ($(NET_LIBRWS_SUPPORT),1)
+src_obj += librws/
+ifeq ($(NET_LIBRWS_SUPPORT),1)
+KBUILD_CFLAGS += -DNET_LIBRWS_SUPPORT -DWEBSOCKET_SSL_ENABLE -DRWS_OS_CMSIS
+ifeq ($(LIBRWS_USE_LIST),1)
+ifneq ($(LIBRWS_MAX_SIZE),)
+KBUILD_CFLAGS += -DLIBRWS_MAX_SIZE=$(LIBRWS_MAX_SIZE)
+endif
+KBUILD_CFLAGS += -DLIBRWS_USE_LIST
+endif
+endif
 endif
 
 ifeq ($(NET_NGHTTP2_SUPPORT),1)
@@ -196,17 +206,6 @@ ifeq ($(NET_MUSIC_SUPPORT), 1)
 obj-y += net_music/
 endif
 
-ifeq ($(NET_LIBRWS_SUPPORT),1)
-obj-y += librws/
-KBUILD_CFLAGS += -DNET_LIBRWS_SUPPORT -DWEBSOCKET_SSL_ENABLE -DRWS_OS_CMSIS
-ifeq ($(LIBRWS_USE_LIST),1)
-ifneq ($(LIBRWS_MAX_SIZE),)
-KBUILD_CFLAGS += -DLIBRWS_MAX_SIZE=$(LIBRWS_MAX_SIZE)
-endif
-KBUILD_CFLAGS += -DLIBRWS_USE_LIST
-endif
-endif
-
 obj-y += net_main.o
 
 subdir-ccflags-y +=\
@@ -215,7 +214,6 @@ subdir-ccflags-y +=\
     -Inet/wifi/wifi_rpmsg\
     -Inet/net_os\
     -Inet/utils\
-    -Inet/include/os/\
     -Iservices/nvrecord/\
     -Iservices/cp_boot/ \
     -Iservices/aiot/factory/fhost_device/$(CHIP) \
@@ -310,6 +308,9 @@ endif
 
 ifeq ($(WIFI_RM_EXTEND_SUPPORT),1)
 subdir-ccflags-y += -D__WIFI_RM_EXTEND__
+ifeq ($(WIFI_RM_EXTEND_AFH_SUPPORT),1)
+subdir-ccflags-y += -D__WIFI_RM_EXTEND_AFH__
+endif
 endif
 
 ifeq ($(WIFI_SOFTAP_RECOVERY_SUPPORT),1)
@@ -339,10 +340,4 @@ endif
 
 ifeq ($(DHCPD_NTP_SERVER_ENABLE),1)
 subdir-ccflags-y += -DDHCPD_NTP_SERVER_ENABLE
-endif
-
-# __SEC_NETIF_SUPPORT__ is defined when either P2P or STA AUX is enabled,
-# indicating that a secondary network interface is present.
-ifneq ($(filter 1,$(P2P_MODE_SUPPORT) $(WIFI_STA_AUX_SUPPORT)),)
-KBUILD_CPPFLAGS += -D__SEC_NETIF_SUPPORT__
 endif

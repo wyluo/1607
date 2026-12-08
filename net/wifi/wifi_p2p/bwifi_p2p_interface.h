@@ -26,76 +26,32 @@
 #if LWIP_ETHERNETIF
 #include "lwip/netif.h"
 #endif
-
+#include "bwifi_common.h"
 #include "bwifi_hal.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-typedef enum {
-    BWIFI_P2P_GO_ID                      = 0,
-    BWIFI_P2P_GC_ID                      = 1,
-    BWIFI_P2P_UNKNOWN_ID                 = 2,
-} BWIFI_P2P_ROLE_ID;
-
-typedef enum {
-    BWIFI_P2P_STATUS_IDLE                  = 0,
-    BWIFI_P2P_STATUS_P2P_FIND              = 1,
-    BWIFI_P2P_STATUS_P2P_LISTEN            = 2,
-    BWIFI_P2P_STATUS_P2P_CONNECTING        = 3,
-    BWIFI_P2P_STATUS_P2P_DISCONNECTING     = 4,
-    BWIFI_P2P_STATUS_CONNECTED             = 5,
-    BWIFI_P2P_STATUS_DHCPING               = 6,
-    BWIFI_P2P_STATUS_GOT_IP                = 7,
-    BWIFI_P2P_STATUS_GO_STARTING           = 8,
-    BWIFI_P2P_STATUS_GO_STARTED            = 9,
-    BWIFI_P2P_STATUS_GO_DHCPD              = 10,
-    BWIFI_P2P_STATUS_ONLINE_P2P_FIND       = 11,
-    BWIFI_P2P_STATUS_ONLINE_P2P_LISTEN     = 12,
-    BWIFI_P2P_STATUS_END_DEF,  /* Must be the last one */
-} BWIFI_P2P_STATUS_T;
-
-
 /*-----------------------------------------------------State machine interface --------------------------------------*/
 
 /**
- * Change current wifi status
+ * Get the current status of P2P interface
  *
- * Returns: @BWIFI_P2P_STATUS_T, P2P status
+ * Returns: Current status @ref BWIFI_P2P_STATUS_T, or
+ * BWIFI_P2P_STATUS_INVALID if the status query failed.
  */
 BWIFI_P2P_STATUS_T bwifi_p2p_get_current_status(void);
 
-/**
- * Get current wifi status
- *
- * @stat: The new wifi P2P status
- * Returns: void
- */
-void bwifi_p2p_set_current_status(BWIFI_P2P_STATUS_T stat);
-
 /*-----------------------------------------------------Common interface ---------------------------------------------*/
 
-
-/*-----------------------------------------------------P2P event handle interface -----------------------------------*/
-
 /**
- * P2p event handle, owner called by BES.
+ * P2P string command
  *
- * @evt_id WIFI_USER_EVT_ID
- * @arg point to the type BWIFI_EVENT_P2P_T
- * Returns: true notify user this event.
- */
-bool bwifi_p2p_event_handle(int evt_id, void *arg);
-
-/*-----------------------------------------------------Supplicant interface -----------------------------------------*/
-
-/**
- * Get P2P freq from chan.
+ * @cmd_buf: Buffer that contains the command string
+ * @resp: Buffer to store the response string
+ * @len: Length of the response string
  *
- * @cmd_buf: cmd buf send to wpa_supplicant
- * @resp: the wpa_supplicant resp buf.
- * @len:the wpa_supplicant resp buf len.
  * Returns: BWIFI_R_OK is success, other is fail.
  */
 int bwifi_p2p_cmd(char *cmd_buf, char *resp, int *resp_len);
@@ -103,14 +59,14 @@ int bwifi_p2p_cmd(char *cmd_buf, char *resp, int *resp_len);
 /*-----------------------------------------------------Init interface -------------  --------------------------------*/
 
 /**
- * init p2p. only BES call it.
+ * Initialize P2P module
  *
  * Returns: BWIFI_R_OK is success, other is fail.
  */
 int bwifi_p2p_init(void);
 
 /**
- * deinit p2p. only BES call it.
+ * De-initialize P2P module
  *
  * Returns: BWIFI_R_OK is success, other is fail.
  */
@@ -131,11 +87,11 @@ int bwifi_p2p_open(void);
 int bwifi_p2p_close(void);
 
 /**
- * Get P2P interface is open.
+ * Check whether the P2P device is opened
  *
  * Returns:
- *         true: P2P interface is open,
- *         false: P2P interface is close.
+ *         true: P2P device is open,
+ *         false: P2P device is close.
  */
 bool bwifi_p2p_is_open(void);
 
@@ -150,15 +106,16 @@ bool bwifi_p2p_is_open(void);
 */
 int bwifi_p2p_reconnect(void);
 #endif
+
 #if (WIFI_STACK_VER == 2)
-/*
+/**
  * TDD timeslot repartition between station and P2P .
  *
- * @sta_dur: station duration.
+ * @sta_dur: Station duration.
  * @p2p_dur: P2P duration.
  */
 int bwifi_p2p_timeslot_repartition(int sta_dur, int p2p_dur);
-#endif
+#endif /* WIFI_STACK_VER == 2 */
 
 /*-----------------------------------------------------P2P cfg interface ----------------------  --------------------*/
 
@@ -170,7 +127,7 @@ int bwifi_p2p_timeslot_repartition(int sta_dur, int p2p_dur);
  * @len: The len of the ie
  * Returns: BWIFI_R_OK is success, other is fail.
  */
-int bwifi_p2p_set_wfd_subelem(u8 *ie, int len);
+int bwifi_p2p_set_wfd_subelem(uint8_t *ie, int len);
 
 /**
  * Set P2P WFD element.
@@ -180,7 +137,7 @@ int bwifi_p2p_set_wfd_subelem(u8 *ie, int len);
  * @ret_len: The valid len of the ie.
  * Returns: BWIFI_R_OK is success, other is fail.
  */
-int bwifi_p2p_get_wfd_subelem(u8 *ie, int len, int *ret_len);
+int bwifi_p2p_get_wfd_subelem(uint8_t *ie, int len, int *ret_len);
 #endif
 
 /**
@@ -194,9 +151,11 @@ int bwifi_p2p_set_wildcard_ssid(char *ssid);
 /**
  * Get P2P wildcard ssid.
  *
- * Returns: the wild ssid  string.
+ * @ssid: the wild ssid string
+ * @len: the wild ssid string len
+ * Returns: BWIFI_R_OK: Success to get, other: Failure to get
  */
-char *bwifi_p2p_get_wildcard_ssid(void);
+int bwifi_p2p_get_wildcard_ssid(char *ssid, uint8_t len);
 
 /**
  * Set P2P enhance.  default is enable
@@ -204,15 +163,17 @@ char *bwifi_p2p_get_wildcard_ssid(void);
  * @enable: true or false
  * Returns: BWIFI_R_OK is success, other is fail.
  */
-void bwifi_p2p_set_p2p_enhance(bool enable);
+int bwifi_p2p_set_p2p_enhance(bool enable);
 
 
 /**
  * Get P2P enhance.  default is enable
  *
- * Returns: true or false.
+ * @enhance_enable: P2P enhance status
+ *
+ * Returns: BWIFI_R_OK: Success to get, other: Failure to get
  */
-bool bwifi_p2p_get_p2p_enhance(void);
+int bwifi_p2p_get_p2p_enhance(bool *enhance_enable);
 
 /**
  * Set P2P run_flag.
@@ -220,15 +181,16 @@ bool bwifi_p2p_get_p2p_enhance(void);
  * @bit: enabld run flag bit
  * Returns: BWIFI_R_OK is success, other is fail.
  */
-void bwifi_p2p_set_run_flag(u8 bit);
+int bwifi_p2p_set_run_flag(uint8_t bit);
 
 
 /**
  * Get P2P run flag.
  *
- * Returns: true or false.
+ * @flag: run flag
+ * Returns: BWIFI_R_OK: Success to get, other: Failure to get
  */
-int bwifi_p2p_get_run_flag(void);
+int bwifi_p2p_get_run_flag(uint32_t *flag);
 
 /**
  * Config 2.4G ht40
@@ -237,7 +199,7 @@ int bwifi_p2p_get_run_flag(void);
  * default is 2.4G not support ht40.
  * Returns: BWIFI_R_OK is success, other is fail.
  */
-int bwifi_p2p_set_2g4_ht40(u8 ht40);
+int bwifi_p2p_set_2g4_ht40(uint8_t ht40);
 
 /**
  * Config 5G ht40
@@ -246,7 +208,7 @@ int bwifi_p2p_set_2g4_ht40(u8 ht40);
  * default is 5G not support ht40.
  * Returns: BWIFI_R_OK is success, other is fail.
  */
-int bwifi_p2p_set_5g_ht40(u8 ht40);
+int bwifi_p2p_set_5g_ht40(uint8_t ht40);
 
 /**
  * Config wps methods
@@ -255,14 +217,15 @@ int bwifi_p2p_set_5g_ht40(u8 ht40);
  * default WPS_PBC
  * Returns: BWIFI_R_OK is success, other is fail.
  */
-int bwifi_p2p_set_wps_methods(u8 wps_methods);
+int bwifi_p2p_set_wps_methods(uint8_t wps_methods);
 
 /**
  * Get P2P peer config method
  *
- * Returns: P2P peer config methed.
+ * @methods: P2P peer config method
+ * Returns: BWIFI_R_OK: Success to get, other: Failure to get
  */
-u8 bwifi_p2p_get_wps_methods(void);
+int bwifi_p2p_get_wps_methods(uint8_t *methods);
 
 /**
  * Set P2P operation channel
@@ -270,21 +233,15 @@ u8 bwifi_p2p_get_wps_methods(void);
  * @op_ch, P2P operation channel.
  * Returns: BWIFI_R_OK is success, other is fail.
  */
-void bwifi_p2p_set_op_channel(u8 op_ch);
+int bwifi_p2p_set_op_channel(uint8_t op_ch);
 
 /**
  * Get P2P operation channel
  *
- * Returns: P2P operation channel.
+ * @ch: P2P operation channel
+ * Returns: BWIFI_R_OK: Success to get, other: Failure to get
  */
-u8 bwifi_p2p_get_op_channel(void);
-
-/**
- * Set station connected channel
- *
- * @chan, station connected channel.
- */
-void bwifi_p2p_set_sta_channel(u8 chan);
+int bwifi_p2p_get_op_channel(uint8_t *ch);
 
 /**
  * Config P2P name.
@@ -297,23 +254,28 @@ int bwifi_p2p_set_name(char *p2p_name);
 /**
  * Get P2P wlan name.
  *
- * Returns: p2p_name string addr.
+ * @name: p2p_name string
+ * @len: p2p_name string len
+ * Returns: BWIFI_R_OK: Success to get, other: Failure to get
  */
-char *bwifi_p2p_get_name(void);
+int bwifi_p2p_get_name(char *name, uint8_t len);
 
 /**
  * Get P2P role
  *
  * Returns: P2P role.
  */
-u8 bwifi_p2p_get_p2p_role(void);
+uint8_t bwifi_p2p_get_p2p_role(void);
 
 /**
  * Get P2P peer mac address, only support P2P GC mode.
  *
- * Returns: P2P role.
+ * @mac: mac address
+ * @len: length of mac address
+ *
+ * Returns: BWIFI_R_OK is success, other is fail.
  */
-u8 *bwifi_p2p_get_peer_mac(void);
+int bwifi_p2p_get_peer_mac(uint8_t *mac, uint8_t len);
 
 /**
  * Config P2P GO intent.
@@ -321,14 +283,15 @@ u8 *bwifi_p2p_get_peer_mac(void);
  * @go_intent: The P2P GO intent value.
  * Returns: BWIFI_R_OK is success, other is fail.
  */
-int bwifi_p2p_set_go_intent(u8 go_intent);
+int bwifi_p2p_set_go_intent(uint8_t go_intent);
 
 /**
  * Get P2P GO intent.
  *
- * Returns: P2P GO intent value.
+ * @intent: P2P GO intent
+ * Returns: BWIFI_R_OK: Success to get, other: Failure to get
  */
-u8 bwifi_p2p_get_go_intent(void);
+int bwifi_p2p_get_go_intent(uint8_t *intent);
 
 /**
  * Set Primary Device Type (WPS)
@@ -350,7 +313,7 @@ int bwifi_p2p_set_device_type(const char *device_type);
 int bwifi_p2p_set_sec_device_type(const char *sec_device_type);
 
 
-/*-----------------------------------------------------P2P fucntion interface ---------------------------------------*/
+/*-----------------------------------------------------P2P function interface ---------------------------------------*/
 /**
  * set the command to wpa_supplicant
  *
@@ -397,7 +360,7 @@ int bwifi_p2p_persist_go_start(char *param);
  * @mac: peer mac address to delete, NULL to del all sta
  * Returns: BWIFI_R_OK is success, other is fail
  */
-int bwifi_p2p_remove_client(u8 *mac);
+int bwifi_p2p_remove_client(uint8_t *mac);
 
 /**
  * Stop persistent GO param
@@ -428,7 +391,7 @@ int bwifi_p2p_disconnect_persist_go(void);
  * @mac: The mac address of the P2P device to be connected to.
  * Returns: BWIFI_R_OK is success, other is fail
  */
-int bwifi_p2p_connect(u8 *mac);
+int bwifi_p2p_connect(uint8_t *mac);
 
 /**
  * Disconnect P2P device with P2P normal flow(P2P nego/prov/invitation).
@@ -436,10 +399,10 @@ int bwifi_p2p_connect(u8 *mac);
  * @mac: The mac address of the P2P device to be disconnected to.
  * Returns: BWIFI_R_OK is success, other is fail
  */
-int bwifi_p2p_disconnect(u8 *mac);
+int bwifi_p2p_disconnect(uint8_t *mac);
 
 /**
- * P2p start listen.
+ * P2P start listen.
  *
  * @timeout: P2P listen timeout, MAX is WIFI_P2P_MAIN_LISTEN_MAX_TIMEOUT.
  * @force:
@@ -490,19 +453,11 @@ int bwifi_p2p_clr_force(void);
 int bwifi_p2p_flush(void);
 
 /**
- * Check whether P2P and STA interface can work concurrently.
- * If yes, ensure P2P listen/find is stopped before wifi connect.
- *
- * Returns: BWIFI_R_OK is success, other is fail.
- */
-int bwifi_p2p_concurrent_check(void);
-
-/**
  * Join an exist group
  *
  * Returns: BWIFI_R_OK is success, other is fail.
  */
-int bwifi_p2p_join(u8 *mac);
+int bwifi_p2p_join(uint8_t *mac);
 
 /**
  * Set module name of P2P device
@@ -515,9 +470,11 @@ int bwifi_p2p_set_module_name(char *module_name);
 /**
  * Get module name of P2P device
  *
- * Returns:module name string
+ * @name: name string
+ * @len: name string len
+ * Returns: BWIFI_R_OK: Success to get, other: Failure to get
  */
-char *bwifi_p2p_get_module_name(void);
+int bwifi_p2p_get_module_name(char *name, uint8_t len);
 
 /**
  * Set WPS PIN code string used by P2P device
@@ -530,9 +487,11 @@ int bwifi_p2p_set_wps_pin(char *pin);
 /**
  * Get WPS PIN code string used by P2P device
  *
- * Returns: WPS PIN code string
+ * @wps_pin: PIN code string
+ * @len: PIN code string length
+ * Returns: BWIFI_R_OK: Success to get, other: Failure to get
  */
-char *bwifi_p2p_get_wps_pin(void);
+int bwifi_p2p_get_wps_pin(char *wps_pin, uint8_t len);
 
 /**
  * Activate WPS PBC for the specified device
@@ -553,8 +512,6 @@ int bwifi_p2p_wps_pin_active(char *p2p_dev_addr, char *pin);
 
 /**
  * Set the flag for asynchronously starting the WPS activation process
- *
- * Returns: NULL
  */
 void bwifi_p2p_set_wps_active_async(void);
 
@@ -581,6 +538,14 @@ int bwifi_p2p_go_get_client_list(struct bwifi_mac_addr *mac_list, int *count);
 int bwifi_p2p_gc_get_bssid(uint8_t *bssid);
 
 /*
+ * GC get the capability of connected GO.
+ *
+ * @capa: Pointer to the structure containing the retrieved capability
+ * Returns: 0 on success, nagtive on failure
+ */
+int bwifi_p2p_gc_get_bss_capa(struct bwifi_bss_capa *capa);
+
+/*
  * GC get the RSSI of GO.
  * Returns: the RSSI of GO.
  */
@@ -594,17 +559,13 @@ int bwifi_p2p_gc_get_go_rssi(void);
  */
 int bwifi_p2p_get_sta_linkinfo(uint8_t *mac_addr, struct bwifi_station_linkinfo *info);
 
-#ifdef __WIFI_P2P_RECOVERY__
-/*
- * P2P interface recovery
- *     Persistent Group Owner (GO): Restart GO with previous configuration.
- *     Persistent Group Client (GC): Triggers reconnection to previous connected GO.
- *     Negotiated GO/GC: Only performs the P2P open operation (i.e., brings up the P2P interface),
- *                       It requires user to initiate the reconnection process on such case.
- * Returns: 0 on success, negative on failure
+/**
+ * Get P2P status str
+ * @status: P2P status; BWIFI_P2P_STATUS_INVALID (query failed)
+ *
+ * Returns: P2P status str, NULL if status is invalid
  */
-int bwifi_p2p_recovery(void);
-#endif
+const char *bwifi_p2p_status_str_get(BWIFI_P2P_STATUS_T status);
 
 #ifdef __cplusplus
 }

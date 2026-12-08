@@ -113,6 +113,10 @@ ifeq ($(WIFI_BCN_IND),1)
 subdir-ccflags-y += -DCONFIG_RWNX_BCN_RECV
 endif
 
+ifeq ($(WIFI_PROBE_REQ_IND),1)
+subdir-ccflags-y += -DCONFIG_RWNX_PREQ_RECV
+endif
+
 ifeq ($(WIFI_SPURIOUS_FRAME_RECV_SUPPORT),1)
 subdir-ccflags-y += -DCONFIG_RWNX_SPURIOUS_FRAME_RECV
 endif
@@ -120,10 +124,6 @@ endif
 # ADHOC
 ifeq ($(ADHOC_MODE_SUPPORT),1)
 subdir-ccflags-y += -DCONFIG_RWNX_ADHOC
-endif
-
-ifeq ($(WIFI_IPC_LOW_LATENCY),1)
-subdir-ccflags-y += -DCONFIG_RWNX_LOW_LATENCY_MSG
 endif
 
 ifeq ($(WIFI_NAN_TXQ),1)
@@ -136,6 +136,10 @@ endif
 
 ifeq ($(WIFI_TX_PKTLOSS_IND),1)
 subdir-ccflags-y += -DCONFIG_RWNX_TX_PKTLOSS_IND
+endif
+
+ifeq ($(WIFI_5G_INCLUDE_CH32),1)
+subdir-ccflags-y += -DCONFIG_RWNX_5G_CH32
 endif
 
 all: modules

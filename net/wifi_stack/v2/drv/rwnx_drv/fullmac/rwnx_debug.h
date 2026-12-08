@@ -799,6 +799,8 @@ int rwnx_dbg_get_tp_dbg_stats(struct bwifi_tp_dbg_stats *stats);
 
 int rwnx_dbg_get_lp_dbg_info(struct bwifi_lp_dbg_info *info);
 
+int rwnx_dbg_get_survey(struct bwifi_chan_survey_info *survey, int max_cnt);
+
 int rwnx_dbg_enable_rate_stats(bool enable);
 
 #ifdef WIFI_HW_ADAPTIVE_CCA
@@ -834,4 +836,8 @@ int rwnx_dbg_set_ht_gf(uint8_t en);
 #endif
 
 int rwnx_dbg_set_phy_misc_config(uint16_t type, uint16_t val);
+int rwnx_dbg_set_mac_misc_config(uint16_t type, uint16_t val);
+#ifdef WIFI_AGC_DYN_UPDATE
+int rwnx_dbg_set_phy_agc_update(uint16_t type, uint16_t agc_idx, uint32_t data_addr, uint16_t data_len);
+#endif
 #endif /* _RWNX_DEBUG_H_ */

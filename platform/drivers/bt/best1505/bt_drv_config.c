@@ -1403,7 +1403,7 @@ void btdrv_fa_basic_config(btdrv_fa_basic_config_t* p_fa_basic_config)
     }
 
     btdrv_fa_margin_timig_setting(FA_CNT_PKT_US);
-    ble_mtk_mhdt_0_pack_mic_pktlen_setf(1);
+    ble_mtk_mhdt_0_pack_mic_pktlen_setf(MIC_PKTLEN_ENABLE);
     bt_bes_cntl3_reg_fec_comp_bit_setf(0x0);//for DM1
     ASSERT((bt_rf_timing[2] <= 0x2C),"%s:BT Fast ack timing need adjust:0x%x",__func__,bt_rf_timing[2]);
 }
@@ -1412,8 +1412,13 @@ void btdrv_fast_ack_config(void)
 {
     btdrv_fa_basic_config_t fa_config;
     //fast ack config
+#ifdef mHDT_SUPPORT
+    fa_config.syncword_len = FA_SYNCWORD_32BIT;
+    fa_config.fa_2m_mode = true;
+#else
     fa_config.syncword_len = FA_SYNCWORD_64BIT;
     fa_config.fa_2m_mode = false;
+#endif
 
     fa_config.fa_tx_gain_en = true;
     fa_config.fa_tx_gain_idx = FA_FIX_TX_GIAN_IDX;

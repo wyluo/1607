@@ -50,7 +50,7 @@ enum {
 };
 
 enum {
-    WIFI_P2P_CONN_FLAG_ACTIVE_CONNECT                   = 0,   /* Evb start p2p connect */
+    WIFI_P2P_CONN_FLAG_ACTIVE_CONNECT                   = 0,   /* Start P2P connect */
     WIFI_P2P_CONN_FLAG_ACTIVE_CONNECT_SEND              = 1,
     WIFI_P2P_CONN_FLAG_CONNECTTING                      = 2,
     WIFI_P2P_CONN_FLAG_RX_EVENT_NEGO_REQ                = 3,

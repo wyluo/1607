@@ -565,7 +565,17 @@ int rwnx_cntrl_set_logic_dbg_param(bool start, u8 report_types);
 int rwnx_cntrl_trigger_send(uint8_t vif_idx, uint32_t bcn_addr, uint16_t bcn_len, uint16_t tim_oft);
 
 /**
+ * rwnx_cntrl_burst_tx_send - Send a burst of frame list at specified time
+ * @list: List of net buffers (net_buf_tx_t) to send, the payload starts with a
+ *        struct burst_tx_info followed by the frame payload
+ * @timestamp: expected transmit time stamp forwarded to the firmware
+ * Returns: number of frames enqueued on success, negative on failure
+ */
+int rwnx_cntrl_burst_tx_send(struct qlist *list, u64 timestamp);
+
+/**
  * rwnx_cntrl_bcn_prefin
+ *
  * Returns: 0 on success, others on failure
  */
 int rwnx_cntrl_bcn_prefin(void* param);
@@ -911,6 +921,16 @@ int rwnx_cntrl_set_ht_gf(uint8_t en);
  */
 int rwnx_cntrl_set_phy_misc_config(uint16_t type, uint16_t val);
 
+/**
+ * rwnx_cntrl_set_mac_misc_config - Set mac misc config
+ *
+ * @type: config type
+ * @val: config val
+ *
+ * Returns: 0 on success, others on failure
+ */
+int rwnx_cntrl_set_mac_misc_config(uint16_t type, uint16_t val);
+
 #ifdef WIFI_BT_P2P_TWS
 /**
  * rwnx_cntrl_tws_audio_switch - Notify audio path switch between Wi-Fi and BT.
@@ -922,4 +942,77 @@ int rwnx_cntrl_set_phy_misc_config(uint16_t type, uint16_t val);
 int rwnx_cntrl_tws_audio_switch(bool to_wifi);
 #endif
 
-#endif /*_RWNX_CONTROL_H_*/
+#ifdef WIFI_AGC_DYN_UPDATE
+/**
+ * rwnx_cntrl_set_phy_agc_update - Set WiFi FW update phy agc table.
+ *
+ * @type: shall set PHY_UPDATE_AGC, Since this parameter is defined within the bwifi interface,
+ *  it needs to be passed to bwifi for configuration.
+ * @agc_idx: agc_idx table index notify to fw.
+ * @data_addr: agc table data address notify to fw.
+ * @data_len: agc table length notify to fw.
+ *
+ * Returns: 0 on success, others on failure
+ */
+int rwnx_cntrl_set_phy_agc_update(uint16_t type, uint16_t agc_idx, uint32_t data_addr, uint16_t data_len);
+#endif
+
+#ifdef WIFI_BIGDATA_COLLECT
+/**
+ * rwnx_cntrl_get_last_bss_info - Get last connected BSS info for Big-Data collection
+ *
+ * @info: Pointer to bwifi_bss_bigdata struct
+ *
+ * Returns: 0 on success, others on failure
+ */
+int rwnx_cntrl_get_last_bss_info(struct bwifi_bss_bigdata *info);
+#endif
+
+#ifdef WIFI_DIAG
+/**
+ * rwnx_cntrl_get_hang_info - Get hang info.
+ *
+ * @buf: Buffer to store hang info.
+ * @len: Buffer length.
+ *
+ * Returns: -1 on parameter error, -2 on no hang recorded, otherwise the bytes written.
+ */
+int rwnx_cntrl_get_hang_info(uint8_t *buf, uint32_t len);
+#endif
+
+#ifdef WIFI_WAKEUP_SRC_DIAG
+/**
+ * rwnx_cntrl_set_wakeup_report - Enable/disable wakeup source reporting.
+ *
+ * @enable: true to enable reporting wakeup source events, false to disable.
+ *
+ * Returns: 0 on success, others on failure
+ */
+int rwnx_cntrl_set_wakeup_report(bool enable);
+#endif
+
+/**
+ * rwnx_cntrl_get_chan_survey - Get the channel survey data
+ * @survey: caller-provided buffer to store the survey data
+ * @max_cnt: capacity of @survey (max entries)
+ *
+ * @survey must be non-NULL and @max_cnt positive. At most @max_cnt entries are
+ * copied (truncated if the device has more); on failure @survey is untouched.
+ *
+ * Returns: number of entries written (>= 0, <= max_cnt), or a negative errno
+ *          (-EINVAL on invalid args, -ENODEV on missing device).
+ */
+int rwnx_cntrl_get_chan_survey(struct bwifi_chan_survey_info *survey, int max_cnt);
+
+/**
+ * rwnx_cntrl_add_ba - Add a BA agreement for a peer station/TID
+ *
+ * @vif_idx: VIF index
+ * @mac_addr: Peer station MAC address
+ * @tid: TID for which the BA agreement is added
+ *
+ * Returns: 0 on success, others on failure.
+ */
+int rwnx_cntrl_add_ba(int vif_idx, const uint8_t *mac_addr, uint8_t tid);
+
+#endif /* _RWNX_CONTROL_H_ */

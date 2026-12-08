@@ -136,29 +136,30 @@ int client_stays_silent_detect(int *new_round, int select_ret, void *ctx)
 	struct iperf_test *test = (struct iperf_test *)ctx;
 
 	if (select_ret == 0) {
-		now = TICKS_TO_US(hal_sys_timer_get());
+		// Assume OS Tick = 1ms
+		now = osKernelGetTickCount();
 		if (*new_round == 1) {
 			test->last = now;
 			*new_round = 0;
 		}
 		inv = now - test->last;
-		if (inv > 4800000) {
-			//receive nothing in 5s
+		if (inv > 14800) {
+			// Receive nothing in 15s
 			silent = 1;
 			test->total_inv = 0;
-		} else if (inv > 800000) {  //
-			//receive nothing in 1s
+		} else if (inv > 800) {
+			// Receive nothing in 1s(200 ms margin for timing inaccuracies)
 			test->total_inv += inv;
-			//receive nothing in continuous 5s
-			if (test->total_inv > 4800000) {
+			// Receive nothing in continuous 15s
+			if (test->total_inv > 14800) {
 				silent = 1;
 				test->total_inv = 0;
 			}
 		}
 		test->last = now;
-	}else {
+	} else {
 		test->total_inv = 0;
-		test->last = TICKS_TO_US(hal_sys_timer_get());
+		test->last = osKernelGetTickCount();
 	}
 
 	return silent;

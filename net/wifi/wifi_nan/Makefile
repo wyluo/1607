@@ -6,11 +6,9 @@ obj_cpp := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.cpp))
 
 obj-y := $(obj_c:.c=.o) $(obj_s:.S=.o) $(obj_cpp:.cpp=.o)
 
-#ccflags-y += -Inet/iperf -Inet/utils -Iservices/nv_section/factory_section
+ifeq ($(NAN_INFO_IN_FLASH),1)
+ccflags-y += -DNAN_INFO_IN_FLASH
+endif
 
-ccflags-y += -Inet/ \
-             -Inet/wifi/ \
-             -Inet/net_os/ \
-             -Inet/include/os/ \
-             -Inet/rndis/include/ \
-             -Inet/jansson/src
+ccflags-y += -Inet/wifi/ \
+             -Inet/net_os/

@@ -156,7 +156,7 @@ void recv_loop(const void *arg)
 osThreadDef(recv_loop, osPriorityAboveNormal, 1, (10* 1024), "kcp_recv");
 void kcp_server_test_main(void)
 {
-    while (BWIFI_STATUS_GOT_IP != bwifi_get_current_status() )
+    while (BWIFI_STATUS_GOT_IP != bwifi_get_current_status())
     {
         TRACE(0,"using at to conn wifi!!!");
         osDelay(2000);

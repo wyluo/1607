@@ -47,7 +47,7 @@ typedef enum {
 extern void ethernetif_input(uint8_t devnum, void *p_buf, int size);
 
 /*
- * Get netif struct of wifi station, softap or p2p
+ * Get netif struct of wifi station, softap or P2P
  *
  * This function should be called when SDK inside LWIP is turned off
  * but ethernet interface is added and initialized by us.
@@ -58,66 +58,28 @@ extern void ethernetif_input(uint8_t devnum, void *p_buf, int size);
  */
 struct netif *bwifi_lwip_get_netif(BWIFI_INTF_TYPE_T type);
 
-/*
- * Initialize lwip net interface
- *
- * @type: Type of net interface
- *
- * Returns: BWIFI_R_OK on success, others on failure
- */
-int bwifi_lwip_netif_init(BWIFI_INTF_TYPE_T type);
-
-/*
- * Deinitialize lwip net interface
- *
- * @type: Type of net interface
- */
-void bwifi_lwip_netif_deinit(BWIFI_INTF_TYPE_T type);
-
-/*
- * Initilize TCP/IP stack and the default net interface
- *
- * Returns: BWIFI_R_OK on success, others on failure
- */
-int bwifi_lwip_init(void);
-
-/*
- * Deinitilize the default net interface
- *
- * Returns: BWIFI_R_OK on success, others on failure
- */
-int bwifi_lwip_deinit(void);
-
 #if LWIP_SUPPORT
 
+#ifdef __AP_MODE__
 /*
- * Set server ip for Softap/P2P GO
+ * Set server IP for Softap/P2P GO
  *
  * @type: Type of net interface
- * @ip: ip address
- * @mask: netmask
- * @start: start ip
- * @end: end ip
+ * @ip: IP address
+ * @mask: Netmask
+ * @start: Start of IP pool for allocation
+ * @end: End of IP pool for allocation
  *
- * Returns: true - OK, Others - Fail
+ * Returns: BWIFI_R_OK on success, others on failure
  */
 int bwifi_set_dhcpd_lan_config(BWIFI_INTF_TYPE_T type, u32 ip, u32 mask, u32 start, u32 end);
-
-
-/*
- * Determine whether the specified interface uses static IP
- *
- * @type: Type of net interface
- *
- * Returns: true - static, false - dynamic
- */
-bool bwifi_use_static_ip(BWIFI_INTF_TYPE_T type);
+#endif
 
 /*
  * Enable or disable using the static IP for subsequent connection.
  *
- * The DHCP clent is enabled by default and collides with the static IP.
- * If this API is callbed with a valid pointer to the ip_info struct,
+ * The DHCP client is enabled by default and collides with the static IP.
+ * If this API is called with a valid pointer to the ip_info struct,
  * DHCP client will be disabled and the static IP in ip_info will be used;
  * if this API is called with NULL, then DHCP client will be enabled.
  * It depends on the latest configuration.
@@ -140,15 +102,84 @@ int bwifi_set_static_ip(BWIFI_INTF_TYPE_T type, struct ip_info *ip);
 int bwifi_get_current_ip(BWIFI_INTF_TYPE_T type, struct ip_info *ip);
 
 /*
- * Get softap(p2p GO)'s client ip address
+ * Get softap(P2P GO)'s client ip address
  *
  * @type: Type of net interface
  * @mac: Client's mac address
  * @ip: Pointer to buffer to store the ip address
  *
- * Returns: 0 on success, nagtive on failure
+ * Returns: 0 on success, negative on failure
  */
 int bwifi_get_client_ip(BWIFI_INTF_TYPE_T type, struct bwifi_mac_addr mac, in_addr_t *ip);
+
+/*
+ * Change the network link status of the specified interface
+ *
+ * @type: Type of net interface
+ * @status: Status to change
+ */
+void bwifi_net_link_status_change(BWIFI_INTF_TYPE_T type, NET_LINK_STATUS status);
+
+#if LWIP_DHCP && LWIP_AUTOIP
+/*
+ * Enable or disable autoip
+ *
+ * @en: autoip enable flag, 0 - disable(false), other - enable(true)
+ */
+void bwifi_autoip_enable(uint8_t en);
+
+/*
+ * Determine if autoip is enabled
+ *
+ * Returns: autoip flag
+ */
+bool bwifi_use_autoip(void);
+#endif
+#endif /* LWIP_SUPPORT */
+
+/********************************************************************************
+ * WIFI_STACK_VER == 1
+ *******************************************************************************/
+#if (WIFI_STACK_VER == 1)
+#if LWIP_SUPPORT
+/*
+ * Initialize lwip net interface
+ *
+ * @type: Type of net interface
+ *
+ * Returns: BWIFI_R_OK on success, others on failure
+ */
+int bwifi_lwip_netif_init(BWIFI_INTF_TYPE_T type);
+
+/*
+ * Deinitialize lwip net interface
+ *
+ * @type: Type of net interface
+ */
+void bwifi_lwip_netif_deinit(BWIFI_INTF_TYPE_T type);
+
+/*
+ * Initialize TCP/IP stack and the default net interface
+ *
+ * Returns: BWIFI_R_OK on success, others on failure
+ */
+int bwifi_lwip_init(void);
+
+/*
+ * Deinitialize the default net interface
+ *
+ * Returns: BWIFI_R_OK on success, others on failure
+ */
+int bwifi_lwip_deinit(void);
+
+/*
+ * Determine whether the specified interface uses static IP
+ *
+ * @type: Type of net interface
+ *
+ * Returns: true - static, false - dynamic
+ */
+bool bwifi_use_static_ip(BWIFI_INTF_TYPE_T type);
 
 #if LWIP_DHCP
 /*
@@ -203,22 +234,6 @@ int bwifi_dhcp_start(BWIFI_INTF_TYPE_T type, uint32_t time_ms);
  */
 int bwifi_dhcp_stop(BWIFI_INTF_TYPE_T type);
 
-#if LWIP_AUTOIP
-/*
- * Enable or disable autoip
- *
- * @en: autoip enable flag, 0 - disable(false), other - enable(true)
- */
-void bwifi_autoip_enable(uint8_t en);
-
-/*
- * Determine if autoip is enabled
- *
- * Returns: autoip flag
- */
-bool bwifi_use_autoip(void);
-#endif
-
 /*
  * set dhcp fine timer interval
  *
@@ -234,14 +249,7 @@ void bwifi_dhcp_fine_timer_interval_set(u16_t timer_interval);
 void bwifi_dhcp_retry_interval_set(u16_t retry_interval);
 #endif /* LWIP_DHCP */
 
-/*
- * Change the network link status of the specified interface
- *
- * @type: Type of net interface
- * @status: Status to change
- */
-void bwifi_net_link_status_change(BWIFI_INTF_TYPE_T type, NET_LINK_STATUS status);
-
+#ifdef __AP_MODE__
 /*
  * Start lwip dhcpd daemon
  *
@@ -259,6 +267,7 @@ int bwifi_dhcpd_start(BWIFI_INTF_TYPE_T type);
  * Returns: BWIFI_R_OK on success, others on failure
  */
 int bwifi_dhcpd_stop(BWIFI_INTF_TYPE_T type);
+#endif /* __AP_MODE__ */
 #endif /* LWIP_SUPPORT */
 
 /*
@@ -270,6 +279,15 @@ void bwifi_lwip_cyclic_timer_enable(void);
  * disable lwip cyclic timer
  */
 void bwifi_lwip_cyclic_timer_disable(void);
+#endif  /* WIFI_STACK_VER == 1 */
+
+/********************************************************************************
+ * WIFI_STACK_VER == 2
+ *******************************************************************************/
+
+#if (WIFI_STACK_VER == 2)
+
+#endif  /* WIFI_STACK_VER == 2 */
 
 #ifdef __cplusplus
 }

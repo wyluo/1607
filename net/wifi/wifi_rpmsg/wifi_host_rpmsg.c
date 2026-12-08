@@ -23,9 +23,9 @@
 #include "rpmsg_host_adapter.h"
 #include "rtos_rpmsg_msg.h"
 #include "hexdump.h"
-#include "kfifo.h"
+#include "net_bitops.h"
 
-#define flsx(n) ((sizeof(n) <= sizeof(long)) ? flsl(n) : flsll(n))
+#define flsx(n) ((sizeof(n) <= sizeof(int)) ? fls(n) : fls64(n))
 #define roundup_pow_of_two(n) (((n) - (n) + 1) << flsx((n) - 1))
 
 #ifndef RPMSG_WIFI_HOST_NAME

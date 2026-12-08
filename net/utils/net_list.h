@@ -27,8 +27,6 @@ struct dlist {
     struct dlist *prev;
 };
 
-#define DLIST_INIT(name) { &(name), &(name) }
-
 #define DLIST_DEFINE(name) \
     struct dlist name = { &(name), &(name) }
 
@@ -80,14 +78,14 @@ static inline void dlist_del_init(struct dlist *entry)
     entry->prev = entry;
 }
 
-/* Delete an entry from one list and add to another's head */
+/* Delete an entry from current list and add to another list's head */
 static inline void dlist_move(struct dlist *list, struct dlist *entry)
 {
     __dlist_del(entry);
     dlist_add(list, entry);
 }
 
-/* Delete an entry from one list and add to another's tail */
+/* Delete an entry from current list and add to another list's tail */
 static inline void dlist_move_tail(struct dlist *list, struct dlist *entry)
 {
     __dlist_del(entry);
@@ -95,13 +93,13 @@ static inline void dlist_move_tail(struct dlist *list, struct dlist *entry)
 }
 
 /* Test whether a list is empty */
-static inline bool dlist_empty(struct dlist *list)
+static inline bool dlist_empty(const struct dlist *list)
 {
     return list->next == list;
 }
 
 /* Count the number of elements on a list */
-static inline unsigned int dlist_len(struct dlist *list)
+static inline unsigned int dlist_len(const struct dlist *list)
 {
     struct dlist *entry;
     unsigned int count = 0;
@@ -118,6 +116,55 @@ static inline void dlist_rotate_left(struct dlist *list)
     if (!dlist_empty(list)) {
         first = list->next;
         dlist_move_tail(list, first);
+    }
+}
+
+static inline void __dlist_splice(const struct dlist *list,
+                                  struct dlist *prev,
+                                  struct dlist *next)
+{
+    struct dlist *first = list->next;
+    struct dlist *last = list->prev;
+
+    first->prev = prev;
+    prev->next = first;
+    last->next = next;
+    next->prev = last;
+}
+
+/* Move an entire list to another list's head */
+static inline void dlist_splice(struct dlist *list_join,
+                                const struct dlist *list)
+{
+    if (!dlist_empty(list))
+        __dlist_splice(list, list_join, list_join->next);
+}
+
+/* Move an entire list to another list's tail */
+static inline void dlist_splice_tail(struct dlist *list_join,
+                                     const struct dlist *list)
+{
+    if (!dlist_empty(list))
+        __dlist_splice(list, list_join->prev, list_join);
+}
+
+/* Move an entire list to another list's head and reinitialize the empty list */
+static inline void dlist_splice_init(struct dlist *list_join,
+                                     struct dlist *list)
+{
+    if (!dlist_empty(list)) {
+        __dlist_splice(list, list_join, list_join->next);
+        dlist_init(list);
+    }
+}
+
+/* Move an entire list to another list's tail and reinitialize the empty list */
+static inline void dlist_splice_tail_init(struct dlist *list_join,
+                                          struct dlist *list)
+{
+    if (!dlist_empty(list)) {
+        __dlist_splice(list, list_join->prev, list_join);
+        dlist_init(list);
     }
 }
 
@@ -239,10 +286,10 @@ static inline void list_queue_push_front(struct qlist *list,
     (list->qlen)++;
 }
 
-/* Push a new element to the front of list queue */
-static inline void list_queue_append(struct qlist_hdr *list_hdr_old,
-											struct qlist_hdr *list_hdr_new,
-											struct qlist *list)
+/* Append a new element to a specified old one on the list queue */
+static inline void list_queue_append(struct qlist *list,
+                                     struct qlist_hdr *list_hdr_old,
+                                     struct qlist_hdr *list_hdr_new)
 {
     list_hdr_new->next = list_hdr_old->next;
     list_hdr_old->next = list_hdr_new;

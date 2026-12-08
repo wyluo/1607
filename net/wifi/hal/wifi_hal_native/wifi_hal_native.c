@@ -43,18 +43,23 @@ static uint8_t vif_type_to_mode(uint8_t vif_type)
 {
     uint8_t vif_mode;
 
-    if (vif_type == WIFI_IF_STATION)
-        vif_mode = WPA_INTERFACE_MODE_STA;
-    else if (vif_type == WIFI_IF_SOFTAP)
-        vif_mode = WPA_INTERFACE_MODE_AP;
-    else if (vif_type == WIFI_IF_P2P)
-        vif_mode = WPA_INTERFACE_MODE_P2P;
+    if (vif_type == WIFI_IF_STATION
 #ifdef __STA_AUX_SUPPORT__
-    else if (vif_type == WIFI_IF_STA_AUX)
-        vif_mode = WPA_INTERFACE_MODE_STA_AUX;
+        || vif_type == WIFI_IF_STA_AUX
 #endif
-    else
+    ) {
+        vif_mode = WPA_INTERFACE_MODE_STA;
+    } else if (vif_type == WIFI_IF_SOFTAP) {
+        vif_mode = WPA_INTERFACE_MODE_AP;
+    } else if (vif_type == WIFI_IF_P2P) {
+        vif_mode = WPA_INTERFACE_MODE_P2P;
+#ifdef __AWARE_MODE_SUPPORT__
+    } else if (vif_type == WIFI_IF_NAN) {
+        vif_mode = WPA_INTERFACE_MODE_NAN;
+#endif
+    } else {
         vif_mode = 0xFF;
+    }
 
     return vif_mode;
 }
@@ -69,6 +74,22 @@ static int vif_type_to_idx(uint8_t vif_type)
         vif_idx = AP_VIF;
     else if (vif_type == WIFI_IF_P2P)
         vif_idx = P2P_VIF;
+#ifdef __STA_AUX_SUPPORT__
+    else if (vif_type == WIFI_IF_STA_AUX)
+        vif_idx = STA_AUX_VIF;
+#endif
+    else
+        vif_idx = -1;
+
+    return vif_idx;
+}
+
+static int vif_type_to_sta_idx(uint8_t vif_type)
+{
+    int vif_idx;
+
+    if (vif_type == WIFI_IF_STATION)
+        vif_idx = STA_VIF;
 #ifdef __STA_AUX_SUPPORT__
     else if (vif_type == WIFI_IF_STA_AUX)
         vif_idx = STA_AUX_VIF;
@@ -173,24 +194,50 @@ static uint8_t string_to_channel(char *freq_str)
     return _freq_to_channel(freq);
 }
 
-static BWIFI_SEC_TYPE_T string_to_security(char *secu_str)
+/*
+ * Parse a security string into BWIFI_SEC_TYPE_T. Handles both formats:
+ *   - SCAN_RESULTS "flags" field, e.g. "[WPA2-PSK+SAE-CCMP]"
+ *   - STATUS "key_mgmt=" value, e.g. "SAE", "WPA2-PSK", "FT-PSK"
+ *
+ * The two formats share the same core AKM fields (WPA/WPA2/SAE/WEP), differing
+ * only in presentation form (prefix vs bare word, "NONE"), so one function can
+ * serve both without a mode flag.
+ */
+static BWIFI_SEC_TYPE_T string_to_security(const char *secu_str)
 {
     BWIFI_SEC_TYPE_T type;
     uint8_t secu_wpa = 0, secu_wpa2 = 0, secu_wpa3 = 0, secu_wep = 0;
 
-    // TRACE(0, "secu_str:%s", secu_str);
+    if (secu_str == NULL)
+        return BWIFI_SECURITY_UNSPEC;
 
-    if (strstr(secu_str, "WPA-"))
+    /*
+     * SAE: matches both "WPA2-PSK+SAE" (SCAN_RESULTS) and bare "SAE" (STATUS),
+     * and covers "SAE-EXT-KEY", "FT-SAE", etc.
+     */
+    if (strstr(secu_str, "SAE"))
+        secu_wpa3 = 1;
+
+    /*
+     * WPA2: needs WPA2 or FT prefix plus PSK or EAP. In SCAN_RESULTS "WPA2-" is
+     * always present for RSN IEs; SAE alone does not mean WPA2. In STATUS,
+     * "FT-PSK" / "FT-EAP" have no "WPA2-" prefix.
+     */
+    if ((strstr(secu_str, "WPA2") || strstr(secu_str, "FT-")) &&
+        (strstr(secu_str, "PSK") || strstr(secu_str, "EAP")))
+        secu_wpa2 = 1;
+
+    /*
+     * WPA1: "WPA-PSK", "WPA/IEEE 802.1X/EAP" (STATUS), "WPA-" (SCAN_RESULTS).
+     * "WPA/" won't match "WPA2/" since position 3 differs.
+     */
+    if (strstr(secu_str, "WPA-") || strstr(secu_str, "WPA/"))
         secu_wpa = 1;
-    if (strstr(secu_str, "WPA2-")) {
-        if (strstr(secu_str, "SAE"))
-            secu_wpa3 = 1;
-        if (strstr(secu_str, "PSK") || strstr(secu_str, "EAP"))
-            secu_wpa2 = 1;
-    }
+
     if (strstr(secu_str, "WEP"))
         secu_wep = 1;
 
+    /* Contradiction: secure combo plus WEP, or all three levels enabled */
     if (((secu_wpa || secu_wpa2 || secu_wpa3) && secu_wep) ||
         (secu_wpa && secu_wpa2 && secu_wpa3))
         return BWIFI_SECURITY_UNSPEC;
@@ -621,7 +668,7 @@ static int wifi_vif_add_network(int vif, struct bwifi_network_config *config)
 
 int wifi_hal_add_network(uint8_t iftype, struct bwifi_network_config *config)
 {
-    int vif_idx = vif_type_to_idx(iftype);
+    int vif_idx = vif_type_to_sta_idx(iftype);
 
     if (vif_idx < 0) {
         return -1;
@@ -634,7 +681,7 @@ int wifi_hal_modify_network(uint8_t iftype, struct bwifi_config_item *item)
 {
     char *res;
     int ret = 0;
-    int vif_idx = vif_type_to_idx(iftype);
+    int vif_idx = vif_type_to_sta_idx(iftype);
 
     if (vif_idx < 0) {
         return -1;
@@ -734,51 +781,37 @@ static int wifi_get_networks(int vif_idx, struct bwifi_network_info *network, in
     return 0;
 }
 
-int wifi_hal_count_networks(uint8_t iftype)
-{
-    int ret = -1, count = 0;
-    int vif_idx = vif_type_to_idx(iftype);
-
-    if (vif_idx < 0) {
-        return -1;
-    }
-
-    ret = wifi_get_networks(vif_idx, NULL, &count);
-    if (ret < 0) {
-       TRACE(0, "Failed to count networks! ret:%d", ret);
-       return -1;
-    }
-
-    return count;
-}
-
 int wifi_hal_get_networks(uint8_t iftype, struct bwifi_network_info *network, int count)
 {
-    int ret = -1, max_cnt;
-    int vif_idx = vif_type_to_idx(iftype);
+    int ret = -1;
+    int vif_idx = vif_type_to_sta_idx(iftype);
 
     if (vif_idx < 0) {
         return -1;
     }
 
-    if (network == NULL || count <= 0) {
+    if ((count < 0) || ((count > 0) && (network == NULL))) {
+        TRACE(0, "%s: invalid args", __func__);
         return -1;
     }
 
-    max_cnt = count;
+    if (count == 0) {
+        network = NULL;
+    }
+
     ret = wifi_get_networks(vif_idx, network, &count);
     if (ret < 0) {
         TRACE(0, "Failed to get networks! ret:%d", ret);
         return -1;
     }
 
-    return count < max_cnt ? count : max_cnt;
+    return count;
 }
 
 int wifi_hal_del_network(uint8_t iftype, struct bwifi_network_config *config)
 {
     int ret = -1;
-    int vif_idx = vif_type_to_idx(iftype);
+    int vif_idx = vif_type_to_sta_idx(iftype);
 
     if (vif_idx < 0) {
         return -1;
@@ -812,7 +845,7 @@ int wifi_hal_enable_network(uint8_t iftype, int nid)
 {
     char str[30];
     int ret;
-    int vif_idx = vif_type_to_idx(iftype);
+    int vif_idx = vif_type_to_sta_idx(iftype);
 
     if (vif_idx < 0) {
         return -1;
@@ -841,7 +874,7 @@ int wifi_hal_disable_network(uint8_t iftype, int nid)
 {
     char str[20];
     int ret;
-    int vif_idx = vif_type_to_idx(iftype);
+    int vif_idx = vif_type_to_sta_idx(iftype);
 
     if (vif_idx < 0) {
         return -1;
@@ -865,7 +898,7 @@ int wifi_hal_scan(uint8_t iftype)
 {
     char res[15];
     int res_len;
-    int vif_idx = vif_type_to_idx(iftype);
+    int vif_idx = vif_type_to_sta_idx(iftype);
 
     if (vif_idx < 0) {
         return -1;
@@ -884,7 +917,7 @@ int wifi_hal_config_scan(uint8_t iftype, struct bwifi_scan_config *scan_config)
     char res[15];
     char *pos, *end;
     int res_len, ret;
-    int vif_idx = vif_type_to_idx(iftype);
+    int vif_idx = vif_type_to_sta_idx(iftype);
 
     if (vif_idx < 0) {
         return -1;
@@ -1000,7 +1033,7 @@ err:
 
 int wifi_hal_abort_scan(uint8_t iftype)
 {
-    int vif_idx = vif_type_to_idx(iftype);
+    int vif_idx = vif_type_to_sta_idx(iftype);
 
     if (vif_idx < 0) {
         return -1;
@@ -1028,7 +1061,7 @@ int wifi_hal_get_scan_result(uint8_t iftype, struct bwifi_bss_info *result, int 
     int start_id = 0;
     struct bwifi_bss_info *bss;
     char *scan_tok = NULL, *tmp_scan_tok;
-    int vif_idx = vif_type_to_idx(iftype);
+    int vif_idx = vif_type_to_sta_idx(iftype);
 
     if (vif_idx < 0) {
         return -1;
@@ -1081,14 +1114,8 @@ int wifi_hal_get_scan_result(uint8_t iftype, struct bwifi_bss_info *result, int 
 
             if (!(head = strchr(head, '\t')))
                 break;
-
-#if defined(__NuttX__)
-            if (sscanf(++head, "%x %d", (unsigned int *)&bss->ie, &bss->ie_length) != 2)
-#else
             if (sscanf(++head, "%p %d", (void **)&bss->ie, &bss->ie_length) != 2)
-#endif /* __NuttX__ */
                 break;
-
             if (!(head = strchr(head, '\t')))
                 break;
             head++;
@@ -1107,7 +1134,7 @@ int wifi_hal_get_scan_result(uint8_t iftype, struct bwifi_bss_info *result, int 
 
 int wifi_hal_flush_scan_result(uint8_t iftype)
 {
-    int vif_idx = vif_type_to_idx(iftype);
+    int vif_idx = vif_type_to_sta_idx(iftype);
 
     if (vif_idx < 0) {
         return -1;
@@ -1128,7 +1155,7 @@ int wifi_hal_flush_scan_result(uint8_t iftype)
 int wifi_hal_connect(uint8_t iftype)
 {
     int ret;
-    int vif_idx = vif_type_to_idx(iftype);
+    int vif_idx = vif_type_to_sta_idx(iftype);
 
     if (vif_idx < 0) {
         return -1;
@@ -1166,7 +1193,7 @@ int wifi_hal_wps_connect(uint8_t iftype, uint8_t *bssid)
 
 int wifi_hal_disconnect(uint8_t iftype)
 {
-    int vif_idx = vif_type_to_idx(iftype);
+    int vif_idx = vif_type_to_sta_idx(iftype);
 
     if (vif_idx < 0) {
         return -1;
@@ -1180,7 +1207,7 @@ int wifi_hal_get_current_ssid(uint8_t iftype, uint8_t *ssid, uint8_t *ssid_len)
     char *res;
     char ssid_str[SSID_MAX_LEN*4 + 1] = {0};
     int ret, res_len = ALLOC_REPLY_SIZE - 1;
-    int vif_idx = vif_type_to_idx(iftype);
+    int vif_idx = vif_type_to_sta_idx(iftype);
 
     if (vif_idx < 0) {
         return -1;
@@ -1212,7 +1239,7 @@ int wifi_hal_get_current_bssid(uint8_t iftype, uint8_t *bssid)
 {
     char *res, bssid_str[18];
     int ret, res_len = ALLOC_REPLY_SIZE - 1;
-    int vif_idx = vif_type_to_idx(iftype);
+    int vif_idx = vif_type_to_sta_idx(iftype);
 
     if (vif_idx < 0) {
         return -1;
@@ -1235,6 +1262,87 @@ int wifi_hal_get_current_bssid(uint8_t iftype, uint8_t *bssid)
 
     free(res);
     return (ret > 0) ? 0 : -1;
+}
+
+int wifi_hal_get_current_bss_capa(uint8_t iftype, struct bwifi_bss_capa *capa)
+{
+    char *res;
+    char val[64];
+    int res_len = ALLOC_REPLY_SIZE - 1;
+    int ret;
+    int vif_idx = vif_type_to_sta_idx(iftype);
+
+    if (capa == NULL || vif_idx < 0)
+        return -1;
+
+    res = malloc(ALLOC_REPLY_SIZE);
+    if (res == NULL)
+        return -1;
+
+    if (wpa_agent_execute_cmd(vif_idx, res, &res_len, 500, "STATUS")) {
+        free(res);
+        return -1;
+    }
+    res[res_len] = '\0';
+
+    /* bssid */
+    ret = find_value_by_key(res, "bssid=", val);
+    if (ret > 0)
+        str2mac(val, capa->bssid);
+
+    /* key_mgmt -> sec_type */
+    capa->sec_type = BWIFI_SECURITY_UNSPEC;
+    ret = find_value_by_key(res, "\nkey_mgmt=", val);
+    if (ret > 0)
+        capa->sec_type = string_to_security(val);
+
+    /*
+     * WEP shares key_mgmt=NONE with open network, tell them apart by
+     * pairwise_cipher, which is "WEP-40" / "WEP-104" for WEP.
+     */
+    if (capa->sec_type == BWIFI_SECURITY_NONE) {
+        ret = find_value_by_key(res, "\npairwise_cipher=", val);
+        if (ret > 0) {
+            if (strstr(val, "WEP-104"))
+                capa->sec_type = BWIFI_SECURITY_WEP104;
+            else if (strstr(val, "WEP-40"))
+                capa->sec_type = BWIFI_SECURITY_WEP40;
+        }
+    }
+
+    /*
+     * wifi_generation -> wifi_proto. wpa_supplicant only reports
+     * "wifi_generation=" when HT or above has been negotiated; a missing
+     * key keeps the PROTOCOL_LEGACY default below.
+     */
+    capa->wifi_proto = PROTOCOL_LEGACY;
+    ret = find_value_by_key(res, "\nwifi_generation=", val);
+    if (ret > 0) {
+        int gen = atoi(val);
+        switch (gen) {
+        case 4:
+            capa->wifi_proto = PROTOCOL_HT;
+            break;
+        case 5:
+            capa->wifi_proto = PROTOCOL_VHT;
+            break;
+        case 6:
+            capa->wifi_proto = PROTOCOL_HE;
+            break;
+        case 7:
+            capa->wifi_proto = PROTOCOL_EHT;
+            break;
+        default:
+            if (gen < 4)
+                capa->wifi_proto = PROTOCOL_LEGACY;
+            else
+                capa->wifi_proto = PROTOCOL_EHT; /* newest known 802.11be and later */
+            break;
+        }
+    }
+
+    free(res);
+    return 0;
 }
 
 int wifi_hal_get_dev_mac(uint8_t iftype, uint8_t *addr)
@@ -1424,6 +1532,25 @@ int wifi_hal_del_if(uint8_t iftype)
         return -1;
     }
 
+    return 0;
+}
+
+int wifi_hal_power_on(uint8_t onoff)
+{
+#if 0 //FIXME: 2005
+    if (onoff) {
+        whops.power_status = 0;
+        wifi_init_dual_band(wifi_param.band, WIFI_RUN_NORMAL_MODE);
+        detect_wifi_card(NULL);
+    } else {
+        whops.power_status = 1;
+        wpa_interface_disconnect();
+        remove_wifi_card();
+        hal_cmu_wifi_reset_set();
+        hal_cmu_wifi_clock_disable();
+        hal_psc_wifi_disable();
+    }
+#endif
     return 0;
 }
 
@@ -2274,24 +2401,27 @@ int wifi_hal_set_beacon_filter(uint8_t enable)
 #endif
 
 #ifdef WIFI_BT_COEX_SUPPORT
-int wifi_hal_coex_cmd(struct coex_cmd_param param)
+int wifi_hal_coex_cmd(struct coex_cmd_param *param)
 {
     int ret = -1;
 
-    if (!param.len)
+    if (!param)
+        return ret;
+
+    if (!param->len)
         return ret;
 
 #if (WIFI_BT_COEX_VER == 2)
-    if (param.id == COEX_SET_WIFI_PRI_MAP) {
+    if (param->id == COEX_SET_WIFI_PRI_MAP) {
         rwnx_cntrl_user_sleep_cfg(false, false);
-        ret = wifi_set_coex_wifi_pri_map((uint16_t)param.value[0], (uint8_t)param.value[1]);
+        ret = wifi_set_coex_wifi_pri_map((uint16_t)param->value[0], (uint8_t)param->value[1]);
         rwnx_cntrl_user_sleep_cfg(true, false);
 
         return ret;
     }
 #endif
 
-    return rwnx_cntrl_coex_cmd(param.id, param.value, param.len);
+    return rwnx_cntrl_coex_cmd(param->id, param->value, param->len);
 }
 #endif
 
@@ -2300,22 +2430,9 @@ int wifi_hal_reset(void)
     return rwnx_wifi_reset();
 }
 
-int wifi_hal_power_on(uint8_t onoff)
+int wifi_hal_mgmt_frame_recv_cb_set(wifi_mgmt_recv_handler hdl, uint16_t subscribe_types)
 {
-#if 0 //FIXME: 2005
-    if (onoff) {
-        whops.power_status = 0;
-        wifi_init_dual_band(wifi_param.band, WIFI_RUN_NORMAL_MODE);
-        detect_wifi_card(NULL);
-    } else {
-        whops.power_status = 1;
-        wpa_interface_disconnect();
-        remove_wifi_card();
-        hal_cmu_wifi_reset_set();
-        hal_cmu_wifi_clock_disable();
-        hal_psc_wifi_disable();
-    }
-#endif
+    wifi_mac_reg_rx_mgmt_frame_handler(hdl, subscribe_types);
     return 0;
 }
 
@@ -2806,7 +2923,7 @@ static int vendor_cmd_set_hw_bssid(struct ext_vendor_cmd_info_hdr *hdr)
 static int vendor_cmd_set_key(struct ext_vendor_cmd_info_hdr *hdr)
 {
     struct set_key_cfg *cfg = (struct set_key_cfg *)hdr;
-    uint8_t *data = (uint8_t *)(hdr + 1);
+    uint8_t *data = (uint8_t *)(cfg + 1);
     int vif_idx;
 
     vif_idx = vif_type_to_idx(cfg->vif_type);
@@ -2814,7 +2931,9 @@ static int vendor_cmd_set_key(struct ext_vendor_cmd_info_hdr *hdr)
         return -1;
     }
 
-    cfg->mac = (uint8_t *)data;
+    if (cfg->mac) {
+        cfg->mac = (uint8_t *)data;
+    }
     cfg->key = (uint8_t *)(data + ETH_ALEN);
     cfg->seq = (uint8_t *)(data + ETH_ALEN + cfg->key_len);
 
@@ -2888,16 +3007,6 @@ static int vendor_cmd_mib2_dbg_cfg(struct ext_vendor_cmd_info_hdr *hdr)
         return rwnx_cntrl_get_mib2_dbginfo(cmd->mib2_dbginfo);
 }
 
-int wifi_hal_vendor_frame_recv_cb_set(struct ext_vendor_cmd_info_hdr *hdr)
-{
-    wifi_frame_recv_handler cb;
-
-    cb = (wifi_frame_recv_handler)(((struct reg_wifi_mgmt_frame_rx_cb *)hdr)->rx_cb);
-    wifi_mac_rx_frame_handler_set(cb);
-
-    return 0;
-}
-
 static int vendor_cmd_trigger_lmac_crash(struct ext_vendor_cmd_info_hdr *hdr)
 {
     return rwnx_cntrl_trigger_lmac_crash(hdr->val);
@@ -2916,12 +3025,6 @@ static int vendor_cmd_set_multicast_ack(struct ext_vendor_cmd_info_hdr *hdr)
 static int vendor_cmd_enable_harq(struct ext_vendor_cmd_info_hdr *hdr)
 {
     struct bwifi_harq_enable_req *cmd = (struct bwifi_harq_enable_req *)hdr;
-
-#ifdef HARQ_SWITCH_AGC_BIN_EN
-    rwnx_cntrl_user_sleep_cfg(false, false);
-    wifi_fw_agc_update((bool)cmd->en_cfg.harq_en);
-    rwnx_cntrl_user_sleep_cfg(true, false);
-#endif
     return rwnx_cntrl_harq_enable(cmd->en_cfg.harq_en, cmd->en_cfg.harq_use_lsig);
 }
 
@@ -3089,6 +3192,14 @@ static int vendor_cmd_set_phy_misc_config(struct ext_vendor_cmd_info_hdr *hdr)
     return rwnx_cntrl_set_phy_misc_config(type, val);
 }
 
+static int vendor_cmd_set_mac_misc_config(struct ext_vendor_cmd_info_hdr *hdr)
+{
+    uint16_t type = hdr->val >> 16;
+    uint16_t val  = hdr->val & 0xffff;
+
+    return rwnx_cntrl_set_mac_misc_config(type, val);
+}
+
 static int vendor_cmd_read_fw_mem(struct ext_vendor_cmd_info_hdr *hdr)
 {
     struct fw_mem_access *cmd = (struct fw_mem_access *)hdr;
@@ -3124,6 +3235,194 @@ static int vendor_cmd_tws_audio_switch(struct ext_vendor_cmd_info_hdr *hdr)
 }
 #endif
 
+#ifdef WIFI_AGC_DYN_UPDATE
+static int vendor_cmd_update_agc_bin(struct ext_vendor_cmd_info_hdr *hdr)
+{
+    uint8_t idx = hdr->val;
+    uint32_t data = wifi_drv_agc_mem_addr();
+    uint16_t len = wifi_drv_agc_mem_len(idx);
+
+    rwnx_cntrl_user_sleep_cfg(false, false);
+    wifi_drv_agc_bin_update(idx);
+    rwnx_cntrl_user_sleep_cfg(true, false);
+    return rwnx_cntrl_set_phy_agc_update(PHY_UPDATE_AGC, idx, data, len);
+}
+#endif
+
+#ifdef WIFI_BIGDATA_COLLECT
+static int vendor_cmd_get_last_bss_info(struct ext_vendor_cmd_info_hdr *hdr)
+{
+    struct get_last_bss_info_req *req = (struct get_last_bss_info_req *)hdr;
+
+    return rwnx_cntrl_get_last_bss_info(&req->info);
+}
+#endif
+
+#ifdef WIFI_DIAG
+static int vendor_cmd_get_hang_info(struct ext_vendor_cmd_info_hdr *hdr)
+{
+    struct wifi_fw_info_req *req = (struct wifi_fw_info_req *)hdr;
+    int ret;
+
+    if (hdr->cmd_len < sizeof(struct bwifi_fw_hang_info))
+        return -1;
+
+    /* The hang info is filled directly into the request buffer. */
+    ret = rwnx_cntrl_get_hang_info((uint8_t *)&req->info, sizeof(struct bwifi_fw_hang_info));
+    if (ret > 0)
+        ret = 0;
+
+    return ret;
+}
+#endif
+
+#ifdef WIFI_WAKEUP_SRC_DIAG
+static int vendor_cmd_set_wakeup_report(struct ext_vendor_cmd_info_hdr *hdr)
+{
+    return rwnx_cntrl_set_wakeup_report(!!hdr->val);
+}
+#endif
+
+static int vendor_cmd_get_chan_survey(struct ext_vendor_cmd_info_hdr *hdr)
+{
+    struct bwifi_chan_survey_req *cmd = (struct bwifi_chan_survey_req *)hdr;
+    uint32_t max_cnt;
+    int ret;
+    struct bwifi_chan_survey_info *survey;
+
+    /* Reject short/truncated messages before touching cross-core fields. */
+    if (hdr->cmd_len < (offsetof(struct bwifi_chan_survey_req, survey) -
+                        sizeof(struct ext_vendor_cmd_info_hdr))) {
+        return -EINVAL;
+    }
+
+    /* Zero out_cnt so the caller never reads stale cross-core values. */
+    cmd->out_cnt = 0;
+
+    /* max_cnt <= 0 also rejects negatives; over-limit is clamped here. */
+    if (cmd->max_cnt <= 0) {
+        return -EINVAL;
+    }
+    max_cnt = (uint32_t)cmd->max_cnt;
+    if (max_cnt > BWIFI_SURVEY_MAX_CNT) {
+        max_cnt = BWIFI_SURVEY_MAX_CNT;
+    }
+
+    survey = cmd->survey;
+
+    ret = rwnx_cntrl_get_chan_survey(survey, (int)max_cnt);
+    if (ret < 0) {
+        return ret;
+    }
+    if (ret > (int)max_cnt) {   /* defensive: clamp to the buffer capacity */
+        ret = (int)max_cnt;
+    }
+
+    cmd->out_cnt = ret;
+    return 0;
+}
+
+#ifdef WIFI_SCHED_SCAN
+static int wifi_hal_sched_scan_config_net_no_connect(uint8_t iftype)
+{
+    struct bwifi_network_info *networks;
+    int vif_idx = vif_type_to_idx(iftype);
+    int count = 0, i, ret;
+
+    if (vif_idx < 0)
+        return -1;
+
+    ret = wifi_get_networks(vif_idx, NULL, &count);
+    if (ret < 0 || count <= 0) {
+        TRACE(0, "%s: no network available (ret=%d, count=%d)",
+              __func__, ret, count);
+        return -1;
+    }
+
+    networks = malloc(count * sizeof(*networks));
+    if (!networks) {
+        TRACE(0, "%s: malloc failed", __func__);
+        return -1;
+    }
+
+    if (wifi_get_networks(vif_idx, networks, &count) < 0) {
+        free(networks);
+        return -1;
+    }
+
+    /* Enable every configured network as "no-connect", including the
+     * currently disabled ones, so the PNO match set is non-empty and
+     * enabling them does not trigger a normal scan/auto-connect. */
+    for (i = 0; i < count; i++) {
+        if (wifi_hal_enable_network(iftype, networks[i].nid)) {
+            TRACE(0, "%s: enable network %d no-connect fail",
+                  __func__, networks[i].nid);
+            free(networks);
+            return -1;
+        }
+    }
+
+    free(networks);
+    return 0;
+}
+
+int wifi_hal_set_sched_scan(uint8_t iftype, bool start, const char *plans)
+{
+    int vif_idx = vif_type_to_idx(iftype);
+
+    if (vif_idx < 0)
+        return -1;
+
+    if (start) {
+        int plans_len;
+
+        /* Starting requires a valid, non-empty plans string */
+        if (!plans)
+            return -1;
+
+        /* strnlen bounds the scan to keep a non-NUL-terminated input
+         * safe; it also guards the "%s" of sched_scan_plans below
+         * against an over-read. Reject empty (invalid plans) and
+         * overlong ones. */
+        plans_len = strnlen(plans, BWIFI_SCHED_SCAN_PLANS_STRING_MAX_SIZE);
+        if (plans_len == 0 || plans_len >= BWIFI_SCHED_SCAN_PLANS_STRING_MAX_SIZE)
+            return -1;
+
+        if (wpa_agent_execute_cmd(vif_idx, NULL, NULL, 100,
+                                  "SET sched_scan_plans %s", plans))
+            return -1;
+
+        /* Represent all enabled networks as "no-connect" before starting sched scan
+         * to avoid normal scan/auto-connect triggered by plain ENABLE_NETWORK. */
+        if (wifi_hal_sched_scan_config_net_no_connect(iftype) < 0)
+            return -1;
+    }
+
+    /* Plans is ignored when stopping PNO */
+    if (wpa_agent_execute_cmd(vif_idx, NULL, NULL, 300, "SET pno %d",
+                              start ? 1 : 0))
+        return -1;
+
+    return 0;
+}
+#endif /* WIFI_SCHED_SCAN */
+
+static int vendor_cmd_add_ba(struct ext_vendor_cmd_info_hdr *hdr)
+{
+    struct set_add_ba_req *req = (struct set_add_ba_req *)hdr;
+    int vif_idx;
+
+    if (!req)
+        return -1;
+
+    vif_idx = vif_type_to_idx(req->vif_type);
+    if (vif_idx < 0) {
+        return -1;
+    }
+
+    return rwnx_cntrl_add_ba(vif_idx, req->mac_addr, req->tid);
+}
+
 int wifi_hal_ext_vendor_cmd(struct ext_vendor_cmd_info_hdr *hdr)
 {
     int ret = -1;
@@ -3132,9 +3431,6 @@ int wifi_hal_ext_vendor_cmd(struct ext_vendor_cmd_info_hdr *hdr)
     switch (hdr->cmd_id) {
     case GET_NET_IF:
         ret = vendor_cmd_get_net_if(hdr);
-        break;
-    case REG_WIFI_MAC_MGMT_FRAME_RX_CB:
-        ret = wifi_hal_vendor_frame_recv_cb_set(hdr);
         break;
     case SET_TDD_STAION_P2P_DUR:
         ret = vendor_cmd_set_tdd_station_p2p_dur(hdr);
@@ -3301,6 +3597,9 @@ int wifi_hal_ext_vendor_cmd(struct ext_vendor_cmd_info_hdr *hdr)
     case SET_PHY_MISC_CONFIG:
         ret = vendor_cmd_set_phy_misc_config(hdr);
         break;
+    case SET_MAC_MISC_CONFIG:
+        ret = vendor_cmd_set_mac_misc_config(hdr);
+        break;
     case READ_FW_MEM:
         ret = vendor_cmd_read_fw_mem(hdr);
         break;
@@ -3320,6 +3619,32 @@ int wifi_hal_ext_vendor_cmd(struct ext_vendor_cmd_info_hdr *hdr)
         ret = vendor_cmd_tws_audio_switch(hdr);
         break;
 #endif
+#ifdef WIFI_AGC_DYN_UPDATE
+    case UPDATE_AGC_BIN:
+        ret = vendor_cmd_update_agc_bin(hdr);
+        break;
+#endif
+#ifdef WIFI_BIGDATA_COLLECT
+    case GET_LAST_BSS_INFO:
+        ret = vendor_cmd_get_last_bss_info(hdr);
+        break;
+#endif
+#ifdef WIFI_DIAG
+    case GET_FW_HANG_INFO:
+        ret = vendor_cmd_get_hang_info(hdr);
+        break;
+#endif
+#ifdef WIFI_WAKEUP_SRC_DIAG
+    case SET_WAKEUP_REPORT:
+        ret = vendor_cmd_set_wakeup_report(hdr);
+        break;
+#endif
+    case GET_CHAN_SURVEY:
+        ret = vendor_cmd_get_chan_survey(hdr);
+        break;
+    case ADD_BA:
+        ret = vendor_cmd_add_ba(hdr);
+        break;
     default:
         break;
     }
@@ -3330,6 +3655,15 @@ int wifi_hal_ext_vendor_cmd(struct ext_vendor_cmd_info_hdr *hdr)
 int wifi_hal_trigger_send(uint8_t vif_idx, uint32_t bcn_addr, uint16_t bcn_len, uint16_t tim_oft)
 {
     return rwnx_cntrl_trigger_send(vif_idx, bcn_addr, bcn_len, tim_oft);
+}
+
+int wifi_hal_burst_tx_send(void *list, u64 timestamp)
+{
+    int ret;
+
+    ret = rwnx_cntrl_burst_tx_send(list, timestamp);
+
+    return (ret > 0) ? 0 : -1;
 }
 
 int wifi_hal_bcn_q_tx_done_cb_set(wifi_mac_bcn_q_tx_done_handler cb)
@@ -3396,20 +3730,60 @@ int wifi_hal_enable_rate_stats(bool enable)
     return rwnx_cntrl_enable_rate_stats(enable);
 }
 
-#ifdef WIFI_NAN_SUPPORT
-int wifi_hal_nan_add_vif(void)
+#ifdef __AWARE_MODE_SUPPORT__
+static int append_snprintf(char **ptr, size_t *remaining, const char *format, ...)
 {
-    return wpa_agent_add_vif(NAN_VIF, WPA_INTERFACE_MODE_AP);
-}
+    va_list args;
+    va_start(args, format);
 
-int wifi_hal_nan_start(void)
-{
-    if (wpa_agent_execute_cmd(NAN_VIF, NULL, NULL, 1000, "NAN_START")) {
-        TRACE(0, "%s cmd execute error", __func__);
+    int written = vsnprintf(*ptr, *remaining, format, args);
+
+    va_end(args);
+
+    if (written < 0 || (size_t)written >= *remaining) {
         return -1;
     }
 
-    return 0;
+    *ptr += written;
+    *remaining -= written;
+    return written;
+}
+
+static void nan_cmd_dump(char *buf, uint32_t len)
+{
+    uint32_t i = 0;
+    char *dump_buf = NULL;
+    char *pos = NULL;
+    if (buf) {
+        dump_buf = malloc(len + 1);
+        pos = buf;
+        if (dump_buf) {
+            for (i = 0; i < len; i++) {
+                memset(dump_buf, 0, len + 1);
+                if (isspace((unsigned char)buf[i])) {
+                    memcpy(dump_buf, pos, &buf[i] - pos);
+                    pos = &buf[i] + 1;
+                    TRACE(0, "nan_cmd [%s]", dump_buf);
+                }
+            }
+            if (pos != buf + len) {
+                memset(dump_buf, 0, len + 1);
+                memcpy(dump_buf, pos, buf + len - pos);
+                TRACE(0, "nan_cmd 2 [%s]", dump_buf);
+            }
+            free(dump_buf);
+        }
+    }
+}
+
+int wifi_hal_nan_add_vif(void)
+{
+    return wpa_agent_add_vif(NAN_VIF, WPA_INTERFACE_MODE_NAN);
+}
+
+int wifi_hal_nan_del_vif(void)
+{
+    return wpa_agent_remove_vif(NAN_VIF);
 }
 
 int wifi_hal_nan_get_local_nmi(uint8_t *nmi)
@@ -3431,7 +3805,7 @@ int wifi_hal_nan_get_local_nmi(uint8_t *nmi)
 
     res_len = ALLOC_REPLY_SIZE - 1;
 
-    if (wpa_agent_execute_cmd(NAN_VIF, res, &res_len, 1000, "NAN_GET_LOCAL_NMI")) {
+    if (wpa_agent_execute_cmd(NAN_VIF, res, &res_len, 1000, "NAN_GET_LOCAL_NMI ")) {
         TRACE(0, "%s cmd execute error", __func__);
         free(res);
         return -1;
@@ -3453,72 +3827,264 @@ int wifi_hal_nan_get_local_nmi(uint8_t *nmi)
     return 0;
 }
 
-int wifi_hal_nan_subscribe(int *sub_id)
+int wifi_hal_nan_storage_init(uint32_t image_size)
 {
-    char *res;
-    char *pos;
-    int res_len;
-    int reply_sub_id;
+    char *cmd_buf = NULL;
+    const size_t cmd_buf_size = 64;
+    size_t cmd_remain = cmd_buf_size;
+    char *cmd_pos;
+    int ret = -1;
 
-    if (sub_id) {
-        *sub_id = -1;
-    } else {
-        TRACE(0, "%s sub_id NULL error", __func__);
+    cmd_buf = malloc(cmd_buf_size);
+    if (cmd_buf == NULL) {
+        TRACE(0, "%s: Failed to malloc cmd buffer", __func__);
+        goto exit;
+    }
+    cmd_pos = cmd_buf;
+
+    if (append_snprintf(&cmd_pos, &cmd_remain, "NAN_STORAGE_INIT size=%u ", image_size) < 0)
+        goto exit;
+
+    nan_cmd_dump(cmd_buf, strlen(cmd_buf));
+
+    if (wpa_agent_execute_cmd(NAN_VIF, NULL, NULL, 1000, cmd_buf)) {
+        TRACE(0, "%s cmd execute error", __func__);
+        goto exit;
+    }
+
+    ret = 0;
+
+exit:
+    free(cmd_buf);
+    return ret;
+}
+
+int wifi_hal_nan_storage_deinit(void)
+{
+    if (wpa_agent_execute_cmd(NAN_VIF, NULL, NULL, 1000, "NAN_STORAGE_DEINIT")) {
+        TRACE(0, "%s cmd execute error", __func__);
+        return -1;
+    }
+
+    return 0;
+}
+
+int wifi_hal_nan_storage_get(uint8_t *buf, uint32_t *len)
+{
+    char *res = NULL;
+    int res_len;
+    char *cmd_buf = NULL;
+    const size_t cmd_buf_size = 64;
+    size_t cmd_remain = cmd_buf_size;
+    char *cmd_pos;
+    int ret = -1;
+
+    if (!buf || !len) {
+        TRACE(0, "%s arg error", __func__);
         return -1;
     }
 
     res = malloc(ALLOC_REPLY_SIZE);
     if (res == NULL) {
         TRACE(0, "%s: Failed to malloc reply buffer", __func__);
-        return -1;
+        goto exit;
     }
-
     res_len = ALLOC_REPLY_SIZE - 1;
 
-    if (wpa_agent_execute_cmd(NAN_VIF, res, &res_len, 1000, "NAN_SUBSCRIBE ")) {
-        TRACE(0, "%s cmd execute error", __func__);
+    cmd_buf = malloc(cmd_buf_size);
+    if (cmd_buf == NULL) {
+        TRACE(0, "%s: Failed to malloc cmd buffer", __func__);
+        goto exit;
+    }
+    cmd_pos = cmd_buf;
+
+    if (append_snprintf(&cmd_pos, &cmd_remain, "NAN_STORAGE_GET image=%p,%u ",
+                        buf, *len) < 0)
+        goto exit;
+
+    nan_cmd_dump(cmd_buf, strlen(cmd_buf));
+
+    if (wpa_agent_execute_cmd(NAN_VIF, res, &res_len, 1000, cmd_buf))
+        goto exit;
+
+    {
+        char *pos = strstr(res, "used=");
+        if (!pos)
+            goto exit;
+        *len = (uint32_t)atoi(pos + 5);
+    }
+
+    ret = 0;
+
+exit:
+    if (cmd_buf)
+        free(cmd_buf);
+    if (res)
         free(res);
+    return ret;
+}
+
+int wifi_hal_nan_storage_set(const uint8_t *buf, uint32_t len)
+{
+    char *cmd_buf = NULL;
+    const size_t cmd_buf_size = 64;
+    size_t cmd_remain = cmd_buf_size;
+    char *cmd_pos;
+    int ret = -1;
+
+    if (!buf || !len) {
+        TRACE(0, "%s arg error", __func__);
         return -1;
     }
 
-    pos = strstr(res, "sub_id=");
-    if (pos) {
-        pos += strlen("sub_id=");
-        reply_sub_id = atoi(pos);
-        *sub_id = reply_sub_id;
+    cmd_buf = malloc(cmd_buf_size);
+    if (cmd_buf == NULL) {
+        TRACE(0, "%s: Failed to malloc cmd buffer", __func__);
+        goto exit;
+    }
+    cmd_pos = cmd_buf;
+
+    if (append_snprintf(&cmd_pos, &cmd_remain, "NAN_STORAGE_SET image=%p,%u ",
+                        buf, len) < 0)
+        goto exit;
+
+    nan_cmd_dump(cmd_buf, strlen(cmd_buf));
+
+    if (wpa_agent_execute_cmd(NAN_VIF, NULL, NULL, 1000, cmd_buf))
+        goto exit;
+
+    ret = 0;
+
+exit:
+    if (cmd_buf)
+        free(cmd_buf);
+    return ret;
+}
+
+int wifi_hal_nan_get_paired_dev_count(uint32_t *count)
+{
+    char *res = NULL;
+    int res_len;
+    char *pos;
+    char *cmd_buf = NULL;
+    const size_t cmd_buf_size = 1024;
+    size_t cmd_remain = cmd_buf_size;
+    char *cmd_pos;
+
+    if (count) {
+        *count = 0;
+    } else {
+        TRACE(0, "%s count NULL error", __func__);
+        return -1;
     }
 
+    res = malloc(ALLOC_REPLY_SIZE);
+    if (res == NULL) {
+        TRACE(0, "%s: Failed to malloc reply buffer", __func__);
+        goto exit;
+    }
+    res_len = ALLOC_REPLY_SIZE - 1;
+
+    cmd_buf = malloc(cmd_buf_size);
+    if (cmd_buf == NULL) {
+        TRACE(0, "%s: Failed to malloc cmd buffer", __func__);
+        goto exit;
+    }
+    cmd_pos = cmd_buf;
+
+    if (append_snprintf(&cmd_pos, &cmd_remain, "NAN_GET_PAIRED_DEV_COUNT ") < 0)
+        goto exit;
+
+    nan_cmd_dump(cmd_buf, strlen(cmd_buf));
+
+    if (wpa_agent_execute_cmd(NAN_VIF, res, &res_len, 1000, cmd_buf)) {
+        TRACE(0, "%s cmd execute error", __func__);
+        goto exit;
+    }
+
+    pos = strstr(res, "count=");
+    if (pos) {
+        pos += strlen("count=");
+        *count = (uint32_t)atoi(pos);
+    }
+
+    free(cmd_buf);
     free(res);
     return 0;
+
+exit:
+    if (cmd_buf) {
+        free(cmd_buf);
+    }
+    if (res) {
+        free(res);
+    }
+    return -1;
 }
 
-int wifi_hal_nan_subscribe_cancel(int sub_id)
+int wifi_hal_nan_delete_all_paired_dev(void)
 {
-    int res;
-    char cmd_buf[100];
+    char *cmd_buf = NULL;
+    const size_t cmd_buf_size = 1024;
+    size_t cmd_remain = cmd_buf_size;
+    char *cmd_pos;
 
-    memset(cmd_buf, 0, 100);
-    res = snprintf(cmd_buf, 100, "NAN_SUBSCRIBE_CANCEL sub_id=%d", sub_id);
-    if (res < 0 || res >= 100) {
-        TRACE(0, "%s gen cmd error %d", __func__, res);
-        return -1;
+    cmd_buf = malloc(cmd_buf_size);
+    if (cmd_buf == NULL) {
+        TRACE(0, "%s: Failed to malloc cmd buffer", __func__);
+        goto exit;
+    }
+    cmd_pos = cmd_buf;
+
+    if (append_snprintf(&cmd_pos, &cmd_remain, "NAN_DEL_PAIRED_DEV ") < 0)
+        goto exit;
+
+    nan_cmd_dump(cmd_buf, strlen(cmd_buf));
+
+    if (wpa_agent_execute_cmd(NAN_VIF, NULL, NULL, 1000, cmd_buf)) {
+        TRACE(0, "%s cmd execute error", __func__);
+        goto exit;
     }
 
-    res = wpa_agent_execute_cmd(NAN_VIF, NULL, NULL, 1000, cmd_buf);
-    if (res) {
-        TRACE(0, "%s execute cmd error %d", __func__, res);
+    free(cmd_buf);
+    return 0;
+
+exit:
+    if (cmd_buf) {
+        free(cmd_buf);
+    }
+    return -1;
+}
+
+int wifi_hal_nan_start(void)
+{
+    if (wpa_agent_execute_cmd(NAN_VIF, NULL, NULL, 1000, "NAN_START")) {
+        TRACE(0, "%s cmd execute error", __func__);
         return -1;
     }
 
     return 0;
 }
 
-int wifi_hal_nan_publish(int *pub_id)
+int wifi_hal_nan_stop(void)
 {
-    char *res;
-    char *pos;
+    if (wpa_agent_execute_cmd(NAN_VIF, NULL, NULL, 1000, "NAN_STOP")) {
+        TRACE(0, "%s cmd execute error", __func__);
+        return -1;
+    }
+
+    return 0;
+}
+
+int wifi_hal_nan_publish(struct bwifi_nan_publish_cfg *cfg, int *pub_id)
+{
+    char *res = NULL;
     int res_len;
-    int reply_pub_id;
+    char *pos;
+    char *cmd_buf = NULL;
+    const size_t cmd_buf_size = 1024;
+    size_t cmd_remain = cmd_buf_size;
+    char *cmd_pos;
 
     if (pub_id) {
         *pub_id = -1;
@@ -3530,143 +4096,891 @@ int wifi_hal_nan_publish(int *pub_id)
     res = malloc(ALLOC_REPLY_SIZE);
     if (res == NULL) {
         TRACE(0, "%s: Failed to malloc reply buffer", __func__);
-        return -1;
+        goto exit;
     }
-
     res_len = ALLOC_REPLY_SIZE - 1;
 
-    if (wpa_agent_execute_cmd(NAN_VIF, res, &res_len, 1000, "NAN_PUBLISH ")) {
+    cmd_buf = malloc(cmd_buf_size);
+    if (cmd_buf == NULL) {
+        TRACE(0, "%s: Failed to malloc cmd buffer", __func__);
+        goto exit;
+    }
+    cmd_pos = cmd_buf;
+
+    if (append_snprintf(&cmd_pos, &cmd_remain, "NAN_PUBLISH ") < 0)
+        goto exit;
+    if (cfg->srv_name.name_len &&
+        append_snprintf(&cmd_pos, &cmd_remain, "srv_name=%p,%d ", cfg->srv_name.name, cfg->srv_name.name_len) < 0)
+        goto exit;
+    if (cfg->tx_filter.filter_len &&
+        append_snprintf(&cmd_pos, &cmd_remain, "tx_filter=%p,%d ", cfg->tx_filter.filter, cfg->tx_filter.filter_len) < 0)
+        goto exit;
+    if (cfg->rx_filter.filter_len &&
+        append_snprintf(&cmd_pos, &cmd_remain, "rx_filter=%p,%d ", cfg->rx_filter.filter, cfg->rx_filter.filter_len) < 0)
+        goto exit;
+    if (cfg->ssi.sda_ssi_len &&
+        append_snprintf(&cmd_pos, &cmd_remain, "sda_ssi=%p,%d ", cfg->ssi.sda_ssi, cfg->ssi.sda_ssi_len) < 0)
+        goto exit;
+    if (cfg->ssi.sdea_ssi_len &&
+        append_snprintf(&cmd_pos, &cmd_remain, "sdea_ssi=%p,%d ", cfg->ssi.sdea_ssi, cfg->ssi.sdea_ssi_len) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "pub_type=%d ", cfg->pub_type) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "tx_type=%d ", cfg->tx_type) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "ann_period=%d ", cfg->announcement_period) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "ttl=%d ", cfg->time_to_live) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "evt_cond=%d ", cfg->event_conditions) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "filter_flag=%d ", cfg->match_filter_flag) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "data_flag=%d ", cfg->data_path_flag) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "dw_int=%d ", cfg->awake_dw_interval) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "fsd_flag=%d ", cfg->further_service_discovery_flag) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "fsd_func=%d ", cfg->fsd_function) < 0)
+        goto exit;
+    if (cfg->data_path_flag) {
+        if (append_snprintf(&cmd_pos, &cmd_remain, "data_type=%d ", cfg->datapath_cfg.datapath_type) < 0)
+            goto exit;
+        if (append_snprintf(&cmd_pos, &cmd_remain, "qos=%d ", cfg->datapath_cfg.qos_required) < 0)
+            goto exit;
+        if (append_snprintf(&cmd_pos, &cmd_remain, "security=%d ", cfg->datapath_cfg.security) < 0)
+            goto exit;
+        if (cfg->datapath_cfg.qos_required) {
+            if (append_snprintf(&cmd_pos, &cmd_remain, "tid=%d ", cfg->datapath_qos_cfg.tid) < 0)
+                goto exit;
+            if (append_snprintf(&cmd_pos, &cmd_remain, "pkg_size=%d ", cfg->datapath_qos_cfg.service_data_packet_size) < 0)
+                goto exit;
+            if (append_snprintf(&cmd_pos, &cmd_remain, "data_rate=%d ", cfg->datapath_qos_cfg.mean_data_rate) < 0)
+                goto exit;
+            if (append_snprintf(&cmd_pos, &cmd_remain, "srv_int=%d ", cfg->datapath_qos_cfg.max_service_interval) < 0)
+                goto exit;
+        }
+    }
+    if (cfg->security_cfg.cipher_suite_id_count) {
+        if (append_snprintf(&cmd_pos, &cmd_remain, "cs_id=%p,%d ", cfg->security_cfg.cipher_suite_id, cfg->security_cfg.cipher_suite_id_count) < 0)
+            goto exit;
+    }
+    if (cfg->security_cfg.pmkid_count) {
+        if (append_snprintf(&cmd_pos, &cmd_remain, "pmkid=%p,%d ", cfg->security_cfg.pmkid, cfg->security_cfg.pmkid_count) < 0)
+            goto exit;
+    }
+    if (append_snprintf(&cmd_pos, &cmd_remain, "group_data_prot=%d ", cfg->security_cfg.group_data_frame_protection) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "group_mgmt_prot=%d ", cfg->security_cfg.group_mgmt_frame_protection) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "pairing_setup=%d ", cfg->pairing_cfg.pairing_setup) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "nik_cache=%d ", cfg->pairing_cfg.npk_nik_caching) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "pairing_verify=%d ", cfg->pairing_cfg.pairing_verify) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "pairing_bp_method=%d ", cfg->pairing_cfg.pairing_bootstrapping_method) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "pairing_bp_cbd=%d ", cfg->pairing_cfg.pairing_bootstrapping_comeback_delay) < 0)
+        goto exit;
+
+    nan_cmd_dump(cmd_buf, strlen(cmd_buf));
+
+    if (wpa_agent_execute_cmd(NAN_VIF, res, &res_len, 1000, cmd_buf)) {
         TRACE(0, "%s cmd execute error", __func__);
-        free(res);
-        return -1;
+        goto exit;
     }
 
     pos = strstr(res, "pub_id=");
     if (pos) {
         pos += strlen("pub_id=");
-        reply_pub_id = atoi(pos);
-        TRACE(0, "%s reply_pub_id %d", __func__, reply_pub_id);
-        *pub_id = reply_pub_id;
+        *pub_id = atoi(pos);
+        TRACE(0, "%s pub_id %d", __func__, *pub_id);
+    } else {
+        TRACE(0, "%s pub_id not found", __func__);
+        goto exit;
     }
 
+    free(cmd_buf);
     free(res);
     return 0;
+
+exit:
+    if (cmd_buf) {
+        free(cmd_buf);
+    }
+    if (res) {
+        free(res);
+    }
+    return -1;
 }
 
 int wifi_hal_nan_publish_cancel(int pub_id)
 {
-    int res;
-    char cmd_buf[100];
+    char *cmd_buf = NULL;
+    const size_t cmd_buf_size = 1024;
+    size_t cmd_remain = cmd_buf_size;
+    char *cmd_pos;
 
-    memset(cmd_buf, 0, 100);
-    res = snprintf(cmd_buf, 100, "NAN_PUBLISH_CANCEL pub_id=%d", pub_id);
-    if (res < 0 || res >= 100) {
-        TRACE(0, "%s gen cmd error %d", __func__, res);
-        return -1;
+    cmd_buf = malloc(cmd_buf_size);
+    if (cmd_buf == NULL) {
+        TRACE(0, "%s: Failed to malloc cmd buffer", __func__);
+        goto exit;
+    }
+    cmd_pos = cmd_buf;
+
+    if (append_snprintf(&cmd_pos, &cmd_remain, "NAN_PUBLISH_CANCEL ") < 0)
+        goto exit;
+
+    if (append_snprintf(&cmd_pos, &cmd_remain, "pub_id=%d ", pub_id) < 0)
+        goto exit;
+
+    nan_cmd_dump(cmd_buf, strlen(cmd_buf));
+
+    if (wpa_agent_execute_cmd(NAN_VIF, NULL, NULL, 1000, cmd_buf)) {
+        TRACE(0, "%s cmd execute error", __func__);
+        goto exit;
     }
 
-    res = wpa_agent_execute_cmd(NAN_VIF, NULL, NULL, 1000, cmd_buf);
-    if (res) {
-        TRACE(0, "%s execute cmd error %d", __func__, res);
-        return -1;
-    }
-
+    free(cmd_buf);
     return 0;
+
+exit:
+    if (cmd_buf) {
+        free(cmd_buf);
+    }
+    return -1;
 }
 
-int wifi_hal_nan_bootstrapping(uint8_t *addr, int sub_id, int pub_id)
+int wifi_hal_nan_subscribe(struct bwifi_nan_subscribe_cfg *cfg, int *sub_id)
 {
-    int res;
-    char cmd_buf[100];
+    char *res = NULL;
+    int res_len;
+    char *pos;
+    char *cmd_buf = NULL;
+    const size_t cmd_buf_size = 1024;
+    size_t cmd_remain = cmd_buf_size;
+    char *cmd_pos;
 
-    if (!addr) {
-        TRACE(0, "%s addr NULL error", __func__);
+    if (sub_id) {
+        *sub_id = -1;
+    } else {
+        TRACE(0, "%s sub_id NULL error", __func__);
         return -1;
     }
 
-    memset(cmd_buf, 0, 100);
-    res = snprintf(cmd_buf, 100, "NAN_BOOTSTRAPPING %02x:%02x:%02x:%02x:%02x:%02x sub_id=%d pub_id=%d",
-        addr[0], addr[1], addr[2], addr[3], addr[4], addr[5], sub_id, pub_id);
-    if (res < 0 || res >= 100) {
-        TRACE(0, "%s gen cmd error %d", __func__, res);
-        return -1;
+    res = malloc(ALLOC_REPLY_SIZE);
+    if (res == NULL) {
+        TRACE(0, "%s: Failed to malloc reply buffer", __func__);
+        goto exit;
+    }
+    res_len = ALLOC_REPLY_SIZE - 1;
+
+    cmd_buf = malloc(cmd_buf_size);
+    if (cmd_buf == NULL) {
+        TRACE(0, "%s: Failed to malloc cmd buffer", __func__);
+        goto exit;
+    }
+    cmd_pos = cmd_buf;
+
+    if (append_snprintf(&cmd_pos, &cmd_remain, "NAN_SUBSCRIBE ") < 0)
+        goto exit;
+    if (cfg->srv_name.name_len &&
+        append_snprintf(&cmd_pos, &cmd_remain, "srv_name=%p,%d ", cfg->srv_name.name, cfg->srv_name.name_len) < 0)
+        goto exit;
+    if (cfg->tx_filter.filter_len &&
+        append_snprintf(&cmd_pos, &cmd_remain, "tx_filter=%p,%d ", cfg->tx_filter.filter, cfg->tx_filter.filter_len) < 0)
+        goto exit;
+    if (cfg->rx_filter.filter_len &&
+        append_snprintf(&cmd_pos, &cmd_remain, "rx_filter=%p,%d ", cfg->rx_filter.filter, cfg->rx_filter.filter_len) < 0)
+        goto exit;
+    if (cfg->ssi.sda_ssi_len &&
+        append_snprintf(&cmd_pos, &cmd_remain, "sda_ssi=%p,%d ", cfg->ssi.sda_ssi, cfg->ssi.sda_ssi_len) < 0)
+        goto exit;
+    if (cfg->ssi.sdea_ssi_len &&
+        append_snprintf(&cmd_pos, &cmd_remain, "sdea_ssi=%p,%d ", cfg->ssi.sdea_ssi, cfg->ssi.sdea_ssi_len) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "sub_type=%d ", cfg->sub_type) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "query_period=%d ", cfg->query_period) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "ttl=%d ", cfg->time_to_live) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "filter_flag=%d ", cfg->match_filter_flag) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "dw_int=%d ", cfg->awake_dw_interval) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "cs_id=%p,%d ", cfg->security_cfg.cipher_suite_id, cfg->security_cfg.cipher_suite_id_count) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "pmkid=%p,%d ", cfg->security_cfg.pmkid, cfg->security_cfg.pmkid_count) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "group_data_prot=%d ", cfg->security_cfg.group_data_frame_protection) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "group_mgmt_prot=%d ", cfg->security_cfg.group_mgmt_frame_protection) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "pairing_setup=%d ", cfg->pairing_cfg.pairing_setup) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "nik_cache=%d ", cfg->pairing_cfg.npk_nik_caching) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "pairing_verify=%d ", cfg->pairing_cfg.pairing_verify) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "pairing_bp_method=%d ", cfg->pairing_cfg.pairing_bootstrapping_method) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "pairing_bp_cbd=%d ", cfg->pairing_cfg.pairing_bootstrapping_comeback_delay) < 0)
+        goto exit;
+
+    nan_cmd_dump(cmd_buf, strlen(cmd_buf));
+
+    if (wpa_agent_execute_cmd(NAN_VIF, res, &res_len, 1000, cmd_buf)) {
+        TRACE(0, "%s cmd execute error", __func__);
+        goto exit;
     }
 
-    res = wpa_agent_execute_cmd(NAN_VIF, NULL, NULL, 1000, cmd_buf);
+    pos = strstr(res, "sub_id=");
+    if (pos) {
+        pos += strlen("sub_id=");
+        *sub_id = atoi(pos);
+        TRACE(0, "%s sub_id %d", __func__, *sub_id);
+    }
+
+    free(cmd_buf);
+    free(res);
+    return 0;
+
+exit:
+    if (cmd_buf) {
+        free(cmd_buf);
+    }
     if (res) {
-        TRACE(0, "%s execute cmd error %d", __func__, res);
-        return -1;
+        free(res);
     }
-    return 0;
+    return -1;
 }
 
-int wifi_hal_nan_pairing_setup(uint8_t *addr, int sub_id, int pub_id, char *pwd)
+int wifi_hal_nan_subscribe_cancel(int sub_id)
 {
-    int res;
-    char cmd_buf[100];
+    char *cmd_buf = NULL;
+    const size_t cmd_buf_size = 1024;
+    size_t cmd_remain = cmd_buf_size;
+    char *cmd_pos;
 
-    if (!addr) {
-        TRACE(0, "%s addr NULL error", __func__);
+    cmd_buf = malloc(cmd_buf_size);
+    if (cmd_buf == NULL) {
+        TRACE(0, "%s: Failed to malloc cmd buffer", __func__);
+        goto exit;
+    }
+    cmd_pos = cmd_buf;
+
+    if (append_snprintf(&cmd_pos, &cmd_remain, "NAN_SUBSCRIBE_CANCEL ") < 0)
+        goto exit;
+
+    if (append_snprintf(&cmd_pos, &cmd_remain, "sub_id=%d ", sub_id) < 0)
+        goto exit;
+
+    nan_cmd_dump(cmd_buf, strlen(cmd_buf));
+
+    if (wpa_agent_execute_cmd(NAN_VIF, NULL, NULL, 1000, cmd_buf)) {
+        TRACE(0, "%s cmd execute error", __func__);
+        goto exit;
+    }
+
+    free(cmd_buf);
+    return 0;
+
+exit:
+    if (cmd_buf) {
+        free(cmd_buf);
+    }
+    return -1;
+}
+
+int wifi_hal_nan_transmit(struct bwifi_nan_transmit_cfg *cfg)
+{
+    char *cmd_buf = NULL;
+    const size_t cmd_buf_size = 1024;
+    size_t cmd_remain = cmd_buf_size;
+    char *cmd_pos;
+
+    cmd_buf = malloc(cmd_buf_size);
+    if (cmd_buf == NULL) {
+        TRACE(0, "%s: Failed to malloc cmd buffer", __func__);
+        goto exit;
+    }
+    cmd_pos = cmd_buf;
+
+    if (append_snprintf(&cmd_pos, &cmd_remain, "NAN_TRANSMIT ") < 0)
+        goto exit;
+
+    nan_cmd_dump(cmd_buf, strlen(cmd_buf));
+
+    if (wpa_agent_execute_cmd(NAN_VIF, NULL, NULL, 1000, cmd_buf)) {
+        TRACE(0, "%s cmd execute error", __func__);
+        goto exit;
+    }
+
+    free(cmd_buf);
+    return 0;
+
+exit:
+    if (cmd_buf) {
+        free(cmd_buf);
+    }
+    return -1;
+}
+
+int wifi_hal_nan_update_publish(struct bwifi_nan_update_publish_cfg *cfg)
+{
+    char *cmd_buf = NULL;
+    const size_t cmd_buf_size = 1024;
+    size_t cmd_remain = cmd_buf_size;
+    char *cmd_pos;
+
+    cmd_buf = malloc(cmd_buf_size);
+    if (cmd_buf == NULL) {
+        TRACE(0, "%s: Failed to malloc cmd buffer", __func__);
+        goto exit;
+    }
+    cmd_pos = cmd_buf;
+
+    if (append_snprintf(&cmd_pos, &cmd_remain, "NAN_UPDATE_PUBLISH ") < 0)
+        goto exit;
+
+    nan_cmd_dump(cmd_buf, strlen(cmd_buf));
+
+    if (wpa_agent_execute_cmd(NAN_VIF, NULL, NULL, 1000, cmd_buf)) {
+        TRACE(0, "%s cmd execute error", __func__);
+        goto exit;
+    }
+
+    free(cmd_buf);
+    return 0;
+
+exit:
+    if (cmd_buf) {
+        free(cmd_buf);
+    }
+    return -1;
+}
+
+int wifi_hal_nan_bootstrapping_req(struct bwifi_nan_bootstrapping_req_cfg *cfg, int *bp_id)
+{
+    char *res = NULL;
+    int res_len;
+    char *pos;
+    char *cmd_buf = NULL;
+    const size_t cmd_buf_size = 1024;
+    size_t cmd_remain = cmd_buf_size;
+    char *cmd_pos;
+
+    if (bp_id) {
+        *bp_id = -1;
+    } else {
+        TRACE(0, "%s bp_id NULL error", __func__);
         return -1;
     }
-    if (!pwd) {
-        TRACE(0, "%s pwd NULL error", __func__);
-        return -1;
+
+    res = malloc(ALLOC_REPLY_SIZE);
+    if (res == NULL) {
+        TRACE(0, "%s: Failed to malloc reply buffer", __func__);
+        goto exit;
+    }
+    res_len = ALLOC_REPLY_SIZE - 1;
+
+    cmd_buf = malloc(cmd_buf_size);
+    if (cmd_buf == NULL) {
+        TRACE(0, "%s: Failed to malloc cmd buffer", __func__);
+        goto exit;
+    }
+    cmd_pos = cmd_buf;
+
+    if (append_snprintf(&cmd_pos, &cmd_remain, "NAN_BP_REQ ") < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "lid=%d ", cfg->local_srv_ins_id) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "pid=%d ", cfg->peer_srv_ins_id) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "nmi=" MACSTR " ", MAC2STR(cfg->peer_nmi)) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "method=%d ", cfg->bp_method) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "sdea_ssi=%p,%d ", cfg->ssi.sdea_ssi, cfg->ssi.sdea_ssi_len) < 0)
+        goto exit;
+
+    nan_cmd_dump(cmd_buf, strlen(cmd_buf));
+
+    if (wpa_agent_execute_cmd(NAN_VIF, res, &res_len, 1000, cmd_buf)) {
+        TRACE(0, "%s cmd execute error", __func__);
+        goto exit;
     }
 
-    memset(cmd_buf, 0, 100);
-    res = snprintf(cmd_buf, 100, "NAN_PAIRING_SETUP %02x:%02x:%02x:%02x:%02x:%02x sub_id=%d pub_id=%d pin_code=%s",
-        addr[0], addr[1], addr[2], addr[3], addr[4], addr[5], sub_id, pub_id, pwd);
-    if (res < 0 || res >= 100) {
-        TRACE(0, "%s gen cmd error %d", __func__, res);
-        return -1;
+    pos = strstr(res, "bp_id=");
+    if (pos) {
+        pos += strlen("bp_id=");
+        *bp_id = atoi(pos);
+        TRACE(0, "%s bp_id %d", __func__, *bp_id);
     }
 
-    res = wpa_agent_execute_cmd(NAN_VIF, NULL, NULL, 1000, cmd_buf);
+    free(cmd_buf);
+    free(res);
+    return 0;
+
+exit:
+    if (cmd_buf) {
+        free(cmd_buf);
+    }
     if (res) {
-        TRACE(0, "%s execute cmd error %d", __func__, res);
-        return -1;
+        free(res);
     }
-    return 0;
+    return -1;
 }
 
-int wifi_hal_nan_datapath_end(uint8_t *initiator_ndi, uint8_t reason, uint8_t ndp_id)
+int wifi_hal_nan_bootstrapping_resp(struct bwifi_nan_bootstrapping_resp_cfg *cfg)
 {
-    int res;
-    char cmd_buf[100];
+    char *cmd_buf = NULL;
+    const size_t cmd_buf_size = 1024;
+    size_t cmd_remain = cmd_buf_size;
+    char *cmd_pos;
 
-    if (!initiator_ndi) {
-        TRACE(0, "%s initiator_ndi NULL error", __func__);
+    cmd_buf = malloc(cmd_buf_size);
+    if (cmd_buf == NULL) {
+        TRACE(0, "%s: Failed to malloc cmd buffer", __func__);
+        goto exit;
+    }
+    cmd_pos = cmd_buf;
+
+    if (append_snprintf(&cmd_pos, &cmd_remain, "NAN_BP_RESP ") < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "lid=%d ", cfg->local_srv_ins_id) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "pid=%d ", cfg->peer_srv_ins_id) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "nmi=" MACSTR " ", MAC2STR(cfg->peer_nmi)) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "bp_id=%d ", cfg->bp_ins_id) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "status=%d ", cfg->status) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "method=%d ", cfg->bp_method) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "sda_ssi=%p,%d ", cfg->ssi.sda_ssi, cfg->ssi.sda_ssi_len) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "sdea_ssi=%p,%d ", cfg->ssi.sdea_ssi, cfg->ssi.sdea_ssi_len) < 0)
+        goto exit;
+
+    nan_cmd_dump(cmd_buf, strlen(cmd_buf));
+
+    if (wpa_agent_execute_cmd(NAN_VIF, NULL, NULL, 1000, cmd_buf)) {
+        TRACE(0, "%s cmd execute error", __func__);
+        goto exit;
+    }
+
+    free(cmd_buf);
+    return 0;
+
+exit:
+    if (cmd_buf) {
+        free(cmd_buf);
+    }
+    return -1;
+}
+
+int wifi_hal_nan_pairing_req(struct bwifi_nan_pairing_req_cfg *cfg, int *pairing_id)
+{
+    char *res = NULL;
+    int res_len;
+    char *pos;
+    char *cmd_buf = NULL;
+    const size_t cmd_buf_size = 1024;
+    size_t cmd_remain = cmd_buf_size;
+    char *cmd_pos;
+
+    if (!cfg) {
+        TRACE(0, "%s cfg NULL error", __func__);
         return -1;
     }
 
-    memset(cmd_buf, 0, 100);
-    res = snprintf(cmd_buf, 100, "NAN_DATAPATH_END %02x:%02x:%02x:%02x:%02x:%02x reason=%d ndp_id=%d",
-        initiator_ndi[0], initiator_ndi[1], initiator_ndi[2], initiator_ndi[3], initiator_ndi[4], initiator_ndi[5],
-        reason, ndp_id);
-    if (res < 0 || res >= 100) {
-        TRACE(0, "%s gen cmd error %d", __func__, res);
+    if (cfg->type != BWIFI_NAN_PAIRING_SETUP && cfg->type != BWIFI_NAN_PAIRING_VERIFICATION) {
+        TRACE(0, "%s type %d error", __func__, cfg->type);
         return -1;
     }
 
-    res = wpa_agent_execute_cmd(NAN_VIF, NULL, NULL, 1000, cmd_buf);
+    if (pairing_id) {
+        *pairing_id = -1;
+    } else {
+        TRACE(0, "%s pairing_id NULL error", __func__);
+        return -1;
+    }
+
+    res = malloc(ALLOC_REPLY_SIZE);
+    if (res == NULL) {
+        TRACE(0, "%s: Failed to malloc reply buffer", __func__);
+        goto exit;
+    }
+    res_len = ALLOC_REPLY_SIZE - 1;
+
+    cmd_buf = malloc(cmd_buf_size);
+    if (cmd_buf == NULL) {
+        TRACE(0, "%s: Failed to malloc cmd buffer", __func__);
+        goto exit;
+    }
+    cmd_pos = cmd_buf;
+
+    if (cfg->type == BWIFI_NAN_PAIRING_SETUP) {
+        if (append_snprintf(&cmd_pos, &cmd_remain, "NAN_PAIRING_SETUP_REQ ") < 0)
+            goto exit;
+    }
+    if (cfg->type == BWIFI_NAN_PAIRING_VERIFICATION) {
+        if (append_snprintf(&cmd_pos, &cmd_remain, "NAN_PAIRING_VERIFY_REQ ") < 0)
+            goto exit;
+    }
+    if (append_snprintf(&cmd_pos, &cmd_remain, "lid=%d ", cfg->local_srv_ins_id) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "pid=%d ", cfg->peer_srv_ins_id) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "nmi=" MACSTR " ", MAC2STR(cfg->peer_nmi)) < 0)
+        goto exit;
+    if (cfg->key_info.key_type == BWIFI_NAN_SECURITY_KEY_INPUT_PASSPHRASE) {
+        if (append_snprintf(&cmd_pos, &cmd_remain, "pwd=%p,%d ", cfg->key_info.key, cfg->key_info.key_len) < 0)
+            goto exit;
+    }
+    if (cfg->type == BWIFI_NAN_PAIRING_VERIFICATION) {
+        if (append_snprintf(&cmd_pos, &cmd_remain, "nira_nonce=%p ", cfg->nira.nonce) < 0)
+            goto exit;
+        if (append_snprintf(&cmd_pos, &cmd_remain, "nira_tag=%p ", cfg->nira.tag) < 0)
+            goto exit;
+    }
+
+    nan_cmd_dump(cmd_buf, strlen(cmd_buf));
+
+    if (wpa_agent_execute_cmd(NAN_VIF, res, &res_len, 1000, cmd_buf)) {
+        TRACE(0, "%s cmd execute error", __func__);
+        goto exit;
+    }
+
+    pos = strstr(res, "pairing_id=");
+    if (pos) {
+        pos += strlen("pairing_id=");
+        *pairing_id = atoi(pos);
+        TRACE(0, "%s pairing_id %d", __func__, *pairing_id);
+    }
+
+    free(cmd_buf);
+    free(res);
+    return 0;
+
+exit:
+    if (cmd_buf) {
+        free(cmd_buf);
+    }
     if (res) {
-        TRACE(0, "%s execute cmd error %d", __func__, res);
-        return -1;
+        free(res);
     }
-    return 0;
+    return -1;
 }
 
-int wifi_hal_nan_stop(void)
+int wifi_hal_nan_pairing_resp(struct bwifi_nan_pairing_resp_cfg *cfg)
 {
+    char *cmd_buf = NULL;
+    const size_t cmd_buf_size = 1024;
+    size_t cmd_remain = cmd_buf_size;
+    char *cmd_pos;
+
+    if (cfg->type != BWIFI_NAN_PAIRING_SETUP && cfg->type != BWIFI_NAN_PAIRING_VERIFICATION) {
+        TRACE(0, "%s type %d error", __func__, cfg->type);
+        return -1;
+    }
+
+    cmd_buf = malloc(cmd_buf_size);
+    if (cmd_buf == NULL) {
+        TRACE(0, "%s: Failed to malloc cmd buffer", __func__);
+        goto exit;
+    }
+    cmd_pos = cmd_buf;
+    if (cfg->type == BWIFI_NAN_PAIRING_SETUP) {
+        if (append_snprintf(&cmd_pos, &cmd_remain, "NAN_PAIRING_SETUP_RESP ") < 0)
+            goto exit;
+    }
+    if (cfg->type == BWIFI_NAN_PAIRING_VERIFICATION) {
+        if (append_snprintf(&cmd_pos, &cmd_remain, "NAN_PAIRING_VERIFY_RESP ") < 0)
+            goto exit;
+    }
+    if (append_snprintf(&cmd_pos, &cmd_remain, "ins_id=%d ", cfg->pairing_ins_id) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "resp_code=%d ", cfg->resp_code) < 0)
+        goto exit;
+    if (cfg->type == BWIFI_NAN_PAIRING_SETUP) {
+        if (cfg->key_info.key_type == BWIFI_NAN_SECURITY_KEY_INPUT_PASSPHRASE) {
+            if (append_snprintf(&cmd_pos, &cmd_remain, "pwd=%p,%d ", cfg->key_info.key, cfg->key_info.key_len) < 0)
+                goto exit;
+        }
+    }
+    if (cfg->type == BWIFI_NAN_PAIRING_VERIFICATION) {
+        if (append_snprintf(&cmd_pos, &cmd_remain, "nira_nonce=%p ", cfg->nira.nonce) < 0)
+            goto exit;
+        if (append_snprintf(&cmd_pos, &cmd_remain, "nira_tag=%p ", cfg->nira.tag) < 0)
+            goto exit;
+    }
+
+    nan_cmd_dump(cmd_buf, strlen(cmd_buf));
+
+    if (wpa_agent_execute_cmd(NAN_VIF, NULL, NULL, 1000, cmd_buf)) {
+        TRACE(0, "%s cmd execute error", __func__);
+        goto exit;
+    }
+
+    free(cmd_buf);
     return 0;
+
+exit:
+    if (cmd_buf) {
+        free(cmd_buf);
+    }
+    return -1;
 }
-#endif
+
+int wifi_hal_nan_datapath_req(struct bwifi_nan_datapath_req_cfg *cfg, int *ndp_id)
+{
+    char *res = NULL;
+    int res_len;
+    char *pos;
+    char *cmd_buf = NULL;
+    const size_t cmd_buf_size = 1024;
+    size_t cmd_remain = cmd_buf_size;
+    char *cmd_pos;
+
+    if (ndp_id) {
+        *ndp_id = -1;
+    } else {
+        TRACE(0, "%s ndp_id NULL error", __func__);
+        return -1;
+    }
+
+    res = malloc(ALLOC_REPLY_SIZE);
+    if (res == NULL) {
+        TRACE(0, "%s: Failed to malloc reply buffer", __func__);
+        goto exit;
+    }
+    res_len = ALLOC_REPLY_SIZE - 1;
+
+    cmd_buf = malloc(cmd_buf_size);
+    if (cmd_buf == NULL) {
+        TRACE(0, "%s: Failed to malloc cmd buffer", __func__);
+        goto exit;
+    }
+    cmd_pos = cmd_buf;
+
+    if (append_snprintf(&cmd_pos, &cmd_remain, "NAN_DATAPATH_REQ ") < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "lid=%d ", cfg->local_srv_ins_id) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "pid=%d ", cfg->peer_srv_ins_id) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "nmi=" MACSTR " ", MAC2STR(cfg->peer_nmi)) < 0)
+        goto exit;
+    if (cfg->sec_cfg.security) {
+        if (cfg->sec_cfg.security & BWIFI_NDP_TKSA_SUPPORT) {
+            if (append_snprintf(&cmd_pos, &cmd_remain, "security=%d ", cfg->sec_cfg.tksa_csid) < 0)
+                goto exit;
+        }
+        if (cfg->sec_cfg.security & BWIFI_NDP_GTKSA_SUPPORT) {
+            if (append_snprintf(&cmd_pos, &cmd_remain, "gtksa=%d ", cfg->sec_cfg.gtksa_csid) < 0)
+                goto exit;
+        }
+        if (cfg->sec_cfg.security & BWIFI_NDP_IGTKSA_SUPPORT) {
+            if (append_snprintf(&cmd_pos, &cmd_remain, "igtksa=%d ", cfg->sec_cfg.igtksa_csid) < 0)
+                goto exit;
+        }
+        if (cfg->sec_cfg.security & BWIFI_NDP_BIGTKSA_SUPPORT) {
+            if (append_snprintf(&cmd_pos, &cmd_remain, "bigtksa=%d ", cfg->sec_cfg.bigtksa_csid) < 0)
+                goto exit;
+        }
+        if (cfg->key_info.key_type == BWIFI_NAN_SECURITY_KEY_INPUT_PMK) {
+            if (append_snprintf(&cmd_pos, &cmd_remain, "pmk=%p,%d ", cfg->key_info.key, cfg->key_info.key_len) < 0)
+                goto exit;
+        }
+        if (cfg->key_info.key_type == BWIFI_NAN_SECURITY_KEY_INPUT_PMKID) {
+            if (append_snprintf(&cmd_pos, &cmd_remain, "pmkid=%p,%d ", cfg->key_info.key, cfg->key_info.key_len) < 0)
+                goto exit;
+        }
+    }
+    if (append_snprintf(&cmd_pos, &cmd_remain, "qos=%d ", cfg->qos_required) < 0)
+        goto exit;
+    if (cfg->qos_required) {
+        if (append_snprintf(&cmd_pos, &cmd_remain, "tid=%d ", cfg->qos_cfg.tid) < 0)
+            goto exit;
+        if (append_snprintf(&cmd_pos, &cmd_remain, "pkg_size=%d ", cfg->qos_cfg.service_data_packet_size) < 0)
+            goto exit;
+        if (append_snprintf(&cmd_pos, &cmd_remain, "data_rate=%d ", cfg->qos_cfg.mean_data_rate) < 0)
+            goto exit;
+        if (append_snprintf(&cmd_pos, &cmd_remain, "srv_int=%d ", cfg->qos_cfg.max_service_interval) < 0)
+            goto exit;
+    }
+    if (cfg->transport_protocol == BWIFI_NAN_TRANSPORT_PROTO_TCP) {
+        if (append_snprintf(&cmd_pos, &cmd_remain, "tcp=%d ", cfg->transport_port) < 0)
+            goto exit;
+    }
+    if (cfg->transport_protocol == BWIFI_NAN_TRANSPORT_PROTO_UDP) {
+        if (append_snprintf(&cmd_pos, &cmd_remain, "udp=%d ", cfg->transport_port) < 0)
+            goto exit;
+    }
+
+    nan_cmd_dump(cmd_buf, strlen(cmd_buf));
+
+    if (wpa_agent_execute_cmd(NAN_VIF, res, &res_len, 1000, cmd_buf)) {
+        TRACE(0, "%s cmd execute error", __func__);
+        goto exit;
+    }
+
+    pos = strstr(res, "ndp_id=");
+    if (pos) {
+        pos += strlen("ndp_id=");
+        *ndp_id = atoi(pos);
+        TRACE(0, "%s ndp_id %d", __func__, *ndp_id);
+    }
+
+    free(cmd_buf);
+    free(res);
+    return 0;
+
+exit:
+    if (cmd_buf) {
+        free(cmd_buf);
+    }
+    if (res) {
+        free(res);
+    }
+    return -1;
+}
+
+int wifi_hal_nan_datapath_resp(struct bwifi_nan_datapath_resp_cfg *cfg)
+{
+    char *cmd_buf = NULL;
+    const size_t cmd_buf_size = 1024;
+    size_t cmd_remain = cmd_buf_size;
+    char *cmd_pos;
+
+    cmd_buf = malloc(cmd_buf_size);
+    if (cmd_buf == NULL) {
+        TRACE(0, "%s: Failed to malloc cmd buffer", __func__);
+        goto exit;
+    }
+    cmd_pos = cmd_buf;
+
+    if (append_snprintf(&cmd_pos, &cmd_remain, "NAN_DATAPATH_RESP ") < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "pid=%d ", cfg->peer_srv_ins_id) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "nmi=" MACSTR " ", MAC2STR(cfg->peer_nmi)) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "ins_id=%d ", cfg->ndp_ins_id) < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "resp_code=%d ", cfg->resp_code) < 0)
+        goto exit;
+    if (cfg->sec_cfg.security) {
+        if (cfg->sec_cfg.security & BWIFI_NDP_TKSA_SUPPORT) {
+            if (append_snprintf(&cmd_pos, &cmd_remain, "security=%d ", cfg->sec_cfg.tksa_csid) < 0)
+                goto exit;
+        }
+        if (cfg->sec_cfg.security & BWIFI_NDP_GTKSA_SUPPORT) {
+            if (append_snprintf(&cmd_pos, &cmd_remain, "gtksa=%d ", cfg->sec_cfg.gtksa_csid) < 0)
+                goto exit;
+        }
+        if (cfg->sec_cfg.security & BWIFI_NDP_IGTKSA_SUPPORT) {
+            if (append_snprintf(&cmd_pos, &cmd_remain, "igtksa=%d ", cfg->sec_cfg.igtksa_csid) < 0)
+                goto exit;
+        }
+        if (cfg->sec_cfg.security & BWIFI_NDP_BIGTKSA_SUPPORT) {
+            if (append_snprintf(&cmd_pos, &cmd_remain, "bigtksa=%d ", cfg->sec_cfg.bigtksa_csid) < 0)
+                goto exit;
+        }
+        if (cfg->key_info.key_type == BWIFI_NAN_SECURITY_KEY_INPUT_PMK) {
+            if (append_snprintf(&cmd_pos, &cmd_remain, "pmk=%p,%d ", cfg->key_info.key, cfg->key_info.key_len) < 0)
+                goto exit;
+        }
+        if (cfg->key_info.key_type == BWIFI_NAN_SECURITY_KEY_INPUT_PMKID) {
+            if (append_snprintf(&cmd_pos, &cmd_remain, "pmkid=%p,%d ", cfg->key_info.key, cfg->key_info.key_len) < 0)
+                goto exit;
+        }
+    }
+    if (append_snprintf(&cmd_pos, &cmd_remain, "qos=%d ", cfg->qos_required) < 0)
+        goto exit;
+    if (cfg->qos_required) {
+        if (append_snprintf(&cmd_pos, &cmd_remain, "tid=%d ", cfg->qos_cfg.tid) < 0)
+            goto exit;
+        if (append_snprintf(&cmd_pos, &cmd_remain, "pkg_size=%d ", cfg->qos_cfg.service_data_packet_size) < 0)
+            goto exit;
+        if (append_snprintf(&cmd_pos, &cmd_remain, "data_rate=%d ", cfg->qos_cfg.mean_data_rate) < 0)
+            goto exit;
+        if (append_snprintf(&cmd_pos, &cmd_remain, "srv_int=%d ", cfg->qos_cfg.max_service_interval) < 0)
+            goto exit;
+    }
+    if (cfg->transport_protocol == BWIFI_NAN_TRANSPORT_PROTO_TCP) {
+        if (append_snprintf(&cmd_pos, &cmd_remain, "tcp=%d ", cfg->transport_port) < 0)
+            goto exit;
+    }
+    if (cfg->transport_protocol == BWIFI_NAN_TRANSPORT_PROTO_UDP) {
+        if (append_snprintf(&cmd_pos, &cmd_remain, "udp=%d ", cfg->transport_port) < 0)
+            goto exit;
+    }
+
+    nan_cmd_dump(cmd_buf, strlen(cmd_buf));
+
+    if (wpa_agent_execute_cmd(NAN_VIF, NULL, NULL, 1000, cmd_buf)) {
+        TRACE(0, "%s cmd execute error", __func__);
+        goto exit;
+    }
+
+    free(cmd_buf);
+    return 0;
+
+exit:
+    if (cmd_buf) {
+        free(cmd_buf);
+    }
+    return -1;
+}
+
+int wifi_hal_nan_datapath_end(struct bwifi_nan_datapath_end_cfg *cfg)
+{
+    char *cmd_buf = NULL;
+    const size_t cmd_buf_size = 1024;
+    size_t cmd_remain = cmd_buf_size;
+    char *cmd_pos;
+
+    cmd_buf = malloc(cmd_buf_size);
+    if (cmd_buf == NULL) {
+        TRACE(0, "%s: Failed to malloc cmd buffer", __func__);
+        goto exit;
+    }
+    cmd_pos = cmd_buf;
+
+    if (append_snprintf(&cmd_pos, &cmd_remain, "NAN_DATAPATH_END ") < 0)
+        goto exit;
+    if (append_snprintf(&cmd_pos, &cmd_remain, "ins_id=%d ", cfg->ndp_ins_id) < 0)
+        goto exit;
+
+    nan_cmd_dump(cmd_buf, strlen(cmd_buf));
+
+    if (wpa_agent_execute_cmd(NAN_VIF, NULL, NULL, 1000, cmd_buf)) {
+        TRACE(0, "%s cmd execute error", __func__);
+        goto exit;
+    }
+
+    free(cmd_buf);
+    return 0;
+
+exit:
+    if (cmd_buf) {
+        free(cmd_buf);
+    }
+    return -1;
+}
+#endif /* __AWARE_MODE_SUPPORT__ */
 
 struct bwifi_hal_ops whops = {
     .add_network = wifi_hal_add_network,
     .modify_network = wifi_hal_modify_network,
-    .count_networks = wifi_hal_count_networks,
     .get_networks = wifi_hal_get_networks,
     .del_network = wifi_hal_del_network,
     .enable_network = wifi_hal_enable_network,
@@ -3676,12 +4990,16 @@ struct bwifi_hal_ops whops = {
     .abort_scan = wifi_hal_abort_scan,
     .get_scan_result = wifi_hal_get_scan_result,
     .flush_scan_result = wifi_hal_flush_scan_result,
+#ifdef WIFI_SCHED_SCAN
+    .set_sched_scan = wifi_hal_set_sched_scan,
+#endif /* WIFI_SCHED_SCAN */
     .start_connect = wifi_hal_connect,
     .wps_bss_find = wifi_hal_wps_bss_find,
     .wps_connect = wifi_hal_wps_connect,
     .disconnect = wifi_hal_disconnect,
     .get_current_ssid = wifi_hal_get_current_ssid,
     .get_current_bssid = wifi_hal_get_current_bssid,
+    .get_current_bss_capa = wifi_hal_get_current_bss_capa,
     .get_dev_mac = wifi_hal_get_dev_mac,
     .get_current_rate = wifi_hal_get_current_rate,
     .get_station_linkinfo = wifi_hal_get_station_linkinfo,
@@ -3730,6 +5048,7 @@ struct bwifi_hal_ops whops = {
     .coex_cmd = wifi_hal_coex_cmd,
 #endif
     .reset = wifi_hal_reset,
+    .mgmt_recv_cb_set = wifi_hal_mgmt_frame_recv_cb_set,
 #ifdef CSI_REPORT
     .csi_recv_cb_set = wifi_hal_csi_recv_cb_set,
     .csi_cap_req = wifi_hal_csi_cap_req,
@@ -3746,6 +5065,7 @@ struct bwifi_hal_ops whops = {
 #endif
     .ext_vendor_cmd = wifi_hal_ext_vendor_cmd,
     .trigger_send = wifi_hal_trigger_send,
+    .burst_tx_send = wifi_hal_burst_tx_send,
     .bcn_q_tx_done_cb_set = wifi_hal_bcn_q_tx_done_cb_set,
 #ifdef WIFI_SPURIOUS_FRAME_RECV_SUPPORT
     .spurious_frame_recv_cb_set = wifi_hal_spurious_frame_recv_cb_set,
@@ -3764,17 +5084,30 @@ struct bwifi_hal_ops whops = {
     .get_tp_dbg_stats = wifi_hal_get_tp_dbg_stats,
     .get_lp_dbg_info = wifi_hal_get_lp_dbg_info,
     .rate_stats_en = wifi_hal_enable_rate_stats,
-#ifdef WIFI_NAN_SUPPORT
+#ifdef __AWARE_MODE_SUPPORT__
     .nan_add_vif = wifi_hal_nan_add_vif,
+    .nan_del_vif = wifi_hal_nan_del_vif,
+    .nan_get_local_nmi = wifi_hal_nan_get_local_nmi,
+    .nan_storage_init = wifi_hal_nan_storage_init,
+    .nan_storage_deinit = wifi_hal_nan_storage_deinit,
+    .nan_storage_get = wifi_hal_nan_storage_get,
+    .nan_storage_set = wifi_hal_nan_storage_set,
+    .nan_get_paired_dev_count = wifi_hal_nan_get_paired_dev_count,
+    .nan_delete_all_paired_dev = wifi_hal_nan_delete_all_paired_dev,
     .nan_start = wifi_hal_nan_start,
     .nan_stop = wifi_hal_nan_stop,
-    .nan_get_local_nmi = wifi_hal_nan_get_local_nmi,
-    .nan_subscribe = wifi_hal_nan_subscribe,
-    .nan_subscribe_cancel = wifi_hal_nan_subscribe_cancel,
     .nan_publish = wifi_hal_nan_publish,
     .nan_publish_cancel = wifi_hal_nan_publish_cancel,
-    .nan_bootstrapping = wifi_hal_nan_bootstrapping,
-    .nan_pairing_setup = wifi_hal_nan_pairing_setup,
+    .nan_subscribe = wifi_hal_nan_subscribe,
+    .nan_subscribe_cancel = wifi_hal_nan_subscribe_cancel,
+    .nan_transmit = wifi_hal_nan_transmit,
+    .nan_update_publish = wifi_hal_nan_update_publish,
+    .nan_bootstrapping_req = wifi_hal_nan_bootstrapping_req,
+    .nan_bootstrapping_resp = wifi_hal_nan_bootstrapping_resp,
+    .nan_pairing_req = wifi_hal_nan_pairing_req,
+    .nan_pairing_resp = wifi_hal_nan_pairing_resp,
+    .nan_datapath_req = wifi_hal_nan_datapath_req,
+    .nan_datapath_resp = wifi_hal_nan_datapath_resp,
     .nan_datapath_end = wifi_hal_nan_datapath_end,
-#endif
+#endif /* __AWARE_MODE_SUPPORT__ */
 };

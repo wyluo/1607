@@ -36,26 +36,11 @@ extern "C" {
 
 #define WIFI_FIX_RATE_MIN_VALUE         (1<<16)
 
-#ifdef __P2P_MODE_SUPPORT__
-#define BWIFI_P2P_INIT "P2P_INIT"
-#define BWIFI_P2P_DEINIT "P2P_DEINIT"
-#endif
-
 #define CHANNEL_2G4_NUM_MAX              (14)
 #define CHANNEL_5G_NUM_MAX               (28)
 #define CHANNEL_6G_NUM_MAX               (60)
 
 #define ADHOC_MAX_FHSS_TX_CNT  3
-
-typedef enum {
-    WIFI_IF_STATION = 0,
-    WIFI_IF_SOFTAP,
-    WIFI_IF_P2P,
-#ifdef __STA_AUX_SUPPORT__
-    WIFI_IF_STA_AUX,    // Auxiliary station
-#endif
-    WIFI_IF_MAX,
-} BWIFI_INTF_TYPE_T;
 
 typedef enum {
     WIFI_IF_WORK_STATION = 0,
@@ -65,7 +50,7 @@ typedef enum {
 } BWIFI_INTF_WORK_TYPE_T;
 
 typedef enum bwifi_security_type {
-    BWIFI_SECURITY_UNSPEC,              /*!< unspecific mode */
+    BWIFI_SECURITY_UNSPEC = 0,          /*!< unspecific mode */
     BWIFI_SECURITY_NONE,                /*!< open access point */
     BWIFI_SECURITY_WEP40,               /*!< phrase conforms to WEP */
     BWIFI_SECURITY_WEP104,              /*!< phrase conforms to WEP EXTENDED */
@@ -144,18 +129,10 @@ struct bwifi_bss_info {
     size_t ie_length;
 };
 
-struct bwifi_ap_info {
-    uint8_t ssid[SSID_MAX_LEN];
-    uint8_t ssid_len;
-    uint8_t channel;
-    uint8_t bandwidth;
-    uint8_t hidden;
-    BWIFI_SEC_TYPE_T security;
-    char passwd[64];
-    uint16_t bcn_int;
-    uint8_t dtim;
-    uint8_t adhoc_flags;
-    bool is_6ghz;
+struct bwifi_bss_capa {
+    uint8_t bssid[ETH_ALEN];         /*!< BSSID of the connected AP/GO */
+    BWIFI_SEC_TYPE_T sec_type;       /*!< Security type of the connected AP/GO */
+    uint8_t wifi_proto;              /*!< BSS supported protocol version, @ref enum ENUM_WIFI_PROTOCOL */
 };
 
 struct bwifi_ssid {
@@ -164,8 +141,8 @@ struct bwifi_ssid {
     uint8_t ssid_len;
 };
 
-/* Scan configuration data transmitted via IPC (SDIO/RPMSG). */
-struct bwifi_cfg_scan {
+/* Scan IPC message, serialized flat structure (no pointers) transmitted via IPC (SDIO/RPMSG). */
+struct bwifi_scan_msg {
     uint8_t ssid[SSID_MAX_LEN];
     uint8_t ssid_len;
     uint8_t channels[CHANNEL_2G4_NUM_MAX + CHANNEL_5G_NUM_MAX + 1];
@@ -202,6 +179,20 @@ struct bwifi_scan_config {
     uint32_t duration_ms;
 };
 
+/* Max size of the sched scan plans string, including the NUL terminator. */
+#define BWIFI_SCHED_SCAN_PLANS_STRING_MAX_SIZE   64
+
+/* Sched scan request */
+struct bwifi_sched_scan_req {
+    bool start;                                          /* False - stop, True - start */
+    char plans[BWIFI_SCHED_SCAN_PLANS_STRING_MAX_SIZE];  /* Plans string. Only valid when @start is true */
+};
+
+struct bwifi_connect_config_extra {
+    uint8_t mfp;                    /* @ref BWIFI_MFP_OPTION_T enum */
+    uint8_t sec_type;               /* @ref BWIFI_SEC_TYPE_T */
+};
+
 struct bwifi_network_config {
     uint8_t ssid[SSID_MAX_LEN];
     uint8_t ssid_len;
@@ -235,11 +226,38 @@ struct bwifi_network_info {
     int disabled;
 };
 
+struct bwifi_quick_connect_config {
+    struct bwifi_network_config config;
+    uint8_t channel;
+    uint32_t ip[3]; /* struct ip_info ip */
+};
+
 struct bwifi_p2p_connect_config {
     struct bwifi_network_config config;
     /* The channel which is scanned in priority
      * If P2P GO is not found, then scan all channels */
     uint8_t channel;
+    bool is_6ghz;
+};
+
+struct bwifi_ap_info {
+    uint8_t ssid[SSID_MAX_LEN];
+    uint8_t ssid_len;
+    uint8_t channel;
+    uint8_t bandwidth;
+    uint8_t hidden;
+    BWIFI_SEC_TYPE_T security;
+    char passwd[64];
+    uint16_t bcn_int;
+    uint8_t dtim;
+    uint8_t adhoc_flags;
+    bool is_6ghz;
+};
+
+struct bwifi_softap_config_extra {
+    uint16_t bcn_int;
+    uint8_t dtim;
+    uint8_t adhoc_flags;
     bool is_6ghz;
 };
 
@@ -511,7 +529,6 @@ enum EXT_VENDOR_CMD {
     GET_NET_IF,
     SET_WIFI_EXT_CUSTOM_IE,
     DEL_WIFI_EXT_CUSTOM_IE,
-    REG_WIFI_MAC_MGMT_FRAME_RX_CB,
     SET_TDD_STAION_P2P_DUR,
     SET_LMAC_LOG_LEVEL,
     SET_LMAC_LOG_MODE,
@@ -556,11 +573,18 @@ enum EXT_VENDOR_CMD {
     SET_FREQ_SHIFT,
     NOA_ADVANCED_PS,
     SET_PHY_MISC_CONFIG,
+    SET_MAC_MISC_CONFIG,
     READ_FW_MEM,
     WRITE_FW_MEM,
     GET_FW_SYS_STATS,
     DUMP_COEX_WIN_STATS,
     TWS_AUDIO_SWITCH,
+    UPDATE_AGC_BIN,
+    GET_LAST_BSS_INFO,
+    GET_FW_HANG_INFO,
+    SET_WAKEUP_REPORT,
+    GET_CHAN_SURVEY,
+    ADD_BA,
 };
 
 struct ext_vendor_cmd_info_hdr {
@@ -572,16 +596,37 @@ struct ext_vendor_cmd_info_hdr {
     uint32_t val;
 };
 
+enum phy_misc_config_ops {
+    PHY_STF_12US,
+    PHY_PREAMBLE_GAIN,
+    PHY_PRECOMP_GAIN_FLATNESS_OFF,
+    PHY_DUAL_ANTE,
+    PHY_PEAK_SEARCH_NDL,
+    PHY_LDPC_DEC_MAX_RUN_COUNT,
+    PHY_LDPC_DEC_END_RUN_COUNT,
+    PHY_LDPC_DEC_NO_MITE,
+    PHY_UPDATE_AGC,
+    PHY_BYPASS_CCA,
+};
+
+/**
+ * mac_misc_config_ops - Sub-command types for SET_MAC_MISC_CONFIG
+ *
+ * MAC_BCN_TXQ_ENABLE: enable/disable beacon tx queue (host side only,
+ *                     not notified to FW)
+ * MAC_TX_LFT:         set the tx lifetime (tx_lft) value, forwarded to FW
+ *                     via CUSTOM_ID_MAC_MISC_CONFIG
+ */
+enum mac_misc_config_ops {
+    MAC_BCN_TXQ_ENABLE,
+    MAC_TX_LFT,
+};
+
 struct set_wifi_ext_custom_ie {
     struct ext_vendor_cmd_info_hdr hdr;
     uint16_t trans_type;
     uint8_t ie_info_len;
     uint8_t ie_info[];
-};
-
-struct reg_wifi_mgmt_frame_rx_cb {
-    struct ext_vendor_cmd_info_hdr hdr;
-    void *rx_cb;
 };
 
 struct get_net_if {
@@ -744,6 +789,8 @@ struct set_key_cfg {
 #ifdef __WIFI_RM_EXTEND__
 enum radio_measure_type {
     RADIO_MEASURE_CCA_BUSY_DETECT = 0,
+    RADIO_MEASURE_AFH_2G4 = 1,
+    RADIO_MEASURE_AFH_5G = 2,
     RADIO_MEASURE_MAX,
 };
 
@@ -758,6 +805,14 @@ enum cca_detect_flag
     FAST_FREQ_SWITCH_ENABLE = (1<<2),
 };
 
+/*
+ * Max number of channels supported by the 5GHz band
+ * [36,  40,  44,  48,  52,  56,  60,  64, 100, 104, 108, 112, 116, 120,
+ *  124, 128, 132, 136, 140, 144, 149, 153, 157, 161, 165, 169, 173, 177]
+ */
+#define AFH_MAX_CHANNELS           28
+#define AFH_MAX_5G_CHAN_IDX_MASK   ((1ULL << (AFH_MAX_CHANNELS)) - 1)
+#define AFH_MAX_2G4_CHAN_IDX_MASK  0x1FFF
 struct radio_measure_param {
     enum radio_measure_type rm_type;
     union {
@@ -769,6 +824,21 @@ struct radio_measure_param {
             uint8_t  flags;
             bool     is_6ghz;
         } cca_busy_detect;
+#ifdef __WIFI_RM_EXTEND_AFH__
+        struct {
+            uint64_t start_tsf;
+            uint32_t detect_time;
+            uint32_t selected_channel;  /* Target filter channel selected by the user */
+            uint8_t diff_th;            /* Threshold of RSSI max-min difference in data preprocess */
+            uint8_t max_acp;            /* Difference between channel RSSI and maximum RSSI in data preprocess */
+            uint8_t beta;               /* Used to smooth the calculation of interference distribution */
+            uint8_t target_ch_num;      /* Number of non-overlapp channels desired by the user for selecting */
+            uint8_t mode;
+            uint8_t detect_counter;
+            uint8_t user_process_result;
+            uint32_t detect_interval;
+        } afh_detect;
+#endif
     };
 };
 
@@ -792,6 +862,14 @@ struct radio_measure_result
             uint32_t detect_start_tsf;
             uint32_t detect_end_tsf;
         } cca_busy_ind;
+#ifdef __WIFI_RM_EXTEND_AFH__
+        struct {
+            uint8_t ch_count;
+            uint16_t ch_list[AFH_MAX_CHANNELS];
+            int32_t avg_rssi[AFH_MAX_CHANNELS];
+            int16_t smooth_rssi[AFH_MAX_CHANNELS];
+        } afh_channel_ind;
+#endif
     };
 };
 #endif /* __WIFI_RM_EXTEND__ */
@@ -1098,6 +1176,16 @@ enum bwifi_mon_frame_type {
     BWIFI_MON_FRAME_MAX,
 };
 
+#ifdef WIFI_NETBUF_PREALLOC
+/* RX buffer location information
+   This structure is consistent with rwnx_rxbuf_loc_info structure */
+struct bwifi_rxbuf_loc_info {
+    uint32_t free_cnt;  /* The count of free buffer */
+    uint32_t fw_cnt;    /* The count of buffer in FW */
+    uint32_t tcpip_cnt; /* The count of buffer in TCPIP */
+};
+#endif
+
 struct bwifi_mon_frame_stats {
     uint32_t succ_cnt;
     uint32_t fail_cnt;
@@ -1110,6 +1198,9 @@ struct bwifi_tp_dbg_stats {
     struct bwifi_latency rx_proc_latency; /* latency statistics for rx process */
     struct bwifi_latency irq_latency;     /* latency statistics for rwnx irq task irq process */
     uint32_t rxbuf_unavail;               /* count of rxbuf being unavailable */
+#ifdef WIFI_NETBUF_PREALLOC
+    struct bwifi_rxbuf_loc_info rxbuf_loc_info; /* Rx buffer location information */
+#endif
     struct bwifi_mon_frame_stats mon_frame[BWIFI_MON_FRAME_MAX]; /* monitor frame sending status */
 };
 
@@ -1152,6 +1243,38 @@ struct bwifi_lp_dbg_info {
     struct bwifi_fw_bcn_stats bcn_stats;
 };
 
+/* Upper bound of survey entries per request; must be >= 42 (2.4G 14 + 5G 28).
+ * Over-limit @max_cnt: sender (`bwifi_get_chan_survey`) rejects, receiver clamps. */
+#define BWIFI_SURVEY_MAX_CNT  (42)
+/* Peer constants (BES_SURVEY_MAX_CNT, BES_IWPRIV_SURVEY_MAX_CNT) are also 42;
+ * they live in other repos and cannot be #included here. Keep them in sync. */
+
+/* Channel survey for one channel, packed into a single uint32_t bitfield so the
+ * vendor payload fits the normal rpmsg buffer. When crossing cores both sides
+ * must use the same bit layout. Only fully-validated channels (active+busy both
+ * available) are reported; the 12-bit ms fields saturate at 4095, so consumers
+ * should tolerate busy == active == 4095.
+ */
+struct bwifi_chan_survey_info {
+    uint32_t channel           : 8;
+    uint32_t chan_time_ms      : 12;
+    uint32_t chan_time_busy_ms : 12;
+};
+
+/* Channel survey vendor payload (cmd_id = GET_CHAN_SURVEY | GET_INFO).  Driver fills
+ * at most @max_cnt entries and reports the actual count via @out_cnt.  The
+ * receiving side must not trust @max_cnt: validate hdr->cmd_len (sizes exclude
+ * the ext_vendor_cmd_info_hdr) before filling survey[], or a cross-core overrun
+ * is possible. sizeof()/offsetof() on the trailing flexible array are equivalent,
+ * which is why it must not be nested in another struct.
+ */
+struct bwifi_chan_survey_req {
+    struct ext_vendor_cmd_info_hdr hdr;
+    int32_t max_cnt;                    /* in:  capacity of survey[] (entries) */
+    int32_t out_cnt;                    /* out: actual entries filled */
+    struct bwifi_chan_survey_info survey[];  /* @max_cnt entries, caller-allocated */
+};
+
 struct get_fw_sys_stats {
     struct ext_vendor_cmd_info_hdr hdr;
     struct bwifi_fw_sys_stats stats;
@@ -1180,7 +1303,7 @@ struct ackinfo_req {
 };
 #endif
 
-#if WIFI_NAN_SUPPORT
+#ifdef WIFI_NAN_SUPPORT
 #define BIT_MAP_MAX_BYTES 64
 enum {
     NAN_ENABLE,
@@ -1295,12 +1418,185 @@ struct wifi_nan_req {
     struct ext_vendor_cmd_info_hdr hdr;
     struct nan_opt opt;
 };
+
+#include "wifi_nan/bwifi_nan_types.h"
 #endif
 
-struct bwifi_frame_info {
-    uint8_t     frame_is_ok;
-    int8_t      wifi_strength;
-    uint16_t    rx_channel;
+#ifdef WIFI_BIGDATA_COLLECT
+struct bwifi_bss_bigdata {
+    uint8_t  oui[3];                 /* Remote device address OUI (3 bytes) */
+    uint8_t  roam_cnt;               /* Roaming count before disconnect */
+    uint8_t  akm;                    /* AKM roaming method (0=None..5=SAE-FT) */
+    uint8_t  wifi_proto;             /* 802.11 mode (0=11b..6=11be) */
+    uint8_t  antenna;                /* Antenna mode (0=SISO..6=16x16) */
+    uint8_t  mu_mimo;                /* MU-MIMO support (0 or 1) */
+    uint8_t  kvr_mode;               /* 11K/V/R bitmask (bit0=11K, bit1=11V, bit2=11R) */
+    uint8_t  passpoint;              /* PassPoint version (0=None, 1=v1.0, 2=v2.0) */
+    uint8_t  country[3];             /* Country code (2 ASCII letters + NUL) parsed from beacon Country IE */
+    uint32_t kvie;                   /* KVIE bitmask */
+    uint8_t  channel;                /* Channel number */
+    uint8_t  bw;                     /* Bandwidth in MHz */
+    int8_t   rssi;                   /* RSSI in dBm */
+    int8_t   snr;                    /* SNR in dB */
+    int8_t   noise;                  /* Noise level in dBm */
+    uint32_t data_rate;              /* Wi-Fi data rate in Mbps */
+};
+
+struct get_last_bss_info_req {
+    struct ext_vendor_cmd_info_hdr hdr;
+    struct bwifi_bss_bigdata info;
+};
+#endif
+
+/* ===========================================================================
+ * Wi-Fi FW hang diagnostics data structures
+ * ===========================================================================
+ *
+ * These types mirror the rwnx-side hang context (rwnx_hang.h) and are used to
+ * carry a captured FW hang/crash snapshot up to the host via the
+ * bwifi_get_fw_hang_info().
+ * ===========================================================================
+ */
+#ifdef WIFI_DIAG
+/* Hang type flags indicating the cause of a WiFi hang event.
+ * CMD_TIMEOUT may be set together with one crash flag when a timeout is followed by a fault.
+ */
+#define WIFI_FW_CMD_TIMEOUT      (1 << 0)
+#define WIFI_FW_ASSERT           (1 << 1)
+#define WIFI_FW_FAULT            (1 << 2)
+#define WIFI_FW_MEM_LEAK         (1 << 3)
+
+#define WIFI_FW_VER_INFO_MAX     12
+#define WIFI_FW_FAULT_REG_NUM    32
+#define WIFI_FW_BACKTRACE_NUM    20
+#define WIFI_FW_MEM_RECORD_NUM   32
+#define WIFI_FW_CTXT_RECORD_NUM  10
+
+/* Memory allocation record kept by the FW for memory leak diagnosis */
+struct wifi_fw_mem_record {
+    uint64_t time;
+    uint32_t size;
+    uint32_t caller;
+    uint32_t addr;
+    uint16_t msg_id;
+};
+
+/* FW memory leak information */
+struct wifi_fw_mem_leak_info {
+    uint32_t total_malloc_size;
+    uint16_t free_record_num;
+    uint16_t used_record_num;
+    struct wifi_fw_mem_record last_alloc_req;
+    struct wifi_fw_mem_record alloc_record[WIFI_FW_MEM_RECORD_NUM];
+};
+
+/* FW exception/fault register dump */
+struct wifi_fw_exception_info {
+    uint32_t ID;
+    uint32_t CPU_ID;
+    uint32_t REGS;
+    uint32_t MSP;
+    uint32_t PSP;
+    uint8_t  PRIMASK;
+    uint8_t  FAULTMASK;
+    uint8_t  BASEPRI;
+    uint8_t  CONTROL;
+    uint32_t ICSR;
+    uint32_t AIRCR;
+    uint32_t SCR;
+    uint32_t CCR;
+    uint32_t SHCSR;
+    uint32_t CFSR;
+    uint32_t HFSR;
+    uint32_t AFSR;
+    uint32_t DFSR;
+    uint32_t MMFAR;
+    uint32_t BFAR;
+    uint32_t MSPLIM;
+    uint32_t PSPLIM;
+};
+
+/* FW assert information */
+struct wifi_fw_assert_info {
+    uint32_t ID;
+    uint32_t CPU_ID;
+    const char *FILE;
+    const char *FUNC;
+    uint32_t LINE;
+    const char *FMT;
+    uint32_t R[15];
+#ifndef __ARM_ARCH_ISA_ARM
+    uint32_t MSP;
+    uint32_t PSP;
+    uint32_t CONTROL;
+#ifdef __ARM_ARCH_8M_MAIN__
+    uint32_t MSPLIM;
+    uint32_t PSPLIM;
+#endif
+#endif
+};
+
+/* FW command timeout context saved per timeout occurrence */
+struct wifi_fw_ctxt_info {
+    /* FW PC register value */
+    uint32_t pc;
+    /* FW LR register value */
+    uint32_t lr;
+    /* FW SP register value */
+    uint32_t sp;
+};
+
+#ifdef WIFI_COMPRESS_TRACE_SUPPORT
+/* Crash payload union.
+ * The active member is selected by hang_type: assert / exception / mem_leak.
+ * Mirrors union rwnx_fw_crash_info in rwnx_hang.h.
+ */
+union wifi_fw_crash_info {
+    struct {
+        struct wifi_fw_assert_info info;
+        uint32_t backtrace[WIFI_FW_BACKTRACE_NUM];
+    } assert;
+    struct {
+        struct wifi_fw_exception_info info;
+        uint32_t regs[WIFI_FW_FAULT_REG_NUM];
+        uint32_t backtrace[WIFI_FW_BACKTRACE_NUM];
+    } exception;
+    struct wifi_fw_mem_leak_info mem_leak;
+};
+#endif
+
+/**
+ * WiFi hang information
+ *
+ * Information about a Wi-Fi hang event collected from the FW.
+ * The content of the union is selected by hang_type:
+ *   - WIFI_FW_ASSERT:      assert
+ *   - WIFI_FW_FAULT:       exception
+ *   - WIFI_FW_MEM_LEAK:    mem_leak
+ */
+struct bwifi_fw_hang_info {
+    char fw_ver[WIFI_FW_VER_INFO_MAX];
+    uint32_t hang_type;
+    struct wifi_fw_ctxt_info fw_ctxt[WIFI_FW_CTXT_RECORD_NUM];
+#ifdef WIFI_COMPRESS_TRACE_SUPPORT
+    union wifi_fw_crash_info lmac_crash;
+#endif
+};
+
+struct wifi_fw_info_req {
+    struct ext_vendor_cmd_info_hdr hdr;
+    struct bwifi_fw_hang_info info;
+};
+#endif
+
+struct set_add_ba_req {
+    struct ext_vendor_cmd_info_hdr hdr;
+    /* VIF type, @ref BWIFI_INTF_TYPE_T (WIFI_IF_STATION/WIFI_IF_SOFTAP/...) */
+    int vif_type;
+    /* Peer station MAC address */
+    uint8_t mac_addr[ETH_ALEN];
+    /* TID for which the BA agreement is added */
+    uint8_t tid;
 };
 
 struct bwifi_rx_info {
@@ -1312,7 +1608,11 @@ struct bwifi_rx_info {
     uint32_t tsf_low;
     uint32_t tsf_high;
     uint16_t length;
+    uint16_t seq;
+    uint8_t  tid;
+    uint8_t  reserved;
     uint8_t  mac_src[ETH_ALEN];
+    int32_t  tsf_diff;
 };
 
 struct bwifi_tx_done_info{
@@ -1338,6 +1638,37 @@ struct bwifi_beacon_pre_finish_req
     uint8_t reserved;
     uint32_t pretbtt_margin;
 };
+
+/* Wi-Fi management frame subtypes for subscription by user layer.
+ * The value comes from the subtype field of the frame control field defined
+ * for a 802.11 management frame.
+ *
+ * Wrap enum values with BIT() on subscription, multiple types can be OR-ed.
+ * e.g. BIT(WIFI_MGMT_STYPE_BEACON) | BIT(WIFI_MGMT_STYPE_ACTION). Use 0xFFFF
+ * to subscribe all frame types. */
+enum wifi_mgmt_stype {
+    WIFI_MGMT_STYPE_ASSOCREQ = 0,
+    WIFI_MGMT_STYPE_ASSOCRSP = 1,
+    WIFI_MGMT_STYPE_REASSOCREQ = 2,
+    WIFI_MGMT_STYPE_REASSOCRSP = 3,
+    WIFI_MGMT_STYPE_PROBEREQ = 4,
+    WIFI_MGMT_STYPE_PROBERSP = 5,
+    WIFI_MGMT_STYPE_BEACON = 8,
+    WIFI_MGMT_STYPE_ATIM = 9,
+    WIFI_MGMT_STYPE_DISASSOC = 10,
+    WIFI_MGMT_STYPE_AUTH = 11,
+    WIFI_MGMT_STYPE_DEAUTH = 12,
+    WIFI_MGMT_STYPE_ACTION = 13,
+};
+
+/**
+  * wifi management frame recv handler.
+  *
+  * @frame: wifi management frame include mac header.
+  * @length: the length of wifi management frame.
+  * @param: custom param.
+  */
+typedef void (*wifi_mgmt_recv_handler)(uint8_t *frame, int length, void *param);
 
 /**
   * The Wi-Fi tcpip input handler.
@@ -1434,15 +1765,6 @@ typedef void (*wifi_rm_result_recv_handler)(struct radio_measure_result *param);
  */
 typedef void (*wifi_mac_bcn_q_tx_done_handler)(struct bwifi_tx_done_info *param);
 
-/**
-  * wifi frame recv handler.
-  *
-  * @frame: wifi frame include mac header.
-  * @length: the length of wifi frame.
-  * @param: custom param
-  */
-typedef void (*wifi_frame_recv_handler)(uint8_t *frame, int length, void *param);
-
 #ifdef WIFI_TX_DATA_FRAME_RATE_CTRL
 /**
   * wifi tx data frame ack handler.
@@ -1491,18 +1813,11 @@ struct bwifi_hal_ops {
     int (*modify_network)(uint8_t iftype, struct bwifi_config_item *item);
 
     /**
-     * count_networks - get the number of network configs saved in wifi stack
-     * @iftype: Type of interface @ref BWIFI_INTF_TYPE_T
-     *
-     * Returns: the number of network configs
-     */
-    int (*count_networks)(uint8_t iftype);
-
-    /**
      * get_networks - get network configs from wifi stack
      * @iftype: Type of interface @ref BWIFI_INTF_TYPE_T
      * @network: bwifi_network_info array to store the fetched configs
-     * @count: max items to fetch
+     * @count: Maximum items to fetch, set to 0 for getting
+     *         the number of network configs saved in wifi stack.
      *
      * Returns: the number of fetched networks on success, negative on failure
      */
@@ -1577,6 +1892,22 @@ struct bwifi_hal_ops {
      */
     int (*flush_scan_result)(uint8_t iftype);
 
+#ifdef WIFI_SCHED_SCAN
+    /**
+     * set_sched_scan - set sched scan plans and start or stop PNO
+     * @iftype: Type of interface @ref BWIFI_INTF_TYPE_T
+     * @start: False - stop, True - start
+     * @plans: NUL-terminated plans string "<interval>[:<iterations>] ..."
+     *         (in seconds, the last plan loops forever), at most
+     *         BWIFI_SCHED_SCAN_PLANS_STRING_MAX_SIZE - 1 characters.
+     *         Must be non-empty when @start is true, ignored when
+     *         @start is false.
+     *
+     * Returns: 0 - success, other - failure
+     */
+    int (*set_sched_scan)(uint8_t iftype, bool start, const char *plans);
+#endif /* WIFI_SCHED_SCAN */
+
     /**
      * connect - start to connect
      * @iftype: Type of interface @ref BWIFI_INTF_TYPE_T
@@ -1628,6 +1959,16 @@ struct bwifi_hal_ops {
      * Returns: 0 - success, other - failure
      */
     int (*get_current_bssid)(uint8_t iftype, uint8_t *bssid);
+
+    /**
+     * get_current_bss_capa - get the capability of the BSS currently connected
+     *                        by the given interface
+     * @iftype: Type of interface @ref BWIFI_INTF_TYPE_T
+     * @capa: Pointer to the structure containing the retrieved capability
+     *
+     * Returns: 0 - success, other - failure
+     */
+    int (*get_current_bss_capa)(uint8_t iftype, struct bwifi_bss_capa *capa);
 
     /**
      * get_dev_mac - get device address of specific interface
@@ -1871,7 +2212,7 @@ struct bwifi_hal_ops {
     int (*set_wpa_log_level)(char *level);
 
     /**
-     * set_probe_req_filter - set driver to recive probe request frame or not
+     * set_probe_req_filter - set driver to receive probe request frame or not
      * @enable: filter switch, 0 - close filter to rx probe request frame, other - opposite
      *
      * Returns: 0 - success, other - failure
@@ -2017,13 +2358,22 @@ struct bwifi_hal_ops {
      * @param: param for coex command
      * Returns: 0 - success, other - failure
      */
-    int (*coex_cmd)(struct coex_cmd_param param);
+    int (*coex_cmd)(struct coex_cmd_param *param);
 
     /**
      * reset - wifi subsystem reset
      * Returns: 0 - success, other - failure
      */
     int (*reset)(void);
+
+    /**
+     * mgmt_recv_cb_set - set callback to handle mgmt frame
+     * @hdl: call back func pointer
+     * @subscribe_types: bitmask of mgmt frame subtypes to subscribe, @ref wifi_mgmt_stype
+     *                   for definitions of specific frame types
+     * Returns: 0 - success, other - failure
+     */
+    int (*mgmt_recv_cb_set)(wifi_mgmt_recv_handler hdl, uint16_t subscribe_types);
 
     /**
      * data_recv_cb_set - set callback to handle ethernet frame
@@ -2110,7 +2460,7 @@ struct bwifi_hal_ops {
 
 #ifdef __P2P_MODE_SUPPORT__
     /**
-     * p2p_cmd - send string command to wifi p2p subsystem
+     * p2p_cmd - send string command to wifi P2P subsystem
      * @cmd_buf: command string ended with '\0'
      * @cmd_len: the sizeof(cmd_buf) '\0'
      * @rsp_buf: response string ended with '\0'
@@ -2120,8 +2470,8 @@ struct bwifi_hal_ops {
     int (*p2p_cmd)(uint8_t *cmd_buf, uint8_t cmd_len, char *rsp_buf, int *rsp_size);
 
     /**
-     * p2p_cmd - send string command to wifi p2p subsystem
-     * @p2p_config： P2P connection parameters
+     * p2p_persistent_connect - start P2P persistent connection
+     * @p2p_config: P2P connection parameters
      * Returns: 0 - success, other - failure
      */
     int (*p2p_persistent_connect)(struct bwifi_p2p_connect_config *p2p_config);
@@ -2156,6 +2506,15 @@ struct bwifi_hal_ops {
      * Returns: 0 - success, other - failure
      */
     int (*trigger_send)(uint8_t vif_idx, uint32_t bcn_addr, uint16_t bcn_len, uint16_t tim_oft);
+
+    /**
+     * burst_tx_send - send a burst-tx list to the wifi subsystem
+     * @list: qlist of net buffers (net_buf_tx_t) to send, payload starts with a
+     *        struct burst_tx_info followed by the frame payload
+     * @timestamp: expected transmit time stamp forwarded to the firmware
+     * Returns: 0 - success, other - failure
+     */
+    int (*burst_tx_send)(void *list, u64 timestamp);
 
     /**
      * bcn_q_tx_done_cb_set - set callback to handle bcn q tx done
@@ -2210,18 +2569,31 @@ struct bwifi_hal_ops {
     int (*tx_pktloss_cb_set)(wifi_tx_pktloss_info_handler hdl);
 #endif
 
-#ifdef WIFI_NAN_SUPPORT
+#ifdef __AWARE_MODE_SUPPORT__
     int (*nan_add_vif)(void);
+    int (*nan_del_vif)(void);
+    int (*nan_get_local_nmi)(uint8_t *nmi);
+    int (*nan_storage_init)(uint32_t image_size);
+    int (*nan_storage_deinit)(void);
+    int (*nan_storage_get)(uint8_t *buf, uint32_t *len);
+    int (*nan_storage_set)(const uint8_t *buf, uint32_t len);
+    int (*nan_get_paired_dev_count)(uint32_t *count);
+    int (*nan_delete_all_paired_dev)(void);
     int (*nan_start)(void);
     int (*nan_stop)(void);
-    int (*nan_get_local_nmi)(uint8_t *nmi);
-    int (*nan_subscribe)(int *sub_id);
-    int (*nan_subscribe_cancel)(int sub_id);
-    int (*nan_publish)(int *pub_id);
+    int (*nan_publish)(struct bwifi_nan_publish_cfg *cfg, int *pub_id);
     int (*nan_publish_cancel)(int pub_id);
-    int (*nan_bootstrapping)(uint8_t *addr, int sub_id, int pub_id);
-    int (*nan_pairing_setup)(uint8_t *addr, int sub_id, int pub_id, char *pwd);
-    int (*nan_datapath_end)(uint8_t *initiator_ndi, uint8_t reason, uint8_t ndp_id);
+    int (*nan_subscribe)(struct bwifi_nan_subscribe_cfg *cfg, int *sub_id);
+    int (*nan_subscribe_cancel)(int sub_id);
+    int (*nan_transmit)(struct bwifi_nan_transmit_cfg *cfg);
+    int (*nan_update_publish)(struct bwifi_nan_update_publish_cfg *cfg);
+    int (*nan_bootstrapping_req)(struct bwifi_nan_bootstrapping_req_cfg *cfg, int *bp_id);
+    int (*nan_bootstrapping_resp)(struct bwifi_nan_bootstrapping_resp_cfg *cfg);
+    int (*nan_pairing_req)(struct bwifi_nan_pairing_req_cfg *cfg, int *pairing_id);
+    int (*nan_pairing_resp)(struct bwifi_nan_pairing_resp_cfg *cfg);
+    int (*nan_datapath_req)(struct bwifi_nan_datapath_req_cfg *cfg, int *ndp_id);
+    int (*nan_datapath_resp)(struct bwifi_nan_datapath_resp_cfg *cfg);
+    int (*nan_datapath_end)(struct bwifi_nan_datapath_end_cfg *cfg);
 #endif
 };
 

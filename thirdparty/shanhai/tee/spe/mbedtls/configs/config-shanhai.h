@@ -1,0 +1,113 @@
+/*
+ * Minimal configuration for TLS 1.1 (RFC 4346), implementing only the
+ * required ciphersuite: MBEDTLS_TLS_RSA_WITH_3DES_EDE_CBC_SHA
+ *
+ * See README.txt for usage instructions.
+ */
+
+#ifndef _MBEDTLS_CONFIG_AES_H_
+#define _MBEDTLS_CONFIG_AES_H_
+
+/* System support */
+#define MBEDTLS_HAVE_ASM
+//#define MBEDTLS_HAVE_TIME
+
+/* mbed feature support */
+#define MBEDTLS_CIPHER_MODE_CBC
+#define MBEDTLS_CIPHER_MODE_ECB
+#define MBEDTLS_CIPHER_MODE_CTR
+#define MBEDTLS_CIPHER_MODE_CFB
+#define MBEDTLS_CIPHER_MODE_OFB
+#define MBEDTLS_NO_PLATFORM_ENTROPY
+
+/* mbed modules */
+#define MBEDTLS_AES_C
+#define MBEDTLS_CIPHER_C
+#define MBEDTLS_AES_ROM_TABLES
+#define MBEDTLS_CIPHER_PADDING_PKCS7
+#define MBEDTLS_CIPHER_MODE_WITH_PADDING
+
+#define MBEDTLS_BIGNUM_C
+#define MBEDTLS_SM4_C
+#define MBEDTLS_PLATFORM_C
+//#define MBEDTLS_DEBUG_C
+//#define MBEDTLS_PLATFORM_PRINTF_MACRO
+//#define MBEDTLS_PLATFORM_MEMORY
+//#define MBEDTLS_MEMORY_BUFFER_ALLOC_C
+//#define MBEDTLS_PLATFORM_EXIT_ALT
+//#define MBEDTLS_NO_DEFAULT_ENTROPY_SOURCES
+
+//sha test
+#define MBEDTLS_SM3_C
+#define MBEDTLS_MD_C
+#define MBEDTLS_MD2_C
+#define MBEDTLS_MD4_C
+#define MBEDTLS_MD5_C
+#define MBEDTLS_SHA1_C
+#define MBEDTLS_SHA224_C
+#define MBEDTLS_SHA256_C
+#define MBEDTLS_SHA384_C
+#define MBEDTLS_SHA512_C
+#define MBEDTLS_RIPEMD160_C
+
+//trng test
+#define MBEDTLS_CTR_DRBG_C
+#define MBEDTLS_ENTROPY_C
+#define MBEDTLS_ENTROPY_FORCE_SHA256
+#define MBEDTLS_ENTROPY_HARDWARE_ALT
+
+//rsa test
+#define MBEDTLS_GENPRIME
+#define MBEDTLS_OID_C
+#define MBEDTLS_RSA_C
+#define MBEDTLS_PKCS1_V15
+#define MBEDTLS_PKCS1_V21
+//#define MBEDTLS_ASN1_PARSE_C
+//#define MBEDTLS_PK_C
+//#define MBEDTLS_PK_PARSE_C
+//#define MBEDTLS_PK_WRITE_C
+//#define MBEDTLS_HMAC_DRBG_C
+
+#define MBEDTLS_GCM_C
+#define MBEDTLS_CCM_C
+#define MBEDTLS_AES_ALT
+#define MBEDTLS_CCM_ALT
+#define MBEDTLS_CMAC_ALT
+#define MBEDTLS_GCM_ALT
+//#define MBEDTLS_ARC4_ALT
+//#define MBEDTLS_BLOWFISH_ALT
+//#define MBEDTLS_CAMELLIA_ALT
+//#define MBEDTLS_DES_ALT
+//#define MBEDTLS_DHM_ALT
+//#define MBEDTLS_ECJPAKE_ALT
+//#define MBEDTLS_MD2_ALT
+//#define MBEDTLS_MD4_ALT
+//#define MBEDTLS_MD5_ALT
+//#define MBEDTLS_RIPEMD160_ALT
+//#define MBEDTLS_RSA_ALT
+#define MBEDTLS_SHA1_ALT
+#define MBEDTLS_SHA256_ALT
+#define MBEDTLS_SHA512_ALT
+//#define MBEDTLS_XTEA_ALT
+
+//ecdh,ecdsa
+#define MBEDTLS_ECDH_C
+#define MBEDTLS_ECP_C
+#define MBEDTLS_ECDSA_C
+#define MBEDTLS_ASN1_WRITE_C
+#define MBEDTLS_ASN1_PARSE_C
+#define MBEDTLS_ECP_DP_SECP224R1_ENABLED
+#define MBEDTLS_ECP_DP_SECP256R1_ENABLED
+#define MBEDTLS_ECP_DP_SECP384R1_ENABLED
+
+#ifdef RTOS
+#define MBEDTLS_THREADING_C
+#define MBEDTLS_THREADING_ALT
+#endif
+
+#define MBEDTLS_SELF_TEST
+#define MBEDTLS_ERR_PLATFORM_FEATURE_UNSUPPORTED 1
+
+#include "mbedtls/check_config.h"
+
+#endif /* _MBEDTLS_CONFIG_CTR_DRBG_H_ */

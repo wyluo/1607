@@ -837,6 +837,10 @@ void btdrv_start_bt(void)
     // config BTC default setting by writing BTC SRAM directly
     bt_drv_reg_op_init();
 
+#ifdef __BT_FAST_ACK_EN__
+    btdrv_fast_ack_config();
+#endif /*__BT_FAST_ACK_EN__*/
+
 #ifdef BT_RF_MODEM_REG_DUMP
     bt_drv_log_power_off_reg_compare();
 #endif

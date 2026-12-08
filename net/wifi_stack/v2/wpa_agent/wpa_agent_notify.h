@@ -201,15 +201,15 @@ enum wpa_event {
      */
     WPA_EVT_P2P_WPS_FAIL,
 
-#ifdef WIFI_NAN_SUPPORT
+#ifdef __AWARE_MODE_SUPPORT__
     /**
      * Per interface event
-     * - desc: NAN datapath setup
-     * - data_type: u16
-     * - data_value: fail reason
+     * - desc: nan events
+     * - data_type: string
+     * - data_value: events information
      */
-    WPA_EVT_NAN_DATA_CONFIRM,
-#endif
+    WPA_EVT_NAN,
+#endif /* __AWARE_MODE_SUPPORT__ */
 
     WPA_EVT_LAST,
 };

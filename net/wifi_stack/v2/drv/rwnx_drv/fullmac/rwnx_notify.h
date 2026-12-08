@@ -20,16 +20,21 @@
 #include "rwnx_defs.h"
 
 #ifndef __WIFI_RF_TEST_ONLY__
+#ifdef CONFIG_WIFI_SCHED_SCAN
+void rwnx_notify_sched_scan_done(u32 reqid, u8 vif_idx);
+#endif /* CONFIG_WIFI_SCHED_SCAN */
 void rwnx_notify_lmac_fatal_error(void);
 
-void rwnx_notify_work_channel_changed(uint8_t vif_type, int channel);
+void rwnx_notify_work_channel_changed(struct rwnx_vif *rwnx_vif, int channel);
 
 void rwnx_notify_cca_busy_report(uint16_t freq, uint32_t detect_time, uint32_t busy_time);
-
 #else
+#ifdef CONFIG_WIFI_SCHED_SCAN
+static inline void rwnx_notify_sched_scan_done(u32 reqid, u8 vif_idx) {}
+#endif /* CONFIG_WIFI_SCHED_SCAN */
 static inline void rwnx_notify_lmac_fatal_error(void) {}
 
-static inline void rwnx_notify_work_channel_changed(uint8_t vif_type, int channel) {}
+static inline void rwnx_notify_work_channel_changed(struct rwnx_vif *rwnx_vif, int channel) {}
 
 static inline void rwnx_notify_cca_busy_report(uint16_t freq, uint32_t detect_time,
                                                uint32_t busy_time) {}

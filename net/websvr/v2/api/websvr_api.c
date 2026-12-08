@@ -71,12 +71,12 @@ void websvr_api_release() {
         return;
     }
 
-    MUTEX_LOCk(g_mutex);
+    MUTEX_LOCK(g_mutex);
     websvr_release(g_ctx);
 
     free(g_ctx);
     g_ctx = NULL;
-    MUTEX_UNLOCk(g_mutex);
+    MUTEX_UNLOCK(g_mutex);
     MUTEX_DESTROY(g_mutex);
     g_mutex = NULL;
 }
@@ -88,7 +88,7 @@ int websvr_api_run() {
     }
 
     int err = -1;
-    MUTEX_LOCk(g_mutex);
+    MUTEX_LOCK(g_mutex);
     do {
         int ret = -1;
         g_ctx = (websvr_ctx_t*)malloc(sizeof(websvr_ctx_t));
@@ -99,7 +99,7 @@ int websvr_api_run() {
         CHECK_RET_BREAK(ret != 0, "websvr_run error");
         err = 0;
     } while (0);
-    MUTEX_UNLOCk(g_mutex);
+    MUTEX_UNLOCK(g_mutex);
     if (err) {
         websvr_api_release();
     }
@@ -110,7 +110,7 @@ int websvr_api_set(char* type, void* arg1, void* arg2) {
     CHECK_RET_RETURN(!type, -1, "!type");
 
     int err = -1;
-    MUTEX_LOCk(g_mutex);
+    MUTEX_LOCK(g_mutex);
     do {
         if (strcmp(type, "wifi_ssid_pwd") == 0) {
 
@@ -122,15 +122,15 @@ int websvr_api_set(char* type, void* arg1, void* arg2) {
         }
         err = 0;
     } while (0);
-    MUTEX_UNLOCk(g_mutex);
+    MUTEX_UNLOCK(g_mutex);
     return err;
 }
 
 int websvr_api_is_running() {
     int flag = 0;
-    MUTEX_LOCk(g_mutex);
+    MUTEX_LOCK(g_mutex);
     if(g_ctx) { flag = 1; }
-    MUTEX_UNLOCk(g_mutex);
+    MUTEX_UNLOCK(g_mutex);
     return flag;
 }
 
@@ -140,9 +140,9 @@ int websvr_api_register_uri(const char *uri, shttpd_callback_t callback, void *u
     CHECK_RET_RETURN(!uri, -1, "!uri");
     CHECK_RET_RETURN(!callback, -1, "!callback");
 
-    MUTEX_LOCk(g_mutex);
+    MUTEX_LOCK(g_mutex);
     int ret =  websvr_register_uri(g_ctx->websvr_handle, uri, callback, user_data);
-    MUTEX_UNLOCk(g_mutex);
+    MUTEX_UNLOCK(g_mutex);
 
     return ret;
 }
@@ -150,7 +150,7 @@ int websvr_api_register_uri(const char *uri, shttpd_callback_t callback, void *u
 void websvr_api_show_register_uri_list() {
     CHECK_RET_RETURN_NULL(!g_ctx, "!g_ctx");
     CHECK_RET_RETURN_NULL(!g_ctx->websvr_handle, "!g_ctx->websvr_handle");    
-    MUTEX_LOCk(g_mutex);
+    MUTEX_LOCK(g_mutex);
     websvr_show_register_uri_list(g_ctx->websvr_handle);
-    MUTEX_UNLOCk(g_mutex);
+    MUTEX_UNLOCK(g_mutex);
 }

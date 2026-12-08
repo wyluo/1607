@@ -82,8 +82,8 @@ void websvr_monitor_net(websvr_monitor_ctx_t* ctx, int check_rate_ms) {
     int bwifi_current_status = bwifi_get_current_status();
     if ((bwifi_current_status < BWIFI_STATUS_GOT_IP) && (strlen(g_wifi_info.ssid) > 0)) {
         dprt("try connect to %s", g_wifi_info.ssid);
-        bwifi_reg_user_evt_handler(WIFI_USER_EVT_GOT_IP, bwifi_connect_callback);
-        bwifi_reg_user_evt_handler(WIFI_USER_EVT_DISCONNECTED, bwifi_connect_callback);
+        bwifi_reg_user_evt_handler(WIFI_USER_EVT_BIT(GOT_IP) | WIFI_USER_EVT_BIT(DISCONNECTED),
+                                   bwifi_connect_callback);
         bwifi_connect_to_ssid(g_wifi_info.ssid, g_wifi_info.pwd, 0, 0, NULL);
     }
 

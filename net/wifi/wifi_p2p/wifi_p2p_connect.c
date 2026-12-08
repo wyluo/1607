@@ -16,6 +16,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "wifi_p2p_main.h"
+#if (WIFI_STACK_VER == 2)
+#include "bwifi_mgmt.h"
+#endif
 
 static osTimerId           wifi_p2p_conn_timer_id = NULL;
 static void wifi_p2p_conn_timer_handler(void const *param);
@@ -254,7 +257,7 @@ static int wifi_p2p_conn_process_passive(int freq)
     return restart_time;
 }
 
-static void wifi_p2p_conn_timer_handler(void const *param)
+static void wifi_p2p_conn_timer_post_handler(void *param)
 {
     int freq, start_time = 0;
 
@@ -333,6 +336,21 @@ static void wifi_p2p_conn_timer_handler(void const *param)
     }
 }
 
+#if (WIFI_STACK_VER == 2)
+static void wifi_p2p_conn_timer_handler(void const *param)
+{
+    int ret = bwifi_mgmt_send_nonblock(BWIFI_REQ_P2P, BWIFI_REQ_P2P_TIMER,
+                                       (void *)wifi_p2p_conn_timer_post_handler);
+    if (ret)
+        TRACE(0, "%s, send fail: %d", __func__, ret);
+}
+#else /* WIFI_STACK_VER == 1 */
+static void wifi_p2p_conn_timer_handler(void const *param)
+{
+    wifi_p2p_conn_timer_post_handler(NULL);
+}
+#endif
+
 static void wifi_p2p_conn_timer_init(void)
 {
     if (wifi_p2p_conn_timer_id == NULL) {
@@ -357,7 +375,7 @@ static void wifi_p2p_conn_timer_restart(int time)
         if (time != 0) {
             osTimerStart(wifi_p2p_conn_timer_id, time);
         } else {
-            wifi_p2p_conn_timer_handler(NULL);
+            wifi_p2p_conn_timer_post_handler(NULL);
         }
     }
 }
@@ -441,7 +459,7 @@ void wifi_p2p_conn_set_peer_mac(u8 *mac)
         ret = snprintf(pmac, sizeof(pmac), MACSTR, MAC2STR(mac));
         if (ret < 0 || ret >= sizeof(pmac))
             return;
-        if (wifi_p2p_cmd_peer(pmac, buf, 512) == WIFI_P2P_R_OK) {
+        if (wifi_p2p_cmd_peer(pmac, buf, 512) == BWIFI_R_OK) {
             wifi_p2p_info_set_peer(mac, buf);
         }
     }

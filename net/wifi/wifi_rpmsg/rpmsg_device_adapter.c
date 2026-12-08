@@ -68,7 +68,7 @@ void wifi_device_rpmsg_recv_handler(uint8_t msg, void *buf_src, int len);
 void wifi_device_rpmsg_mod_init(void);
 static int rpmsg_device_recv_handler(struct rpmsg_buf_desc *sd_desc);
 
-static struct list_head     g_received;
+static struct dlist g_received;
 
 static struct rpmsg_if_buf *pdev_buf;
 
@@ -211,7 +211,7 @@ int rpmsg_data_buff_init(void)
 
 static int rpmsg_os_module_init(void)
 {
-    INIT_LIST_HEAD(&g_received);
+    dlist_init(&g_received);
     rpmsg_host_dat_done_sema = osSemaphoreNew(1, 0, NULL);
     rpmsg_host_evt_done_sema = osSemaphoreNew(1, 0, NULL);
 
@@ -229,17 +229,17 @@ static int rpmsg_os_module_init(void)
 
 static void rpmsg_recv_from_peer(void)
 {
-    struct rpmsg_buf_desc *desc = NULL, *temp = NULL;
-    struct list_head received_list;
+    struct rpmsg_buf_desc *desc = NULL, *tmp = NULL;
+    struct dlist recv_list;
     uint32_t lock;
 
-    INIT_LIST_HEAD(&received_list);
+    dlist_init(&recv_list);
     lock = int_lock();
-    list_splice_tail_init(&g_received, &received_list);
+    dlist_splice_tail_init(&recv_list, &g_received);
     int_unlock(lock);
 
-    list_for_each_entry_safe(desc, temp, &received_list, head) {
-        list_del(&desc->head);
+    dlist_for_each_entry_safe(desc, tmp, &recv_list, struct rpmsg_buf_desc, head) {
+        dlist_del(&desc->head);
         rpmsg_device_recv_handler(desc);
     }
 }
@@ -682,7 +682,7 @@ static int wifi_device_rpmsg_ept_cb(struct rpmsg_endpoint *ept,
                 desc = (struct rpmsg_buf_desc *)ADDR_DEV_TO_CPU(hdr->payload_addr);
                 desc->real_len = hdr->msg_len;
                 lock = int_lock();
-                list_add_tail(&desc->head, &g_received);
+                dlist_add_tail(&g_received, &desc->head);
                 int_unlock(lock);
 
                 /* Disaggregation data sequentially */

@@ -132,7 +132,7 @@ int bes_sniffer_send_mgmt_frame(u8 channel, const u8 *data, size_t len)
     if (bwifi_get_current_status() >= BWIFI_STATUS_CONNECTED) {
         if_type = WIFI_IF_STATION;
 #ifdef __AP_MODE__
-    } else if (bwifi_get_softap_status() == BWIFI_SOFTAP_STATUS_ON) {
+    } else if (bwifi_softap_get_current_status() == BWIFI_SOFTAP_STATUS_ON) {
         if_type = WIFI_IF_SOFTAP;
 #endif
     } else {

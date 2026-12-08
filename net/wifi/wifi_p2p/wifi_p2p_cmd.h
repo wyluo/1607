@@ -71,7 +71,7 @@ int wifi_p2p_cmd_deinit(void);
  * Set P2P GO beacon interval.
  *
  * @bcn_int: Beacon interval only support P2P_GO_BCN_INT_100TU and P2P_GO_BCN_INT_200TU.
- * Returns: WIFI_P2P_R_OK is success, other is fail
+ * Returns: BWIFI_R_OK is success, other is fail
  */
 int wifi_p2p_cmd_set_beacon_int(int bcn_int);
 #endif /* WIFI_P2P_CMD_H */

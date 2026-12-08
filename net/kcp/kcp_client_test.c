@@ -127,7 +127,7 @@ void send_loop(const void *arg)
 osThreadDef(send_loop, osPriorityAboveNormal, 1, (10*1024), "kcp_send");
 void kcp_client_test_main(void)
 {
-    while (BWIFI_STATUS_GOT_IP != bwifi_get_current_status() )
+    while (BWIFI_STATUS_GOT_IP != bwifi_get_current_status())
     {
         TRACE(0,"using at to conn wifi!!!");
         osDelay(2000);

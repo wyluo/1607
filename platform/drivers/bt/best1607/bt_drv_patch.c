@@ -21,7 +21,11 @@
 //CHIP related
 #include "bt_drv_1607_internal.h"
 #include "bt_1607_reg_map.h"
+#if (BTC_ROM_RAM_BASE == 0xC0480000)
+#include "bt_patch_1607_t0_c4.h"
+#else
 #include "bt_patch_1607_t0.h"
+#endif
 
 #ifdef __ANT_DRIVER_SUPPORT__
 #include "ant_stack_best1607.h"

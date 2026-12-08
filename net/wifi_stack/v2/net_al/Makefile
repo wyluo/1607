@@ -10,6 +10,6 @@ else # !NUTTX_BUILD
 obj-y += lwip/
 endif # NUTTX_BUILD
 
-subdir-ccflags-y += -Iplatform/hal -Iplatform/cmsis -Iplatform/cmsis/inc
+subdir-ccflags-y += -Iplatform/hal -Iplatform/cmsis/inc
 subdir-ccflags-y += -Inet/wifi_stack/v2/rtos_al -Inet/wifi_stack/v2/net_al \
-                    -Inet/wifi/wifi_rpmsg -Inet/include
+                    -Inet/wifi/wifi_rpmsg

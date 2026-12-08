@@ -74,7 +74,7 @@ ifeq ($(CHIP), best2005)
 export WFROM_VER := 2
 export WFRF_VER := 2
 export WIFI_FW_PATCH_MODE ?= 2
-else ifeq ($(filter $(CHIP), best1700 best1607), $(CHIP))
+else ifeq ($(filter $(CHIP), best1700 best1607 best2007hs), $(CHIP))
 export WIFI_FW_PATCH_MODE ?= 2
 else ifeq ($(filter $(CHIP), best2007p), $(CHIP))
 export WIFI_FW_PATCH_MODE ?= 3
@@ -88,8 +88,11 @@ export WIFI_NO_IPC ?= 1
 export WIFI_STACK_VER ?= 2
 export WIFI_SIGNALING_MODE ?= 0
 export WIFI_NONSIGNALING_MODE ?= 0
+export WIFI_CONN_NOSIGNALING_MODE ?= 0
 export WIFI_RF_TEST_ONLY ?= 0
 export WIFI_RF_TEST_MODULE ?= 0
+export BWIFI_RF_TEST_API ?= 0
+export RF_TRACE_BY_SPRINTF ?= 0
 export WIFI_RAND_MAC ?= 0
 export REUSE_WIFI_CALI_RESULT ?= 0
 export WIFI_SLEEP_ENABLE ?= 0
@@ -117,8 +120,6 @@ export WIFI_AP_MAX_INACTIVITY ?= 30          #30s, the actual disassoc time fall
 export WIFI_TX_PKTLOSS_LIMIT ?= 100
 export WIFI_WPA_SCAN_INTERVAL ?= 1
 
-export WIFI_TXRX_KEY_FRAME_DEBUG ?= 1
-
 export WIFI_RM_EXTEND_SUPPORT ?=0
 export WIFI_SOFTAP_RECOVERY_SUPPORT ?=1
 export WIFI_P2P_RECOVERY_SUPPORT ?=1
@@ -131,12 +132,12 @@ export WIFI_RATE_STATS_ENABLE ?= 0
 export WIFI_LINKINFO_PRINT_INTV ?= 10
 export RX_FIFO_CHECK_BEFORE_RESET ?= 0
 
-export WIFI_IPC_LOW_LATENCY ?=0
-ifeq ($(WIFI_IPC_LOW_LATENCY), 1)
-KBUILD_CPPFLAGS += -DWIFI_IPC_LOW_LATENCY
+export WIFI_LOW_LATENCY ?= 0
+ifeq ($(WIFI_LOW_LATENCY), 1)
+KBUILD_CPPFLAGS += -DWIFI_LOW_LATENCY
 endif
 
-export HW_CHECKSUM_EN ?= 1
+export HW_CHECKSUM_EN ?= 0
 ifeq ($(HW_CHECKSUM_EN), 1)
 KBUILD_CPPFLAGS += -DHW_CHECKSUM_EN
 endif
@@ -207,9 +208,36 @@ ifeq ($(WEP_SUPPORT),1)
 KBUILD_CFLAGS += -DWEP_SUPPORT
 endif
 
+#The Wi-Fi module supports non-standard channel 32
+export WIFI_5G_INCLUDE_CH32 ?= 0
+
+# Indicate wifi stack capabilities
+export HE_6GHZ_CAP ?= 0
+ifeq ($(HE_6GHZ_CAP),1)
+export WIFI_6G ?= 1
+endif
+
+# Indicate RF capabilities.
+export WIFI_6G ?= 0
+ifeq ($(WIFI_6G),1)
+export WIFI_BAND := 3
+KBUILD_CPPFLAGS += -DWIFI_6G=$(WIFI_6G)
+endif
+
+#DUAL_BAND =
+#0:2g band, 1:5g band, 2:2g&5g band, 3:2g&5g&6g band
+export WIFI_BAND ?= 2
+ifneq ($(WIFI_BAND),)
+KBUILD_CPPFLAGS += -D__WIFI_BAND__=$(WIFI_BAND)
+endif
+
 export WIFI_NB ?= 0
 ifeq ($(WIFI_NB),1)
 KBUILD_CFLAGS += -DWIFI_NARROW_BW_SUPPORT
+export WIFI_NB_2G5M_FHSS ?= 0
+ifeq ($(WIFI_NB_2G5M_FHSS),1)
+KBUILD_CFLAGS += -DWIFI_NARROW_BW_2G5M_FHSS
+endif
 endif
 
 #support PBKDF2_SHA1 with HSU accelerating
@@ -262,6 +290,7 @@ endif #WIFI_FW_RAMRUN
 
 ifeq ($(WIFI_FW_PATCH_MODE), 2)
 ifeq ($(CHIP),best1700)
+ifeq ($(WFROM_VER), 1)
 # 1700 wifi rom ram use wf ram0 by default
 ifeq ($(WIFI_ROM_RAM_SIZE), 0)
 export WIFI_ROM_RAM_SIZE := 0x20000
@@ -269,6 +298,12 @@ export WIFI_ROM_RAM_BASE := 0x71100000
 endif
 # wf ram start from sram7
 KBUILD_CPPFLAGS += -DWIFI_SHR_RAM_UPPER_ADDR
+else
+ifeq ($(WIFI_ROM_RAM_SIZE), 0)
+export WIFI_ROM_RAM_SIZE := 0x20000
+export WIFI_ROM_RAM_BASE := 0x71140000
+endif
+endif #WFROM_VER
 endif #best1700
 ifeq ($(CHIP),best1607)
 # 1607 wifi rom ram use shared sram0_3 by default
@@ -278,29 +313,15 @@ export WIFI_ROM_RAM_BASE := 0x71100000
 endif
 export WIFI_HOOK_MEM_SIZE ?= 0x4000
 endif#best1607
+ifeq ($(CHIP),best2007hs)
+ifeq ($(WIFI_ROM_RAM_SIZE), 0)
+# 2007hs wifi rom ram use shared sram5_2 & sram5_3 by default
+export WIFI_ROM_RAM_SIZE := 0x10000
+export WIFI_ROM_RAM_BASE := 0x70170000
+endif
+export WIFI_HOOK_MEM_SIZE ?= 0x3000
+endif #best2007hs
 endif #WIFI_FW_PATCH_MODE
-
-# Indicate wifi stack capabilities
-export HE_6GHZ_CAP ?= 0
-ifeq ($(HE_6GHZ_CAP),1)
-export WIFI_6G ?= 1
-endif
-
-# Indicate RF capabilities.
-export WIFI_6G ?= 0
-ifeq ($(WIFI_6G),1)
-export WIFI_BAND := 3
-export HE_6GHZ_CAP := 1
-export WIFI_NONSIGNALING_MODE := 1
-KBUILD_CPPFLAGS += -DWIFI_6G=$(WIFI_6G)
-endif
-
-#DUAL_BAND =
-#0:2g band, 1:5g band, 2:2g&5g band, 3:2g&5g&6g band
-export WIFI_BAND ?= 2
-ifneq ($(WIFI_BAND),)
-KBUILD_CPPFLAGS += -D__WIFI_BAND__=$(WIFI_BAND)
-endif
 
 ifneq ($(WIFI_ROM_RAM_SIZE), 0)
 KBUILD_CPPFLAGS += -DWIFI_ROM_RAM_SIZE=$(WIFI_ROM_RAM_SIZE) -DWIFI_ROM_RAM_BASE=$(WIFI_ROM_RAM_BASE)
@@ -315,6 +336,9 @@ else
 export WFRAM_SIZE ?= 0x30000
 endif
 FLASH_SIZE ?= 0x200000
+else ifeq ($(CHIP),best2007hs)
+RAM_SIZE := 0xC0000
+export WFRAM_SIZE ?= 0
 else ifeq ($(CHIP),best2007)
 ifeq ($(CHIP_SUBTYPE),best2007h)
 RAM_SIZE := 0x140000
@@ -360,6 +384,15 @@ ifneq ($(WIFI_SHARE_RAM_SIZE),)
 KBUILD_CPPFLAGS += -DWIFI_SHARE_RAM_SIZE=$(WIFI_SHARE_RAM_SIZE)
 endif
 
+# Dedicated net heap config
+ifeq ($(USE_NTS_HEAP),1)
+export NET_HEAP_SIZE ?= 0x30000
+KBUILD_CPPFLAGS += -DUSE_NTS_HEAP -DNET_HEAP_SIZE=$(NET_HEAP_SIZE)
+ifeq ($(NET_HEAP_IN_PSRAM),1)
+KBUILD_CPPFLAGS += -DNET_HEAP_IN_PSRAM
+endif
+endif
+
 export WIFI_CALI_ENABLE ?= 1
 ifeq ($(WIFI_CALI_ENABLE), 1)
 export PMU_NTC_MONITOR := 1
@@ -381,7 +414,7 @@ endif #FHOST_RPMSG_DEVICE
 endif #BTH_AS_MAIN_MCU
 endif #best1700
 
-ifeq ($(filter $(CHIP), best1700 best1607), $(CHIP))
+ifeq ($(filter $(CHIP), best1700 best1607 best2007hs), $(CHIP))
 ifneq ($(WIFI_HOOK_MEM_SIZE), 0)
 KBUILD_CPPFLAGS += -DWIFI_HOOK_MEM_SIZE=$(WIFI_HOOK_MEM_SIZE)
 endif #WIFI_HOOK_MEM_SIZE
@@ -416,6 +449,12 @@ endif
 # Use apb write rf interface register
 ifneq ($(WIFI_APB_WRITE_RF_IF_EN),)
 KBUILD_CPPFLAGS += -DWIFI_APB_WRITE_RF_IF_EN=$(WIFI_APB_WRITE_RF_IF_EN)
+endif
+
+# Enable reuse of rx info RX vector (adc_dcest_i/reserv11) to expose SN/TID
+# Only enabled when environment variable WIFI_RXINFO_REUSE_RXV2 is set
+ifneq ($(WIFI_RXINFO_REUSE_RXV2),)
+KBUILD_CPPFLAGS += -DWIFI_RXINFO_REUSE_RXV2
 endif
 
 ifeq ($(filter $(CHIP), best2005 best2009 best2007hs best1607 best1700 best1701), $(CHIP))
@@ -578,16 +617,52 @@ endif
 ifeq ($(ADHOC_MODE_SUPPORT), 1)
 export AP_MODE_SUPPORT := 1
 KBUILD_CPPFLAGS += -DADHOC_MODE_SUPPORT
-export WIFI_TX_DATA_FRAME_RATE_CTRL ?= 0
+# Adhoc networks, broadcast from multiple devices, PN is not continuous across senders.
+# Disable PN check.
+KBUILD_CPPFLAGS += -DWIFI_BYPASS_GA_FRAME_PN_CHECK
+
 ifeq ($(WIFI_TX_DATA_FRAME_RATE_CTRL),1)
 KBUILD_CPPFLAGS += -DWIFI_TX_DATA_FRAME_RATE_CTRL
+endif
+
+ifeq ($(ADHOC_SHORT_HEADER), 1)
+KBUILD_CPPFLAGS += -DADHOC_SHORT_HEADER
+endif
+
+# Adhoc custom TX low latency mode (defined only when ADHOC_CUSTOM_TX_MODE=1
+# is passed as make/env variable, e.g. via tools/build_1607_tp_adhoc.sh)
+ifeq ($(ADHOC_CUSTOM_TX_MODE),1)
+KBUILD_CPPFLAGS += -DADHOC_CUSTOM_TX_MODE
+endif
+
+# High throughput ADHOC build (defined only when WIFI_TP_ADHOC=1 is passed as
+# make/env variable, e.g. via tools/build_1607_tp_adhoc.sh)
+ifeq ($(WIFI_TP_ADHOC),1)
+KBUILD_CPPFLAGS += -DWIFI_TP_ADHOC
 endif
 endif
 
 ifeq ($(AP_MODE_SUPPORT),1)
 KBUILD_CPPFLAGS += -D__AP_MODE__
 export SOFTAP_USE_STA_MAC ?= 0
+# Automatic Channel Selection
 export ACS_SUPPORT ?= 0
+ifeq ($(ACS_SUPPORT),1)
+# ACS scan count, 0 to use default(scan 5 times)
+export ACS_SCAN_CNT ?= 0
+# 0: scan all channels, 1: only scan non-overlapping 2.4 GHz channels (1, 6, 11)
+export ACS_SCAN_CHAN_NON_OVERLAP ?= 0
+endif
+endif
+
+ifeq ($(AWARE_MODE_SUPPORT), 1)
+export WIFI_NAN_SUPPORT := 1
+export SAE_SUPPORT ?= 1
+export PASN_SUPPORT ?= 1
+export AWARE_BUILD_IN_APP ?= 1
+export NAN_INFO_IN_FLASH ?= 1
+KBUILD_CPPFLAGS += -D__AWARE_MODE_SUPPORT__
+KBUILD_CPPFLAGS += -DWPA_AGENT_INIT_STACK_SIZE=9216
 endif
 
 ifeq ($(SOFTAP_USE_STA_MAC),1)
@@ -649,18 +724,16 @@ endif
 ifeq ($(HARQ_MODE_SUPPORT),1)
 KBUILD_CPPFLAGS += -DHARQ_MODE_SUPPORT
 HARQ_SWITCH_AGC_BIN_EN ?= 0
-ifeq ($(HARQ_SWITCH_AGC_BIN_EN),1)
-KBUILD_CPPFLAGS += -DHARQ_SWITCH_AGC_BIN_EN
 endif
+
+export WIFI_AGC_DYN_UPDATE ?= 0
+ifeq ($(WIFI_AGC_DYN_UPDATE),1)
+KBUILD_CPPFLAGS += -DWIFI_AGC_DYN_UPDATE
 endif
 
 ifeq ($(WIFI_NAN_SUPPORT),1)
 KBUILD_CPPFLAGS += -DWIFI_NAN_SUPPORT
 export WIFI_NAN_TXQ ?= 0
-export SAE_SUPPORT ?= 1
-export PASN_SUPPORT ?= 1
-export NAN_INFO_IN_FLASH ?= 1
-KBUILD_CPPFLAGS += -DWPA_AGENT_INIT_STACK_SIZE=9216
 endif
 
 export WIFI_ACKINFO ?= 0
@@ -856,20 +929,11 @@ endif
 
 export WIFI_IOMUX_UART0 ?= 0
 
+export WIFI_TXRX_KEY_FRAME_DEBUG ?= 1
 ifeq ($(WIFI_TXRX_KEY_FRAME_DEBUG), 1)
-KBUILD_CPPFLAGS += -D__WIFI_TXRX_KEY_FRAME_DEBUG__
-export WIFI_TXRX_KEY_FRAME_PROBE_REQ_RESP_DEBUG ?= 0
-export WIFI_TXRX_KEY_FRAME_ACTION_DEBUG ?= 0
-export WIFI_TXRX_KEY_DATA_DEBUG ?= 1
-ifeq ($(WIFI_TXRX_KEY_FRAME_PROBE_REQ_RESP_DEBUG), 1)
-KBUILD_CPPFLAGS += -D__WIFI_TXRX_KEY_FRAME_PROBE_REQ_RESP_DEBUG__
-endif
-ifeq ($(WIFI_TXRX_KEY_FRAME_ACTION_DEBUG), 1)
-KBUILD_CPPFLAGS += -D__WIFI_TXRX_KEY_FRAME_ACTION_DEBUG__
-endif
-ifeq ($(WIFI_TXRX_KEY_DATA_DEBUG), 1)
-KBUILD_CPPFLAGS += -D__WIFI_TXRX_KEY_DATA_DEBUG__
-endif
+export WIFI_TXRX_PROBE_DEBUG ?= 0
+export WIFI_TXRX_ACTION_DEBUG ?= 0
+export WIFI_TXRX_DATA_DEBUG ?= 1
 endif
 
 ifeq ($(WIFI_RF_TEST_ONLY),1)
@@ -879,6 +943,21 @@ endif
 
 ifeq ($(WIFI_RF_TEST_MODULE),1)
 KBUILD_CPPFLAGS += -D_WIFI_RF_TEST_MODULE_
+export AIOT_FACTORY_EN := 1
+export SERVICE_AIOT_ENABLE := 1
+export AIOT_FACTORY_ENABLE := 1
+endif
+
+ifeq ($(BWIFI_RF_TEST_API),1)
+KBUILD_CPPFLAGS += -DBWIFI_RF_TEST_API=1
+endif
+
+ifeq ($(RF_TRACE_BY_SPRINTF),1)
+KBUILD_CFLAGS   += -D__RF_TRACE_BY_SPRINTF__
+endif
+
+ifeq ($(WIFI_CONN_NOSIGNALING_MODE),1)
+KBUILD_CFLAGS   += -D__WIFI_CONN_NOSIGNALING_MODE__
 endif
 
 ifeq ($(filter $(CHIP), best2005 best1700),$(CHIP))
@@ -890,19 +969,15 @@ endif
 
 ifeq ($(filter $(CHIP), best2005 best2007p best1700 best2009), $(CHIP))
 export WIFI_PEER_STA_MAX ?= 10
-export WIFI_HW_ADAPTIVE_CCA ?= 0
 ifeq ($(CHIP)-$(WFROM_VER), best1700-2)
 export WIFI_PEER_STA_MAX := 12
 endif
 else ifeq ($(filter $(CHIP), best2007hs best1607), $(CHIP))
 export WIFI_PEER_STA_MAX ?= 12
-export WIFI_HW_ADAPTIVE_CCA ?= 1
 else ifeq ($(filter $(CHIP), best1701), $(CHIP))
 export WIFI_PEER_STA_MAX ?= 16
-export WIFI_HW_ADAPTIVE_CCA ?= 1
 else
 export WIFI_PEER_STA_MAX ?= 12
-export WIFI_HW_ADAPTIVE_CCA ?= 1
 endif
 ifeq ($(WIFI_FW_USE_MAINLINE),1)
 export WIFI_PEER_STA_MAX := 12
@@ -1172,9 +1247,20 @@ endif
 KBUILD_CPPFLAGS += -DWIFI_COMPRESS_TRACE_SUPPORT
 endif
 
+export WIFI_BIGDATA_COLLECT ?= 0
+ifeq ($(WIFI_BIGDATA_COLLECT), 1)
+KBUILD_CPPFLAGS += -DWIFI_BIGDATA_COLLECT
+endif
+
 export WIFI_DIAG ?= 0
 ifeq ($(WIFI_DIAG),1)
 KBUILD_CPPFLAGS += -DWIFI_DIAG
+endif
+
+# Wakeup source diagnostics (report wakeup source info to the upper layer)
+export WIFI_WAKEUP_SRC_DIAG ?= 0
+ifeq ($(WIFI_WAKEUP_SRC_DIAG),1)
+KBUILD_CPPFLAGS += -DWIFI_WAKEUP_SRC_DIAG
 endif
 
 export NETWORK_AGENT_SUPPORT ?= 0
@@ -1192,9 +1278,9 @@ ifeq ($(WIFI_SYS_STATE_STATISTICS),1)
 KBUILD_CPPFLAGS += -DWIFI_SYS_STATE_STATISTICS
 endif
 
-export WIFI_SCHE_SCAN ?= 1
-ifeq ($(WIFI_SCHE_SCAN),1)
-KBUILD_CPPFLAGS += -DWIFI_SCHE_SCAN
+export WIFI_SCHED_SCAN ?= 0
+ifeq ($(WIFI_SCHED_SCAN),1)
+KBUILD_CPPFLAGS += -DWIFI_SCHED_SCAN
 endif
 
 export WIFI_USER_DATA_FLUSH ?= 1
@@ -1232,6 +1318,7 @@ ifeq ($(WIFI_RADAR_CHAN_ACTIVE_SCAN),1)
 KBUILD_CPPFLAGS += -DWIFI_RADAR_CHAN_ACTIVE_SCAN
 endif
 
+export WIFI_HW_ADAPTIVE_CCA ?= 0
 ifeq ($(WIFI_HW_ADAPTIVE_CCA),1)
 KBUILD_CPPFLAGS += -DWIFI_HW_ADAPTIVE_CCA
 endif
@@ -1331,17 +1418,46 @@ endif
 
 ifneq ($(filter best1701 best2008p,$(CHIP)),)
 export WIFI_NAN_TXQ := 1
-export WIFI_EXPAND_CREDITS := 1
-export EXPAND_TXDESC0_CREDITS ?= 0
-export EXPAND_TXDESC1_CREDITS ?= 0
-export EXPAND_TXDESC2_CREDITS ?= 0
-export EXPAND_TXDESC3_CREDITS ?= 0
-else
+endif
+
+# expand credits
 export WIFI_EXPAND_CREDITS ?= 0
+
+# multihost
+export WIFI_MULTIHOST_SUPPORT ?= 0
+export WIFI_MULTIHOST_ENABLE  ?= 0
+
+ifneq ($(filter best2008p,$(CHIP)),)
+# expand credits
+export WIFI_EXPAND_CREDITS := 1
+export EXPAND_TXDESC0_CREDITS ?= 8
+export EXPAND_TXDESC1_CREDITS ?= 32
+export EXPAND_TXDESC2_CREDITS ?= 16
+export EXPAND_TXDESC3_CREDITS ?= 8
+export EXPAND_SECONDARY_TXDESC0_CREDITS ?= 0
+export EXPAND_SECONDARY_TXDESC1_CREDITS ?= 96
+export EXPAND_SECONDARY_TXDESC2_CREDITS ?= 0
+export EXPAND_SECONDARY_TXDESC3_CREDITS ?= 0
+# multihost
+export WIFI_MULTIHOST_SUPPORT := 1
+endif
+
+ifneq ($(filter best1701, $(CHIP)),)
+export WIFI_EXPAND_CREDITS := 1
 endif
 
 ifeq ($(WIFI_EXPAND_CREDITS),1)
 KBUILD_CFLAGS += -DWIFI_EXPAND_CREDITS=1
+
+export EXPAND_TXDESC0_CREDITS ?= 0
+export EXPAND_TXDESC1_CREDITS ?= 0
+export EXPAND_TXDESC2_CREDITS ?= 0
+export EXPAND_TXDESC3_CREDITS ?= 0
+export EXPAND_SECONDARY_TXDESC0_CREDITS ?= 0
+export EXPAND_SECONDARY_TXDESC1_CREDITS ?= 0
+export EXPAND_SECONDARY_TXDESC2_CREDITS ?= 0
+export EXPAND_SECONDARY_TXDESC3_CREDITS ?= 0
+
 ifneq ($(EXPAND_TXDESC0_CREDITS),0)
 KBUILD_CFLAGS += -DEXPAND_TXDESC0_CREDITS=$(EXPAND_TXDESC0_CREDITS)
 endif
@@ -1354,8 +1470,27 @@ endif
 ifneq ($(EXPAND_TXDESC3_CREDITS),0)
 KBUILD_CFLAGS += -DEXPAND_TXDESC3_CREDITS=$(EXPAND_TXDESC3_CREDITS)
 endif
+ifneq ($(EXPAND_SECONDARY_TXDESC0_CREDITS),0)
+KBUILD_CFLAGS += -DEXPAND_SECONDARY_TXDESC0_CREDITS=$(EXPAND_SECONDARY_TXDESC0_CREDITS)
+endif
+ifneq ($(EXPAND_SECONDARY_TXDESC1_CREDITS),0)
+KBUILD_CFLAGS += -DEXPAND_SECONDARY_TXDESC1_CREDITS=$(EXPAND_SECONDARY_TXDESC1_CREDITS)
+endif
+ifneq ($(EXPAND_SECONDARY_TXDESC2_CREDITS),0)
+KBUILD_CFLAGS += -DEXPAND_SECONDARY_TXDESC2_CREDITS=$(EXPAND_SECONDARY_TXDESC2_CREDITS)
+endif
+ifneq ($(EXPAND_SECONDARY_TXDESC3_CREDITS),0)
+KBUILD_CFLAGS += -DEXPAND_SECONDARY_TXDESC3_CREDITS=$(EXPAND_SECONDARY_TXDESC3_CREDITS)
+endif
 else
 KBUILD_CFLAGS += -DWIFI_EXPAND_CREDITS=0
+endif
+
+ifeq ($(WIFI_MULTIHOST_SUPPORT),1)
+export WIFI_MULTIHOST_ENABLE ?= 0
+ifeq ($(WIFI_MULTIHOST_ENABLE),1)
+KBUILD_CFLAGS += -DWIFI_MULTIHOST_ENABLE
+endif
 endif
 
 export WIFI_TX_BREAK_CCA_DETECT ?= 0
@@ -1371,16 +1506,6 @@ endif
 export WIFI_TX_PKTLOSS_IND ?= 0
 ifeq ($(WIFI_TX_PKTLOSS_IND), 1)
 KBUILD_CPPFLAGS += -DWIFI_TX_PKTLOSS_IND
-endif
-
-export WIFI_BYPASS_GA_FRAME_PN_CHECK ?= 0
-ifeq ($(WIFI_BYPASS_GA_FRAME_PN_CHECK), 1)
-KBUILD_CPPFLAGS += -DWIFI_BYPASS_GA_FRAME_PN_CHECK
-endif
-
-export ADHOC_SHORT_HEADER ?= 0
-ifeq ($(ADHOC_SHORT_HEADER), 1)
-KBUILD_CPPFLAGS += -DADHOC_SHORT_HEADER
 endif
 
 ############################################

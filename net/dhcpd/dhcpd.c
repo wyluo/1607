@@ -29,9 +29,6 @@
 #include "hal_trace.h"
 #include "net_defs.h"
 
-extern struct netif *p_netif_ap;
-extern struct netif *p_netif_p2p;
-
 static osThreadId dhcpd_thread_id;
 static osSemaphoreId dhcpd_terminate_sem = NULL;
 osSemaphoreDef(dhcpd_terminate_sem);

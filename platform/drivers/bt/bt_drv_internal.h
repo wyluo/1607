@@ -533,6 +533,7 @@ void btdrv_dump_mem(uint8_t *dump_mem_start, uint32_t dump_length, uint8_t dump_
 void ld_util_bch_create(uint8_t *lap, uint8_t *bch);
 void btdrv_fast_lock_config(bool fastlock_on);
 void btdrv_ecc_config(void);
+void btdrv_fast_ack_config(void);
 void btdrv_btc_fault_dump(void);
 void btdrv_fa_config(void);
 void btdrv_hciprocess(void);

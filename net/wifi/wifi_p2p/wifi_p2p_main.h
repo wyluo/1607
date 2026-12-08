@@ -29,12 +29,10 @@
 #include "wifi_p2p_gc.h"
 #include "wifi_p2p_go.h"
 #include "wifi_p2p_info.h"
-#include "wifi_p2p_event.h"
 #include "wifi_p2p_debug.h"
 #include "wifi_p2p_config.h"
 #include "wifi_p2p_cmd.h"
-#include "hal_trace.h"
-#include "atomic_cm.h"
+#include "bwifi_common.h"
 
 /*-----------------------------------------------------P2P common info -------------  --------------------*/
 enum {
@@ -50,26 +48,6 @@ enum {
     WIFI_P2P_WPS_ACTIVE_ASYNC,
     /* P2P connect to a exist group */
     WIFI_P2P_CONNECT_WITH_JOIN,
-};
-
-enum {
-    WIFI_P2P_R_OK                  = 0,
-    WIFI_P2P_R_COMMON_FAIL         = -1,
-    WIFI_P2P_R_INVALID_ARG         = -2,  //invalid argument
-    WIFI_P2P_R_INVALID_PASSWORD    = -3,  //invalid password
-    WIFI_P2P_R_MEMORY_ERROR        = -4,  //no memory to allocate resource
-    WIFI_P2P_R_INIT_FAIL           = -5,  //init wifi fail
-    WIFI_P2P_R_NOT_INITED          = -6,  //wifi is not initialized
-    WIFI_P2P_R_STATUS_ERROR        = -7,  //request in error STATUS
-    WIFI_P2P_R_SCAN_REQ_FAIL       = -8,  //scan fail to start
-    WIFI_P2P_R_SCAN_NO_AP_FOUND    = -9,  //scan result is NULL (didn't find any SSID)
-    WIFI_P2P_R_NO_SUITABLE_NETWORK = -10, //no suitable network to connect
-    WIFI_P2P_R_CONN_REQ_FAIL       = -11, //connect fail to start
-    WIFI_P2P_R_CONN_FAIL           = -12, //connect procedure result in fail
-    WIFI_P2P_R_CONN_NO_SSID_CONFIG = -13, //no saved SSID config to connect
-    WIFI_P2P_R_DISC_FAIL           = -14, //disconnect procedure result in fail
-    WIFI_P2P_R_WPS_NOT_FOUND       = -15, //couldn't find WPS AP
-    WIFI_P2P_R_WPS_REQ_FAIL        = -16, //WPS fail to start
 };
 
 #define WIFI_P2P_DEV_PW_PUSHBUTTON                0x0004
@@ -170,7 +148,7 @@ int wifi_p2p_channel_to_freq(u8 chan);
  *
  * @ssid: The persisent GO ssid
  * @pwd: The persisent GO passwod
- * Returns: WIFI_P2P_R_OK is success, other is fail
+ * Returns: BWIFI_R_OK is success, other is fail
  */
 int wifi_p2p_persist_go_set(char *ssid, char *pwd);
 
@@ -182,46 +160,46 @@ int wifi_p2p_persist_go_set(char *ssid, char *pwd);
  *      VHT40M: param is string "freq=5765 max_oper_chwidth=40 ht40 vht"
  *      HE 40M: param is string "freq=5765 max_oper_chwidth=40 ht40 vht he"
  *      HE 80M: param is string "freq=5765 max_oper_chwidth=80 ht40 vht he"
- * Returns: WIFI_P2P_R_OK is success, other is fail
+ * Returns: BWIFI_R_OK is success, other is fail
  */
 int wifi_p2p_persist_go_start(char *param);
 
 /**
  * Stop persisent GO param
  *
- * Returns: WIFI_P2P_R_OK is success, other is fail
+ * Returns: BWIFI_R_OK is success, other is fail
  */
 int wifi_p2p_persist_go_stop(void);
 
 /**
- * Connect persisent GO param with p2p vif.
+ * Connect persisent GO param with P2P vif.
  *
  * @p2p_config: Connection config
  * @timeout: MAX connect timeout. unit is ms.
- * Returns: WIFI_P2P_R_OK is success, other is fail
+ * Returns: BWIFI_R_OK is success, other is fail
  */
 int wifi_p2p_connect_persist_go(struct bwifi_p2p_connect_config *p2p_config, int timeout);
 
 /**
- * Disconnect persisent GO param with p2p vif.
+ * Disconnect persisent GO param with P2P vif.
  *
- * Returns: WIFI_P2P_R_OK is success, other is fail
+ * Returns: BWIFI_R_OK is success, other is fail
  */
 int wifi_p2p_disconnect_persist_go(void);
 
 /**
- * Connect p2p device with p2p normal flow(p2p nego/prov/invitation).
+ * Connect P2P device with P2P normal flow(P2P nego/prov/invitation).
  *
- * @mac: The mac address of the p2p device to be connected to.
- * Returns: WIFI_P2P_R_OK is success, other is fail
+ * @mac: The mac address of the P2P device to be connected to.
+ * Returns: BWIFI_R_OK is success, other is fail
  */
 int wifi_p2p_connect(u8 *mac);
 
 /**
- * Disconnect p2p device with p2p normal flow(p2p nego/prov/invitation).
+ * Disconnect P2P device with P2P normal flow(P2P nego/prov/invitation).
  *
- * @mac: The mac address of the p2p device to be disconnected to.
- * Returns: WIFI_P2P_R_OK is success, other is fail
+ * @mac: The mac address of the P2P device to be disconnected to.
+ * Returns: BWIFI_R_OK is success, other is fail
  */
 int wifi_p2p_disconnect(u8 *mac);
 
@@ -229,81 +207,81 @@ int wifi_p2p_disconnect(u8 *mac);
  * P2P GO, del station.
  *
  * @mac: peer mac address to delete, NULL to del all sta
- * Returns: WIFI_P2P_R_OK is success, other is fail
+ * Returns: BWIFI_R_OK is success, other is fail
  */
 int wifi_p2p_del_station(u8 *mac);
 
 /**
- * P2p service in listen mode.
+ * P2P service in listen mode.
  *
- * @timeout: p2p listen timeout
- * Returns: WIFI_P2P_R_OK is success, other is fail
+ * @timeout: P2P listen timeout
+ * Returns: BWIFI_R_OK is success, other is fail
  */
 int wifi_p2p_listen(int timeout);
 
 /**
- * P2p service stop listen.
+ * P2P service stop listen.
  *
  * Returns: void
  */
 int wifi_p2p_stop_listen(void);
 
 /**
- * P2p service in find mode.
+ * P2P service in find mode.
  *
- * @param: p2p listen param which match wpa_supplicant.
- * Returns: WIFI_P2P_R_OK is success, other is fail
+ * @param: P2P listen param which match wpa_supplicant.
+ * Returns: BWIFI_R_OK is success, other is fail
  */
 int wifi_p2p_find(char *param);
 
 /**
- * P2p service stop find mode.
+ * P2P service stop find mode.
  *
- * Returns: WIFI_P2P_R_OK is success, other is fail
+ * Returns: BWIFI_R_OK is success, other is fail
  */
 int wifi_p2p_stop_find(void);
 
 /**
- * p2p service force listen when p2p is idle
+ * P2P service force listen when P2P is idle
  *
- * @param: p2p listen param which match wpa_supplicant.
- * Returns: WIFI_P2P_R_OK is success, other is fail
+ * @param: P2P listen param which match wpa_supplicant.
+ * Returns: BWIFI_R_OK is success, other is fail
  */
 int wifi_p2p_force_listen(void);
 
 /**
- * P2p service force find when p2p is idle
+ * P2P service force find when P2P is idle
  *
- * Returns: WIFI_P2P_R_OK is success, other is fail
+ * Returns: BWIFI_R_OK is success, other is fail
  */
 int wifi_p2p_force_find(char *param);
 
 /**
- * P2p service force idle
+ * P2P service force idle
  *
- * Returns: WIFI_P2P_R_OK is success, other is fail
+ * Returns: BWIFI_R_OK is success, other is fail
  */
 int wifi_p2p_force_clr(void);
 
 /**
- * Process p2p disconenct flow
+ * Process P2P disconenct flow
  *
- * Returns: WIFI_P2P_R_OK is success, other is fail
+ * Returns: BWIFI_R_OK is success, other is fail
  */
 int wifi_p2p_process_disconnect(void);
 
 
 /**
- * P2p main init
+ * P2P main init
  *
- * Returns: WIFI_P2P_R_OK is success, other is fail
+ * Returns: BWIFI_R_OK is success, other is fail
  */
 void wifi_p2p_init(void);
 
 /**
- * P2p main deinit
+ * P2P main deinit
  *
- * Returns: WIFI_P2P_R_OK is success, other is fail
+ * Returns: BWIFI_R_OK is success, other is fail
  */
 void wifi_p2p_deinit(void);
 #endif /* WIFI_P2P_MAIN_H */

@@ -23,8 +23,6 @@ void error(const char* format, ...) {
 __ALIGNED(64) SRAM_BSS_LOC static uint32_t tcpip_stack[TCPIP_THREAD_STACKSIZE/4];
 #endif
 
-#define jiffies TICKS_TO_MS(hal_sys_timer_get())
-
 static osMutexId_t     lwip_sys_mutex = NULL;
 const osMutexAttr_t    lwip_sys_mutex_attr = {
     "lwip_sys_mutex",

@@ -3,13 +3,13 @@
     echo USAGE:
     echo e.g :
     echo "**************    build     **************"
-    echo ./tools/cust/build_1702_cmd_16.sh best1702 best1702_ibrt cp_decode_customer null stereo_open null null null compress_ota  c0_as_main=1 lea=1
+    echo ./tools/cust/build_1702_cmd_16.sh best1702 best1702_ibrt cp_decode_customer null stereo_open null null null compress_ota c0_as_main=1 lea=1
 
     echo ""
     echo "**************    release     **************"
     echo ""
 
-    echo ./tools/cust/build_1702_cmd_16.sh best1702 best1702_ibrt cp_decode_customer stereo_open null release null compress_ota  c0_as_main=1 lea=1
+    echo ./tools/cust/build_1702_cmd_16.sh best1702 best1702_ibrt cp_decode_customer null stereo_open null release null compress_ota c0_as_main=1 lea=1
 
     echo ""
     echo "**************    opt start    **************"
@@ -157,73 +157,6 @@ else
     HIFI__DEFAULT_CFG="M55C1_AS_MAIN_MCU=1  CHIP_DMA_CFG_IDX=1 CHIP_SUBSYS_M55C1=1"
 fi
 
-##################################### built-in mem_cfg patch (client-only) #####################################
-# - 跳过本 patch：SKIP_PATCH=1 ./build_1702_cmd_16.sh ...
-REPO_ROOT=$(git -C "$(dirname "$0")/../.." rev-parse --show-toplevel)
-PATCH_SKIP=${PATCH_SKIP:-${SKIP_PATCH:-0}}
-MEMCFG_PATCH_FILE="$(mktemp "${TMPDIR:-/tmp}/bes_memcfg_XXXXXX.diff")"
-MEMCFG_PATCH_APPLIED=0
-
-cat > "${MEMCFG_PATCH_FILE}" <<'PATCH_EOF'
-diff --git a/config/best1702/mem_cfg.mk b/config/best1702/mem_cfg.mk
---- a/config/best1702/mem_cfg.mk
-+++ b/config/best1702/mem_cfg.mk
-@@ -186,9 +186,9 @@ KBUILD_CPPFLAGS += \
-                         -DSYS_M55C0_DTCM_BASE=0x21000000 \
-                         -DSYS_M55C0_DTCM_SIZE=0x00320000 \
-                         -DSYS_M55C1_ITCM_BASE=0x01900000 \
--                        -DSYS_M55C1_ITCM_SIZE=0x00040000 \
-+                        -DSYS_M55C1_ITCM_SIZE=0x00060000 \
-                         -DSYS_M55C1_DTCM_BASE=0x218E0000 \
--                        -DSYS_M55C1_DTCM_SIZE=0x000E0000 \
-+                        -DSYS_M55C1_DTCM_SIZE=0x000C0000 \
-                         -DSYS_M55C2_ITCM_BASE=0x01E20000 \
-                         -DSYS_M55C2_ITCM_SIZE=0x00020000 \
-                         -DSYS_M55C2_DTCM_BASE=0x21CA0000 \
-diff --git a/hifi/config/best1702/mem_cfg.mk b/hifi/config/best1702/mem_cfg.mk
---- a/hifi/config/best1702/mem_cfg.mk
-+++ b/hifi/config/best1702/mem_cfg.mk
-@@ -75,9 +75,9 @@ KBUILD_CPPFLAGS += \
-                         -DSYS_M55C0_DTCM_BASE=0x21000000 \
-                         -DSYS_M55C0_DTCM_SIZE=0x00320000 \
-                         -DSYS_M55C1_ITCM_BASE=0x01900000 \
--                        -DSYS_M55C1_ITCM_SIZE=0x00040000 \
-+                        -DSYS_M55C1_ITCM_SIZE=0x00060000 \
-                         -DSYS_M55C1_DTCM_BASE=0x218E0000 \
--                        -DSYS_M55C1_DTCM_SIZE=0x000E0000 \
-+                        -DSYS_M55C1_DTCM_SIZE=0x000C0000 \
-                         -DSYS_M55C2_ITCM_BASE=0x01E20000 \
-                         -DSYS_M55C2_ITCM_SIZE=0x00020000 \
-                         -DSYS_M55C2_DTCM_BASE=0x21CA0000 \
-PATCH_EOF
-
-restore_memcfg_patch()
-{
-    if [[ "${MEMCFG_PATCH_APPLIED}" == "1" ]] && [[ -f "${MEMCFG_PATCH_FILE}" ]]; then
-        if git -C "${REPO_ROOT}" apply --check --reverse "${MEMCFG_PATCH_FILE}" >/dev/null 2>&1; then
-            git -C "${REPO_ROOT}" apply --reverse "${MEMCFG_PATCH_FILE}" \
-                && echo "[patch] mem-cfg: restored"
-        fi
-        rm -f "${MEMCFG_PATCH_FILE}"
-    fi
-}
-
-if [[ "${PATCH_SKIP}" != "1" ]]; then
-    if git -C "${REPO_ROOT}" apply --check --reverse "${MEMCFG_PATCH_FILE}" >/dev/null 2>&1; then
-        echo "[patch] mem-cfg: already applied, leave as-is"
-        rm -f "${MEMCFG_PATCH_FILE}"
-    elif git -C "${REPO_ROOT}" apply --check "${MEMCFG_PATCH_FILE}" >/dev/null 2>&1; then
-        git -C "${REPO_ROOT}" apply "${MEMCFG_PATCH_FILE}" || { echo "[patch] mem-cfg: apply FAILED, abort"; rm -f "${MEMCFG_PATCH_FILE}"; exit 1; }
-        MEMCFG_PATCH_APPLIED=1
-        trap restore_memcfg_patch EXIT
-        echo "[patch] mem-cfg: applied"
-    else
-        echo "[patch] mem-cfg: check FAILED (context mismatch), abort"
-        rm -f "${MEMCFG_PATCH_FILE}"
-        exit 1
-    fi
-fi
-
 if ((CFG_HIFI == 1)); then
     HIFI4_DIR=$(cd "$(dirname "$0")/../.."; pwd)/hifi
     echo "enter hifi dir: ${HIFI4_DIR}"
@@ -236,8 +169,8 @@ if ((CFG_HIFI == 1)); then
     popd > /dev/null
 fi
 
-#MCPP_CP_CFG="APP_MCPP_CLI=CP_SUBSYS APP_MCPP_SRV=thirdparty APP_MCPP_M55_CP_SUBSYS=1"
-#MCPP_CP1_CFG="APP_MCPP_CLI=CP_SUBSYS1 APP_MCPP_SRV=thirdparty APP_MCPP_M55_CP_SUBSYS1=1"
+# MCPP_CP_CFG="APP_MCPP_CLI=CP_SUBSYS APP_MCPP_SRV=thirdparty APP_MCPP_M55_CP_SUBSYS=1"
+# MCPP_CP1_CFG="APP_MCPP_CLI=CP_SUBSYS1 APP_MCPP_SRV=thirdparty APP_MCPP_M55_CP_SUBSYS1=1"
 # MCPP_BTH_CFG="APP_MCPP_CLI=M55 APP_MCPP_M55_CP_SUBSYS=1 APP_MCPP_M55_CP_SUBSYS1=1"
 
 
@@ -265,7 +198,7 @@ BT_PAN_SUPPORT=1 UTILS_ESHELL_EN=0 BQB_PROFILE_TEST=1 \
 ${BTH_PSAP_SW_CFG} ${BTH_OTA_CFG} ${BTH_HIFI}"
 
 # BT_SOURCE compiles bt_source service (AG app glue e.g. app_hfp_ag_event_callback), BT_HFP_AG_ROLE enables HFP AG role
-BTH_HFP_AG_CFG="BT_SOURCE=1 BT_HFP_AG_ROLE=1"
+BTH_HFP_AG_CFG="BT_SOURCE=1 BT_HFP_AG_ROLE=1 BT_A2DP_SINK_SOURCE_BOTH_SUPPORT=1"
 
 BTH_CP_SUBSYS_CFG="CP_SUBSYS_TRC_TO_MCU=1 CP_AS_SUBSYS=1 CROSS_CORE_CP_SUBSYS=1"
 

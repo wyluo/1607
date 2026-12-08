@@ -17,21 +17,70 @@
 #ifndef _RWNX_TXRX_DEBUG_H_
 #define _RWNX_TXRX_DEBUG_H_
 
-#define NET_DEBUG_BUF_TYPE_80211MAC           (1<<0)  // set BIT0 is 1, the buf is a 80211MAC, otherwise is 802.3 head.
-#define NET_DEBUG_BUF_TX                      (1<<31) // set BIT31 is 1, the buf is a tx, otherwise is a rx.
+#include "lmac_msg.h"
+
+// Indicate this is a 802.11 mgmt frame, otherwise is a 802.3 data frame.
+#define RWNX_TXRX_DBG_MGMT  (1U << 0)
+// Indicate this is a TX frame, otherwise is a RX frame.
+#define RWNX_TXRX_DBG_TX    (1U << 1)
+
+/*
+ * RX key frame must be a single frame. If it is an AMSDU, it will be
+ * deaggregated before printing. The RX key frame will not exceed this limit.
+ */
+#define RWNX_KEY_FRAME_RX_MAX_LEN  600
+
+/*
+ * TX key frame debugging currently does not take AMSDU into account, so it
+ * is processed as a single frame. The TX key frame will not exceed this limit.
+ */
+#define RWNX_KEY_FRAME_TX_MAX_LEN  600
 
 /**
- * printf  txrx debug info from the frame.
- * @frame: tx/rx frame buf.
- * @len: the length of the frame.
- * @flag:
- *       set BIT0 is 1, the buf is a 80211MAC, otherwise is 802.3 head.
- *       set BIT31 is 1, the buf is a tx, otherwise is a rx.
- * @ack:
- *       when the frame is tx. if is 1 tx success,  if is 0 tx fail.
- *       when the frame is rx. default set ack=1.
- * Returns: 0 is success, -1 is fail.
+ * rwnx_txrx_debug_trace - Print key frame debug info from a TX or RX frame.
+ *
+ * @frame: TX/RX frame buffer (802.11 MAC or 802.3 ETH header).
+ * @frame_len: Length of the frame.
+ * @flag: Bitmap to identify the frame type.
+ * @tx_status: Raw value of union rwnx_hw_txstatus for TX, 0 for RX.
+ * @rssi: RX frame RSSI reported by the HW rx vector (rx_vect1.rssi1),
+ *        printed for RX frames (data and mgmt); pass 0 for TX.
+ * Returns: 0 on success, -1 on failure.
  */
-int rwnx_txrx_debug_info(const u8 *frame, int len, int flag, int ack);
+int rwnx_txrx_debug_trace(const u8 *frame, u16 frame_len, u8 flag, u32 tx_status, s8 rssi);
+
+/**
+ * rwnx_txrx_sm_mgt_trace - Print FW internal SM management frame info during connection process
+ *
+ * Parses the 802.11 management frame embedded in the SM_MGT_FRAME_IND
+ * indication and prints a formatted trace line.
+ *
+ * @ind: Pointer to sm_mgt_frame_ind structure from firmware.
+ */
+void rwnx_txrx_sm_mgt_trace(struct sm_mgt_frame_ind *ind);
+
+/**
+ * rwnx_tx_data_trace - Print TX debug info for key data frames (802.3).
+ *
+ * Filters for ARP, IP, and EAPOL ethertypes and delegates to
+ * rwnx_txrx_debug_trace() with the TX flag set.
+ *
+ * @buf: TX frame buffer with 802.3 header.
+ * @len: Length of the frame.
+ * @tx_status: Raw value of union rwnx_hw_txstatus.
+ */
+void rwnx_tx_data_trace(const u8 *buf, u16 len, u32 tx_status);
+
+/**
+ * rwnx_rx_data_trace - Print RX debug info for key data frames (802.3).
+ *
+ * Filters for EAPOL, ARP, and IP ethertypes and delegates to
+ * rwnx_txrx_debug_trace() with the RX flag (tx_status = 0).
+ *
+ * @buf: RX frame buffer with 802.3 header.
+ * @len: Length of the frame.
+ * @rssi: RSSI reported by the HW rx vector (rx_vect1.rssi1).
+ */
+void rwnx_rx_data_trace(const u8 *buf, u16 len, s8 rssi);
 
 #endif

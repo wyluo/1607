@@ -8,5 +8,5 @@ obj_s += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.S))
 obj-y += $(obj_s:.S=.o)
 endif
 
-ccflags-y := -Iplatform/hal -Iplatform/cmsis -Iplatform/cmsis/inc
-ccflags-y += -Inet/wifi -Inet/utils -I-Inet/wifi/$(CHIP)
+ccflags-y := -Iplatform/hal -Iplatform/cmsis/inc
+ccflags-y += -Inet/wifi -Inet/utils -Inet/wifi/$(CHIP)

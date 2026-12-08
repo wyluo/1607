@@ -63,16 +63,93 @@ else
 CONFIG_RWNX_IPC_LP := n
 endif
 
+# Sched scan
+ifeq ($(WIFI_SCHED_SCAN), 1)
+CONFIG_WIFI_SCHED_SCAN := y
+else
+CONFIG_WIFI_SCHED_SCAN := n
+endif
+
 # Wi-Fi nonsignaling test
 CONFIG_RWNX_NONSIG ?= y
 
 # Send eapol/dhcp with the lowest rate
 CONFIG_RWNX_TX_RATE_LIMIT ?= y
 
-ifeq ($(WIFI_IPC_LOW_LATENCY),1)
+ifeq ($(WIFI_LOW_LATENCY),1)
 CONFIG_RWNX_LOW_LATENCY_MSG := y
 else
 CONFIG_RWNX_LOW_LATENCY_MSG := n
+endif
+
+ifeq ($(WIFI_RMT_IPC_MSG_SUPPORT),1)
+CONFIG_WIFI_RMT_IPC_MSG := y
+else
+CONFIG_WIFI_RMT_IPC_MSG := n
+endif
+
+ifeq ($(WIFI_MULTIHOST_SUPPORT),1)
+CONFIG_WIFI_MULTIHOST := y
+ifeq ($(WIFI_MULTIHOST_ENABLE),1)
+CONFIG_WIFI_MULTIHOST_ENABLE := y
+ifeq ($(WIFI_MULTIHOST_SECONDARY_HOST),1)
+CONFIG_WIFI_MULTIHOST_SECONDARY_HOST := y
+else
+CONFIG_WIFI_MULTIHOST_SECONDARY_HOST := n
+endif #WIFI_MULTIHOST_SECONDARY_HOST
+else
+CONFIG_WIFI_MULTIHOST_ENABLE := n
+endif # WIFI_MULTIHOST_ENABLE
+else
+CONFIG_WIFI_MULTIHOST := n
+CONFIG_WIFI_MULTIHOST_SECONDARY_HOST := n
+endif # WIFI_MULTIHOST_SUPPORT
+
+# Enable wifi key frame debug function
+ifeq ($(WIFI_TXRX_KEY_FRAME_DEBUG), 1)
+CONFIG_TXRX_KEY_FRAME_DBG := y
+
+ifeq ($(WIFI_TXRX_PROBE_DEBUG), 1)
+CONFIG_TXRX_PROBE_DBG := y
+else
+CONFIG_TXRX_PROBE_DBG := n
+endif
+
+ifeq ($(WIFI_TXRX_ACTION_DEBUG), 1)
+CONFIG_TXRX_ACTION_DBG := y
+else
+CONFIG_TXRX_ACTION_DBG := n
+endif
+
+ifeq ($(WIFI_TXRX_DATA_DEBUG), 1)
+CONFIG_TXRX_DATA_DBG := y
+else
+CONFIG_TXRX_DATA_DBG := n
+endif
+
+else
+CONFIG_TXRX_KEY_FRAME_DBG := n
+CONFIG_TXRX_PROBE_DBG := n
+CONFIG_TXRX_ACTION_DBG := n
+CONFIG_TXRX_DATA_DBG := n
+endif
+
+ifeq ($(WIFI_BIGDATA_COLLECT), 1)
+CONFIG_RWNX_BIGDATA := y
+endif
+
+# Enable wifi diag debug function
+ifeq ($(WIFI_DIAG), 1)
+CONFIG_WIFI_DIAG := y
+else
+CONFIG_WIFI_DIAG := n
+endif
+
+# Wakeup source diagnostics (report wakeup source info to the upper layer)
+ifeq ($(WIFI_WAKEUP_SRC_DIAG), 1)
+CONFIG_WIFI_WAKEUP_DIAG := y
+else
+CONFIG_WIFI_WAKEUP_DIAG := n
 endif
 
 cur_dir := $(dir $(lastword $(MAKEFILE_LIST)))
@@ -114,30 +191,39 @@ rwnx_fdrv-y += rwnx_msg_tx.o          \
         #      rwnx_mesh.o            \
         #      rwnx_tdls.o
 
-ifeq ($(WIFI_TXRX_KEY_FRAME_DEBUG), 1)
-rwnx_fdrv-y += rwnx_txrx_debug.o
-endif
 ifeq ($(WIFI_RM_EXTEND_SUPPORT), 1)
 rwnx_fdrv-y += rwnx_rm.o
 KBUILD_CPPFLAGS += -DCONFIG_WIFI_RM_EXTEND
+ifeq ($(WIFI_RM_EXTEND_AFH_SUPPORT), 1)
+KBUILD_CPPFLAGS += -DCONFIG_WIFI_RM_EXTEND_AFH_SUPPORT
+endif
 endif
 
-rwnx_fdrv-$(CONFIG_RWNX_RADAR)       += rwnx_radar.o
-rwnx_fdrv-$(CONFIG_DEBUG_FS)         += rwnx_debugfs.o
-rwnx_fdrv-$(CONFIG_DEBUG_FS)         += rwnx_fw_dump.o
-rwnx_fdrv-$(CONFIG_DEBUG_FS)         += rwnx_fw_trace.o
-rwnx_fdrv-$(CONFIG_NL80211_TESTMODE) += rwnx_testmode.o
-rwnx_fdrv-$(CONFIG_RWNX_BFMER)       += rwnx_bfmer.o
-rwnx_fdrv-$(CONFIG_RWNX_MUMIMO_TX)   += rwnx_mu_group.o
-rwnx_fdrv-$(CONFIG_RWNX_IPC_LP)      += ipc_lp_v2.o
-rwnx_fdrv-$(CONFIG_RWNX_NONSIG)      += rwnx_nonsig.o
+rwnx_fdrv-$(CONFIG_RWNX_RADAR)           += rwnx_radar.o
+rwnx_fdrv-$(CONFIG_DEBUG_FS)             += rwnx_debugfs.o
+rwnx_fdrv-$(CONFIG_DEBUG_FS)             += rwnx_fw_dump.o
+rwnx_fdrv-$(CONFIG_DEBUG_FS)             += rwnx_fw_trace.o
+rwnx_fdrv-$(CONFIG_NL80211_TESTMODE)     += rwnx_testmode.o
+rwnx_fdrv-$(CONFIG_RWNX_BFMER)           += rwnx_bfmer.o
+rwnx_fdrv-$(CONFIG_RWNX_MUMIMO_TX)       += rwnx_mu_group.o
+rwnx_fdrv-$(CONFIG_RWNX_IPC_LP)          += ipc_lp_v2.o
+rwnx_fdrv-$(CONFIG_RWNX_NONSIG)          += rwnx_nonsig.o
 rwnx_fdrv-$(CONFIG_RWNX_LOW_LATENCY_MSG) += rwnx_ll_msg.o
+rwnx_fdrv-$(CONFIG_TXRX_KEY_FRAME_DBG)   += rwnx_txrx_debug.o
+rwnx_fdrv-$(CONFIG_RWNX_BIGDATA)         += rwnx_bigdata.o
+rwnx_fdrv-$(CONFIG_WIFI_DIAG)            += rwnx_hang.o
+rwnx_fdrv-$(CONFIG_WIFI_WAKEUP_DIAG)     += rwnx_wakeup_diag.o
+rwnx_fdrv-$(CONFIG_WIFI_SCHED_SCAN)      += rwnx_sched_scan.o
 
 # common files
 rwnx_fdrv-y += $(patsubst $(cur_dir)%.c,%.o,$(wildcard $(cur_dir)../common/*.c))
 
 # coex module
 rwnx_fdrv-y += $(patsubst $(cur_dir)%.c,%.o,$(wildcard $(cur_dir)coex/*.c))
+
+rwnx_fdrv-$(CONFIG_WIFI_RMT_IPC_MSG) += $(patsubst $(cur_dir)%.c,%.o,$(wildcard $(cur_dir)rmt_ipc_msg/*.c))
+
+rwnx_fdrv-$(CONFIG_WIFI_MULTIHOST_ENABLE) += $(patsubst $(cur_dir)%.c,%.o,$(wildcard $(cur_dir)multihost/*.c))
 
 ccflags-y := -DCONFIG_RWNX_FULLMAC
 ccflags-y += -I$(src)
@@ -147,7 +233,6 @@ ccflags-y += -Iutils/kfifo
 ccflags-y += -Iplatform/hal/
 ccflags-y += -Iplatform/drivers/wifi/
 ccflags-y += -Iplatform/drivers/wifi/$(CHIP)/rf_drv
-ccflags-y += -Inet/wifi_stack/v2/common
 ccflags-$(CONFIG_RWNX_RADAR) += -DCONFIG_RWNX_RADAR
 ccflags-$(CONFIG_RWNX_MON_DATA) += -DCONFIG_RWNX_MON_DATA
 ccflags-$(CONFIG_RWNX_BFMER) += -DCONFIG_RWNX_BFMER
@@ -165,7 +250,16 @@ ccflags-$(CONFIG_RWNX_SW_PROFILING) += -DCONFIG_RWNX_SW_PROFILING
 ccflags-$(CONFIG_RWNX_MUMIMO_TX) += -DCONFIG_RWNX_MUMIMO_TX
 ccflags-$(CONFIG_RWNX_IPC_LP) += -DCONFIG_RWNX_IPC_LP
 ccflags-$(CONFIG_RWNX_TX_RATE_LIMIT) += -DCONFIG_RWNX_TX_RATE_LIMIT
+ccflags-$(CONFIG_RWNX_LOW_LATENCY_MSG) += -DCONFIG_RWNX_LOW_LATENCY_MSG
 ccflags-$(CONFIG_RWNX_COEX) += -DCONFIG_RWNX_COEX
+ccflags-$(CONFIG_TXRX_KEY_FRAME_DBG) += -DCONFIG_TXRX_KEY_FRAME_DBG
+ccflags-$(CONFIG_TXRX_PROBE_DBG) += -DCONFIG_TXRX_PROBE_DBG
+ccflags-$(CONFIG_TXRX_ACTION_DBG) += -DCONFIG_TXRX_ACTION_DBG
+ccflags-$(CONFIG_TXRX_DATA_DBG) += -DCONFIG_TXRX_DATA_DBG
+ccflags-$(CONFIG_RWNX_BIGDATA) += -DCONFIG_RWNX_BIGDATA
+ccflags-$(CONFIG_WIFI_DIAG) += -DCONFIG_WIFI_DIAG
+ccflags-$(CONFIG_WIFI_WAKEUP_DIAG) += -DCONFIG_WIFI_WAKEUP_DIAG
+ccflags-$(CONFIG_WIFI_SCHED_SCAN) += -DCONFIG_WIFI_SCHED_SCAN
 
 ifeq ($(CONFIG_RWNX_MUMIMO_TX), y)
 ccflags-y += -DCONFIG_USER_MAX=2
@@ -249,9 +343,11 @@ ifneq ($(SHORT_GI),)
 ccflags-y += -DSHORT_GI=$(SHORT_GI)
 endif
 
-ifeq ($(WIFI_RMT_IPC_MSG_SUPPORT),1)
-rwnx_fdrv-y += $(patsubst $(cur_dir)%.c,%.o,$(wildcard $(cur_dir)rmt_ipc_msg/*.c))
-endif
+ccflags-$(CONFIG_WIFI_RMT_IPC_MSG) += -DCONFIG_WIFI_RMT_IPC_MSG
+
+ccflags-$(CONFIG_WIFI_MULTIHOST) += -DCONFIG_WIFI_MULTIHOST
+ccflags-$(CONFIG_WIFI_MULTIHOST_ENABLE) += -DCONFIG_WIFI_MULTIHOST_ENABLE
+ccflags-$(CONFIG_WIFI_MULTIHOST_SECONDARY_HOST) += -DCONFIG_WIFI_MULTIHOST_SECONDARY_HOST
 
 # For old kernel (<=3.19)
 #ifeq ($(shell test $(VERSION) -lt 4 -a "$(CONFIG_VENDOR_RWNX)" = y ; echo $$?),0)
@@ -267,7 +363,7 @@ WPA_VERSION := $(shell echo $$(( $(MAJOR) * 100 + $(MINOR) )))
 ccflags-y += -DWPA_SUPPLICANT_VERSION=$(WPA_VERSION)
 #endif
 
-ccflags-y += -Inet/utils -Inet/net_os -Inet/include -Inet/include/byteorder
+ccflags-y += -Inet/utils -Inet/net_os
 ccflags-y += -Inet/wifi_stack/v2/net_al -Inet/wifi_stack/v2/rtos_al
 ccflags-y += -Inet/wifi_stack/v2/drv/rwnx_drv/fullmac/coex
 ccflags-y += -Inet/wifi_stack/v2/$(WPA_SUPPLICANT_VER)\

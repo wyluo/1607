@@ -12,7 +12,7 @@ obj_c := $(filter-out $(exclude_file),$(obj_c))
 
 obj-y := $(obj_c:.c=.o)
 
-ccflags-y := -Iplatform/hal -Iplatform/cmsis -Iplatform/cmsis/inc
+ccflags-y := -Iplatform/hal -Iplatform/cmsis/inc
 ccflags-y += -Inet/wifi -Inet/utils -Inet/wifi/$(CHIP)
 
 ifeq ($(SDIO_BRIDGE_ENABLED),1)

@@ -19,7 +19,9 @@
 
 #include "rtos_def.h"
 #include "rwnx_defs.h"
+#include "rwnx_debug.h"
 
+struct wpa_driver_scan_params;
 
 /// UDP port for CFGRWNX connection
 #define CFGRWNX_PORT 1630
@@ -216,7 +218,19 @@ enum cfgrwnx_msg_index {
     CFGRWNX_WPA_VENDOR_CMD,                         // 85
     /// Response to CFGRWNX_WPA_VENDOR_CMD (param: @ref cfgrwnx_wpa_vendor_resp)
     CFGRWNX_WPA_VENDOR_RESP,
-
+    /// Request to start a scheduled scan
+    /// (param: @ref cfgrwnx_sched_scan_start_cmd)
+    CFGRWNX_SCHED_SCAN_START_CMD,
+    /// Response to CFGRWNX_SCHED_SCAN_START_CMD (param: @ref cfgrwnx_resp)
+    CFGRWNX_SCHED_SCAN_START_RESP,
+    /// Request to stop the running scheduled scan
+    /// (param: @ref cfgrwnx_sched_scan_stop_cmd)
+    CFGRWNX_SCHED_SCAN_STOP_CMD,
+    /// Response to CFGRWNX_SCHED_SCAN_STOP_CMD (param: @ref cfgrwnx_resp)
+    CFGRWNX_SCHED_SCAN_STOP_RESP,                   // 90
+    /// Event on driver notify sched scan results are available
+    /// (param: @ref cfgrwnx_sched_scan_result_event)
+    CFGRWNX_SCHED_SCAN_RESULT_EVENT,
 
 /// Messages interacting with Application directly
 
@@ -227,7 +241,7 @@ enum cfgrwnx_msg_index {
     /// Sent by Application to configure a monitor interface (param: @ref cfgrwnx_monitor_cfg)
     CFGRWNX_MONITOR_CFG_CMD,
     /// Response to CFGRWNX_MONITOR_CFG_CMD (param: @ref cfgrwnx_resp)
-    CFGRWNX_MONITOR_CFG_RESP,                       // 90
+    CFGRWNX_MONITOR_CFG_RESP,                       // 95
     /// Enable Power Save (param: @ref cfgrwnx_set_ps_mode)
     CFGRWNX_SET_PS_MODE_CMD,
     /// Response to CFGRWNX_SET_PS_MODE_CMD (param: @ref cfgrwnx_resp)
@@ -238,7 +252,7 @@ enum cfgrwnx_msg_index {
     /// (param: @ref cfgrwnx_rc_resp)
     CFGRWNX_RC_RESP,
     /// Request by Application to setup NOA protocol (param: @ref cfgrwnx_p2p_noa_cmd)
-    CFGRWNX_P2P_NOA_CMD,                            // 95
+    CFGRWNX_P2P_NOA_CMD,                            // 100
     /// Response to CFGRWNX_P2P_NOA_CMD (param: @ref cfgrwnx_resp)
     CFGRWNX_P2P_NOA_RESP,
     /// Request to set RC rate (param: @ref cfgrwnx_rc_set_rate)
@@ -248,7 +262,7 @@ enum cfgrwnx_msg_index {
     /// Request by Application to setup a FTM measurement (param: @ref cfgrwnx_ftm_start_cmd)
     CFGRWNX_FTM_START_CMD,
     /// Response to CFGRWNX_FTM_START_CMD (param: @ref cfgrwnx_resp)
-    CFGRWNX_FTM_START_RESP,                         // 100
+    CFGRWNX_FTM_START_RESP,                         // 105
     /// Event sent after receiving CFGRWNX_FTM_START_CMD, to indicate that the
     /// procedure is completed (param: @ref cfgrwnx_ftm_done_event)
     CFGRWNX_FTM_DONE_EVENT,
@@ -259,7 +273,7 @@ enum cfgrwnx_msg_index {
     /// Request to set vifinfo cmd (param: @ref cfgrwnx_set_vif_info_cmd)
     CFGRWNX_SET_VIF_INFO_CMD,
     /// Response to CFGRWNX_SET_VIF_INFO_CMD (param: @ref cfgrwnx_resp)
-    CFGRWNX_SET_VIF_INFO_RESP,                      // 105
+    CFGRWNX_SET_VIF_INFO_RESP,                      // 110
     /// Request by Application to get some MAC configs in MACSW (param: @ref cfgrwnx_cmd)
     CFGRWNX_GET_MAC_CAPA_CMD,
     /// Response to CFGRWNX_GET_MAC_CAPA_CMD (param: @ref cfgrwnx_get_mac_capa_resp)
@@ -270,7 +284,7 @@ enum cfgrwnx_msg_index {
     CFGRWNX_AP_ADD_ENTRY_RESP,
     /// Request by Application to change beacon transmission state
     /// (param: @ref cfgrwnx_ap_change_beaconing_cmd)
-    CFGRWNX_AP_CHANGE_BEACONING_CMD,                // 110
+    CFGRWNX_AP_CHANGE_BEACONING_CMD,                // 115
     /// Response to CFGRWNX_AP_CHANGE_BEACONING_CMD (param: @ref cfgrwnx_resp)
     CFGRWNX_AP_CHANGE_BEACONING_RESP,
     /// Request by Application to switch channel bypass normal CSA
@@ -281,7 +295,7 @@ enum cfgrwnx_msg_index {
     /// Request by Application to config coex (param: @ref cfgrwnx_coex_cmd)
     CFGRWNX_COEX_CMD,
     /// Response to CFGRWNX_COEX_CMD (param: @ref cfgrwnx_resp)
-    CFGRWNX_COEX_RESP,                              // 115
+    CFGRWNX_COEX_RESP,                              // 120
     /// Request by Application to set country code (param: @ref cfgrwnx_set_country_code_cmd)
     CFGRWNX_SET_COUNTRY_CODE_CMD,
     /// Response to CFGRWNX_SET_COUNTRY_CODE_CMD (param: @ref cfgrwnx_resp)
@@ -291,7 +305,7 @@ enum cfgrwnx_msg_index {
     /// Response to CFGRWNX_RADAR_DETECT_CMD (param: @ref cfgrwnx_resp)
     CFGRWNX_RADAR_DETECT_RESP,
     /// Event related to radar detection (param: @ref cfgrwnx_radar_event)
-    CFGRWNX_RADAR_EVENT,                            // 120
+    CFGRWNX_RADAR_EVENT,                            // 125
     /// Request hostapd to disassociate of low_ack (param: @ref cfgrwnx_pktloss_event)
     CFGRWNX_PKTLOSS_EVENT,
     /// Request by Application to set hw bssid (param: @ref cfgrwnx_set_hw_bssid_cmd)
@@ -301,9 +315,69 @@ enum cfgrwnx_msg_index {
     /// Request by Application to do specific radio measure (param: @ref cfgrwnx_radio_measure_cmd)
     CFGRWNX_RADIO_MEASURE_CMD,
     /// Response to CFGRWNX_RADIO_MEASURE_CMD (param: @ref cfgrwnx_resp)
-    CFGRWNX_RADIO_MEASURE_RESP,                     // 125
+    CFGRWNX_RADIO_MEASURE_RESP,                     // 130
+    /// Request by Application to set NAN cluster id and hop count (param: @ref cfgrwnx_nan_set_cluster_cmd)
+    CFGRWNX_NAN_SET_CLUSTER_CMD,
+    /// Response to CFGRWNX_NAN_SET_CLUSTER_CMD (param: @ref cfgrwnx_resp)
+    CFGRWNX_NAN_SET_CLUSTER_RESP,
+    /// Request by Application to set NAN DW params (param: @ref cfgrwnx_nan_set_dw_cmd)
+    CFGRWNX_NAN_SET_DW_CMD,
+    /// Response to CFGRWNX_NAN_SET_DW_CMD (param: @ref cfgrwnx_resp)
+    CFGRWNX_NAN_SET_DW_RESP,
+    /// Request by Application to enable/disable NAN (param: @ref cfgrwnx_nan_enable_cmd)
+    CFGRWNX_NAN_ENABLE_CMD,
+    /// Response to CFGRWNX_NAN_ENABLE_CMD (param: @ref cfgrwnx_resp)
+    CFGRWNX_NAN_ENABLE_RESP,
+    /// Request by Application to set NAN role (param: @ref cfgrwnx_nan_set_role_cmd)
+    CFGRWNX_NAN_SET_ROLE_CMD,
+    /// Response to CFGRWNX_NAN_SET_ROLE_CMD (param: @ref cfgrwnx_resp)
+    CFGRWNX_NAN_SET_ROLE_RESP,
+    /// Request by Application to disable discovery beacon tx (param: @ref cfgrwnx_nan_disable_dbcn_tx_cmd)
+    CFGRWNX_NAN_DISABLE_DBCN_TX_CMD,
+    /// Response to CFGRWNX_NAN_DISABLE_DBCN_TX_CMD (param: @ref cfgrwnx_resp)
+    CFGRWNX_NAN_DISABLE_DBCN_TX_RESP,
     /// Event on driver notify nan discovery window event
     CFGRWNX_NAN_DW_EVENT,
+    /// Request by Application to add NAN peer with capabilities (param: @ref cfgrwnx_nan_add_peer_cmd)
+    CFGRWNX_NAN_ADD_PEER_CMD,
+    /// Response to CFGRWNX_NAN_ADD_PEER_CMD (param: @ref cfgrwnx_resp)
+    CFGRWNX_NAN_ADD_PEER_RESP,
+    /// Request by Application to delete NAN peer (param: @ref cfgrwnx_nan_del_peer_cmd)
+    CFGRWNX_NAN_DEL_PEER_CMD,
+    /// Response to CFGRWNX_NAN_DEL_PEER_CMD (param: @ref cfgrwnx_resp)
+    CFGRWNX_NAN_DEL_PEER_RESP,
+    /// Request by Application to set NAN local DW schedule (param: @ref cfgrwnx_nan_set_local_dw_cmd)
+    CFGRWNX_NAN_SET_LOCAL_DW_CMD,
+    /// Response to CFGRWNX_NAN_SET_LOCAL_DW_CMD (param: @ref cfgrwnx_resp)
+    CFGRWNX_NAN_SET_LOCAL_DW_RESP,
+    /// Request by Application to set NAN peer DW schedule (param: @ref cfgrwnx_nan_set_peer_dw_cmd)
+    CFGRWNX_NAN_SET_PEER_DW_CMD,
+    /// Response to CFGRWNX_NAN_SET_PEER_DW_CMD (param: @ref cfgrwnx_resp)
+    CFGRWNX_NAN_SET_PEER_DW_RESP,
+    /// Request by Application to set NAN local FAW schedule (param: @ref cfgrwnx_nan_set_local_faw_cmd)
+    CFGRWNX_NAN_SET_LOCAL_FAW_CMD,
+    /// Response to CFGRWNX_NAN_SET_LOCAL_FAW_CMD (param: @ref cfgrwnx_resp)
+    CFGRWNX_NAN_SET_LOCAL_FAW_RESP,
+    /// Request by Application to set NAN peer FAW (NDL) schedule (param: @ref cfgrwnx_nan_set_peer_faw_cmd)
+    CFGRWNX_NAN_SET_PEER_FAW_CMD,
+    /// Response to CFGRWNX_NAN_SET_PEER_FAW_CMD (param: @ref cfgrwnx_resp)
+    CFGRWNX_NAN_SET_PEER_FAW_RESP,
+    /// Request by Application to set NAN local S3 schedule (param: @ref cfgrwnx_nan_set_local_s3_cmd)
+    CFGRWNX_NAN_SET_LOCAL_S3_CMD,
+    /// Response to CFGRWNX_NAN_SET_LOCAL_S3_CMD (param: @ref cfgrwnx_resp)
+    CFGRWNX_NAN_SET_LOCAL_S3_RESP,
+    /// Request by Application to set NAN peer S3 schedule (param: @ref cfgrwnx_nan_set_peer_s3_cmd)
+    CFGRWNX_NAN_SET_PEER_S3_CMD,
+    /// Response to CFGRWNX_NAN_SET_PEER_S3_CMD (param: @ref cfgrwnx_resp)
+    CFGRWNX_NAN_SET_PEER_S3_RESP,
+    /// Request by Application to set NAN local ULW schedule (param: @ref cfgrwnx_nan_set_local_ulw_cmd)
+    CFGRWNX_NAN_SET_LOCAL_ULW_CMD,
+    /// Response to CFGRWNX_NAN_SET_LOCAL_ULW_CMD (param: @ref cfgrwnx_resp)
+    CFGRWNX_NAN_SET_LOCAL_ULW_RESP,
+    /// Request by Application to set NAN peer ULW schedule (param: @ref cfgrwnx_nan_set_peer_ulw_cmd)
+    CFGRWNX_NAN_SET_PEER_ULW_CMD,
+    /// Response to CFGRWNX_NAN_SET_PEER_ULW_CMD (param: @ref cfgrwnx_resp)
+    CFGRWNX_NAN_SET_PEER_ULW_RESP,
 };
 
 /// CFGRWNX status
@@ -844,7 +918,7 @@ struct cfgrwnx_tx_mgmt_cmd {
     bool by_user;
     /// CFGRWNX event socket (socket to upload tx status event)
     int sock;
-    #if WIFI_NAN_SUPPORT
+    #ifdef WIFI_NAN_SUPPORT
     u8 nan_type;
     #endif
 };
@@ -1356,6 +1430,44 @@ struct cfgrwnx_wpa_vendor_resp {
     u8 *resp_buf;
 };
 
+/// Structure for CFGRWNX_SCHED_SCAN_START_CMD
+struct cfgrwnx_sched_scan_start_cmd {
+    /// header
+    struct cfgrwnx_msg_hdr hdr;
+    /// Identifies this request
+    uint32_t reqid;
+    /// VIF index in driver
+    uint8_t vif_idx;
+    /// Socket the sched scan results are routed to
+    int sock;
+    /// Sched scan configuration, must stay valid until the response is
+    /// received. Same-core, same-address-space pointer, the command is
+    /// handled synchronously by the wifi task: do not send this message
+    /// to a remote core and do not queue it asynchronously, the pointer
+    /// would dangle in both cases
+    struct wpa_driver_scan_params *params;
+};
+
+/// Structure for CFGRWNX_SCHED_SCAN_STOP_CMD
+struct cfgrwnx_sched_scan_stop_cmd {
+    /// header
+    struct cfgrwnx_msg_hdr hdr;
+    /// Request id of the running sched scan
+    uint32_t reqid;
+    /// VIF index in driver
+    uint8_t vif_idx;
+};
+
+/// Structure for CFGRWNX_SCHED_SCAN_RESULT_EVENT
+struct cfgrwnx_sched_scan_result_event {
+    /// header
+    struct cfgrwnx_msg_hdr hdr;
+    /// Request id the results belong to
+    uint32_t reqid;
+    /// VIF index in driver
+    uint8_t vif_idx;
+};
+
 /// Structure for CFGRWNX_SYS_STATS_RESP
 struct cfgrwnx_sys_stats_info {
     /// header
@@ -1541,10 +1653,170 @@ struct cfgrwnx_user_sleep_cmd {
     uint8_t sleep_en;
 };
 
+#ifdef WIFI_NAN_SUPPORT
+/// structure for CFGRWNX_NAN_ADD_PEER_CMD
+struct cfgrwnx_nan_add_peer_cmd {
+    /// header
+    struct cfgrwnx_msg_hdr hdr;
+    /// Vif idx
+    uint16_t vif_idx;
+    /// MAC address of the peer
+    const struct mac_addr *addr;
+    /// Bandwidth of the peer @ref BWIFI_BANDWIDTH_TYPE_T (0:20m 1:40m 2:80m)
+    uint8_t band_width;
+    /// HT Capabilities (NULL if not present)
+    const struct mac_htcapability *ht_cap;
+    /// VHT Capabilities (NULL if not present)
+    const struct mac_vhtcapability *vht_cap;
+    /// HE Capabilities (NULL if not present)
+    const struct mac_hecapability *he_cap;
+};
+
+/// structure for CFGRWNX_NAN_DEL_PEER_CMD
+struct cfgrwnx_nan_del_peer_cmd {
+    /// header
+    struct cfgrwnx_msg_hdr hdr;
+    /// Vif idx
+    uint16_t vif_idx;
+    /// MAC address of the peer
+    const struct mac_addr *addr;
+};
+
+/// structure for CFGRWNX_NAN_SET_CLUSTER_CMD
+struct cfgrwnx_nan_set_cluster_cmd {
+    /// header
+    struct cfgrwnx_msg_hdr hdr;
+    /// Cluster id (3 uint16_t words, i.e. 6 bytes MAC address)
+    uint16_t cluster_id[3];
+    /// Hop count
+    uint8_t hop_count;
+};
+
+/// structure for CFGRWNX_NAN_SET_DW_CMD
+struct cfgrwnx_nan_set_dw_cmd {
+    /// header
+    struct cfgrwnx_msg_hdr hdr;
+    /// DW pre-time
+    uint16_t dw_pre_time;
+    /// DW duration
+    uint16_t dw_duration;
+    /// DW interval
+    uint16_t dw_interval;
+};
+
+/// structure for CFGRWNX_NAN_ENABLE_CMD
+struct cfgrwnx_nan_enable_cmd {
+    /// header
+    struct cfgrwnx_msg_hdr hdr;
+    /// Vif idx
+    uint16_t vif_idx;
+    /// Enable (1) or disable (0) NAN
+    uint8_t enable;
+};
+
+/// structure for CFGRWNX_NAN_SET_ROLE_CMD
+struct cfgrwnx_nan_set_role_cmd {
+    /// header
+    struct cfgrwnx_msg_hdr hdr;
+    /// Anchor master MAC address (3 uint16_t words, i.e. 6 bytes)
+    uint16_t anchor_mac[3];
+    /// Device role
+    uint8_t role;
+};
+
+/// structure for CFGRWNX_NAN_DISABLE_DBCN_TX_CMD
+struct cfgrwnx_nan_disable_dbcn_tx_cmd {
+    /// header
+    struct cfgrwnx_msg_hdr hdr;
+    /// Disable (1) or allow (0) discovery beacon tx
+    uint8_t disable;
+};
+
+/// structure for CFGRWNX_NAN_SET_LOCAL_DW_CMD
+struct cfgrwnx_nan_set_local_dw_cmd {
+    /// header
+    struct cfgrwnx_msg_hdr hdr;
+    /// DW channel info
+    struct mac_chan_op chan;
+    /// DW duration
+    uint8_t dw_duration;
+    /// DW period
+    uint8_t dw_period;
+};
+
+/// structure for CFGRWNX_NAN_SET_PEER_DW_CMD
+struct cfgrwnx_nan_set_peer_dw_cmd {
+    /// header
+    struct cfgrwnx_msg_hdr hdr;
+    /// DW channel info
+    struct mac_chan_op chan;
+    /// DW duration
+    uint8_t dw_duration;
+    /// DW period
+    uint8_t dw_period;
+    /// MAC address of the peer
+    struct mac_addr addr;
+};
+
+/// structure for CFGRWNX_NAN_SET_LOCAL_FAW_CMD
+struct cfgrwnx_nan_set_local_faw_cmd {
+    /// header
+    struct cfgrwnx_msg_hdr hdr;
+    /// FAW schedule params
+    struct nan_faw_params faw_params;
+};
+
+/// structure for CFGRWNX_NAN_SET_PEER_FAW_CMD
+struct cfgrwnx_nan_set_peer_faw_cmd {
+    /// header
+    struct cfgrwnx_msg_hdr hdr;
+    /// FAW schedule params
+    struct nan_faw_params faw_params;
+    /// MAC address of the peer
+    struct mac_addr addr;
+};
+
+/// structure for CFGRWNX_NAN_SET_LOCAL_S3_CMD
+struct cfgrwnx_nan_set_local_s3_cmd {
+    /// header
+    struct cfgrwnx_msg_hdr hdr;
+    /// S3 schedule params
+    struct nan_s3_params s3_params;
+};
+
+/// structure for CFGRWNX_NAN_SET_PEER_S3_CMD
+struct cfgrwnx_nan_set_peer_s3_cmd {
+    /// header
+    struct cfgrwnx_msg_hdr hdr;
+    /// S3 schedule params
+    struct nan_s3_params s3_params;
+    /// MAC address of the peer
+    struct mac_addr addr;
+};
+
+/// structure for CFGRWNX_NAN_SET_LOCAL_ULW_CMD
+struct cfgrwnx_nan_set_local_ulw_cmd {
+    /// header
+    struct cfgrwnx_msg_hdr hdr;
+    /// ULW schedule params
+    struct nan_ulw_params ulw_params;
+};
+
+/// structure for CFGRWNX_NAN_SET_PEER_ULW_CMD
+struct cfgrwnx_nan_set_peer_ulw_cmd {
+    /// header
+    struct cfgrwnx_msg_hdr hdr;
+    /// ULW schedule params
+    struct nan_ulw_params ulw_params;
+    /// MAC address of the peer
+    struct mac_addr addr;
+};
+
 struct cfgrwnx_nan_dw_event {
     struct cfgrwnx_msg_hdr hdr;
     uint16_t vif_idx;
     uint8_t dw_status;
 };
+#endif /* WIFI_NAN_SUPPORT */
 
 #endif /* _CFGRWNX_MSG_H_ */

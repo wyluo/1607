@@ -260,7 +260,7 @@ u8 wifi_p2p_cfg_get_5g_ht40(void)
 int wifi_p2p_cfg_set_model_name(char *model_name)
 {
     strcpy(p2p_global_params.cfg_model_name, model_name);
-    return WIFI_P2P_R_OK;
+    return BWIFI_R_OK;
 }
 
 char *wifi_p2p_cfg_get_model_name(void)
@@ -281,11 +281,11 @@ u32 wifi_p2p_cfg_get_pst_gc_connect_timeout(void)
 int wifi_p2p_cfg_set_device_type(const char *device_type)
 {
     if (!device_type || strlen(device_type) > WIFI_P2P_MAX_DEV_TYPE_LEN) {
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
     }
 
     if (!strchr(device_type, '-')) {
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
     }
 
     strcpy(p2p_global_params.cfg_p2p_device_type, device_type);
@@ -305,18 +305,18 @@ void wifi_p2p_cfg_clear_device_type(void)
 int wifi_p2p_cfg_set_sec_device_type(const char *sec_device_type)
 {
     if (!sec_device_type || strlen(sec_device_type) > WIFI_P2P_MAX_DEV_TYPE_LEN) {
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
     }
 
     if (!strchr(sec_device_type, '-')) {
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
     }
 
     if (p2p_global_params.cfg_p2p_sec_device_type_id >= WIFI_P2P_MAX_SEC_DEV_TYPE_COUNT) {
         WIFI_P2P_CFG_DBG("%s : too many sec_device_type items exceed %d, please enter an empty "
                          "string to clear the old configuration.\n", __func__,
                          WIFI_P2P_MAX_SEC_DEV_TYPE_COUNT);
-        return WIFI_P2P_R_INVALID_ARG;
+        return BWIFI_R_INVALID_ARG;
     }
 
     strcpy(p2p_global_params.cfg_p2p_sec_device_type[p2p_global_params.cfg_p2p_sec_device_type_id],
