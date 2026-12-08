@@ -12,14 +12,14 @@ CHIP=best1607
     echo USAGE:
     echo e.g :
     echo "**************    build     **************"
-    echo ./tools/cust/build_1607_cmd_13.sh evb=yp1.0 ap=1 websvr=1 blewifi=1 ota=1 -g
+    echo ./tools/cust/build_1607_cmd_13.sh evb=yp1.0 ap=1 websvr=1 blewifi=1 wifi_band=2 sleep=1 ota=1 opus=1 m55c1_decode=1 u55=1 -g
     echo ""
     echo "**************    release     **************"
     echo ""
-    echo ./tools/cust/build_1607_cmd_13.sh evb=yp1.0 ap=1 websvr=1 rec=1 blewifi=1 ota=1 release=1
+    echo ./tools/cust/build_1607_cmd_13.sh evb=yp1.0 ap=1 websvr=1 blewifi=1 wifi_band=2 sleep=1 ota=1 opus=1 m55c1_decode=1 u55=1 release=1
     echo "**************    customer build     **************"
     echo ""
-    echo ./tools/cust/build_1607_cmd_13.sh evb=yp1.0 ap=1 websvr=1 rec=1 blewifi=1 ota=1 sdk=1
+    echo ./tools/cust/build_1607_cmd_13.sh evb=yp1.0 ap=1 websvr=1 blewifi=1 wifi_band=2 sleep=1 ota=1 opus=1 m55c1_decode=1 u55=1 sdk=1
 
     echo ""
     echo "**************    opt start    **************"
@@ -47,7 +47,7 @@ CHIP=best1607
     echo "rec=1",           build with dual mic recording enable
     echo "ota=1",           build with bes ota function enable
     echo "ldhc=1",          build with LDHC enable
-    echo "m55c1_decode=1",  build with m55 c1 a2dp/lc3 decode
+    echo "m55c1_decode=1",  "build with m55 c1 mcpp algo service(a2dp/lc3 decode removed for box)"
     echo "release=1",       build with release
     echo "sdk=1",           build with customer only
     echo "clean",           build with clean
@@ -60,12 +60,14 @@ CHIP=best1607
     echo "hwencrypt=1"      build witch hardware encryption,use shanghai hw encryption
     echo "blewifi=1"        build with ble wifi config enable
     echo "multilink=3"      build with bt support 3 links enable
-    echo "m55c2=1"          build with m55c2 enable
+    echo "m55c2=1"          "build with m55c2 enable (2720HP box: c2 not used, do not enable)"
+    echo "u55=1"            build with u55 npu enable
+    echo "u55_test=1"       build with u55 npu test enable
     echo "adhoc=1"          build with wifi adhoc enable
     echo "rws=1"            build with librws enable for websocket
     echo "websvr=1"         build with websvr enable
     echo "emmc=1"           build with emmc enable
-    echo "btsrc=1"          build with bt source(a2dp src/hfp ag) enable
+    echo "btsrc=1"          "build with bt source(a2dp src/hfp ag) enable"
     echo "wifi_band=2"      build with wifi 2.4g+5g dual band
     echo "wifi_band=1"      build with wifi 2.4g single band
     echo "opus=1"           build with recording use opus
@@ -325,7 +327,9 @@ do
         U55_CFG="NN_DATA_RAM_LOC=RAM_EXTRA0_DATA_LOC"
     fi
     if [ $arg == "u55_test=1" ];then
-        U55_CFG="$U55_CFG ETHOSU_ARCH=u55 ETHOSU_TEST=1 ETHOSU_PLATFORM_TEST=1 TFLITE_IF_TEST=1 ETHOSU_TEST_MODEL=ethos-u55-128/conv_1_4_256k"
+        # u55 test on m55c0 main core: ETHOSU_TEST enables nn/test/ethosu + audio_test ethosu cmd,
+        # TFLITE_IF_TEST picks the tflite-micro inference test, TFLITE_IF_TEST_MODEL selects the model
+        U55_CFG="$U55_CFG ETHOSU_ARCH=u55 ETHOSU_TEST=1 TFLITE_IF_TEST=1 TFLITE_IF_TEST_MODEL=ethos-u55-128/conv_1_4_256k"
     fi
     if [ $arg == "spp_trace=1" ];then
         SPP_TRACE_CFG="SPP_TRACE=1 TRACE_BUF_SIZE=16*1024"
@@ -418,8 +422,9 @@ else
 fi
 
 if [ ! -z $M55C1_DECODE ];then
-    SYS_CFG_M55C1_DECODE="A2DP_DECODER_CROSS_CORE_USE_M55=1 A2DP_DECODER_CROSS_CORE=1 APP_MCPP_CLI=M55 APP_MCPP_M55_CP_SUBSYS=1 SPEECH_ALGO_DSP=CP_SUBSYS"
-    M55C1_CFG_DECODE="A2DP_DECODER_CROSS_CORE_USE_M55=1 A2DP_DECODER_CROSS_CORE=1 A2DP_AAC_ON=1 A2DP_LDAC_ON=0 BECO=1 ENABLE_CALCU_CPU_FREQ_LOG=1
+    # box role: m55c1 as mcpp algo service only, a2dp/lc3 decode offload removed
+    SYS_CFG_M55C1_DECODE="APP_MCPP_CLI=M55 APP_MCPP_M55_CP_SUBSYS=1 SPEECH_ALGO_DSP=CP_SUBSYS"
+    M55C1_CFG_DECODE="BECO=1 ENABLE_CALCU_CPU_FREQ_LOG=1
     APP_MCPP_CLI=CP_SUBSYS APP_MCPP_SRV=1 APP_MCPP_M55_CP_SUBSYS=1 SPEECH_ALGO_DSP=bes SPEECH_CODEC_CAPTURE_CHANNEL_NUM=$MIC_NUM $ENC_ALGO_M55C1 CHIP_SUBSYS_M55C1=1"
 fi
 
@@ -436,7 +441,7 @@ if [ ! -z $FIR_BUILD_ON_C2 ];then
 fi
 
 if [ ! -z $M55C1_DECODE ] || [ ! -z $PSAP_SW_APP ];then
-    SYS_BUILD_M55C1_CFG="CHIP_HAS_CP=1 CROSS_CORE_HEAP_SIZE=0x1F000 CP_SUBSYS_TRC_TO_MCU=1 APP_DSP_M55=1 APP_RPC_ENABLE=1 APP_RPC_BTH_M55_EN=1
+    SYS_BUILD_M55C1_CFG="CHIP_HAS_CP=1 CROSS_CORE_HEAP_SIZE=0x1E000 CP_SUBSYS_TRC_TO_MCU=1 APP_DSP_M55=1 APP_RPC_ENABLE=1 APP_RPC_BTH_M55_EN=1
     APP_CUST_IPC=1 $SYS_CFG_M55C1_DECODE $SYS_PSAP_SW_CFG CROSS_CORE_CP_SUBSYS=1"
     M55C1_CMD_CFG="USE_MEM_CFG=1 CHIP=best1607 NOAPP=0 NOSTD=0 CP_SUBSYS_TRC_TO_MCU=1 APP_RPC_MCU_CP_EN=1
     APP_RPC_BTH_M55_EN=1 APP_CUST_IPC=1 all lst GEN_LIB=$GEN_LIB $CFG_LHDC $M55C1_CFG_PSAP WIFI_TWS=1"
@@ -606,7 +611,7 @@ echo CFG_MAIN_OTA=$CFG_MAIN_OTA
 echo CFG_MINI_OTA=$CFG_MINI_OTA
 echo CFG_SINGLE_WIRE=$CFG_SINGLE_WIRE
 echo CFG_SYSTEM=$CFG_SYSTEM
-echo CFG_USB_EMMC=$CFGCFG_USB_EMMC_OTA
+echo CFG_USB_EMMC=$CFG_USB_EMMC
 echo CFG_NET=$CFG_NET
 echo CFG_CAPSENSOR=$CFG_CAPSENSOR
 echo SYS_BUILD_M55C1_CFG=$SYS_BUILD_M55C1_CFG
