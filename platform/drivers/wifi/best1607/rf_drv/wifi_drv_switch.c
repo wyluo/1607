@@ -116,8 +116,8 @@ static const uint8_t g_wifi_rx_lna_cfg[WIFI_RF_SW_CFG_NUM][WIFI_RX_GAIN_PARAM_NU
         0x32, 0x3F, 0x0D, 0x0F,
         0x32, 0x3F, 0x0D, 0x0F,
         //6G FEM
-        0x2B, 0x3F, 0x0D, 0x0F,
-        0x2B, 0x3F, 0x0C, 0x0F,
+        0x32, 0x3F, 0x0D, 0x0F,
+        0x31, 0x3F, 0x0D, 0x0F,
     },
 };
 
@@ -1136,10 +1136,21 @@ void wifi_drv_switch_matrix_table_set(uint8_t (*sw_matrix_normal)[6], uint8_t (*
         {  0,    1,    0,    0,    0,    0,   }   //   1         1        1       1       1
     };
 
+    const struct HAL_IOMUX_PIN_FUNCTION_MAP pinmux_gpio[] = {
+        {HAL_IOMUX_PIN_P2_1, HAL_IOMUX_FUNC_AS_GPIO, HAL_IOMUX_PIN_VOLTAGE_VIO, HAL_IOMUX_PIN_NOPULL},
+        {HAL_IOMUX_PIN_P0_7, HAL_IOMUX_FUNC_AS_GPIO, HAL_IOMUX_PIN_VOLTAGE_VIO, HAL_IOMUX_PIN_NOPULL},
+    };
+
+    hal_iomux_init(pinmux_gpio, ARRAY_SIZE(pinmux_gpio));
+
+    hal_gpio_pin_set_dir(HAL_GPIO_PIN_P2_1, HAL_GPIO_DIR_OUT, 1);//2G RF SWITCH ENABLE VDD
+    hal_gpio_pin_set_dir(HAL_GPIO_PIN_P0_7, HAL_GPIO_DIR_OUT, 1);//Enable ext DCDC 3p3v for 2G and 5G FEM VDD
+
 #ifdef WIFI_BT_COEX_SUPPORT
     //2g fem
     /* Set GPIO03 to GPIO function bypass FEM en */
-    hal_iomux_set_function(HAL_GPIO_PIN_P0_3, HAL_IOMUX_FUNC_GPIO, HAL_IOMUX_OP_CLEAN_OTHER_FUNC_BIT);
+    hal_iomux_bypass_2g_ext_fem_init();
+
     hal_iomux_set_wifi_switch(04);//sw4 wifi 2g/bt pa en
     hal_iomux_set_wifi_switch(05);//sw5 wifi 2g/bt lna en
 #endif

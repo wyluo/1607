@@ -29,7 +29,7 @@ extern "C" {
 /***********************  struct   **********************/
 
 /***********************  extern   **********************/
-extern uint32_t g_wifi_rx_rssi_offset[6][7];
+extern uint32_t g_wifi_rx_rssi_offset[6][8];
 /*********************** interface **********************/
 
 #ifdef __cplusplus

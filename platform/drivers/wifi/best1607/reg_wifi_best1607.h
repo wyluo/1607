@@ -28,6 +28,7 @@ enum WFRF_REG_T {
     WFRF_REG_002A                 = 0x002A,
     WFRF_REG_0079                 = 0x0079,
     WFRF_REG_0092                 = 0x0092,
+    WFRF_REG_0096                 = 0x0096,
     WFRF_REG_00A0                 = 0x00A0,
     WFRF_REG_00A6                 = 0x00A6,
     WFRF_REG_00A7                 = 0x00A7,
@@ -58,6 +59,8 @@ enum WFRF_REG_T {
     WFRF_REG_00C3                 = 0x00C3,
     WFRF_REG_00C4                 = 0x00C4,
     WFRF_REG_00C9                 = 0x00C9,
+    WFRF_REG_00CB                 = 0x00CB,
+    WFRF_REG_00CD                 = 0x00CD,
     WFRF_REG_00CE                 = 0x00CE,
     WFRF_REG_00CF                 = 0x00CF,
     WFRF_REG_00D0                 = 0x00D0,
@@ -109,11 +112,13 @@ enum WFRF_REG_T {
     WFRF_REG_0183                 = 0x0183,
     WFRF_REG_0184                 = 0x0184,
     WFRF_REG_0185                 = 0x0185,
+    WFRF_REG_018C                 = 0x018C,
     WFRF_REG_018F                 = 0x018F,
     WFRF_REG_0190                 = 0x0190,
     WFRF_REG_0191                 = 0x0191,
     WFRF_REG_0192                 = 0x0192,
     WFRF_REG_0193                 = 0x0193,
+    WFRF_REG_01A0                 = 0x01A0,
     WFRF_REG_01A1                 = 0x01A1,
     WFRF_REG_01A2                 = 0x01A2,
     WFRF_REG_01A4                 = 0x01A4,
@@ -380,6 +385,7 @@ enum WFRF_REG_T {
     WFRF_REG_0381                 = 0x0381,
     WFRF_REG_0382                 = 0x0382,
     WFRF_REG_0383                 = 0x0383,
+    WFRF_REG_0384                 = 0x0384,
     WFRF_REG_0385                 = 0x0385,
     WFRF_REG_0386                 = 0x0386,
     WFRF_REG_039F                 = 0x039F,
@@ -397,12 +403,18 @@ enum WFRF_REG_T {
 
 enum EFUSE_REG_T {
     EFUSE_REG_0015              = 0x0015,
+    EFUSE_REG_0019              = 0x0019,
 };
 
 //EFUSE_REG_0015
 #define PMU_SUBSTRATE_CFG_SHIFT                   14
 #define PMU_SUBSTRATE_CFG_MASK                    (0x3 << PMU_SUBSTRATE_CFG_SHIFT)
 #define PMU_SUBSTRATE_CFG(n)                      BITFIELD_VAL(PMU_SUBSTRATE_CFG, n)
+
+//EFUSE_REG_0019
+#define WIFI_5G_DPDPWR_SIGN                       (1 << 12)
+#define WIFI_5G_BANDPWR_SIGN                      (1 << 13)
+#define WIFI_2G_RX_PWR_SIGN                       (1 << 14)
 
 //WFRF_REG_0023
 #define REG_BBPLL_CLK_ADC_DIV2_EN                 (1 << 13)
@@ -415,9 +427,36 @@ enum EFUSE_REG_T {
 #define REG_XTAL_MAIN_CMOM_MASK                   (0x1FF << REG_XTAL_MAIN_CMOM_SHIFT)
 #define REG_XTAL_MAIN_CMOM(n)                     BITFIELD_VAL(REG_XTAL_MAIN_CMOM, n)
 
+//WFRF_REG_0079
+#define REG_WIFI_WIFI_BAND                        (1 << 8)
+#define REG_WIFI_WIFI_BAND_DR                     (1 << 9)
+#define REG_WIFI_WIFI_RXON                        (1 << 12)
+#define REG_WIFI_WIFI_RXON_DR                     (1 << 13)
+#define REG_WIFI_WIFI_TXON                        (1 << 14)
+#define REG_WIFI_WIFI_TXON_DR                     (1 << 15)
+
 //WFRF_REG_0092
 #define REG_RX_LDO_LOCKB_DR                       (1 << 6)
 #define REG_RX_LDO_LOCKB                          (1 << 5)
+
+//WFRF_REG_0096
+#define REG_WIFI_EPTA_GRANT                       (1 << 2)
+#define REG_WIFI_EPTA_GRANT_DR                    (1 << 5)
+#define REG_WIFI_RFPLL_GRANT_DR                   (1 << 8)
+#define REG_WIFI_RFPLL_GRANT                      (1 << 9)
+
+//WFRF_REG_00A0
+#define REG_RFPLL_CAL_LINEAR_MODE                 (1 << 11)
+
+//WFRF_REG_00CB
+#define REG_RFPLL_VCO_TC_CNT_SHIFT                0
+#define REG_RFPLL_VCO_TC_CNT_MASK                 (0xFFFF << REG_RFPLL_VCO_TC_CNT_SHIFT)
+#define REG_RFPLL_VCO_TC_CNT(n)                   BITFIELD_VAL(REG_RFPLL_VCO_TC_CNT, n)
+
+//WFRF_REG_00CD
+#define REG_RFPLL_VCO_TC_RST_CNT_SHIFT            0
+#define REG_RFPLL_VCO_TC_RST_CNT_MASK             (0xFFFF << REG_RFPLL_VCO_TC_RST_CNT_SHIFT)
+#define REG_RFPLL_VCO_TC_RST_CNT(n)               BITFIELD_VAL(REG_RFPLL_VCO_TC_RST_CNT, n)
 
 //WFRF_REG_0113
 #define REG_WIFI_RX_RCOSC_PU                      (1 << 15)
@@ -479,6 +518,33 @@ enum EFUSE_REG_T {
 #define REG_WIFI_2G4_I2V_DC_CAL_WAIT_SHIFT        0
 #define REG_WIFI_2G4_I2V_DC_CAL_WAIT_MASK         (0x3FF << REG_WIFI_2G4_I2V_DC_CAL_WAIT_SHIFT)
 #define REG_WIFI_2G4_I2V_DC_CAL_WAIT(n)           BITFIELD_VAL(REG_WIFI_2G4_I2V_DC_CAL_WAIT, n)
+
+//WFRF_REG_018C
+#define REG_WIFI_RFPLL_TEMP_WIN_TEST_RES_SHIFT    14
+#define REG_WIFI_RFPLL_TEMP_WIN_TEST_RES_MASK     (0x0003 << REG_WIFI_RFPLL_TEMP_WIN_TEST_RES_SHIFT)
+#define REG_WIFI_RFPLL_TEMP_WIN_TEST_RES(n)       BITFIELD_VAL(REG_WIFI_RFPLL_TEMP_WIN_TEST_RES, n)
+
+//WFRF_REG_01C1
+#define REG_WIFI_RFPLL_TEMP_WINC_SHIFT            12
+#define REG_WIFI_RFPLL_TEMP_WINC_MASK             (0x0007 << REG_WIFI_RFPLL_TEMP_WINC_SHIFT)
+#define REG_WIFI_RFPLL_TEMP_WINC(n)               BITFIELD_VAL(REG_WIFI_RFPLL_TEMP_WINC, n)
+
+//WFRF_REG_01C2
+#define REG_WIFI_RFPLL_TEMP_WINR_SHIFT            0
+#define REG_WIFI_RFPLL_TEMP_WINR_MASK             (0x0007 << REG_WIFI_RFPLL_TEMP_WINR_SHIFT)
+#define REG_WIFI_RFPLL_TEMP_WINR(n)               BITFIELD_VAL(REG_WIFI_RFPLL_TEMP_WINR, n)
+
+//WFRF_REG_01E9
+#define REG_WIFI_DIG_VCO_CAPBANK_5G_TEMP_SHIFT    8
+#define REG_WIFI_DIG_VCO_CAPBANK_5G_TEMP_MASK     (0x000F << REG_WIFI_DIG_VCO_CAPBANK_5G_TEMP_SHIFT)
+#define REG_WIFI_DIG_VCO_CAPBANK_5G_TEMP(n)       BITFIELD_VAL(REG_WIFI_DIG_VCO_CAPBANK_5G_TEMP, n)
+#define REG_WIFI_DIG_VCO_CAPBANK_5G_TEMP_DR       (1 << 12)
+
+//WFRF_REG_01ED
+#define REG_WIFI_DIG_VCO_CG_5G_BIT_SHIFT          0
+#define REG_WIFI_DIG_VCO_CG_5G_BIT_MASK           (0x0FFF << REG_WIFI_DIG_VCO_CG_5G_BIT_SHIFT)
+#define REG_WIFI_DIG_VCO_CG_5G_BIT(n)             BITFIELD_VAL(REG_WIFI_DIG_VCO_CG_5G_BIT, n)
+#define REG_WIFI_DIG_VCO_CG_5G_BIT_DR             (1 << 12)
 
 //WFRF_REG_0200
 #define REG_WIFI_ADC_SEL_GAIN_DR                  (0x1 << 14)

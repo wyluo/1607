@@ -21,20 +21,20 @@
 
 /********************* inside data *********************/
 
-SRAM_DATA_LOC uint32_t g_wifi_rx_rssi_offset[6][7] =
+SRAM_DATA_LOC uint32_t g_wifi_rx_rssi_offset[6][8] =
 {
-    //Channel 2G 0-14      yp   w
-    {0,   14,  0x72c0b3dc, 0x0, 0x6,  0x3ff, 0},
+   //Channel 2G 0-14       2720HP 2720W  2721HP
+    {0,   14,  0x72c0b3dc, 0x000, 0x006, 0x008, 0x3ff, 0},
     //Channel 5G 32-65
-    {32,  65,  0x72c0b3dc, 0x8, 0x18, 0x3ff, 0},
+    {32,  65,  0x72c0b3dc, 0x008, 0x018, 0x010, 0x3ff, 0},
     //Channel 5G 99-128
-    {99,  128, 0x72c0b3dc, 0x6, 0x1A, 0x3ff, 0},
+    {99,  128, 0x72c0b3dc, 0x006, 0x01A, 0x010, 0x3ff, 0},
     //Channel 5G 129-177
-    {129, 177, 0x72c0b3dc, 0x8, 0x18, 0x3ff, 0},
+    {129, 177, 0x72c0b3dc, 0x008, 0x018, 0x010, 0x3ff, 0},
     //Channel 6G 1-53
-    {191, 243, 0x72c0b3dc, 0x8, 0x10, 0x3ff, 0},
+    {191, 243, 0x72c0b3dc, 0x008, 0x010, 0x010, 0x3ff, 0},
     //Channel 6G 55-101
-    {245, 291, 0x72c0b3dc, 0x8, 0x1c, 0x3ff, 0},
+    {245, 291, 0x72c0b3dc, 0x008, 0x01c, 0x010, 0x3ff, 0},
  };
 
 /********************* interface ***********************/

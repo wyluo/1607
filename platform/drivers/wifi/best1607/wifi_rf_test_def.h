@@ -126,6 +126,8 @@
 #define WIFI_160M_ADC_EN                  0 //wifi use 160m adc; 0:640m; 1:160m;
 
 /******** other function ************/
+#define WIFI_DRV_RX_CYCLE_DUMP            0 //support use 16M apsram to save rx dump data
+
 #define WIFI_PRECOMP_GAIN_FLATNESS        1 //tx gain flatness shaping
 
 #ifndef __WIFI_FW_RAMRUN__
@@ -171,6 +173,8 @@
 
 #define WIFI_DPD_5G_CALI                  0 //0:disable, 1:5g dpd gain,dpd table,dc,iq cali 2:5g dpd gain,dc,iq calib
 
+#define WIFI_CALI_RFPLL_TEMP_WIN          1
+
 #ifndef WIFI_CALI_TX_GAIN_BY_TMPRTR
 #define WIFI_CALI_TX_GAIN_BY_TMPRTR       1 //tx power temperature comp V2
 #endif
@@ -194,6 +198,8 @@
 
 #define WIFI_DPD_5G_CALI                  0 //0:disable, 1:5g dpd gain,dpd table,dc,iq cali 2:5g dpd gain,dc,iq calib
 
+#define WIFI_CALI_RFPLL_TEMP_WIN          1
+
 #ifndef WIFI_CALI_TX_GAIN_BY_TMPRTR
 #define WIFI_CALI_TX_GAIN_BY_TMPRTR       1 //tx power temperature comp V2
 #endif
@@ -216,6 +222,8 @@
 #define WIFI_DPD_2G_CALI                  0 //0:disable, 1:2g dpd gain,dpd table,dc,iq cali 2:2g dpd gain,dc,iq calib
 
 #define WIFI_DPD_5G_CALI                  0 //0:disable, 1:5g dpd gain,dpd table,dc,iq cali 2:5g dpd gain,dc,iq calib
+
+#define WIFI_CALI_RFPLL_TEMP_WIN          1
 
 #ifndef WIFI_CALI_TX_GAIN_BY_TMPRTR
 #define WIFI_CALI_TX_GAIN_BY_TMPRTR       1 //tx power temperature comp V2
@@ -241,6 +249,8 @@
 
 #define WIFI_DPD_5G_CALI                  1 //0:disable, 1:5g dpd gain,dpd table,dc,iq cali 2:5g dpd gain,dc,iq calib
 
+#define WIFI_CALI_RFPLL_TEMP_WIN          1
+
 #ifndef WIFI_CALI_TX_GAIN_BY_TMPRTR
 #define WIFI_CALI_TX_GAIN_BY_TMPRTR       1 //tx power temperature comp V2
 #endif
@@ -264,8 +274,11 @@
 
 #define WIFI_DPD_5G_CALI                  0 //0:disable, 1:5g dpd gain,dpd table,dc,iq cali 2:5g dpd gain,dc,iq calib
 
+#define WIFI_CALI_RFPLL_TEMP_WIN          1
+
 #ifndef WIFI_CALI_TX_GAIN_BY_TMPRTR
 #define WIFI_CALI_TX_GAIN_BY_TMPRTR       1 //tx power temperature comp V2
+
 #endif
 
 #ifndef WIFI_CALI_DAC_OUT_RES_BY_TMPRTR
@@ -285,6 +298,8 @@
 #define WIFI_DPD_2G_CALI                  1 //0:disable, 1:2g dpd gain,dpd table,dc,iq cali 2:2g dpd gain,dc,iq calib
 
 #define WIFI_DPD_5G_CALI                  1 //0:disable, 1:5g dpd gain,dpd table,dc,iq cali 2:5g dpd gain,dc,iq calib
+
+#define WIFI_CALI_RFPLL_TEMP_WIN          1
 
 #ifndef WIFI_CALI_TX_GAIN_BY_TMPRTR
 #define WIFI_CALI_TX_GAIN_BY_TMPRTR       1 //tx power temperature comp V2
@@ -368,6 +383,8 @@
 #define WIFI_TEMPRTR_COMP_ALL_DEBUG       0 //temperature comp debug
 
 #define WIFI_TEMPRTR_SENSOR_DEBUG         0 //wifi temperature sensor debug
+
+#define WIFI_CALI_RFPLL_TEMP_WIN_DEBUG    0
 
 #define WIFI_RF_REG_DUMP_ENABLE           0 //dump rf reg
 

@@ -104,6 +104,8 @@ extern "C" {
 #define SUBSTRATE_VER_0             0
 #define SUBSTRATE_VER_1             1    //1.2nh substrate
 #define SUBSTRATE_VER_2             2    //1.6nh substrate
+#define SUBSTRATE_VER_3             3    //1.2nH+1.8nh substrate
+#define INCREASE_PWR_GAIN           1    // increase power 2dB
 
 /* Possibles values for NX_PRINT */
 #define NX_PRINT_NONE               0   ///< All print macro are discarded
@@ -126,6 +128,7 @@ extern "C" {
 #endif
 
 #define PD_SLEEP_REG_LEN     41
+
 #if (WIFI_BT_COEX_VER >= 2)
 //First 4 bits stand for priority low, second 4 bits stand for priority high
 #define COEX_WIFI_PRIORITY_SHIFT_BASE             4
@@ -133,7 +136,11 @@ extern "C" {
 #define COEX_WIFI_PRIORITY_LO_MASK                (0xf << (COEX_WIFI_PRIORITY_SHIFT_BASE * COEX_WIFI_PRIORITY_LO_IDX))
 #define COEX_WIFI_PRIORITY_HI_IDX                 1             // index in uint8, unit 4 bit
 #define COEX_WIFI_PRIORITY_HI_MASK                (0xf << (COEX_WIFI_PRIORITY_SHIFT_BASE * COEX_WIFI_PRIORITY_LO_IDX))
+#endif
 
+/***********************   STRUCTURE   ***********************/
+
+#if (WIFI_BT_COEX_VER >= 2)
 enum
 {
     COEX_VER_1 = 0,     // current coex ver1, may be deprecated in future
@@ -141,25 +148,18 @@ enum
 };
 #endif
 
-/**********************   ENUMERATION   **********************/
-enum trace_compo {
-    TRACE_COMPO_KERNEL,
-    TRACE_COMPO_LMAC,
-    TRACE_COMPO_CHAN,
-    TRACE_COMPO_STA,
-    TRACE_COMPO_AP,
-    TRACE_COMPO_P2P,
-    TRACE_COMPO_MESH,
-    TRACE_COMPO_TDLS,
-    TRACE_COMPO_RM,
-    TRACE_COMPO_RTOS,
-    TRACE_COMPO_FHOST,
-    TRACE_COMPO_APP,
-    TRACE_COMPO_TWT,
-    TRACE_COMPO_FTM,
-    TRACE_COMPO_COEX,
-    /* keep it last */
-    TRACE_COMPO_MAX,
+enum WIFI_AGC_TABLE_IDX_T {
+    WIFI_AGC_TABLE_IDX_0 = 0, // Default agc table
+#ifdef HARQ_MODE_SUPPORT
+    WIFI_AGC_TABLE_IDX_1,     // AGC table for HARQ mode
+#endif
+    WIFI_AGC_TABLE_IDX_MAX,
+};
+
+/* WiFi AGC set */
+struct wifi_agc_set {
+    const uint8_t *data;
+    uint16_t len;
 };
 
 //#define WIFI_SRAM_BLK0_SEL_BIT      SRAM4_SEL_CFG_BIT
@@ -209,8 +209,6 @@ int wifi_get_fw_verion_info(char *info);
 #if (WIFI_FW_PATCH_MODE == 2)
 void wifi_patch2_init(void);
 #endif
-
-void fw_agc_upload(void);
 
 void fw_BlockWF(void);
 
@@ -272,10 +270,19 @@ void wifi_disallow_skip_bcn(bool enable);
 
 bool wifi_efuse_get_substrate_ver(uint8_t *substrate_ver);
 
-#if defined(HARQ_MODE_SUPPORT) && defined(HARQ_SWITCH_AGC_BIN_EN)
-void wifi_fw_agc_update(bool harq_en);
-#endif
+bool wifi_efuse_get_2g_rx_pwr_sign(uint8_t *pwr_sign);
+
 void wifi_drv_hook_phy_ctrl_set(void);
+
+#if USE_AGCFM_UPLOAD
+#ifdef WIFI_AGC_DYN_UPDATE
+void wifi_drv_agc_bin_update(enum WIFI_AGC_TABLE_IDX_T idx);
+uint16_t wifi_drv_agc_mem_len(enum WIFI_AGC_TABLE_IDX_T idx);
+uint32_t wifi_drv_agc_mem_addr(void);
+#endif
+#endif
+
+void wifi_drv_double_ant_agc_bin_upload(bool double_ant_en);
 
 #if (WIFI_BT_COEX_VER == 2)
 int wifi_set_coex_wifi_pri_map(uint16_t type, uint8_t priority);

@@ -38,6 +38,7 @@
 #include "wifi_drv_cali_common.h"
 #include "wifi_drv_temperature_comp.h"
 #include "wifi_drv_rx_dump.h"
+#include "wifi_cali_loop.h"
 
 /***********************   macro   **********************/
 #define    WIFI_RF_TRX_DR_REG       WFRF_REG_0079

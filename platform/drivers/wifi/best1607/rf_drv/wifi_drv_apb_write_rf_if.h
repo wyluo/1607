@@ -24,11 +24,8 @@ extern "C" {
 #include "wifi_def.h"
 
 /***********************   macro   **********************/
-#ifdef WIFI_6G
 #define WIFI_APB_WRITE_RF_IF_SEG_NUM       10
-#else
-#define WIFI_APB_WRITE_RF_IF_SEG_NUM       8
-#endif
+
 /***********************   enum    **********************/
 enum WIFI_APB_WRITE_RF_IF_STATUS {
     WIFI_APB_WRITE_RF_IF_IDLE,

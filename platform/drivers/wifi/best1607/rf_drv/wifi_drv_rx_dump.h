@@ -57,17 +57,6 @@
 #define RX_DUMP_SHMEM_NUM               6
 #define WIFI_DRV_RX_DUMP_DIG_REG_NUMS   9
 
-/* cycle dump */
-#define WIFI_DRV_CYCLE_DUMP_LEN         0x400000     // Width = 4 bytes
-
-#define WIFI_DRV_PER_DUMP_LEN           0x20000     // Bytes
-
-#define WIFI_DRV_XDMA_PER_MOVE_LEN      0x1FFFFF8   // Bytes
-
-#define WIFI_DRV_CYCLE_DUMP_USE_LLI     0
-
-#define WIFI_RF_APSRAM_NC_ADDR_DELTA    0x20000000
-
 enum rx_dump_source_e {
     RX_DUMP_SRAM_MEM = 0,
     RX_DUMP_SHARE_MEM = 1,
@@ -118,13 +107,6 @@ typedef enum SRAM_SHARE_NUM_E {
     SRAM_MEM_MAX,
 } SRAM_SHARE_NUM;
 
-typedef enum CYCLE_DUMP_DMA_RET_E {
-    CYCLE_DUMP_DMA_OK,
-    CYCLE_DUMP_DMA_LINK_ERR,
-    CYCLE_DUMP_DMA_COMMON_ERR,
-    CYCLE_DUMP_XDMA_ERR,
-} CYCLE_DUMP_DMA_RET;
-
 typedef enum {
     SRAM_SHARE_B_03_DUMP_DONE,
     SRAM_SHARE_B_02_DUMP_DONE,
@@ -143,6 +125,37 @@ typedef struct RX_DUMP_CFG_S {
     uint32_t rx_dump_flag : 1;
 } RX_DUMP_CFG;
 
+void wifi_drv_rx_dump_software_trigger(void); // software-triggered dump stop
+
+RX_DUMP_CFG wifi_drv_get_rx_dump_cfg(void);
+
+int wifi_mem_rx_dump_finish(void);
+
+int wifi_mem_rx_dump_start(uint8_t mem_offset, uint8_t mem_num, uint8_t mode, uint8_t pos);
+
+int wifi_share_mem_rx_dump_start(uint8_t mode, uint8_t pos);
+
+int wifi_share_mem_rx_dump_finish(void);
+
+#if defined(APSRAM_ENABLE) && (1 == WIFI_DRV_RX_CYCLE_DUMP)
+/* cycle dump */
+#define WIFI_DRV_CYCLE_DUMP_LEN         0x400000     // Width = 4 bytes
+
+#define WIFI_DRV_PER_DUMP_LEN           0x20000     // Bytes
+
+#define WIFI_DRV_XDMA_PER_MOVE_LEN      0x1FFFFF8   // Bytes
+
+#define WIFI_DRV_CYCLE_DUMP_USE_LLI     0
+
+#define WIFI_RF_APSRAM_NC_ADDR_DELTA    0x20000000
+
+typedef enum CYCLE_DUMP_DMA_RET_E {
+    CYCLE_DUMP_DMA_OK,
+    CYCLE_DUMP_DMA_LINK_ERR,
+    CYCLE_DUMP_DMA_COMMON_ERR,
+    CYCLE_DUMP_XDMA_ERR,
+} CYCLE_DUMP_DMA_RET;
+
 typedef struct RX_CYCLE_DUMP_CFG_S {
     uint8_t sram_dump_record;
     uint8_t cycle_trigger;
@@ -157,19 +170,6 @@ typedef struct RX_CYCLE_DUMP_CFG_S {
     uint32_t dst_addr;
 } RX_CYCLE_DUMP_CFG;
 
-void wifi_drv_rx_dump_software_trigger(void); // software-triggered dump stop
-
-RX_DUMP_CFG wifi_drv_get_rx_dump_cfg(void);
-
-int wifi_mem_rx_dump_finish(void);
-
-int wifi_mem_rx_dump_start(uint8_t mem_offset, uint8_t mem_num, uint8_t mode, uint8_t pos);
-
-int wifi_share_mem_rx_dump_start(uint8_t mode, uint8_t pos);
-
-int wifi_share_mem_rx_dump_finish(void);
-
-#ifdef APSRAM_ENABLE
 int32_t wifi_cycle_dump_start(uint8_t mem_offset, uint8_t mem_num, uint8_t mode, uint8_t pos,
                               uint32_t apsram_num);
 

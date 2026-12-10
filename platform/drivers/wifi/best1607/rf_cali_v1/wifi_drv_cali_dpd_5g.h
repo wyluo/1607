@@ -27,7 +27,7 @@ void wifi_cali_dpd_loop_5g_table_rows_size(wifi_rf_tbl_row_info_t *tbl_info);
 
 void wifi_cali_dpd_loop_cfg_5g(void);
 
-void wifi_rf_dpd_5g_search_tpc_gain(uint8_t band, uint8_t channel);
+void wifi_rf_dpd_5g_search_tpc_gain(uint8_t band, uint8_t channel, bool fem_byp_flag);
 
 void wifi_cali_dpd_5G(uint8_t freq_index, uint8_t band);
 

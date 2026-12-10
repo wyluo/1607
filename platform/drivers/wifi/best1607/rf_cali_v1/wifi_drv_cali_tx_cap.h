@@ -20,4 +20,8 @@ void wifi_cali_tx_cap_start_2g(uint8_t freq_index, uint16_t channel);
 
 void wifi_cali_tx_cap_search_max_power_2g(uint16_t channel);
 
+void wifi_cali_2g_cap_result_enable(void);
+
+void wifi_cali_tx_cap_2g(void);
+
 #endif //__WIFI_DRV_CALI_TX_CAP_H__

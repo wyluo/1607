@@ -347,9 +347,10 @@ typedef struct HOOK_CFG_S
     uint32_t wifi_cali_rst_tx_cap_2g_addr;              //used 250
     uint32_t ext_lna_gain_range_table_addr;             //used 251
     uint32_t phy_ctrl_flags;                            //used 252
-    uint32_t agc_bin_addr;                              //used 253
+    uint32_t reserved32_2;                              //used 253
     uint32_t wifi_cali_rst_vco_linearity_5g_6g_addr;    //used 254
     uint32_t wifi_cali_rst_dpd_att_2g_addr;             //used 255
+    uint32_t reserved32_RF;                             //used 256
     /* RF hook config end */
 } HOOK_CFG_T;
 

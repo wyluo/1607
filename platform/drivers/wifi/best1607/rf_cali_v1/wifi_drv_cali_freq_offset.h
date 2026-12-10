@@ -30,6 +30,8 @@ extern "C" {
 /***********************  extern   **********************/
 
 /*********************** interface **********************/
+typedef void (*wifi_drv_xtal_set_callback)(int current_val);
+
 void wifi_cali_freq_offset_enable(bool b_enable);
 
 uint8_t wifi_cali_freq_offset_status_get(void);

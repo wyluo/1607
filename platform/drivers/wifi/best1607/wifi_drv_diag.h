@@ -20,5 +20,11 @@
 #define  WIFI_DIAG_FW_MODULE                "fw "
 #define  WIFI_DIAG_FW_BACKTRACE_MODULE      "fw_backtrace "
 
+#define  WIFI_FW_BACKTRACE_CNT              10
+
+#define  WIFI_DIAG_FW_PC_REG                0x7c000144
+#define  WIFI_DIAG_FW_LR_REG                0x7c000148
+#define  WIFI_DIAG_FW_SP_REG                0x7c00014c
+
 void wifi_diag_main(char *cmd);
 #endif

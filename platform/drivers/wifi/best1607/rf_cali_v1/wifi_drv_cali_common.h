@@ -25,6 +25,7 @@ extern "C" {
 #include "wifi_drv_cali_rc.h"
 #include "wifi_rf_test_def.h"
 #include "wifi_drv_cali_vco_linearity.h"
+#include "wifi_drv_cali_rfpll_temp_win.h"
 /*********************** macro **********************/
 #define cal_dc_num 16
 
@@ -67,7 +68,7 @@ extern "C" {
 #define WIFI_CALI_RECORD_CH_NUM_2G            2 //2g
 #define WIFI_CALI_RECORD_CH_NUM_5G            2 //5g
 
-#define WIFI_CALI_FEM_PDT_NUM                 13
+#define WIFI_CALI_FEM_PDT_NUM                 14
 
 #define WIFI_VCO_LINEARIT_CALI_ROW_NUM        8
 #define WIFI_VCO_LINEARIT_CALI_COL_NUM        3
@@ -145,6 +146,8 @@ typedef enum {
     WIFI_PWR_BACKOFF_10_5DB   = 105,   /* 10.5 dB */
     WIFI_PWR_BACKOFF_11_0DB   = 110,   /* 11.0 dB */
     WIFI_PWR_BACKOFF_11_5DB   = 115,   /* 11.5 dB */
+    WIFI_PWR_BACKOFF_12_0DB   = 120,   /* 12.0 dB */
+    WIFI_PWR_BACKOFF_12_5DB   = 125,   /* 12.5 dB */
     WIFI_PWR_BACKOFF_14_5DB   = 145,   /* 14.5 dB */
     WIFI_PWR_BACKOFF_15_5DB   = 155,   /* 15.5 dB */
 } WIFI_PWR_BACKOFFT_E;
@@ -193,6 +196,8 @@ typedef struct WIFI_CALI_DATA_S
 
     //pa i 5g
     uint16_t pa_i_result_5g[WIFI_PA_I_CALI_NUM_5G + WIFI_PA_I_CALI_NUM_6G];//0x0278 reg_wifi_pa_5g_vcas_i_sel[5:1]
+
+    WIFI_DRV_CALI_RFPLL_TEMP_WIN_CFG_T rfpll_temp_win_cfg;
 
 } WIFI_CALI_DATA;
 
@@ -359,28 +364,6 @@ void wifi_cali_connnect_progress(uint16_t channel, uint8_t bandwidth, bool remai
 void wifi_cali_disconnect_progress(void);
 
 void wifi_cali(uint16_t cali_step, uint16_t channel, uint8_t band);
-
-void mat_trans(float *mat_in, float *mat_out, int m, int n);
-
-void mat_trans_d(double *mat_in, double *mat_out,int m,int n);
-
-void mat_mul(float *mat1_in, float *mat2_in, float *mat_out, int m, int n ,int k);
-
-void mat_mul_d(double *mat1_in, double *mat2_in, double *mat_out, int m, int n, int k);
-
-void inv2(float *A, float *B);
-
-int invN(float A[][N_TXIQ], float B[][N_TXIQ], int n);
-
-double my_pow_n(double x, int n);
-
-double myPow(double x, int n);
-
-void inv_n(double *A, double *B, int n);
-
-void inv_n_f(float *A, float *B, int n);
-
-void mat_mul_dxd2d(double *mat1_in, double *mat2_in, double *mat_out, int m, int n, int k);
 
 uint8_t *wifi_get_save_dpd_cali_result(void);
 

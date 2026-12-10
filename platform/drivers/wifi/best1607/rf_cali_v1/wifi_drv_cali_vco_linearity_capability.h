@@ -30,9 +30,11 @@ extern "C" {
 extern const uint16_t g_wifi_drv_cali_vco_linearity_common_2g_cfg[][4];
 extern const uint16_t g_wifi_drv_cali_vco_linearity_2g_sec_cfg[8];
 extern const uint16_t g_wifi_drv_cali_vco_linearity_2g_sec_val[][8];
+
 extern const uint16_t g_wifi_drv_cali_vco_linearity_common_5g_cfg[][4];
 extern const uint16_t g_wifi_drv_cali_vco_linearity_5g_sec_cfg[][8];
 extern const uint16_t g_wifi_drv_cali_vco_linearity_5g_sec_val[][8];
+
 #ifdef WIFI_6G
 extern const uint16_t g_wifi_drv_cali_vco_linearity_common_6g_cfg[][4];
 extern const uint16_t g_wifi_drv_cali_vco_linearity_6g_sec_cfg[][8];

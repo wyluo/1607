@@ -64,6 +64,11 @@ void wifi_drv_cali_vco_linearity(void);
 
 void wifi_drv_cali_vco_linearity_result_resume_2g(void);
 
+void wifi_drv_cali_vco_linearity_get_result(WIFI_VCO_LINEARITY_CALI_INFO_T *wifi_vco_linearity,
+                                            WIFI_VCO_LINEARITY_CALI_SEC is_hi_lo, uint16_t sec_index);
+
+void wifi_drv_cali_vco_linearity_result_record(enum ENUM_WIFI_BAND band);
+
 #ifdef __cplusplus
 }
 #endif
