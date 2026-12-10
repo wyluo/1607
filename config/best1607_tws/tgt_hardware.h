@@ -33,6 +33,7 @@ extern "C" {
 #define EQ_SW_IIR_LIST_NUM                  1
 #define EQ_HW_FIR_LIST_NUM                  3
 #define HW_DAC_DRC_PARA_LIST_NUM            (1)
+#define HW_DAC_DRC_CHANNEL 2
 
 #ifdef __TENCENT_VOICE__
 extern const char *BT_FIRMWARE_VERSION;
@@ -157,7 +158,7 @@ extern const struct HAL_IOMUX_PIN_FUNCTION_MAP cfg_hw_pinmux_pwl[CFG_HW_PWL_NUM]
 #define CFG_HW_AUD_INPUT_PATH_NUM           (6)
 extern const struct AUD_IO_PATH_CFG_T cfg_audio_input_path_cfg[CFG_HW_AUD_INPUT_PATH_NUM];
 
-#ifdef BLE_AUDIO_STEREO_CHAN_OVER_CIS_CNT
+#if defined (BLE_AUDIO_STEREO_CHAN_OVER_CIS_CNT) || defined (FREEMAN_ENABLED_STERO)
 #define CFG_HW_AUD_OUTPUT_PATH_SPEAKER_DEV  (AUD_CHANNEL_MAP_CH0 | AUD_CHANNEL_MAP_CH1)
 #else
 #define CFG_HW_AUD_OUTPUT_PATH_SPEAKER_DEV  (AUD_CHANNEL_MAP_CH0)
