@@ -165,12 +165,86 @@ BTH_DECODE_CFG="A2DP_DECODER_CROSS_CORE=1 A2DP_DECODER_CROSS_CORE_USE_M55=1 \
 GAF_CODEC_CROSS_CORE=1 \
 GAF_DECODER_CROSS_CORE_USE_M55=1 GAF_ENCODER_CROSS_CORE_USE_M55=1 \
 APP_DSP_M55=1 APP_RPC_ENABLE=1 APP_RPC_BTH_M55_EN=1"
+# ================================ Opus================================
 
+BTH_VOICE_OPUS_CFG="RECORDING_USE_OPUS=1 SMF_OPUS_ENABLE=1"
 # ================================ HiFi 5s ================================
 
 BTH_HIFI_CFG=""
+CP_HIFI_CFG=""
+HIFI_HIFI_CFG=""
+##################################### built-in mem_cfg patch (client-only) #####################################
+# - 跳过本 patch：SKIP_PATCH=1 ./build_1702_cmd_09.sh ...
+REPO_ROOT=$(git -C "$(dirname "$0")/../.." rev-parse --show-toplevel)
+PATCH_SKIP=${PATCH_SKIP:-${SKIP_PATCH:-0}}
+MEMCFG_PATCH_FILE="$(mktemp "${TMPDIR:-/tmp}/bes_memcfg_XXXXXX.diff")"
+MEMCFG_PATCH_APPLIED=0
+
+cat > "${MEMCFG_PATCH_FILE}" <<'PATCH_EOF'
+diff --git a/config/best1702/mem_cfg.mk b/config/best1702/mem_cfg.mk
+--- a/config/best1702/mem_cfg.mk
++++ b/config/best1702/mem_cfg.mk
+@@ -197,8 +197,9 @@ KBUILD_CPPFLAGS += \
+                         -DSYS_HIFI4C0_ITCM_SIZE=0x00020000 \
+                         -DSYS_HIFI4C0_DTCM_BASE=0x20B00000 \
+                         -DSYS_HIFI4C0_DTCM_SIZE=0x00080000 \
+-                        -DSYS_M55C0_AXI_RAM_SIZE=0x0 \
++                        -DSYS_M55C0_AXI_RAM_BASE=0x02600000 \
++                        -DSYS_M55C0_AXI_RAM_SIZE=0x00100000 \
+                         -DSYS_M55C1_AXI_RAM_SIZE=0x0 \
+                         -DSYS_M55C2_AXI_RAM_SIZE=0x0 \
+-                        -DSYS_M55C3_AXI_RAM_BASE=0x02600000 \
++                        -DSYS_M55C3_AXI_RAM_BASE=0x02700000 \
+                         -DSYS_M55C3_AXI_RAM_SIZE=0x000C0000
+diff --git a/hifi/config/best1702/mem_cfg.mk b/hifi/config/best1702/mem_cfg.mk
+--- a/hifi/config/best1702/mem_cfg.mk
++++ b/hifi/config/best1702/mem_cfg.mk
+@@ -86,8 +86,9 @@ KBUILD_CPPFLAGS += \
+                         -DSYS_HIFI4C0_ITCM_SIZE=0x00020000 \
+                         -DSYS_HIFI4C0_DTCM_BASE=0x20B00000 \
+                         -DSYS_HIFI4C0_DTCM_SIZE=0x00080000 \
+-                        -DSYS_M55C0_AXI_RAM_SIZE=0x0 \
++                        -DSYS_M55C0_AXI_RAM_BASE=0x02600000 \
++                        -DSYS_M55C0_AXI_RAM_SIZE=0x00100000 \
+                         -DSYS_M55C1_AXI_RAM_SIZE=0x0 \
+                         -DSYS_M55C2_AXI_RAM_SIZE=0x0 \
+-                        -DSYS_M55C3_AXI_RAM_BASE=0x02600000 \
++                        -DSYS_M55C3_AXI_RAM_BASE=0x02700000 \
+                         -DSYS_M55C3_AXI_RAM_SIZE=0x000C0000
+PATCH_EOF
+
+restore_memcfg_patch()
+{
+    if [[ "${MEMCFG_PATCH_APPLIED}" == "1" ]] && [[ -f "${MEMCFG_PATCH_FILE}" ]]; then
+        if git -C "${REPO_ROOT}" apply --check --reverse "${MEMCFG_PATCH_FILE}" >/dev/null 2>&1; then
+            git -C "${REPO_ROOT}" apply --reverse "${MEMCFG_PATCH_FILE}" \
+                && echo "[patch] mem-cfg: restored"
+        fi
+        rm -f "${MEMCFG_PATCH_FILE}"
+    fi
+}
+
+if [[ "${PATCH_SKIP}" != "1" ]]; then
+    if git -C "${REPO_ROOT}" apply --check --reverse "${MEMCFG_PATCH_FILE}" >/dev/null 2>&1; then
+        echo "[patch] mem-cfg: already applied, leave as-is"
+        rm -f "${MEMCFG_PATCH_FILE}"
+    elif git -C "${REPO_ROOT}" apply --check "${MEMCFG_PATCH_FILE}" >/dev/null 2>&1; then
+        git -C "${REPO_ROOT}" apply "${MEMCFG_PATCH_FILE}" || { echo "[patch] mem-cfg: apply FAILED, abort"; rm -f "${MEMCFG_PATCH_FILE}"; exit 1; }
+        MEMCFG_PATCH_APPLIED=1
+        trap restore_memcfg_patch EXIT
+        echo "[patch] mem-cfg: applied"
+    else
+        echo "[patch] mem-cfg: check FAILED (context mismatch), abort"
+        rm -f "${MEMCFG_PATCH_FILE}"
+        exit 1
+    fi
+fi
+
 if ((CFG_HIFI == 1)); then
-    BTH_HIFI_CFG="MCX_M55_HIFI=1 DSP_HIFI4=1 DSP_COMBINE_BIN=1 DSP_HIFI4_TRC_TO_MCU=1"
+    BTH_HIFI_CFG="MCX_M55_HIFI=1 DSP_HIFI4=1 DSP_COMBINE_BIN=1 DSP_HIFI4_TRC_TO_MCU=1 \
+APP_MCPP_CLI=M55 APP_MCPP_M55_HIFI=1 MCPP_HIFI_TEST=1"
+    CP_HIFI_CFG="MCPP_HIFI_TEST=1"
+    HIFI_HIFI_CFG="APP_MCPP_CLI=HIFI APP_MCPP_SRV=thirdparty APP_MCPP_M55_HIFI=1 MCPP_HIFI_TEST=1"
 fi
 
 
@@ -179,7 +253,7 @@ hifi_build() {
     local extra="$1"
     cd "hifi"
     hifi_build_cmd="T=best1702_dsp RMT_TRACE=1 CHIP_SUBSYS_M55C0=1 M55C0_AS_MAIN_MCU=1 -j${BUILD_JOBS} \
-    MCX_ENABLE=1 ${HIFI_CUSTOMER_CFG} ${HIFI_MCPP_CFG} ${HIFI_U55_CFG} ${LIB_DIR_CFG} $extra"
+    MCX_ENABLE=1 ${HIFI_HIFI_CFG} ${HIFI_CUSTOMER_CFG} ${HIFI_MCPP_CFG} ${HIFI_U55_CFG} ${LIB_DIR_CFG} $extra"
     make $hifi_build_cmd || { echo "ERROR: hifi5s build failed"; cd "../"; exit 1; }
     mkdir -p ../out/hifi5s/
     cp out/best1702_dsp/best1702_dsp.bin ../out/hifi5s/hifi5s.bin || { echo "ERROR: hifi5s.bin not generated"; cd "../"; exit 1; }
@@ -242,6 +316,7 @@ ${BTH_MCX_CFG} \
 ${BTH_CP_SUBSYS_CFG} \
 ${MCPP_MAIN_CFG} \
 ${BTH_HIFI_CFG} \
+${BTH_VOICE_OPUS_CFG} \
 ${BTH_CUSTOMER_CFG} \
 ${BTH_DEFAULT_CFG} \
 ${CODEC_TYPE_CFG} \
