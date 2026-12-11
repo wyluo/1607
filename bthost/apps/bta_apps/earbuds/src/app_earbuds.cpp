@@ -243,6 +243,12 @@ static void pairing_mode_entered_handler()
 
 static void pairing_mode_exited_handler()
 {
+#ifdef GFPS_ENABLED
+    if (gfps_is_in_fastpairing_mode())
+    {
+        gfps_exit_fastpairing_mode();
+    }
+#endif
 #ifdef SWIFT_ENABLED
     app_swift_exit_pairing_mode();
 #endif

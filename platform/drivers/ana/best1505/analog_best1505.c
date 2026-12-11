@@ -1234,6 +1234,14 @@ void analog_aud_dac_dc_auto_calib_enable(void)
     analog_set_large_adc_dc(false);
 #endif
 
+    analog_read(ANA_REG_106, &val);
+    val |= REG_CODEC_ADCA_OFFSET_SW_EN;
+    analog_write(ANA_REG_106, val);
+
+    analog_read(ANA_REG_126, &val);
+    val |= REG_CODEC_ADCC_OFFSET_SW_EN;
+    analog_write(ANA_REG_126, val);
+
     // Force ADC precharge = 1
     analog_read(ANA_REG_101, &val);
     val |= REG_CODEC_ADCA_PRE_CHARGE;

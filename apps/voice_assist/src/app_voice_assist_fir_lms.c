@@ -2940,6 +2940,9 @@ anc_assist_user_mic_cfg_t app_voice_assist_fir_lms_get_mic_cfg(void)
     fir_lms_mic_map |= ANC_FF1_MIC_CH_L | ANC_FF1_MIC_CH_R;
 #endif
 #endif
+#if defined(ANC_ASSIST_VPU)
+    fir_lms_mic_map |= ANC_VPU_MIC_CH;
+#endif
 #endif
 
     // TRACE(0, "[%s] ANC_ASSIST_USER_FIR_LMS", __func__);

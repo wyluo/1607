@@ -50,8 +50,9 @@
 #include "app_voice_detector.h"
 #endif
 
-#if defined(PSAP_APP)
 #include "psap_process.h"
+
+#if defined(PSAP_APP)
 // TODO: Clean up this code...
 #ifndef CODEC_OUTPUT_DEV
 #define CODEC_OUTPUT_DEV                    CFG_HW_AUD_OUTPUT_PATH_SPEAKER_DEV
@@ -274,83 +275,6 @@ app_anc_mode_t app_anc_get_curr_mode(void)
 uint32_t app_anc_get_curr_types(void)
 {
     return app_anc_table_get_types(g_app_anc_mode);
-}
-
-WEAK int32_t psap_ramp_get_time(void)
-{
-    return ANC_SMOOTH_SWITCH_GAIN_MS;
-}
-
-WEAK int32_t anc_ramp_get_time(void)
-{
-    return ANC_SMOOTH_SWITCH_GAIN_MS;
-}
-
-WEAK int32_t anc_hw_notch_set_status(bool flag)
-{
-    return 0;
-}
-
-WEAK int32_t anc_fir_set_status(bool flag)
-{
-    return 0;
-}
-
-WEAK int32_t psap_hw_notch_set_status(bool flag)
-{
-    return 0;
-}
-
-WEAK int32_t anc_ramp_set_time(uint32_t ms)
-{
-    return 0;
-}
-
-WEAK int32_t psap_ramp_set_time(uint32_t ms)
-{
-    return 0;
-}
-
-WEAK int32_t anc_process_set_cfg(const anc_process_cfg * temp_anc_cfg)
-{
-    TRACE(0, "%s, WEAK function !!!", __func__);
-
-    return 0;
-}
-
-WEAK int32_t anc_enable_iir_fade(enum ANC_TYPE_T type, enum AUD_CHANNEL_MAP_T map, bool en)
-{
-    return 0;
-}
-
-WEAK int anc_howling_check_data_select(ANC_HOWLING_DATA_SEL sel)
-{
-    return 0;
-}
-
-WEAK int32_t anc_fir_ramp_set_time(uint32_t ms)
-{
-    return 0;
-}
-
-WEAK int anc_howling_check_set_default_data(void)
-{
-    return 0;
-}
-
-WEAK int anc_howling_check_set_status(bool flag)
-{
-    return 0;
-}
-
-WEAK int anc_howling_check_set_2ch_mode(bool en)
-{
-    return 0;
-}
-
-WEAK int32_t anc_mixed_limiter_set_status(bool flag)
-{
-    return 0;
 }
 
 static void app_anc_af_open(enum ANC_TYPE_T type)
@@ -695,7 +619,9 @@ static void app_anc_switch_coef(app_anc_mode_t mode_old, app_anc_mode_t mode_new
         if (index_cfg_old.tt == ANC_INVALID_COEF_INDEX) {
             // open
             app_anc_open_items(ANC_TALKTHRU);
+#if defined(AUDIO_ANC_TT_PASS_MC_HW)
             anc_tt_pass_mc_enable(true);
+#endif
             app_anc_select_coef(ANC_TALKTHRU, index_cfg_new.tt);
             if (opt_with_gain) {
                 app_anc_enable_gain(ANC_TALKTHRU);

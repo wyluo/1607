@@ -24,6 +24,7 @@
 #include "hal_timer.h"
 #include "hal_trace.h"
 #include "hal_timer.h"
+
 #include "hal_cmu.h"
 #include "hal_codec.h"
 #include "analog.h"
@@ -175,7 +176,11 @@ static int32_t anc_fir_set_coeff_ch(const float *coeff,
         }
     }
 
+#if ANC_FIR_ZERO_CROSS
     codec->REG_104 |= pass0;
+#else
+    codec->REG_104 &= ~pass0;
+#endif
     codec->REG_1A4 &= ~req;
 
     if ((codec->REG_104 & sel_new) == 0) {
@@ -222,7 +227,11 @@ static int32_t anc_fir_set_coeff_ch_q23(const int32_t *coeff,
         }
     }
 
+#if ANC_FIR_ZERO_CROSS
     codec->REG_104 |= pass0;
+#else
+    codec->REG_104 &= ~pass0;
+#endif
     codec->REG_1A4 &= ~req;
 
     if ((codec->REG_104 & sel_new) == 0) {

@@ -36,6 +36,7 @@
 
 #include "gaf_media_common.h"
 #include "gaf_media_sync.h"
+#include "gaf_media_stream.h"
 #include "gaf_stream_dbg.h"
 #include "gaf_codec_lc3.h"
 #include "gaf_cc_api.h"
@@ -2098,6 +2099,19 @@ bool gaf_stream_common_fetch_pcm(GAF_AUDIO_STREAM_ENV_T *pStreamEnv,
     POSSIBLY_UNUSED uint32_t pres_delay_us = pStreamEnv->stream_info.playbackInfo.presDelayUs;
     POSSIBLY_UNUSED uint32_t dma_interval_us = pStreamEnv->stream_info.playbackInfo.dma_info.dmaChunkIntervalUs;
     POSSIBLY_UNUSED int32_t dma_handler_left_us = 0;
+    uint32_t max_wait_pcm_cnt = GAF_MAX_WAIT_PCM_CNT;
+    if (dma_interval_us != 0)
+    {
+        uint32_t budget_cnt = (dma_interval_us / 2) / (GAF_WAIT_PCM_MS * 1000);
+        if (budget_cnt < 1)
+        {
+            budget_cnt = 1;
+        }
+        if (budget_cnt < max_wait_pcm_cnt)
+        {
+            max_wait_pcm_cnt = budget_cnt;
+        }
+    }
     CODEC_CORE_INFO_T *coreInfo = gaf_media_common_get_codec_info_from_instance(
                             pStreamEnv, BES_BLE_GAF_DIRECTION_SINK, instance_handle);
     if (!coreInfo) {
@@ -2112,6 +2126,10 @@ peek_again:
         {
             return false;
         }
+        if (gaf_audio_playback_is_stopping(pStreamEnv->stream_info.con_lid))
+        {
+            return false;
+        }
         if (coreInfo->instance_status < INSTANCE_INITIALIZED) {
             LOG_E("instance %d status %d err", instance_handle, coreInfo->instance_status);
             return false;
@@ -2121,10 +2139,10 @@ peek_again:
             waitPcmDataCount++;
 #ifdef AF_DELAY_HANDLE_DMA_IRQ_SUPPORT
             // BIS still do not enable advanced trigger
-            if ((pStreamEnv->stream_info.is_bis == true) && (GAF_MAX_WAIT_PCM_CNT >= waitPcmDataCount))
+            if ((pStreamEnv->stream_info.is_bis == true) && (max_wait_pcm_cnt >= waitPcmDataCount))
             {
 #else
-            if (GAF_MAX_WAIT_PCM_CNT >= waitPcmDataCount)
+            if (max_wait_pcm_cnt >= waitPcmDataCount)
             {
 #endif
                 LOG_W("id:%d playback pcm empty, wait %d ms!", instance_handle, waitPcmDataCount * GAF_WAIT_PCM_MS);

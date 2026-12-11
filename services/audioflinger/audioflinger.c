@@ -15,6 +15,12 @@
  ****************************************************************************/
 #include "plat_addr_map.h"
 #include "audioflinger.h"
+#ifdef AF_SELF_THREAD_SUPPORT
+#ifndef RTOS
+#error "AF_SELF_THREAD_SUPPORT requires RTOS (cmsis_os thread/mutex APIs)"
+#endif
+#include "af_self_thread.h"
+#endif
 #include "af_stream_sw_gain.h"
 #include "analog.h"
 #include "cmsis.h"
@@ -95,6 +101,20 @@
 #define AF_FADE_OUT_SIGNAL_ID           15
 #define AF_FADE_IN_SIGNAL_ID            14
 
+#ifdef AF_SELF_THREAD_SUPPORT
+/* AF_SELF_THREAD_SUPPORT implies RTOS (enforced by #error at top of file). */
+/* Max time (ms) to wait for a self thread to quit */
+#define AF_SELF_THREAD_QUIT_TIMEOUT_MS  100
+
+#ifndef AF_SELF_THREAD_MAX_NUM
+#define AF_SELF_THREAD_MAX_NUM  2
+#endif
+
+/* Sentinel tid written during slot reservation to prevent concurrent
+ * callers from selecting the same slot (see af_self_thread_create). */
+#define AF_SELF_THREAD_SLOT_RESERVED  ((osThreadId_t)(uintptr_t)-1)
+#endif /* AF_SELF_THREAD_SUPPORT */
+
 /* config params */
 #define AF_CODEC_INST                   HAL_CODEC_ID_0
 #define AF_BTPCM_INST                   HAL_BTPCM_ID_0
@@ -128,6 +148,8 @@
 
 #define PP_PINGPANG(v)                  (v == PP_PING ? PP_PANG : PP_PING)
 
+#define AF_TUNE_LOCK_TIMEOUT_MS         1000
+
 #ifndef AF_STACK_SIZE
 #if BLE_AUDIO_ENABLED
 #define AF_STACK_SIZE                   (1024*10)
@@ -153,6 +175,11 @@
 #define AUDIO_BUFFER_COUNT              MAX_AUDIO_BUFFER_COUNT
 #if (AUDIO_BUFFER_COUNT & 0x1)
 #error "AUDIO_BUFFER_COUNT must be an even number"
+#endif
+#ifdef AF_DMA_PRE_IRQ
+#if (AUDIO_BUFFER_COUNT < 4)
+#error "AF_DMA_PRE_IRQ requires AUDIO_BUFFER_COUNT >= 4"
+#endif
 #endif
 #endif
 
@@ -183,8 +210,7 @@ enum AF_STATUS_T {
     AF_STATUS_OPEN_CLOSE = 0x01,
     AF_STATUS_STREAM_OPEN_CLOSE = 0x02,
     AF_STATUS_STREAM_START_STOP = 0x04,
-    AF_STATUS_STREAM_PAUSE_RESTART = 0x08,
-    AF_STATUS_MASK = 0x0F,
+    AF_STATUS_MASK = 0x07,
 };
 
 struct af_stream_ctl_t {
@@ -197,6 +223,8 @@ struct af_stream_ctl_t {
     uint32_t prev_hdlr_time;
     bool first_hdlr_proc;
     bool intvl_check_en;
+    //bitmask of AF_STREAMING_STATUS_T (protected by int_lock)
+    uint32_t streaming_status;
 };
 
 struct af_stream_cfg_t {
@@ -222,6 +250,38 @@ struct af_stream_cfg_t {
     AF_STREAM_HANDLER_T handler;
 };
 
+#ifdef AF_SELF_THREAD_SUPPORT
+/* AF_SELF_THREAD_SUPPORT implies RTOS (enforced by #error at top of file). */
+/* Global self thread configuration (indexed 0..AF_SELF_THREAD_MAX_NUM-1).
+ * Thread instances are decoupled from (id,stream) -- streams bind to
+ * a thread instance via stream_mask using af_stream_bind_self_thread()
+ * before open, and unbind via af_stream_unbind_self_thread() after close.
+ * Separated from af_stream_cfg_t so that non-self-thread builds
+ * incur no RAM overhead for these fields. */
+struct af_self_thread_cfg_t {
+    osThreadId_t  tid;           // Self thread ID
+    volatile bool quit;          // Self thread quit flag
+    volatile bool exited;        // Self thread exited flag
+    char          name[16];      // Self thread name (copied from caller)
+    void         *stack_mem;     // Stack memory; NULL for dynamic allocation
+    uint32_t      stack_size;    // Stack size; 0 for RTOS default
+    osPriority_t  prio;          // Thread priority (osPriorityNone for default)
+    osMutexId_t   run_lock_mutex; // Run lock (created/destroyed with self thread)
+    uint32_t      stream_mask;   // bitmap: bit (id*2+stream) marks bound streams
+};
+#endif /* AF_SELF_THREAD_SUPPORT */
+
+#ifdef AF_DMA_PRE_IRQ
+struct af_pre_irq_cfg_t {
+    uint32_t irq_mask;
+    uint32_t pre_irq_us;
+    AF_STREAM_DMA_PRE_IRQ_T pre_irq_handler;
+    AF_STREAM_DMA_IRQ_T irq_handler;
+};
+AF_DESC_LOC
+static struct af_pre_irq_cfg_t pre_irq_cfg[AUD_STREAM_ID_NUM][AUD_STREAM_NUM];
+#endif
+
 AF_DESC_LOC
 static struct af_stream_cfg_t af_stream[AUD_STREAM_ID_NUM][AUD_STREAM_NUM];
 static uint8_t af_sig_lost_cnt[AUD_STREAM_ID_NUM][AUD_STREAM_NUM];
@@ -237,6 +297,16 @@ static struct af_delay_handle_dma_irq_context
     uint32_t dummy;
 } _af_delay_handle_ctx = {0};
 #endif
+
+#ifdef AF_SELF_THREAD_SUPPORT
+static struct af_self_thread_cfg_t af_self_thread_cfg[AF_SELF_THREAD_MAX_NUM];
+#endif /* AF_SELF_THREAD_SUPPORT */
+
+/* Global streaming-status callback (NULL = not registered).
+ * Single callback shared by all streams; the (id, stream) args are
+ * passed back to the callback so the receiver can identify the source.
+ * Protected by int_lock, same as streaming_status. */
+static AF_STREAM_STATUS_CB_T af_status_cb = NULL;
 
 enum AF_CODEC_PLAY_HDLR_ID_T {
     AF_CODEC_PLAY_HDLR_ID_0,
@@ -268,20 +338,78 @@ static uint32_t dac_pa_stop_time;
 #endif
 
 #if defined(AUDIO_OUTPUT_PA_OFF_FADE_OUT) && defined(RTOS)
-static osThreadId fade_thread_id;
+static osThreadId_t fade_thread_id;
 #ifdef AF_STREAM_ID_0_PLAYBACK_FADEOUT
 #error "Cannot enable 2 kinds of fade out codes at the same time"
 #endif
 #endif
 
 #ifdef RTOS
-static osThreadId af_thread_tid = NULL;
-static void af_thread(void const *argument);
-osThreadDef(af_thread, osPriorityAboveNormal, 1, AF_STACK_SIZE, "audio_flinger");
+static osThreadId_t af_thread_tid = NULL;
+
+static void af_thread(void *argument);
+static uint64_t os_thread_def_stack_af_thread[ROUND_UP(AF_STACK_SIZE, 8) / sizeof(uint64_t)];
+static const osThreadAttr_t af_thread_attr = {
+    .name = "audio_flinger",
+    .attr_bits = osThreadDetached,
+    .cb_mem = NULL,
+    .cb_size = 0U,
+    .stack_mem = os_thread_def_stack_af_thread,
+    .stack_size = ROUND_UP(AF_STACK_SIZE, 8),
+    .priority = osPriorityAboveNormal,
+    .tz_module = 0U,
+    .reserved = 0U,
+};
 static int af_default_priority;
 
-osMutexId audioflinger_mutex_id = NULL;
-osMutexDef(audioflinger_mutex);
+osMutexId_t audioflinger_mutex_id = NULL;
+static const osMutexAttr_t audioflinger_mutex_attr = {
+    .name = "audioflinger_mutex",
+    .attr_bits = osMutexRecursive | osMutexPrioInherit | osMutexRobust,
+    .cb_mem = NULL,
+    .cb_size = 0U,
+};
+
+#ifdef AF_SELF_THREAD_SUPPORT
+static struct af_self_thread_cfg_t *af_self_thread_find_by_tid(osThreadId_t tid);
+static struct af_self_thread_cfg_t *af_self_thread_find_bound(
+    enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream);
+
+/* Compute the stream_mask bit for (id, stream).
+ * Each id owns AUD_STREAM_NUM consecutive bits (one per stream direction). */
+static inline uint32_t af_self_thread_bit(enum AUD_STREAM_ID_T id,
+                                          enum AUD_STREAM_T stream)
+{
+    return 1U << (id * AUD_STREAM_NUM + stream);
+}
+#endif
+
+/* Handler run lock (priority-inherit mutex).
+ * Acquired by callers of af_thread_stream_handler (e.g. af_thread)
+ * while running, and by af_stream_stop to wait for any in-flight
+ * handler to finish.
+ *
+ * This global lock is the single shared lock used by all streams
+ * that do NOT have a dedicated self thread.  When AF_SELF_THREAD_SUPPORT
+ * is enabled, each self thread instance has its own run_lock_mutex
+ * in af_self_thread_cfg_t, used for streams bound to it.  The
+ * AF_RUN_LOCK/UNLOCK macros select the bound self thread lock when
+ * found, falling back to this global lock otherwise. */
+static osMutexId_t af_run_lock_mutex_id = NULL;
+static const osMutexAttr_t af_run_lock_mutex_attr = {
+    .name = "af_run_lock",
+    .attr_bits = osMutexRecursive | osMutexPrioInherit | osMutexRobust,
+    .cb_mem = NULL,
+    .cb_size = 0U,
+};
+
+static osMutexId_t af_tune_mutex_id = NULL;
+static const osMutexAttr_t af_tune_mutex_attr = {
+    .name = "af_tune_lock",
+    .attr_bits = osMutexRecursive | osMutexPrioInherit | osMutexRobust,
+    .cb_mem = NULL,
+    .cb_size = 0U,
+};
 
 #else // !RTOS
 
@@ -291,6 +419,51 @@ static volatile uint32_t af_flag_lock;
 
 static AF_IRQ_NOTIFICATION_T irq_notif;
 static AF_IRQ_NOTIFICATION_T voice_server_irq_notif;
+
+#ifdef RTOS
+#define AF_TUNE_LOCK()            do { \
+    osStatus_t __lock_ret = osMutexAcquire(af_tune_mutex_id, AF_TUNE_LOCK_TIMEOUT_MS); \
+    ASSERT(__lock_ret == osOK, "af_tune_lock timeout: ret=%d", __lock_ret); \
+} while (0)
+#define AF_TUNE_UNLOCK()          osMutexRelease(af_tune_mutex_id)
+
+/* run_lock macros: used by handler and stop to synchronise access to
+ * a stream's RUNNING state.
+ *
+ * With AF_SELF_THREAD_SUPPORT: each self thread instance has its own
+ * run_lock_mutex in af_self_thread_cfg_t.  The macro finds the bound
+ * thread via af_self_thread_find_bound() and uses its lock.  If no
+ * thread is bound (stream uses default af_thread), fall back to the
+ * shared global af_run_lock_mutex_id.
+ *
+ * Without AF_SELF_THREAD_SUPPORT: a single global lock is used. */
+#ifdef AF_SELF_THREAD_SUPPORT
+#define AF_RUN_LOCK(id, stream)   do { \
+    struct af_self_thread_cfg_t *__rl_cfg = af_self_thread_find_bound(id, stream); \
+    osMutexId_t __rl_m = (__rl_cfg != NULL) ? __rl_cfg->run_lock_mutex : NULL; \
+    if (__rl_m == NULL) __rl_m = af_run_lock_mutex_id; \
+    osStatus_t __rl_ret = osMutexAcquire(__rl_m, osWaitForever); \
+    ASSERT(__rl_ret == osOK, "af_run_lock timeout: ret=%d", __rl_ret); \
+} while (0)
+#define AF_RUN_UNLOCK(id, stream) do { \
+    struct af_self_thread_cfg_t *__rl_cfg = af_self_thread_find_bound(id, stream); \
+    osMutexId_t __rl_m = (__rl_cfg != NULL) ? __rl_cfg->run_lock_mutex : NULL; \
+    if (__rl_m == NULL) __rl_m = af_run_lock_mutex_id; \
+    osMutexRelease(__rl_m); \
+} while (0)
+#else
+#define AF_RUN_LOCK(id, stream)   do { \
+    osStatus_t __rl_ret = osMutexAcquire(af_run_lock_mutex_id, osWaitForever); \
+    ASSERT(__rl_ret == osOK, "af_run_lock timeout: ret=%d", __rl_ret); \
+} while (0)
+#define AF_RUN_UNLOCK(id, stream) osMutexRelease(af_run_lock_mutex_id)
+#endif
+#else
+#define AF_TUNE_LOCK()            ((void)0)
+#define AF_TUNE_UNLOCK()          ((void)0)
+#define AF_RUN_LOCK(id, stream)   ((void)0)
+#define AF_RUN_UNLOCK(id, stream) ((void)0)
+#endif
 
 #ifdef CODEC_DSD
 static bool af_dsd_enabled;
@@ -312,7 +485,19 @@ void af_lock_thread(void)
 {
     void * POSSIBLY_UNUSED lr = __builtin_return_address(0);
 #ifdef RTOS
-    osMutexWait(audioflinger_mutex_id, osWaitForever);
+    osThreadId_t tid = osThreadGetId();
+#ifdef AF_SELF_THREAD_SUPPORT
+    uint32_t lock = int_lock();
+    for (uint32_t i = 0; i < AF_SELF_THREAD_MAX_NUM; i++) {
+        if (af_self_thread_cfg[i].tid) {
+            ASSERT(tid != af_self_thread_cfg[i].tid,
+                   "audioflinger recursive lock by self thread %p. LR=%p", (void *)tid, (void *)lr);
+        }
+    }
+    int_unlock(lock);
+#endif
+    ASSERT(tid != af_thread_tid, "audioflinger has been recursive lock by %p. LR=%p", (void *)tid, (void *)lr);
+    osMutexAcquire(audioflinger_mutex_id, osWaitForever);
 #else
     static void * POSSIBLY_UNUSED locked_lr;
     ASSERT(af_flag_lock == 0, "audioflinger has been locked by %p. LR=%p", (void *)locked_lr, (void *)lr);
@@ -361,6 +546,17 @@ static inline int af_get_role_id_stream(const struct af_stream_cfg_t *role,
     return -1;
 }
 
+#ifdef AF_DMA_PRE_IRQ
+static inline struct af_pre_irq_cfg_t *af_get_pre_irq_role(enum AUD_STREAM_ID_T id,
+                                                           enum AUD_STREAM_T stream)
+{
+    ASSERT(id < AUD_STREAM_ID_NUM, "[%s] Bad id=%d", __func__, id);
+    ASSERT(stream < AUD_STREAM_NUM, "[%s] Bad stream=%d", __func__, stream);
+
+    return &pre_irq_cfg[id][stream];
+}
+#endif
+
 //used by dma irq and af_thread
 static inline struct af_stream_cfg_t *af_get_stream_role(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream)
 {
@@ -387,6 +583,134 @@ static void af_clear_status(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream, e
 
     role->ctl.status &= ~status;
 }
+
+static bool af_streaming_status_test(enum AUD_STREAM_ID_T id,
+                                        enum AUD_STREAM_T stream,
+                                        uint32_t bits)
+{
+    struct af_stream_cfg_t *role = af_get_stream_role(id, stream);
+
+    uint32_t lock = int_lock();
+    bool ret = (role->ctl.streaming_status & bits) != 0;
+    int_unlock(lock);
+    return ret;
+}
+
+static void af_streaming_status_set(enum AUD_STREAM_ID_T id,
+                                     enum AUD_STREAM_T stream,
+                                     uint32_t bits)
+{
+    struct af_stream_cfg_t *role = af_get_stream_role(id, stream);
+
+    uint32_t lock = int_lock();
+    role->ctl.streaming_status |= bits;
+    uint32_t new_status = role->ctl.streaming_status;
+    AF_STREAM_STATUS_CB_T cb = af_status_cb;
+    int_unlock(lock);
+
+    if (cb) {
+        cb(id, stream, new_status);
+    }
+}
+
+static void af_streaming_status_clear(enum AUD_STREAM_ID_T id,
+                                       enum AUD_STREAM_T stream,
+                                       uint32_t bits)
+{
+    struct af_stream_cfg_t *role = af_get_stream_role(id, stream);
+
+    uint32_t lock = int_lock();
+    role->ctl.streaming_status &= ~bits;
+    uint32_t new_status = role->ctl.streaming_status;
+    AF_STREAM_STATUS_CB_T cb = af_status_cb;
+    int_unlock(lock);
+
+    if (cb) {
+        cb(id, stream, new_status);
+    }
+}
+
+uint32_t af_stream_register_status_cb(AF_STREAM_STATUS_CB_T cb)
+{
+    if (cb == NULL) {
+        return AF_RES_FAILD;
+    }
+    uint32_t lock = int_lock();
+    af_status_cb = cb;
+    int_unlock(lock);
+
+    return AF_RES_SUCCESS;
+}
+
+uint32_t af_stream_unregister_status_cb(void)
+{
+    uint32_t lock = int_lock();
+    af_status_cb = NULL;
+    int_unlock(lock);
+
+    return AF_RES_SUCCESS;
+}
+
+#ifdef AF_SELF_THREAD_SUPPORT
+/* AF_SELF_THREAD_SUPPORT implies RTOS (enforced by #error at top of file). */
+/* Find self thread config by tid. Returns NULL if not found.
+ * Uses int_lock to protect reads against bind/unbind/destroy writes. */
+static struct af_self_thread_cfg_t *af_self_thread_find_by_tid(osThreadId_t tid)
+{
+    struct af_self_thread_cfg_t *ret = NULL;
+    uint32_t lock = int_lock();
+    for (uint32_t i = 0; i < AF_SELF_THREAD_MAX_NUM; i++) {
+        if (af_self_thread_cfg[i].tid == tid) {
+            ret = &af_self_thread_cfg[i];
+            break;
+        }
+    }
+    int_unlock(lock);
+    return ret;
+}
+
+/* Find self thread config that (id,stream) is bound to. Returns NULL if not found.
+ * Uses int_lock to protect reads in IRQ context and thread context alike. */
+static struct af_self_thread_cfg_t *af_self_thread_find_bound(
+    enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream)
+{
+    uint32_t bit = af_self_thread_bit(id, stream);
+    struct af_self_thread_cfg_t *ret = NULL;
+    uint32_t lock = int_lock();
+    for (uint32_t i = 0; i < AF_SELF_THREAD_MAX_NUM; i++) {
+        if (af_self_thread_cfg[i].tid && (af_self_thread_cfg[i].stream_mask & bit)) {
+            ret = &af_self_thread_cfg[i];
+            break;
+        }
+    }
+    int_unlock(lock);
+    return ret;
+}
+
+/* Atomically set a stream bit in stream_mask */
+static inline void af_self_thread_mask_set(struct af_self_thread_cfg_t *cfg, uint32_t bit)
+{
+    uint32_t lock = int_lock();
+    cfg->stream_mask |= bit;
+    int_unlock(lock);
+}
+
+/* Atomically clear a stream bit from stream_mask */
+static inline void af_self_thread_mask_clear(struct af_self_thread_cfg_t *cfg, uint32_t bit)
+{
+    uint32_t lock = int_lock();
+    cfg->stream_mask &= ~bit;
+    int_unlock(lock);
+}
+
+/* Atomically clear all stream bits from stream_mask */
+static inline void af_self_thread_mask_clear_all(struct af_self_thread_cfg_t *cfg)
+{
+    uint32_t lock = int_lock();
+    cfg->stream_mask = 0;
+    int_unlock(lock);
+}
+#endif /* AF_SELF_THREAD_SUPPORT */
 
 //get current stream config parameters
 uint32_t af_stream_get_cfg(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream,
@@ -631,7 +955,7 @@ static bool af_codec_playback_pre_handler(uint8_t *buf, uint32_t len, const stru
             analog_aud_codec_speaker_enable(false);
             dac_pa_stop_time = time;
 #ifdef RTOS
-            osSignalSet(fade_thread_id, (1 << AF_FADE_OUT_SIGNAL_ID));
+            osThreadFlagsSet(fade_thread_id, (1 << AF_FADE_OUT_SIGNAL_ID));
 #endif
         }
 #endif // AUDIO_OUTPUT_PA_OFF_FADE_OUT
@@ -945,9 +1269,16 @@ static inline void af_thread_stream_handler(enum AUD_STREAM_ID_T id, enum AUD_ST
     bool skip_handler=false;
     enum AF_PP_T pp_index;
 
-    role = af_get_stream_role(id, stream);
+    /* Caller must hold AF_RUN_LOCK. If stop has already cleared RUNNING
+     * (while holding run_lock), we see it atomically and bail out.
+     * Otherwise the caller holds run_lock for the entire handler
+     * execution, so stop blocks until we finish. */
+    if (!af_streaming_status_test(id, stream, AF_STREAMING_RUNNING)) {
+        TRACE(0, "[%s] id=%d stream=%d is not in RUNNING state", __func__, id, stream);
+        return;
+    }
 
-    af_lock_thread();
+    role = af_get_stream_role(id, stream);
 
     if (role->handler && (role->ctl.status & AF_STATUS_STREAM_START_STOP)) {
         lock = int_lock();
@@ -1097,8 +1428,6 @@ static inline void af_thread_stream_handler(enum AUD_STREAM_ID_T id, enum AUD_ST
 #endif
         }
     }
-
-    af_unlock_thread();
 }
 
 #ifdef AF_DELAY_HANDLE_DMA_IRQ_SUPPORT
@@ -1171,20 +1500,28 @@ static void af_delay_handle_dma_irq_stop(enum AUD_STREAM_ID_T id, enum AUD_STREA
 
 #ifdef RTOS
 
-static void af_thread(void const *argument)
+static void af_thread(void *argument)
 {
-    osEvent evt;
     uint32_t signals = 0;
     enum AUD_STREAM_ID_T id;
     enum AUD_STREAM_T stream;
+#ifdef AF_SELF_THREAD_SUPPORT
+    struct af_self_thread_cfg_t *self_role = (struct af_self_thread_cfg_t *)argument;
+#endif
 
     while (1) {
         //wait any signal
-        evt = osSignalWait(0x0, osWaitForever);
-        signals = evt.value.signals;
-        // TRACE(3,"[%s] status = %x, signals = %d", __func__, evt.status, evt.value.signals);
+        signals = osThreadFlagsWait(0x7FFFFFFF, osFlagsWaitAny, osWaitForever);
+        // TRACE(3,"[%s] signals = %d", __func__, signals);
 
-        if (evt.status == osEventSignal) {
+#ifdef AF_SELF_THREAD_SUPPORT
+        if (self_role != NULL && self_role->quit) {
+            self_role->exited = true;
+            break;
+        }
+#endif
+
+        if ((signals & osFlagsError) == 0U) {
             for (uint8_t i=0; i<AUD_STREAM_ID_NUM * AUD_STREAM_NUM; i++) {
                 if (signals & (1 << i)) {
                     id = (enum AUD_STREAM_ID_T)(i >> 1);
@@ -1199,14 +1536,18 @@ static void af_thread(void const *argument)
 #ifdef CODEC_ERROR_HANDLING
                     af_ping_supervisor(id, stream);
 #endif
+
+                    AF_RUN_LOCK(id, stream);
                     af_thread_stream_handler(id, stream);
+                    AF_RUN_UNLOCK(id, stream);
                 }
             }
         } else {
-            TRACE(2,"[%s] ERROR: evt.status = %d", __func__, evt.status);
+            TRACE(2,"[%s] ERROR: signals = 0x%x", __func__, signals);
             continue;
         }
     }
+    osThreadExit();
 }
 
 #else // !RTOS
@@ -1261,7 +1602,9 @@ void af_thread(void const *argument)
 #ifdef CODEC_ERROR_HANDLING
         af_ping_supervisor(id, stream);
 #endif
+        AF_RUN_LOCK(id, stream);
         af_thread_stream_handler(id, stream);
+        AF_RUN_UNLOCK(id, stream);
     }
 
     lock = int_lock();
@@ -1283,6 +1626,47 @@ static void af_dma_irq_handler(uint8_t ch, uint32_t remain_dst_tsize, uint32_t e
             role = af_get_stream_role((enum AUD_STREAM_ID_T)id, (enum AUD_STREAM_T)stream);
 
             if ((role->ctl.status & AF_STATUS_STREAM_OPEN_CLOSE) && (role->dma_cfg.ch == ch)) {
+#ifdef AF_DMA_PRE_IRQ
+                struct af_pre_irq_cfg_t *pre_irq_role =
+                    af_get_pre_irq_role((enum AUD_STREAM_ID_T)id, (enum AUD_STREAM_T)stream);
+                if (pre_irq_role->pre_irq_us > 0) {
+                    // lli is the next buffer's DMA descriptor address.
+                    // If lli is not the descriptor following the half-buffer or full-buffer
+                    // boundary irq, it is the pre-irq. Require AF_IRQ_MASK_PRE to be set,
+                    // otherwise pre-irq descriptors do not generate interrupts and any irq
+                    // seen here must be a DMA boundary irq.
+                    bool is_pre_irq = ((pre_irq_role->irq_mask & AF_IRQ_MASK_PRE) &&
+                        lli != &role->dma_desc[1] &&
+                        lli != &role->dma_desc[AUDIO_BUFFER_COUNT / 2 + 1]);
+                    if (is_pre_irq) {
+                        if (pre_irq_role->pre_irq_handler) {
+                            uint32_t len = role->dma_buf_size / 2;
+                            uint8_t *buf = (stream == AUD_STREAM_PLAYBACK) ?
+                                (uint8_t *)lli->src : (uint8_t *)lli->dst;
+                            pre_irq_role->pre_irq_handler(buf, len);
+                        }
+                    } else {
+                        if (pre_irq_role->irq_handler) {
+                            // Pass the just-completed (now idle) half buffer.
+                            // lli->src/dst cannot be used here: at a boundary irq it
+                            // points inside the in-use half and buf+len would overrun.
+                            //   lli == &dma_desc[C/2+1]: half boundary -> 1st half done
+                            //   lli == &dma_desc[1]:     full boundary -> 2nd half done
+                            uint32_t len = role->dma_buf_size / 2;
+                            uint8_t *buf =
+                                (lli == &role->dma_desc[AUDIO_BUFFER_COUNT / 2 + 1]) ?
+                                role->dma_buf_ptr : role->dma_buf_ptr + len;
+                            pre_irq_role->irq_handler(buf, len);
+                        }
+                    }
+                    // Decide whether to notify af_thread based on irq_mask.
+                    uint32_t notify_bit = is_pre_irq ? AF_IRQ_NOTIFY_PRE : AF_IRQ_NOTIFY_DMA;
+                    if (!(pre_irq_role->irq_mask & notify_bit)) {
+                        // No af_thread notification needed: return directly
+                        return;
+                    }
+                }
+#endif
                 role->ctl.pp_cnt++;
                 // TRACE(4,"[%s] id = %d, stream = %d, ch = %d", __func__, id, stream, ch);
                 // TRACE(2,"[%s] PLAYBACK pp_cnt = %d", __func__, role->ctl.pp_cnt);
@@ -1296,7 +1680,18 @@ static void af_dma_irq_handler(uint8_t ch, uint32_t remain_dst_tsize, uint32_t e
                 af_stream_sw_gain_set_stream_start_flag(id, stream);
 
 #ifdef RTOS
-                osSignalSet(af_thread_tid, 0x01 << (id * 2 + stream));
+#ifdef AF_SELF_THREAD_SUPPORT
+                struct af_self_thread_cfg_t *irq_cfg =
+                    af_self_thread_find_bound((enum AUD_STREAM_ID_T)id,
+                                             (enum AUD_STREAM_T)stream);
+                if (irq_cfg != NULL) {
+                    osThreadFlagsSet(irq_cfg->tid,
+                        0x01 << (id * 2 + stream));
+                } else
+#endif
+                {
+                    osThreadFlagsSet(af_thread_tid, 0x01 << (id * 2 + stream));
+                }
 #else
                 af_set_flag(&af_flag_signal, 0x01 << (id * 2 + stream));
                 hal_cpu_wake_lock(AF_CPU_WAKE_USER);
@@ -1319,13 +1714,21 @@ static void af_codec_async_close(void)
 }
 #endif
 
-void *af_thread_tid_get(void)
+bool af_thread_is_current(void)
 {
 #ifdef RTOS
-    return (void *)af_thread_tid;
-#else
-    return NULL;
+    osThreadId_t curr = osThreadGetId();
+
+    if (curr == af_thread_tid) {
+        return true;
+    }
+#ifdef AF_SELF_THREAD_SUPPORT
+    if (af_self_thread_find_by_tid(curr) != NULL) {
+        return true;
+    }
 #endif
+#endif
+    return false;
 }
 
 POSSIBLY_UNUSED static void af_set_dac_dc_offset(void)
@@ -1373,9 +1776,23 @@ uint32_t af_open(void)
 
 #ifdef RTOS
     if (audioflinger_mutex_id == NULL) {
-        audioflinger_mutex_id = osMutexCreate((osMutex(audioflinger_mutex)));
+        audioflinger_mutex_id = osMutexNew(&audioflinger_mutex_attr);
+    }
+    if (af_tune_mutex_id == NULL) {
+        af_tune_mutex_id = osMutexNew(&af_tune_mutex_attr);
+        ASSERT(af_tune_mutex_id, "af_tune_mutex create failed");
+    }
+    /* Create the shared global run_lock mutex.
+     * The self thread lock (when AF_SELF_THREAD_SUPPORT is enabled) is
+     * created on demand in af_self_thread_create() and destroyed in
+     * af_self_thread_destroy(). */
+    if (af_run_lock_mutex_id == NULL) {
+        af_run_lock_mutex_id = osMutexNew(&af_run_lock_mutex_attr);
+        ASSERT(af_run_lock_mutex_id, "af_run_lock_mutex create failed");
     }
 #endif
+
+    af_status_cb = NULL;
 
     af_lock_thread();
 
@@ -1425,11 +1842,26 @@ uint32_t af_open(void)
         }
     }
 
+#ifdef AF_SELF_THREAD_SUPPORT
+    /* AF_SELF_THREAD_SUPPORT implies RTOS (enforced by #error at top of file). */
+    /* Initialize global self thread config. */
+    for (uint8_t i = 0; i < AF_SELF_THREAD_MAX_NUM; i++) {
+        af_self_thread_cfg[i].tid = NULL;
+        af_self_thread_cfg[i].quit = false;
+        af_self_thread_cfg[i].exited = false;
+        af_self_thread_cfg[i].name[0] = '\0';
+        af_self_thread_cfg[i].stack_mem = NULL;
+        af_self_thread_cfg[i].stack_size = 0;
+        af_self_thread_cfg[i].prio = osPriorityNone;
+        af_self_thread_cfg[i].run_lock_mutex = NULL;
+        af_self_thread_mask_clear_all(&af_self_thread_cfg[i]);
+    }
+#endif /* AF_SELF_THREAD_SUPPORT */
+
 #ifdef RTOS
     if (af_thread_tid == NULL) {
-        af_thread_tid = osThreadCreate(osThread(af_thread), NULL);
+        af_thread_tid = osThreadNew(af_thread, NULL, &af_thread_attr);
         af_default_priority = af_get_priority();
-        osSignalSet(af_thread_tid, 0x0);
     }
 #endif
 
@@ -1455,6 +1887,12 @@ static void af_stream_update_dma_buffer(enum AUD_STREAM_ID_T id, enum AUD_STREAM
 #ifndef CHIP_BEST1000
     bool dma_2d_en;
     uint32_t chan_desc_xfer_size = 0;
+#endif
+#ifdef AF_DMA_PRE_IRQ
+    struct af_pre_irq_cfg_t *pre_irq_role = af_get_pre_irq_role(id, stream);
+    uint32_t pre_irq_us = pre_irq_role->pre_irq_us;
+    uint32_t pre_desc_xfer_size = 0;
+    uint32_t total_desc_xfer_size = 0;
 #endif
 
     dma_desc = &role->dma_desc[0];
@@ -1544,6 +1982,21 @@ static void af_stream_update_dma_buffer(enum AUD_STREAM_ID_T id, enum AUD_STREAM
     {
         align = 4;
     }
+#ifdef AF_DMA_PRE_IRQ
+    // desc_cnt is a runtime value under DYNAMIC_AUDIO_BUFFER_COUNT and can drop below 4.
+    // AF_DMA_PRE_IRQ splits the buffer into unevenly-sized descriptors, but the 2D
+    // startup parameters in af_stream_start() assume equal length, corrupting the
+    // 2D address sequence. Reject the combination.
+    if (pre_irq_us > 0) {
+        ASSERT(AUDIO_BUFFER_COUNT >= 4,
+               "[%s] ERROR: AF_DMA_PRE_IRQ requires AUDIO_BUFFER_COUNT >= 4, got %u",
+               __func__, (uint32_t)AUDIO_BUFFER_COUNT);
+#ifndef CHIP_BEST1000
+        ASSERT(!dma_2d_en,
+               "[%s] ERROR: AF_DMA_PRE_IRQ is not supported with 2D DMA", __func__);
+#endif
+    }
+#endif
     ASSERT(desc_xfer_size * AUDIO_BUFFER_COUNT == cfg->data_size && (desc_xfer_size % align) == 0,
            "%s: Dma data size is not aligned: data_size=%u AUDIO_BUFFER_COUNT=%u align=%u",
            __func__, cfg->data_size, AUDIO_BUFFER_COUNT, align);
@@ -1584,6 +2037,86 @@ static void af_stream_update_dma_buffer(enum AUD_STREAM_ID_T id, enum AUD_STREAM
                 dma_cfg->dst = (uint32_t)(role->dma_buf_ptr + desc_xfer_size * i);
             }
         }
+
+#ifdef AF_DMA_PRE_IRQ
+        if (pre_irq_us > 0) {
+            // Convert pre_irq_us to the number of samples, rounding UP to the next sample.
+            // The underlying granularity is one sample period (e.g. 22.7us @ 44.1K),
+            // so the actual pre-irq time is never less than pre_irq_us.
+            // Use 64-bit math to avoid overflow of pre_irq_us * sample_rate.
+            if (i == 0) {
+                uint64_t pre_sample_cnt =
+                    (((uint64_t)pre_irq_us * cfg->sample_rate) + (1000000 - 1)) / 1000000;
+                pre_desc_xfer_size = (uint32_t)(pre_sample_cnt * cfg->channel_num * samp_size);
+                // Round UP to the align boundary to keep the DMA transfer size aligned
+                pre_desc_xfer_size = (pre_desc_xfer_size + align - 1) / align * align;
+                uint32_t pre_total = pre_desc_xfer_size * (AUDIO_BUFFER_COUNT / 2 - 1);
+                if (pre_total < cfg->data_size / 2) {
+                    // The boundary (remainder) descriptors at i==0 and i==count/2 carry
+                    // rem = data_size/2 - pre_total bytes. They must also form valid
+                    // DMA blocks: at least one aligned unit, and channel-aligned for
+                    // multi-channel/2D mode.
+                    uint32_t rem = (cfg->data_size / 2) - pre_total;
+                    ASSERT(pre_desc_xfer_size > 0 &&
+                           rem >= align && (rem % align) == 0 &&
+                           (rem % (cfg->channel_num * samp_size)) == 0,
+                           "[%s] ERROR: pre_irq_us %u too large or too small: pre_total=%u "
+                           "rem=%u data_size/2=%u pre_desc_xfer_size=%u align=%u",
+                           __func__, pre_irq_us, pre_total, rem, cfg->data_size / 2,
+                           pre_desc_xfer_size, align);
+                    // The rem block is a single DMA descriptor and is ~data_size/2,
+                    // so it can exceed the hardware per-descriptor transfer limit.
+                    ASSERT(rem / samp_size <= HAL_DMA_MAX_DESC_XFER_SIZE,
+                           "[%s] ERROR: rem block src_tsize %u exceeds "
+                           "HAL_DMA_MAX_DESC_XFER_SIZE %u: pre_irq_us=%u rem=%u "
+                           "data_size=%u samp_size=%u",
+                           __func__, rem / samp_size,
+                           (uint32_t)HAL_DMA_MAX_DESC_XFER_SIZE, pre_irq_us, rem,
+                           cfg->data_size, samp_size);
+                } else {
+                    ASSERT(0,
+                           "[%s] ERROR: pre_irq_us %u too large: pre_total=%u "
+                           "data_size/2=%u pre_desc_xfer_size=%u",
+                           __func__, pre_irq_us, pre_total, cfg->data_size / 2,
+                           pre_desc_xfer_size);
+                }
+            }
+
+            // 2D DMA is rejected above, so only the flat (non-2D) layout exists here.
+            if (stream == AUD_STREAM_PLAYBACK) {
+                dma_cfg->src = (uint32_t)(role->dma_buf_ptr + total_desc_xfer_size);
+            } else {
+                dma_cfg->dst = (uint32_t)(role->dma_buf_ptr + total_desc_xfer_size);
+            }
+            // Apply irq_mask: bit0/bit1 enable DMA/pre irq, bit2/bit3 control whether
+            // the corresponding irq notifies af_thread.
+            irq = 0;
+            if ((i == AUDIO_BUFFER_COUNT / 2 - 1) || (i == AUDIO_BUFFER_COUNT - 1)) {
+                if (pre_irq_role->irq_mask & AF_IRQ_MASK_DMA) {
+                    irq = 1;
+                }
+            }
+            if ((i == AUDIO_BUFFER_COUNT / 2 - 2) || (i == AUDIO_BUFFER_COUNT - 2)) {
+                if (pre_irq_role->irq_mask & AF_IRQ_MASK_PRE) {
+                    irq = 1;
+                }
+            }
+            // Unevenly set dma_cfg->src_tsize based on pre_desc_xfer_size:
+            // first and half-buffer descriptors carry the remainder, others use pre_desc_xfer_size
+            if ((i == 0) || (i == AUDIO_BUFFER_COUNT / 2)) {
+                desc_xfer_size =
+                    (cfg->data_size / 2) - (pre_desc_xfer_size * (AUDIO_BUFFER_COUNT / 2 - 1));
+                dma_cfg->src_tsize = desc_xfer_size / samp_size;
+            } else {
+                desc_xfer_size = pre_desc_xfer_size;
+                dma_cfg->src_tsize = desc_xfer_size / samp_size;
+            }
+            total_desc_xfer_size += desc_xfer_size;
+            TRACE(5, "[%s] buff %d, cfg->data_size %d, desc_xfer_size %d, dma_cfg->src_tsize %d",
+                  __func__, i, cfg->data_size, desc_xfer_size, dma_cfg->src_tsize);
+        }
+#endif
+
 #ifdef DMA_RPC_CLI
         if (dma_rpcif_enabled(id, stream)) {
             dma_ret = dma_rpc_init_desc(&dma_desc[i], dma_cfg, next_desc, irq);
@@ -1631,6 +2164,8 @@ uint32_t af_stream_open(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream, const
     ret = AF_RES_FAILD;
 
     af_lock_thread();
+
+    af_streaming_status_set(id, stream, AF_STREAMING_OPENING);
 
     //check af is open
     if (role->ctl.status != AF_STATUS_OPEN_CLOSE) {
@@ -1971,6 +2506,8 @@ uint32_t af_stream_open(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream, const
     ret = af_stream_setup_internal(id, stream, &role->cfg, false);
 
 _exit:
+    af_streaming_status_clear(id, stream, AF_STREAMING_OPENING);
+
     af_unlock_thread();
 
     return ret;
@@ -2545,6 +3082,8 @@ uint32_t af_stream_start(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream)
 
     af_lock_thread();
 
+    af_streaming_status_set(id, stream, AF_STREAMING_STARTING);
+
     //check stream is open and not start.
     if (role->ctl.status != (AF_STATUS_OPEN_CLOSE | AF_STATUS_STREAM_OPEN_CLOSE)) {
         TRACE(2,"[%s] ERROR: status = %d",__func__, role->ctl.status);
@@ -2562,6 +3101,7 @@ uint32_t af_stream_start(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream)
 #ifndef RTOS
     af_clear_flag(&af_flag_signal, 1 << (id * 2 + stream));
 #endif
+    af_streaming_status_set(id, stream, AF_STREAMING_RUNNING);
 
     if (device == AUD_STREAM_USE_INT_CODEC && stream == AUD_STREAM_PLAYBACK) {
 #ifdef AUDIO_OUTPUT_PA_ON_FADE_IN
@@ -2636,6 +3176,10 @@ uint32_t af_stream_start(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream)
         }
     }
     ASSERT(dma_ret == HAL_DMA_OK, "[%s] Failed to start dma for stream %d: ret=%d", __func__, stream, dma_ret);
+
+    if (dma_ret != HAL_DMA_OK) {
+        af_streaming_status_clear(id, stream, AF_STREAMING_RUNNING);
+    }
 
     AF_TRACE_DEBUG();
     if (0) {
@@ -2739,6 +3283,8 @@ uint32_t af_stream_start(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream)
     ret = AF_RES_SUCCESS;
 
 _exit:
+    af_streaming_status_clear(id, stream, AF_STREAMING_STARTING);
+
     af_unlock_thread();
 
     return ret;
@@ -2749,19 +3295,16 @@ uint32_t af_stream_stop(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream)
     struct af_stream_cfg_t *role;
     enum AF_RESULT_T ret;
     enum AUD_STREAM_USE_DEVICE_T device;
+    bool run_lock_held = false;
 
     role = af_get_stream_role(id, stream);
     TRACE(3,"[%s] id = %d, stream = %d", __func__, id, stream);
 
+    af_streaming_status_set(id, stream, AF_STREAMING_STOPPING);
+
     af_lock_thread();
 
     device = role->ctl.use_device;
-
-    if (device == AUD_STREAM_USE_INT_CODEC &&
-            role->ctl.status == (AF_STATUS_OPEN_CLOSE | AF_STATUS_STREAM_OPEN_CLOSE | AF_STATUS_STREAM_START_STOP | AF_STATUS_STREAM_PAUSE_RESTART)) {
-        af_clear_status(id, stream, AF_STATUS_STREAM_PAUSE_RESTART);
-        goto _pause_stop;
-    }
 
     //check stream is start and not stop
     if (role->ctl.status != (AF_STATUS_OPEN_CLOSE | AF_STATUS_STREAM_OPEN_CLOSE | AF_STATUS_STREAM_START_STOP)) {
@@ -2776,12 +3319,16 @@ uint32_t af_stream_stop(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream)
 
     if (device == AUD_STREAM_USE_INT_CODEC && stream == AUD_STREAM_PLAYBACK) {
 #ifdef AUDIO_OUTPUT_PA_OFF_FADE_OUT
+#ifdef RTOS
+        fade_thread_id = osThreadGetId();
+        osThreadFlagsClear((1 << AF_FADE_OUT_SIGNAL_ID));
+#endif
         dac_pa_state = AF_DAC_PA_OFF_TRIGGER;
         af_unlock_thread();
         while (dac_pa_state != AF_DAC_PA_NULL) {
 #ifdef RTOS
-            osSignalWait((1 << AF_FADE_OUT_SIGNAL_ID), 300);
-            osSignalClear(fade_thread_id, (1 << AF_FADE_OUT_SIGNAL_ID));
+            osThreadFlagsWait((1 << AF_FADE_OUT_SIGNAL_ID), osFlagsWaitAny, 300);
+            osThreadFlagsClear((1 << AF_FADE_OUT_SIGNAL_ID));
 #else
             af_thread(NULL);
 #endif
@@ -2793,6 +3340,15 @@ uint32_t af_stream_stop(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream)
         dac_pa_stop_time = hal_sys_timer_get();
 #endif // !AUDIO_OUTPUT_PA_OFF_FADE_OUT && AUDIO_OUTPUT_PA_ON_FADE_IN
     }
+
+    /* Release big lock before acquiring run_lock to avoid AB-BA
+     * deadlock: handler holds run_lock and may call AF APIs that
+     * need the big lock. */
+    af_unlock_thread();
+    AF_RUN_LOCK(id, stream);
+    run_lock_held = true;
+    af_streaming_status_clear(id, stream, AF_STREAMING_RUNNING);
+    af_lock_thread();
 
 #ifdef DMA_RPC_CLI
     if (dma_rpcif_enabled(id,stream)) {
@@ -2883,7 +3439,6 @@ uint32_t af_stream_stop(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream)
         ASSERT(0, "[%s] ERROR: device %d is not defined!", __func__, device);
     }
 
-_pause_stop:
     AF_TRACE_DEBUG();
     af_clear_status(id, stream, AF_STATUS_STREAM_START_STOP);
 
@@ -2901,6 +3456,12 @@ _pause_stop:
     ret = AF_RES_SUCCESS;
 
 _exit:
+    af_streaming_status_clear(id, stream, AF_STREAMING_STOPPING);
+
+    if (run_lock_held) {
+        AF_RUN_UNLOCK(id, stream);
+    }
+
     af_unlock_thread();
 
     return ret;
@@ -2916,6 +3477,8 @@ uint32_t af_stream_close(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream)
     TRACE(3,"[%s] id = %d, stream = %d", __func__, id, stream);
 
     af_lock_thread();
+
+    af_streaming_status_set(id, stream, AF_STREAMING_CLOSING);
 
     //check stream is stop and not close.
     if (role->ctl.status != (AF_STATUS_OPEN_CLOSE | AF_STATUS_STREAM_OPEN_CLOSE)) {
@@ -2957,8 +3520,14 @@ uint32_t af_stream_close(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream)
     role->ctl.use_device = AUD_STREAM_USE_DEVICE_NULL;
     role->dma_buf_ptr = NULL;
     role->dma_buf_size = 0;
-
     role->dma_cfg.ch = HAL_DMA_CHAN_NONE;
+#ifdef AF_DMA_PRE_IRQ
+    struct af_pre_irq_cfg_t *pre_irq_role = af_get_pre_irq_role(id, stream);
+    pre_irq_role->irq_mask = 0;
+    pre_irq_role->pre_irq_us = 0;
+    pre_irq_role->pre_irq_handler = NULL;
+    pre_irq_role->irq_handler = NULL;
+#endif
 
     if (0) {
 #ifdef AF_DEVICE_EXT_CODEC
@@ -3060,6 +3629,8 @@ uint32_t af_stream_close(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream)
     ret = AF_RES_SUCCESS;
 
 _exit:
+    af_streaming_status_clear(id, stream, AF_STREAMING_CLOSING);
+
     af_unlock_thread();
 
     return ret;
@@ -3312,6 +3883,48 @@ void af_set_voice_server_irq_notification(AF_IRQ_NOTIFICATION_T notif)
     voice_server_irq_notif = notif;
 }
 
+#ifdef AF_DMA_PRE_IRQ
+void af_stream_set_pre_irq(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream,
+                           uint32_t irq_mask, uint32_t pre_irq_us,
+                           AF_STREAM_DMA_PRE_IRQ_T pre_irq_handler,
+                           AF_STREAM_DMA_IRQ_T irq_handler)
+{
+    struct af_stream_cfg_t *role = NULL;
+    struct af_pre_irq_cfg_t *pre_irq_role = NULL;
+
+    af_lock_thread();
+    role = af_get_stream_role(id, stream);
+    pre_irq_role = af_get_pre_irq_role(id, stream);
+    // pre_irq must be set before af_stream_open() to take effect, because DMA
+    // descriptor layout is configured in af_stream_open()
+    ASSERT(!(role->ctl.status & AF_STATUS_STREAM_OPEN_CLOSE),
+           "[%s] ERROR: id %d stream %d is already open, pre_irq must be set "
+           "before af_stream_open()", __func__, id, stream);
+    // irq_mask consistency check: NOTIFY bits must have corresponding MASK bits set,
+    // otherwise the irq will never fire and the notify flag is meaningless.
+    ASSERT(!(irq_mask & AF_IRQ_NOTIFY_DMA) || (irq_mask & AF_IRQ_MASK_DMA),
+           "[%s] ERROR: AF_IRQ_NOTIFY_DMA set without AF_IRQ_MASK_DMA", __func__);
+    ASSERT(!(irq_mask & AF_IRQ_NOTIFY_PRE) || (irq_mask & AF_IRQ_MASK_PRE),
+           "[%s] ERROR: AF_IRQ_NOTIFY_PRE set without AF_IRQ_MASK_PRE", __func__);
+    // NOTIFY_DMA and NOTIFY_PRE are mutually exclusive: enabling both would wake
+    // af_thread twice per half buffer (once at the pre-irq, once at the boundary
+    // irq), which also breaks the half-buffer interval-check semantics.
+    ASSERT(!((irq_mask & AF_IRQ_NOTIFY_DMA) && (irq_mask & AF_IRQ_NOTIFY_PRE)),
+           "[%s] ERROR: AF_IRQ_NOTIFY_DMA and AF_IRQ_NOTIFY_PRE cannot both be set", __func__);
+    ASSERT(pre_irq_us == 0 || (irq_mask & (AF_IRQ_MASK_DMA | AF_IRQ_MASK_PRE)),
+           "[%s] ERROR: pre_irq enabled but irq_mask enables no irq "
+           "(need AF_IRQ_MASK_DMA or AF_IRQ_MASK_PRE)", __func__);
+    ASSERT(pre_irq_us != 0 || irq_mask == 0,
+           "[%s] ERROR: irq_mask 0x%x has no effect when pre_irq_us is 0 "
+           "(pre-irq disabled)", __func__, irq_mask);
+    pre_irq_role->irq_mask = irq_mask;
+    pre_irq_role->pre_irq_us = pre_irq_us;
+    pre_irq_role->pre_irq_handler = pre_irq_handler;
+    pre_irq_role->irq_handler = irq_handler;
+    af_unlock_thread();
+}
+#endif
+
 #ifdef RTOS
 static int af_priority[AF_USER_NUM];
 
@@ -3420,11 +4033,11 @@ static void af_codec4_direct_tune(enum AUD_STREAM_T stream, float ratio)
 
 void af_codec_tune(enum AUD_STREAM_T stream, float ratio)
 {
-    af_lock_thread();
-
+    AF_TUNE_LOCK();
+#ifdef AF_DEVICE_INT_CODEC
     af_codec_direct_tune(stream, ratio);
-
-    af_unlock_thread();
+#endif
+    AF_TUNE_UNLOCK();
 }
 
 uint32_t af_stream_direct_tune(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream, float ratio)
@@ -3474,11 +4087,11 @@ uint32_t af_stream_tune(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream, float
 {
     uint32_t ret;
 
-    af_lock_thread();
+    AF_TUNE_LOCK();
 
     ret = af_stream_direct_tune(id, stream, ratio);
 
-    af_unlock_thread();
+    AF_TUNE_UNLOCK();
 
     return ret;
 }
@@ -5386,3 +5999,387 @@ void af_delay_handle_dma_irq_enable(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T s
     _af_delay_handle_ctx.is_occupized = enable;
 }
 #endif
+
+#ifdef AF_SELF_THREAD_SUPPORT
+/* AF_SELF_THREAD_SUPPORT implies RTOS (enforced by #error at top of file). */
+
+/* ---- Thread lifecycle layer ---- */
+
+/* Alloc a free slot, create the thread, return tid.
+ * Does NOT implicitly terminate existing threads.
+ * Returns NULL on failure (no free slot or osThreadNew failed). */
+osThreadId_t af_self_thread_create(const char *name, void *stack_mem,
+                                   uint32_t stack_size, osPriority_t priority)
+{
+    struct af_self_thread_cfg_t *self_cfg = NULL;
+    void *aligned_stack;
+    uint32_t aligned_size;
+    uint32_t lock;
+
+    /* Validate pure input parameters first, before claiming any slot
+     * or creating any resource, so failure can return NULL directly
+     * with nothing to tear down. This check rejects the mismatched
+     * pair where a static stack buffer is provided (stack_mem != NULL)
+     * but its size is zero (stack_size == 0): a buffer without a
+     * usable size cannot back a thread stack. The dynamic case
+     * (stack_mem == NULL) is left to osThreadNew; static stacks are
+     * further aligned and size-checked below. */
+    if ((stack_mem != NULL) && (stack_size == 0)) {
+        TRACE(0, "[%s] invalid stack pair: mem=%p size=%u",
+              __func__, stack_mem, stack_size);
+        return NULL;
+    }
+
+    aligned_stack = stack_mem;
+    aligned_size = stack_size;
+    if (aligned_stack != NULL) {
+        uintptr_t base = (uintptr_t)aligned_stack;
+        uintptr_t aligned_base = (base + 7U) & ~(uintptr_t)7U;
+        uint32_t offset = (uint32_t)(aligned_base - base);
+        aligned_stack = (void *)aligned_base;
+        /* Subtract alignment offset so we never write past the
+         * caller-provided buffer. */
+        if (aligned_size > offset) {
+            aligned_size -= offset;
+        } else {
+            TRACE(0, "[%s] stack too small after alignment", __func__);
+            return NULL;
+        }
+        aligned_size &= ~7U;
+        if (aligned_size < (64U + 8U)) {
+            TRACE(0, "[%s] stack size %u below RTX5 minimum %u",
+                  __func__, aligned_size, 64U + 8U);
+            return NULL;
+        }
+    }
+
+    /* alloc: find a free slot (tid == NULL) and reserve it atomically
+     * by writing a sentinel tid before releasing int_lock. This
+     * prevents concurrent callers from claiming the same slot. */
+    lock = int_lock();
+    for (uint32_t i = 0; i < AF_SELF_THREAD_MAX_NUM; i++) {
+        if (af_self_thread_cfg[i].tid == NULL) {
+            af_self_thread_cfg[i].tid = AF_SELF_THREAD_SLOT_RESERVED;
+            self_cfg = &af_self_thread_cfg[i];
+            break;
+        }
+    }
+    int_unlock(lock);
+
+    if (self_cfg == NULL) {
+        TRACE(0, "[%s] no free self thread slot (MAX_NUM=%d)",
+              __func__, AF_SELF_THREAD_MAX_NUM);
+        return NULL;
+    }
+
+    self_cfg->quit = false;
+    self_cfg->exited = false;
+    self_cfg->stream_mask = 0;
+
+    /* Save name */
+    if (name != NULL) {
+        strncpy(self_cfg->name, name, sizeof(self_cfg->name) - 1);
+        self_cfg->name[sizeof(self_cfg->name) - 1] = '\0';
+    } else {
+        self_cfg->name[0] = '\0';
+    }
+    self_cfg->stack_mem = stack_mem;
+    self_cfg->stack_size = stack_size;
+    self_cfg->prio = priority;
+
+    /* Create run_lock_mutex with the same lifecycle as the thread.
+     * From here on a resource is held, so failure must go through
+     * _create_fail to delete the mutex. */
+    self_cfg->run_lock_mutex = osMutexNew(&af_run_lock_mutex_attr);
+    if (self_cfg->run_lock_mutex == NULL) {
+        TRACE(0, "[%s] run_lock_mutex create failed", __func__);
+        goto _create_fail;
+    }
+
+    /* Use osThreadJoinable so the TCB survives after the thread exits and
+     * af_self_thread_destroy() can osThreadJoin() it. join guarantees that
+     * the thread's stack is no longer in use before stack_mem is reclaimed,
+     * closing the use-after-free window that existed when exited was polled
+     * on a detached thread (tid goes stale immediately after exit). */
+    osThreadAttr_t thread_attr = {
+        .name = self_cfg->name[0] ? self_cfg->name : "af_self",
+        .attr_bits = osThreadJoinable,
+        .priority = osPriorityAboveNormal,
+        .stack_mem = aligned_stack,
+    };
+    if (aligned_size > 0) {
+        thread_attr.stack_size = aligned_size;
+    }
+    if (priority > osPriorityNone) {
+        thread_attr.priority = priority;
+    }
+
+    /* Create thread, passing self_cfg as argument so the thread
+     * can access its own quit/exited flags. */
+    osThreadId_t new_tid = osThreadNew(af_thread, self_cfg, &thread_attr);
+    if (new_tid == NULL) {
+        TRACE(0, "[%s] osThreadNew failed", __func__);
+        goto _create_fail;
+    }
+
+    /* Commit the real tid, replacing the sentinel */
+    lock = int_lock();
+    self_cfg->tid = new_tid;
+    int_unlock(lock);
+
+    return new_tid;
+
+_create_fail:
+    /* run_lock_mutex may be NULL if osMutexNew itself failed. */
+    if (self_cfg->run_lock_mutex != NULL) {
+        osMutexDelete(self_cfg->run_lock_mutex);
+        self_cfg->run_lock_mutex = NULL;
+    }
+    self_cfg->name[0] = '\0';
+    self_cfg->stack_mem = NULL;
+    self_cfg->stack_size = 0;
+    self_cfg->prio = osPriorityNone;
+
+    lock = int_lock();
+    self_cfg->tid = NULL;
+    int_unlock(lock);
+
+    return NULL;
+}
+
+/* Destroy a self thread by tid.
+ * Defensive: auto-clears stream_mask if non-zero (with warning).
+ * Teardown is deterministic: the thread is created osThreadJoinable, so
+ * osThreadJoin() can confirm its stack is no longer in use before stack_mem
+ * is reclaimed (closing the use-after-free window that existed when exited
+ * was polled on a detached thread).
+ * Order: quit=true -> wait exited (grace) -> osThreadJoin (confirm) ->
+ *        stream_mask=0 -> tid=NULL -> destroy mutex.
+ * On timeout: returns AF_RES_FAILD without join/cleanup - the thread may
+ * still be executing a handler that holds run_lock_mutex. Caller may
+ * retry destroy after the thread eventually exits (exited will then be
+ * true and the join below will reclaim the TCB from the terminate_list). */
+uint32_t af_self_thread_destroy(osThreadId_t tid)
+{
+    uint32_t lock;
+    struct af_self_thread_cfg_t *self_cfg;
+
+    if (tid == NULL) {
+        return AF_RES_FAILD;
+    }
+
+    self_cfg = af_self_thread_find_by_tid(tid);
+    if (self_cfg == NULL) {
+        return AF_RES_FAILD;
+    }
+
+    /* The thread may have already exited from a previous (timed-out) destroy
+     * attempt - in that case exited is already true but osThreadJoin() was
+     * never called, so the TCB is still in RTX5's terminate_list and the
+     * stack may still be in use. The join below is therefore mandatory for
+     * BOTH the first-attempt and retry paths. */
+    if (!self_cfg->exited) {
+        /* Signal quit and wake the thread from FlagsWait.
+         * Do NOT clear stream_mask yet - if the thread is mid-handler,
+         * AF_RUN_LOCK/UNLOCK uses af_self_thread_find_bound() to locate
+         * the correct mutex. Clearing stream_mask prematurely would cause
+         * it to fall back to the global mutex, corrupting lock state. */
+        lock = int_lock();
+        if (!self_cfg->quit) {
+            self_cfg->quit = true;
+            osThreadFlagsSet(tid, 0x01);
+        }
+        int_unlock(lock);
+
+        /* Poll exited flag first (grace wait): confirms the thread has left
+         * the handler and is on the exit path (break -> osThreadExit). The
+         * thread is joinable, so the TCB (and tid) stays valid after exit,
+         * making the subsequent osThreadJoin() safe. */
+        for (uint32_t i = 0; i < AF_SELF_THREAD_QUIT_TIMEOUT_MS; i++) {
+            if (self_cfg->exited) {
+                break;
+            }
+            osDelay(1);
+        }
+
+        if (!self_cfg->exited) {
+            TRACE(0, "[%s] ERROR: self thread quit timeout, deferring cleanup",
+                  __func__);
+            /* Thread is stuck in a handler and cannot reach the exit path.
+             * Do NOT call osThreadJoin() (it would block forever since the
+             * thread never reaches osThreadExit) and do NOT reclaim any
+             * resource (the thread still needs stack_mem/run_lock_mutex).
+             * Return failure so the caller is not dragged down; it may
+             * retry destroy once the thread eventually exits. */
+            return AF_RES_FAILD;
+        }
+    }
+
+    /* exited==true means the thread already broke out of the loop and is
+     * executing break -> epilogue -> osThreadExit (first attempt), OR has
+     * already fully exited and its TCB sits in the terminate_list (retry of
+     * a previously timed-out destroy that never joined). In both cases
+     * osThreadJoin() is guaranteed to return within a few instructions
+     * (microsecond range); it will not block indefinitely here. join
+     * returns only after RTX5 has switched off the thread's stack and freed
+     * the TCB, so reclaiming stack_mem below is safe (no use-after-free
+     * window). This runs for every successful path, including the retry. */
+    if (osThreadJoin(tid) != osOK) {
+        TRACE(0, "[%s] ERROR: osThreadJoin failed after exited, tid may be stale",
+              __func__);
+        return AF_RES_FAILD;
+    }
+
+    /* Thread has fully terminated and its stack is no longer in use -
+     * safe to clean up everything. */
+
+    /* Defensive: auto-clear stream_mask if streams still bound */
+    if (self_cfg->stream_mask != 0) {
+        TRACE(0, "[%s] stream_mask=0x%x not empty, auto-clear",
+              __func__, self_cfg->stream_mask);
+        af_self_thread_mask_clear_all(self_cfg);
+    }
+
+    /* Clear tid under int_lock so DMA IRQ sees consistent state */
+    lock = int_lock();
+    self_cfg->tid = NULL;
+    int_unlock(lock);
+
+    /* Destroy run_lock: thread has exited, no handler can be holding
+     * this lock anymore. */
+    if (self_cfg->run_lock_mutex != NULL) {
+        osMutexDelete(self_cfg->run_lock_mutex);
+        self_cfg->run_lock_mutex = NULL;
+    }
+
+    /* Clear stored configuration */
+    self_cfg->name[0] = '\0';
+    self_cfg->stack_mem = NULL;
+    self_cfg->stack_size = 0;
+    self_cfg->prio = osPriorityNone;
+    self_cfg->quit = false;
+    self_cfg->exited = false;
+
+    return AF_RES_SUCCESS;
+}
+
+/* Set priority of a self thread by tid */
+uint32_t af_self_thread_set_priority(osThreadId_t tid, osPriority_t priority)
+{
+    struct af_self_thread_cfg_t *self_cfg;
+    osStatus_t status;
+    uint32_t ret = AF_RES_FAILD;
+
+    af_lock_thread();
+
+    self_cfg = af_self_thread_find_by_tid(tid);
+    if (self_cfg == NULL) {
+        goto _exit;
+    }
+
+    /* Store the requested priority */
+    self_cfg->prio = priority;
+
+    /* Nothing to do if the running thread already has this priority */
+    if (osThreadGetPriority(tid) == priority) {
+        ret = AF_RES_SUCCESS;
+        goto _exit;
+    }
+
+    status = osThreadSetPriority(tid, priority);
+    if (status == osOK) {
+        ret = AF_RES_SUCCESS;
+    }
+
+_exit:
+    af_unlock_thread();
+    return ret;
+}
+
+/* ---- Stream binding layer ---- */
+
+/* Bind multiple (id,stream) pairs to a self thread by tid.
+ * If a stream is already bound to another thread, unbind from the
+ * old thread first (with trace warning) then bind to the new one. */
+uint32_t af_stream_bind_self_thread(
+    const struct AF_SELF_THREAD_BIND_ENTRY_T *bind_list,
+    uint32_t list_size,
+    osThreadId_t tid)
+{
+    struct af_self_thread_cfg_t *self_cfg;
+
+    if (bind_list == NULL || list_size == 0 || tid == NULL) {
+        return AF_RES_FAILD;
+    }
+
+    self_cfg = af_self_thread_find_by_tid(tid);
+    if (self_cfg == NULL) {
+        TRACE(0, "[%s] tid %p not found", __func__, (void *)tid);
+        return AF_RES_FAILD;
+    }
+
+    /* Reject binding if any stream in the list is already open.
+     * Rebinding an open stream would race with the active DMA IRQ
+     * handler on two different run_lock mutexes. */
+    for (uint32_t i = 0; i < list_size; i++) {
+        struct af_stream_cfg_t *role = af_get_stream_role(bind_list[i].id, bind_list[i].stream);
+        if (role->ctl.status & AF_STATUS_STREAM_OPEN_CLOSE) {
+            TRACE(0, "[%s] (id=%d,stream=%d) already open, reject bind",
+                  __func__, bind_list[i].id, bind_list[i].stream);
+            return AF_RES_FAILD;
+        }
+    }
+
+    for (uint32_t i = 0; i < list_size; i++) {
+        uint32_t bit = af_self_thread_bit(bind_list[i].id, bind_list[i].stream);
+
+        /* Check if already bound to another thread */
+        struct af_self_thread_cfg_t *prev = af_self_thread_find_bound(bind_list[i].id, bind_list[i].stream);
+        if (prev != NULL && prev != self_cfg) {
+            TRACE(0, "[%s] (id=%d,stream=%d) rebind",
+                  __func__, bind_list[i].id, bind_list[i].stream);
+            af_self_thread_mask_clear(prev, bit);
+        }
+
+        af_self_thread_mask_set(self_cfg, bit);
+    }
+
+    return AF_RES_SUCCESS;
+}
+
+/* Unbind multiple (id,stream) pairs from their bound thread.
+ * Automatically finds which thread each stream is bound to. */
+uint32_t af_stream_unbind_self_thread(
+    const struct AF_SELF_THREAD_BIND_ENTRY_T *bind_list,
+    uint32_t list_size)
+{
+    if (bind_list == NULL || list_size == 0) {
+        return AF_RES_FAILD;
+    }
+
+    /* Reject unbinding if any stream in the list is still open.
+     * Unbinding an open stream would switch its run_lock ownership while
+     * the active DMA IRQ handler may be holding the bound thread's lock,
+     * racing with the stop path on a different mutex -- same hazard as
+     * binding an open stream. */
+    for (uint32_t i = 0; i < list_size; i++) {
+        struct af_stream_cfg_t *role = af_get_stream_role(bind_list[i].id, bind_list[i].stream);
+        if (role->ctl.status & AF_STATUS_STREAM_OPEN_CLOSE) {
+            TRACE(0, "[%s] (id=%d,stream=%d) still open, reject unbind",
+                  __func__, bind_list[i].id, bind_list[i].stream);
+            return AF_RES_FAILD;
+        }
+    }
+
+    for (uint32_t i = 0; i < list_size; i++) {
+        struct af_self_thread_cfg_t *cfg =
+            af_self_thread_find_bound(bind_list[i].id, bind_list[i].stream);
+        if (cfg != NULL) {
+            uint32_t bit = af_self_thread_bit(bind_list[i].id, bind_list[i].stream);
+            af_self_thread_mask_clear(cfg, bit);
+        }
+    }
+
+    return AF_RES_SUCCESS;
+}
+#endif /* AF_SELF_THREAD_SUPPORT */

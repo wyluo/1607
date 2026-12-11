@@ -179,7 +179,7 @@ extern "C" {
 
 /*#define BTC_MIN_ROM_RAM_BASE                    0xA0000000*/
 #define BT_RAM_BASE                             0xC0000000
-#define BT_RAM_SIZE                             0x00010000
+#define BT_RAM_SIZE                             0x00018000
 #define BT_EXCH_MEM_BASE                        0xD0200000
 #define BT_EXCH_MEM_SIZE                        0x00020000
 #define BT_HDT_EXCH_MEM_BASE                    0xD0240000

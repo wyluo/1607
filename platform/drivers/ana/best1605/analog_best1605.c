@@ -1434,6 +1434,10 @@ void analog1605_aud_dac_dc_auto_calib_enable(void)
     analog_aud_enable_adc(ANA_CODEC_USER_DAC_CALIB, AUD_CHANNEL_MAP_CH0, false);
     analog_aud_enable_adc(ANA_CODEC_USER_DAC_CALIB, AUD_CHANNEL_MAP_CH0, true);
 
+    analog_read(ANA_REG_06, &val);
+    val |= REG_CODEC_ADCA_OFFSET_SW_EN;
+    analog_write(ANA_REG_06, val);
+
     // Force ADC precharge = 1
     analog_read(ANA_REG_01, &val);
     val |= REG_CODEC_ADCA_PRE_CHARGE;

@@ -97,6 +97,10 @@
 #include "iir_process.h"
 #endif
 
+#ifdef MEDIA_PLAYER_SELFTHREAD_SUPPORT
+#include "af_self_thread.h"
+#endif
+
 #if defined(AUDIO_PROMPT_USE_DAC2ORDAC3_ENABLED)
 #ifdef XPLAY_SUPPORT
 #define MEDIA_PLAYER_USE_CODEC3
@@ -550,6 +554,13 @@ static enum AUD_SAMPRATE_T app_play_audio_sample_rate = AUD_SAMPRATE_16000;
 #endif
 
 #define APP_PROMPT_WAIT_MASTER_SYNC_PLAY_REQ_TIMEOUT_MS  3000
+
+#ifdef MEDIA_PLAYER_SELFTHREAD_SUPPORT
+static osThreadId_t media_self_thread = NULL;
+static const struct AF_SELF_THREAD_BIND_ENTRY_T media_bind_list[] = {
+    {MEDIA_PLAY_STREAM_ID, AUD_STREAM_PLAYBACK},
+};
+#endif
 
 static void app_prompt_wait_master_sync_play_req_timeout_handler(void const *param);
 osTimerDef(app_prompt_wait_master_sync_play_req_timer,
@@ -2773,6 +2784,19 @@ int app_play_audio_onoff(bool onoff, APP_AUDIO_STATUS* status)
 #if defined(ANC_ASSIST_ENABLED) && defined(ANC_ASSIST_USE_INT_CODEC)
         app_anc_assist_set_playback_info(stream_cfg.sample_rate);
         app_anc_assist_set_mode(ANC_ASSIST_MODE_NONE);
+#endif
+
+#ifdef MEDIA_PLAYER_SELFTHREAD_SUPPORT
+        /* Reentrancy: reuse the self thread if still alive from a prior
+         * open; create + bind only when it's gone. */
+        if (media_self_thread == NULL) {
+            media_self_thread = af_self_thread_create(
+                "media_player", NULL, 0, osPriorityNormal);
+            ASSERT(media_self_thread != NULL,
+                   "[%s] af_self_thread_create failed", __func__);
+            af_stream_bind_self_thread(
+                media_bind_list, ARRAY_SIZE(media_bind_list), media_self_thread);
+        }
 #endif
 
         TRACE(0, "[%s]: sample rate: %d, bits: %d, channel number: %d, data size:%d",

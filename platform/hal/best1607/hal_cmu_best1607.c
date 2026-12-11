@@ -2074,6 +2074,7 @@ void hal_cmu_cp_subsys_enable(uint32_t sp)
     hal_cmu_m55c1_clock_enable();
     hal_cmu_m55c1_reset_clear();
     hal_cmu_m55c1_cpu_reset_clear(cfg_addr);
+    hal_cmu_m55c1_qos_init();
 #if (CP_SUBSYS_DMA_IDX == 3)
     hal_cmu_dma_clock_enable(SYS_DMA3_BASE);
 #endif
@@ -2100,6 +2101,7 @@ void hal_cmu_cp_subsys1_enable(uint32_t sp)
     hal_cmu_m55c2_clock_enable();
     hal_cmu_m55c2_reset_clear();
     hal_cmu_m55c2_cpu_reset_clear(cfg_addr);
+    hal_cmu_m55c2_qos_init();
 #if (CP_SUBSYS1_DMA_IDX == 4)
     hal_cmu_dma_clock_enable(SYS_DMA4_BASE);
 #endif

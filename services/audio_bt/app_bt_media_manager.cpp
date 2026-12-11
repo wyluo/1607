@@ -2086,13 +2086,13 @@ int app_audio_manager_ctrl_volume_with_callback(enum APP_AUDIO_MANAGER_VOLUME_CT
     msg.msg_body.message_Param3 = 0;
     currThreadId = osThreadGetId();
 #if defined(USE_BASIC_THREADS)
-    if (currThreadId == af_thread_tid_get()){
+    if (af_thread_is_current()){
         app_audio_manager_ctrl_volume_handle(&msg.msg_body);
     }else{
         app_mailbox_put(&msg);
     }
 #else
-    if (currThreadId == af_thread_tid_get() ||
+    if (af_thread_is_current() ||
         currThreadId == app_audio_thread_tid_get()){
         app_audio_manager_ctrl_volume_handle(&msg.msg_body);
     }else{
@@ -2117,7 +2117,6 @@ int app_audio_manager_tune_samplerate_ratio(enum AUD_STREAM_T stream, float rati
     osThreadId app_audio_thread_id;
 #endif
     osThreadId currThreadId;
-    osThreadId af_thread_id;
 
     if(app_audio_manager_init == false)
         return -1;
@@ -2137,12 +2136,12 @@ int app_audio_manager_tune_samplerate_ratio(enum AUD_STREAM_T stream, float rati
     msg.msg_body.message_Param3 = ratio;
 
     currThreadId = osThreadGetId();
-    af_thread_id = af_thread_tid_get();
 #if defined(USE_BASIC_THREADS)
     //TRACE(3, "current id: %p, af thread id: %p, app audio id: %p", 
-    //    currThreadId, af_thread_id, app_audio_thread_id);
+    //    currThreadId, app_audio_thread_id);
 
-    if (currThreadId == af_thread_id){
+    if (af_thread_is_current() ||
+        currThreadId == app_os_tid_get()){
         app_audio_manager_tune_samplerate_ratio_handle(&msg.msg_body);
     }else{
         app_mailbox_put(&msg);
@@ -2150,9 +2149,9 @@ int app_audio_manager_tune_samplerate_ratio(enum AUD_STREAM_T stream, float rati
 #else
     app_audio_thread_id = app_audio_thread_tid_get();
     //TRACE(3, "current id: %p, af thread id: %p, app audio id: %p", 
-    //    currThreadId, af_thread_id, app_audio_thread_id);
+    //    currThreadId, app_audio_thread_id);
 
-    if (currThreadId == af_thread_id ||
+    if (af_thread_is_current() ||
         currThreadId == app_audio_thread_id){
         app_audio_manager_tune_samplerate_ratio_handle(&msg.msg_body);
     }else{
@@ -2228,7 +2227,7 @@ int app_audio_manager_tune_voice_ratio(enum AUD_STREAM_T stream, float ratio)
     msg.msg_body.message_Param3 = ratio;
 
     currThreadId = osThreadGetId();
-    if (currThreadId == af_thread_tid_get() ||
+    if (af_thread_is_current() ||
         currThreadId == app_os_tid_get()){
         app_audio_manager_tune_voice_ratio_handle(&msg.msg_body);
     }else{
@@ -2251,7 +2250,7 @@ int app_audio_manager_tune_voice_ratio(enum AUD_STREAM_T stream, float ratio)
     msg.msg_body.message_Param3 = ratio;
 
     currThreadId = osThreadGetId();
-    if (currThreadId == af_thread_tid_get() ||
+    if (af_thread_is_current() ||
         currThreadId == app_os_tid_get()){
         app_audio_manager_tune_voice_ratio_handle(&msg.msg_body);
     }else{

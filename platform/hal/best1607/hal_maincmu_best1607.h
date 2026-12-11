@@ -862,6 +862,14 @@ int hal_cmu_m55c1_set_freq(enum HAL_CMU_AXI_FREQ_T freq);
 
 int hal_cmu_m55c2_set_freq(enum HAL_CMU_AXI_FREQ_T freq);
 
+void hal_cmu_m55c0_qos_init(void);
+
+void hal_cmu_m55c1_qos_init(void);
+
+void hal_cmu_m55c2_qos_init(void);
+
+void hal_cmu_m55c3_qos_init(void);
+
 int hal_cmu_u55_set_freq(enum HAL_CMU_U55_FREQ_T freq);
 
 void hal_cmu_osc_x8_enable(void);
@@ -955,4 +963,3 @@ void hal_cmu_vad_reset_clear(void);
 #endif
 
 #endif
-

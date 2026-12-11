@@ -135,6 +135,7 @@ enum coex_bt_priority_type {
     COEX_PRIORITY_HIGH = 0,                             /// High priority
     COEX_PRIORITY_NORMAL,                               /// Normal priority
     COEX_PRIORITY_LOW,                                  /// Low priority
+    COEX_PRIORITY_TWS,                                  /// TWS priority (used for WiFi TWS)
 
     COEX_PRIORITY_LIMIT,                                /// Maximum allowed value (to fit within 2 bits)
 };

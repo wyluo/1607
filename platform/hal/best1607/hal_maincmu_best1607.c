@@ -2418,6 +2418,11 @@ void BOOT_TEXT_FLASH_LOC hal_cmu_sys_module_init(void)
         CMU_SRAM5_CLK_FORCE | CMU_SRAM6_CLK_FORCE | CMU_SRAM7_CLK_FORCE | CMU_SRAM_MAIN_CLK_FORCE |
         CMU_STORE_CLK_FORCE | CMU_U55_0_CLK_FORCE | CMU_U55_1_CLK_FORCE);
 
+    hal_cmu_m55c0_qos_init();
+    hal_cmu_m55c1_qos_init();
+    hal_cmu_m55c2_qos_init();
+    hal_cmu_m55c3_qos_init();
+
     // ARB clock fixed OSC! RC only mode will write fail!
     aoncmu->CLK_ARB |= AON_CMU_EN_CLK_OSC_PMU;
 }
@@ -3971,6 +3976,38 @@ int hal_cmu_m55c2_set_freq(enum HAL_CMU_AXI_FREQ_T freq)
     }
 
     return 0;
+}
+
+void BOOT_TEXT_FLASH_LOC hal_cmu_m55c0_qos_init(void)
+{
+    cmu->AWQOS_CFG1 = SET_BITFIELD(cmu->AWQOS_CFG1, CMU_AWQOS_M55_C0_M, 0);
+    cmu->AWQOS_CFG1 = SET_BITFIELD(cmu->AWQOS_CFG1, CMU_AWQOS_M55_C0_M, 2);
+    cmu->AWQOS_CFG1 = SET_BITFIELD(cmu->AWQOS_CFG1, CMU_ARQOS_M55_C0_M, 0);
+    cmu->AWQOS_CFG1 = SET_BITFIELD(cmu->AWQOS_CFG1, CMU_ARQOS_M55_C0_M, 2);
+}
+
+void BOOT_TEXT_FLASH_LOC hal_cmu_m55c1_qos_init(void)
+{
+    cmu->AWQOS_CFG2 = SET_BITFIELD(cmu->AWQOS_CFG2, CMU_AWQOS_M55_C1_M, 0);
+    cmu->AWQOS_CFG2 = SET_BITFIELD(cmu->AWQOS_CFG2, CMU_AWQOS_M55_C1_M, 2);
+    cmu->AWQOS_CFG2 = SET_BITFIELD(cmu->AWQOS_CFG2, CMU_ARQOS_M55_C1_M, 0);
+    cmu->AWQOS_CFG2 = SET_BITFIELD(cmu->AWQOS_CFG2, CMU_ARQOS_M55_C1_M, 2);
+}
+
+void BOOT_TEXT_FLASH_LOC hal_cmu_m55c2_qos_init(void)
+{
+    cmu->AWQOS_CFG2 = SET_BITFIELD(cmu->AWQOS_CFG2, CMU_AWQOS_M55_C2_M, 0);
+    cmu->AWQOS_CFG2 = SET_BITFIELD(cmu->AWQOS_CFG2, CMU_AWQOS_M55_C2_M, 2);
+    cmu->AWQOS_CFG2 = SET_BITFIELD(cmu->AWQOS_CFG2, CMU_ARQOS_M55_C2_M, 0);
+    cmu->AWQOS_CFG2 = SET_BITFIELD(cmu->AWQOS_CFG2, CMU_ARQOS_M55_C2_M, 2);
+}
+
+void BOOT_TEXT_FLASH_LOC hal_cmu_m55c3_qos_init(void)
+{
+    cmu->AWQOS_CFG1 = SET_BITFIELD(cmu->AWQOS_CFG1, CMU_AWQOS_M55_C3_M, 0);
+    cmu->AWQOS_CFG1 = SET_BITFIELD(cmu->AWQOS_CFG1, CMU_AWQOS_M55_C3_M, 2);
+    cmu->AWQOS_CFG1 = SET_BITFIELD(cmu->AWQOS_CFG1, CMU_ARQOS_M55_C3_M, 0);
+    cmu->AWQOS_CFG1 = SET_BITFIELD(cmu->AWQOS_CFG1, CMU_ARQOS_M55_C3_M, 2);
 }
 
 int hal_cmu_u55_set_freq(enum HAL_CMU_U55_FREQ_T freq)

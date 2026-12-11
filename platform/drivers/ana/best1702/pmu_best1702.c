@@ -1403,6 +1403,9 @@ static void pmu_sys_ctrl(bool shutdown)
         if (drv_boot_ops) {
             drv_boot_ops->shutdown(shipment_en);
         }
+
+        // If shutdown fail, do HW reset
+        pmu_wdt_reboot();
     } else {
 #if defined(PMU_FULL_INIT) || (!defined(FPGA) && !defined(PROGRAMMER))
         // CAUTION:
@@ -3613,6 +3616,25 @@ void BOOT_TEXT_SRAM_LOC pmu_wdt_feed(void)
     if (drv_boot_ops) {
         drv_boot_ops->wdt_feed();
     }
+}
+
+int pmu_wdt_reboot(void)
+{
+    uint32_t lock;
+    const uint16_t wdt_time_ms = 4;
+
+    lock = int_lock();
+
+    pmu_wdt_stop();
+    pmu_wdt_config(wdt_time_ms / 2, wdt_time_ms / 2);
+    pmu_wdt_start();
+    hal_sys_timer_delay(MS_TO_TICKS(wdt_time_ms << 1));
+
+    PMU_INFO_TRACE_IMM(0, "\nError: pmu wdt reboot failed!\n");
+
+    int_unlock(lock);
+
+    return 0;
 }
 
 int pmu_volt2temperature(const uint16_t volt)

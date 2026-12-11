@@ -28,6 +28,40 @@ typedef uint32_t (*AF_STREAM_HANDLER_T)(uint8_t *buf, uint32_t len);
 typedef void (*AF_IRQ_NOTIFICATION_T)(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream);
 typedef void (*AF_CODEC_PLAYBACK_POST_HANDLER_T)(uint8_t *buf, uint32_t len, void *cfg);
 
+#ifdef AF_DMA_PRE_IRQ
+// Both callbacks receive the idle half buffer (buf, len = dma_buf_size / 2),
+// same as AF_STREAM_HANDLER_T; pre-irq just fires pre_irq_us earlier.
+typedef uint32_t (*AF_STREAM_DMA_PRE_IRQ_T)(uint8_t *buf, uint32_t len);
+typedef uint32_t (*AF_STREAM_DMA_IRQ_T)(uint8_t *buf, uint32_t len);
+// irq_mask bit definitions for af_stream_set_pre_irq():
+//   bit0/bit1 (AF_IRQ_MASK_*):   enable the DMA boundary irq / pre irq respectively,
+//                                i.e. whether the DMA descriptor raises an irq at that point.
+//   bit2/bit3 (AF_IRQ_NOTIFY_*): whether the corresponding irq notifies af_thread
+//                                (via osSignalSet/af_flag_signal) after the handler returns.
+#define AF_IRQ_MASK_DMA     (1 << 0)
+#define AF_IRQ_MASK_PRE     (1 << 1)
+#define AF_IRQ_NOTIFY_DMA   (1 << 2)
+#define AF_IRQ_NOTIFY_PRE   (1 << 3)
+#endif
+
+/* Callback for streaming_status changes of a given stream.
+ * Invoked outside AF_STREAMING_LOCK with the latest status bitmask.
+ * NOTE: Must not call blocking AF APIs (af_stream_open/start/stop/close)
+ * to avoid deadlock on audioflinger_mutex. */
+typedef void (*AF_STREAM_STATUS_CB_T)(enum AUD_STREAM_ID_T id,
+                                       enum AUD_STREAM_T stream,
+                                       uint32_t streaming_status);
+
+//streaming status (bitmask, same style as AF_STATUS_T)
+enum AF_STREAMING_STATUS_T {
+    AF_STREAMING_NULL     = 0,
+    AF_STREAMING_OPENING  = (1 << 0),
+    AF_STREAMING_STARTING = (1 << 1),
+    AF_STREAMING_RUNNING  = (1 << 2),
+    AF_STREAMING_STOPPING = (1 << 3),
+    AF_STREAMING_CLOSING  = (1 << 4),
+};
+
 //pingpong machine
 enum AF_PP_T{
     PP_PING = 0,
@@ -80,7 +114,7 @@ struct AF_STREAM_CONFIG_T {
 
 //Should define return status
 uint32_t af_open(void);
-void *af_thread_tid_get(void);
+bool af_thread_is_current(void);
 uint32_t af_stream_open(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream, const struct AF_STREAM_CONFIG_T *cfg);
 uint32_t af_stream_setup(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream, const struct AF_STREAM_CONFIG_T *cfg);
 uint32_t af_stream_mute(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream, bool mute);
@@ -92,6 +126,16 @@ uint32_t af_stream_get_cfg(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream, st
 uint32_t af_stream_start(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream);
 uint32_t af_stream_stop(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream);
 uint32_t af_stream_close(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream);
+
+/* Register a global streaming-status callback invoked on any (id, stream)
+ * status change. Overwrites any previously registered callback.
+ * Returns AF_RES_SUCCESS(0) on success, AF_RES_FAILD if cb is NULL. */
+uint32_t af_stream_register_status_cb(AF_STREAM_STATUS_CB_T cb);
+
+/* Unregister the global streaming-status callback.
+ * Always returns AF_RES_SUCCESS(0). */
+uint32_t af_stream_unregister_status_cb(void);
+
 uint32_t af_close(void);
 uint32_t af_stream_get_cur_dma_addr(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream);
 int af_stream_get_cur_dma_pos(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream);
@@ -104,6 +148,12 @@ uint32_t af_stream_get_dma_base_addr(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T 
 uint8_t af_stream_get_dma_chan(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream);
 void af_set_irq_notification(AF_IRQ_NOTIFICATION_T notif);
 void af_set_voice_server_irq_notification(AF_IRQ_NOTIFICATION_T notif);
+#ifdef AF_DMA_PRE_IRQ
+void af_stream_set_pre_irq(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream,
+                           uint32_t irq_mask, uint32_t pre_irq_us,
+                           AF_STREAM_DMA_PRE_IRQ_T pre_irq_handler,
+                           AF_STREAM_DMA_IRQ_T irq_handler);
+#endif
 
 void af_lock_thread(void);
 void af_unlock_thread(void);

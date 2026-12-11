@@ -1845,7 +1845,11 @@ int anc_set_fir_cfg(struct_anc_fir_cfg *cfg, enum ANC_TYPE_T anc_type)
                     }
 
                     //NOTE: pass0 update coefficients. If can't get signal pass0, need to disable it and make coef update instant.
+#if ANC_FIR_ZERO_CROSS
                     codec->REG_104 |= CODEC_ANC_COEF_SWITCH_MODE_CH0;
+#else
+                    codec->REG_104 &= ~CODEC_ANC_COEF_SWITCH_MODE_CH0;
+#endif
                     codec->REG_1A4 &= ~CODEC_ANC_COEF_SWITCH_REQ_CH0;
                     if ((codec->REG_104 & CODEC_ANC_COEF_SEL_FIR_CH0_NEW_SYNC_1) == 0) {
                         codec->REG_104 |= CODEC_ANC_COEF_SEL_FIR_CH0;

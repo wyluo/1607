@@ -78,6 +78,7 @@ uint8_t gaf_audio_get_stream_started_type(uint8_t ase_lid);
 
 bool gaf_audio_is_capture_stream_on(void);
 bool gaf_audio_is_playback_stream_on(void);
+bool gaf_audio_playback_is_stopping(uint8_t con_lid);
 uint32_t gaf_get_ble_audio_playback_sample_rate(void);
 void gaf_stream_dump_dma_trigger_status(void);
 GAF_AUDIO_STREAM_ENV_T* _gaf_refresh_all_stream_info_by_con_lid(uint8_t con_lid);

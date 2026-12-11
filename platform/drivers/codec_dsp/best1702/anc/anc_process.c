@@ -260,7 +260,7 @@ static void anc_ramp_set_timer(enum ANC_IIR_ID_T iir_id)
     }
 }
 
-bool anc_iir_switch_coeff_is_ramping(void)
+static bool anc_iir_switch_coeff_is_ramping(void)
 {
     for (uint32_t i = 0; i < anc_type_config_get_count(); i++) {
         if (anc_type_config_get_by_index(i)->ramping_flag != NULL &&

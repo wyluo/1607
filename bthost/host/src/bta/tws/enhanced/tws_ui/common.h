@@ -86,10 +86,11 @@ enum ui_stream_type_t : uint8_t
 
 enum ui_config_id_t : uint8_t
 {
-    CONFIG_PRODUCT_MODE,
-    CONFIG_ACCESSIABLE,
-    CONFIG_BLOCK_ROLESWITCH,
-    CONFIG_DEVICE_NUM_MAX,
+    CONFIG_PRODUCT_MODE     = 0,
+    CONFIG_RESERVED_1       = 1, // was CONFIG_ACCESSIABLE, access enable is applied locally now (bt/le apply).
+                                 // keep the slot: the id is carried over TWS in request_config_msg_t
+    CONFIG_BLOCK_ROLESWITCH = 2,
+    CONFIG_DEVICE_NUM_MAX   = 3,
 
     UI_CONFIG_ID_MAX,
 };

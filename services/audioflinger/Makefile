@@ -200,3 +200,9 @@ endif
 #-------------------------------
 # End
 #-------------------------------
+
+export AF_SELF_THREAD_SUPPORT ?= 1
+ifeq ($(AF_SELF_THREAD_SUPPORT),1)
+CFLAGS_audioflinger.o += -DAF_SELF_THREAD_SUPPORT
+endif
+

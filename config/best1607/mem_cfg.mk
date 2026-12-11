@@ -165,6 +165,7 @@ KBUILD_CPPFLAGS += \
                         -DSYS_M55C1_AXI_RAM_SIZE=0x0 \
                         -DSYS_M55C2_AXI_RAM_SIZE=0x0
 else ifeq ($(MEMMAP_CMD_02),1)
+KBUILD_CPPFLAGS += -DMEMMAP_CMD_02
 KBUILD_CPPFLAGS += \
                 -DSYS_M55C0_ITCM_BASE=0x01100000 \
                 -DSYS_M55C0_ITCM_SIZE=0x20000 \

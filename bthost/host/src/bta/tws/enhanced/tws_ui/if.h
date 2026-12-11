@@ -75,7 +75,7 @@ void preivew_ui_set_block_page_when_streaming(bool value4tws, bool value4device)
 void preivew_ui_set_preempt_for_bt(bool value);
 void preivew_ui_set_preempt_when_streaming_for_bt(bool value4hfp, bool value4a2dp);
 
-void preivew_ui_set_access_enable(bool value);
+void preview_ui_set_access_enable(bool value);
 bool preview_ui_get_access_enable();
 
 void preivew_ui_set_preempt_for_lea(bool value);

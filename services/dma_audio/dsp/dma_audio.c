@@ -81,6 +81,10 @@ struct af_stream_ctl_t {
     uint32_t prev_hdlr_time;
     bool first_hdlr_proc;
     bool intvl_check_en;
+    //bitmask of AF_STREAMING_STATUS_T (mirror of audioflinger.c's field;
+    //not used by the DSP, but must match the main-core layout because the
+    //whole struct is memcpy'd across the RPC boundary in dma_sync_ctl_data)
+    uint32_t streaming_status;
 };
 
 #if defined(AUDIO_ANC_FB_MC) && defined(ANC_APP)

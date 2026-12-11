@@ -139,6 +139,8 @@ static uint32_t POSSIBLY_UNUSED g_capture_frame_len = 16 * 10;
 static uint32_t POSSIBLY_UNUSED g_capture_sample_rate = 16000;
 static GAF_STREAM_PLAYBACK_STATUS_E gaf_stream_playback_status = GAF_STREAM_PLAYBACK_STATUS_IDLE;
 
+static bool gaf_audio_playback_stop_pending[GAF_MAXIMUM_CONNECTION_COUNT] = {false};
+
 static void gaf_audio_start_sink_trigger_by_cis_cig_delay(GAF_AUDIO_STREAM_ENV_T *pStreamEnv, const bes_ble_bap_ascs_ase_t *p_ase_info);
 
 static uint32_t POSSIBLY_UNUSED g_playback_sample_rate = 16000;
@@ -511,6 +513,7 @@ static int gaf_audio_flexible_playback_stream_start_handler(void* _pStreamEnv)
 
     if (GAF_PLAYBACK_STREAM_INITIALIZING == pStreamEnv->stream_context.playback_stream_state)
     {
+        gaf_audio_playback_stop_pending[pStreamEnv->stream_info.con_lid] = false;
         GAF_AUDIO_STREAM_COMMON_INFO_T *pCommonInfo = &pStreamEnv->stream_info.playbackInfo;
 
         g_playback_sample_rate = get_gaf_stream_playback_sample_rate(pStreamEnv->stream_info.bap_contextType,
@@ -1009,6 +1012,10 @@ static int gaf_stream_playback_stop(uint8_t con_lid)
         }
     } while(--cnt > 0);
 
+    if (cnt <= 0)
+    {
+        LOG_W("[STOP] playback drain timeout, status not IDLE in 50ms");
+    }
     return 0;
 }
 
@@ -1024,7 +1031,6 @@ static int gaf_audio_flexible_playback_stream_stop_handler(void* _pStreamEnv)
         bes_ble_bap_dp_itf_data_come_callback_deregister();
         gaf_media_stop_all_iso_dp_rx(pStreamEnv);
         gaf_stream_common_update_playback_stream_state(pStreamEnv, GAF_PLAYBACK_STREAM_IDLE);
-        gaf_stream_playback_stop(pStreamEnv->stream_info.con_lid);
 
         uint8_t POSSIBLY_UNUSED adma_ch = HAL_DMA_CHAN_NONE;
         uint32_t dma_base;
@@ -1040,6 +1046,7 @@ static int gaf_audio_flexible_playback_stream_stop_handler(void* _pStreamEnv)
 #ifdef AF_DELAY_HANDLE_DMA_IRQ_SUPPORT
         af_delay_handle_dma_irq_enable(AUD_STREAM_ID_0, AUD_STREAM_PLAYBACK, false);
 #endif
+        gaf_stream_playback_stop(pStreamEnv->stream_info.con_lid);
         af_stream_stop(AUD_STREAM_ID_0, AUD_STREAM_PLAYBACK);
         af_stream_close(AUD_STREAM_ID_0, AUD_STREAM_PLAYBACK);
         af_codec_tune(AUD_STREAM_PLAYBACK, 0);
@@ -1081,6 +1088,7 @@ static int gaf_audio_flexible_playback_stream_stop_handler(void* _pStreamEnv)
 #ifdef BLE_I2S_AUDIO_SUPPORT
         app_ble_audio_stream_stop_post_handler();
 #endif
+        gaf_audio_playback_stop_pending[pStreamEnv->stream_info.con_lid] = false;
         app_sysfreq_req(APP_SYSFREQ_USER_AOB_PLAYBACK, APP_SYSFREQ_32K);
         LOG_D("%s end", __func__);
         return 0;
@@ -1102,6 +1110,49 @@ static bool gaf_stream_is_any_downstream_iso_created(uint8_t con_lid)
     }
 
     return false;
+}
+
+bool gaf_audio_playback_is_stopping(uint8_t con_lid)
+{
+    if (con_lid >= GAF_MAXIMUM_CONNECTION_COUNT)
+    {
+        return false;
+    }
+    return gaf_audio_playback_stop_pending[con_lid];
+}
+
+static void gaf_audio_playback_dma_irq_early_disable(uint8_t con_lid)
+{
+    if (con_lid >= GAF_MAXIMUM_CONNECTION_COUNT)
+    {
+        return;
+    }
+
+    GAF_AUDIO_STREAM_ENV_T *pStreamEnv = &gaf_audio_stream_env[con_lid];
+    if (GAF_PLAYBACK_STREAM_IDLE == pStreamEnv->stream_context.playback_stream_state)
+    {
+        return;
+    }
+    /// Still has a live downstream ISO (e.g. another CIS of this connection):
+    /// playback must continue, do not touch the IRQ source.
+    if (gaf_stream_is_any_downstream_iso_created(con_lid))
+    {
+        return;
+    }
+    if (gaf_audio_playback_stop_pending[con_lid])
+    {
+        return;
+    }
+    gaf_audio_playback_stop_pending[con_lid] = true;
+
+    LOG_I("[STOP] early disable playback dma tc irq, con_lid %d", con_lid);
+    af_stream_dma_tc_irq_disable(AUD_STREAM_ID_0, AUD_STREAM_PLAYBACK);
+    uint8_t adma_ch = af_stream_get_dma_chan(AUD_STREAM_ID_0, AUD_STREAM_PLAYBACK);
+    uint32_t dma_base = af_stream_get_dma_base_addr(AUD_STREAM_ID_0, AUD_STREAM_PLAYBACK);
+    if (adma_ch != HAL_DMA_CHAN_NONE)
+    {
+        bt_drv_reg_op_disable_dma_tc(adma_ch&0xFF, dma_base);
+    }
 }
 
 static uint32_t gaf_stream_get_curr_dma_irq_happening_time(bool is_pre_get)
@@ -1136,6 +1187,8 @@ static uint32_t _gaf_stream_flexible_playback_dma_irq_handler(uint8_t con_lid, u
     if (!gaf_stream_is_any_downstream_iso_created(pStreamEnv->stream_info.con_lid))
     {
         LOG_E("%s %d invalid chan", __func__, pStreamEnv->stream_info.con_lid);
+        memset_s(ptrBuf, length, 0, length);
+        gaf_stream_set_playback_status(con_lid, GAF_STREAM_PLAYBACK_STATUS_IDLE);
         return length;
     }
 
@@ -2163,6 +2216,7 @@ static void gaf_audio_clear_stream_iso_hdl(uint8_t con_lid, uint8_t cig_id, uint
             LOG_I("[CLEAR ISO HDL] ase lid %d cis_id %d", p_ase_info->ase_lid, cis_id);
         }
     }
+    gaf_audio_playback_dma_irq_early_disable(con_lid);
 }
 
 POSSIBLY_UNUSED static GAF_AUDIO_STREAM_ENV_T* gaf_audio_refresh_stream_info_from_ase(uint8_t ase_lid)
@@ -2947,6 +3001,11 @@ static void gaf_audio_stream_stopped_ind(const bes_ble_bap_ascs_ase_t *p_ase_inf
     }
 #endif
 
+    if (BES_BLE_GAF_DIRECTION_SINK == p_ase_info->direction)
+    {
+        gaf_audio_playback_dma_irq_early_disable(p_ase_info->con_lid);
+    }
+
     gaf_stream_context_state_t updatedContextStreamState = gaf_audio_stream_update_and_stop_handler(p_ase_info->ase_lid);
 
     app_ble_audio_event_t evt = BLE_AUDIO_MAX_IND;
@@ -3129,6 +3188,7 @@ void gaf_audio_stream_init(void)
         memset_s((uint8_t *)pStreamEnv,sizeof(GAF_AUDIO_STREAM_ENV_T),  0, sizeof(GAF_AUDIO_STREAM_ENV_T));
         pStreamEnv->stream_context.playback_stream_state = GAF_PLAYBACK_STREAM_IDLE;
         pStreamEnv->stream_context.capture_stream_state = GAF_CAPTURE_STREAM_IDLE;
+        gaf_audio_playback_stop_pending[con_lid] = false;
         pStreamEnv->stream_info.playbackInfo.presDelayUs = 0;
         pStreamEnv->stream_info.captureInfo.presDelayUs = 0;
         pStreamEnv->stream_context.playback_trigger_supervisor_timer_id = NULL;
