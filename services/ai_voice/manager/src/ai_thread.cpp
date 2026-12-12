@@ -1121,7 +1121,9 @@ void app_ai_disconnect_handle(AI_TRANS_TYPE_E ai_trans_type, uint8_t ai_index)
     /// disable AI(stop data handling) when disconnected
 #ifndef __BIXBY_VOICE__
     app_ai_voice_set_active_flag(app_ai_voice_get_user_from_spec(ai_index), false);
+#if defined(BT_SVC_MODULE_IBRT_ENABLED) && !defined(FREEMAN_ENABLED_STERO)
     app_ai_tws_role_switch_direct();
+#endif
 #endif
 
     uint8_t ai_connect_index = app_ai_get_connect_state_index(AI_IS_DISCONNECTING);

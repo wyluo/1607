@@ -308,7 +308,7 @@ uint32_t app_sv_rcv_cmd(void *ptrData, uint32_t dataLength, uint8_t dest_id)
 {
     TRACE(2,"%s len=%d",__func__, dataLength);
     //DUMP8("%02x ",pBuf,length);
-#ifndef SLAVE_ADV_BLE
+#if !defined(SLAVE_ADV_BLE) && defined(BT_SVC_MODULE_IBRT_ENABLED) && !defined(FREEMAN_ENABLED_STERO)
     if (app_ai_is_in_tws_mode(0))
     {
         if (app_ai_tws_link_connected() && (app_ai_tws_get_local_role() != APP_AI_TWS_MASTER))

@@ -150,6 +150,7 @@ uint32_t app_sv_get_scan_rsp_data(uint8_t *data)
         return len;
     }
 
+#if defined(BT_SVC_MODULE_IBRT_ENABLED) && !defined(FREEMAN_ENABLED_STERO)
     if (app_ai_is_in_tws_mode(0))
     {
         uint8_t *_local_bt_addr = app_ai_tws_local_address();
@@ -186,6 +187,7 @@ uint32_t app_sv_get_scan_rsp_data(uint8_t *data)
         }
 #endif
     }
+#endif
     return len;
 }
 
@@ -859,7 +861,9 @@ uint32_t app_sv_role_switch(void *param1, uint32_t param2, uint8_t param3)
 
     if (app_ai_is_in_tws_mode(0))
     {
+#if defined(BT_SVC_MODULE_IBRT_ENABLED) && !defined(FREEMAN_ENABLED_STERO)
         bt_addr = app_ai_tws_local_address();
+#endif
         if (bt_addr)
         {
             TRACE(1, "%s get bt_addr_crc32", __func__);
@@ -953,7 +957,9 @@ static void app_sv_role_switch_response_handler(APP_SV_CMD_RET_STATUS_E retStatu
     }
 
 role_switch_rsp_error:
+#if defined(BT_SVC_MODULE_IBRT_ENABLED) && !defined(FREEMAN_ENABLED_STERO)
     app_ai_tws_role_switch_dis_ble();
+#endif
     return;
 }
 
@@ -970,7 +976,9 @@ static void app_sv_role_switch_ai_param_request_handler(APP_SV_CMD_CODE_E funcCo
         ai_param_t.param_len = paramLen;
         DUMP8("%x ", ptrParam, paramLen);
 
+#if defined(BT_SVC_MODULE_IBRT_ENABLED) && !defined(FREEMAN_ENABLED_STERO)
         app_ai_tws_role_switch_dis_ble();
+#endif
     }
 }
 
