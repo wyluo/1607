@@ -219,6 +219,9 @@ do
     if [ $arg == "stereo_enable=1" ];then
         BTH_STEREO_CFG="FREEMAN_ENABLED_STERO=1 BT_SVC_FW_PRODUCT="BT_SVC_FW_PRODUCT_HEADSET""
     fi
+    if [ $arg == "kws=1" ];then
+        CFG_KWS="NN_KWS=1 SMART_VOICE=1 SMART_VOICE_KWS_AQE=1 USE_THIRDPARTY=1"
+    fi
     input_param_check "$arg"
 done
 
@@ -321,7 +324,7 @@ bth_build_cmd="make T=${TARGET_LIST} CHIP=${CHIPID} ${BTH_SYS_CFG} ${BTH_CUSTOME
             ${BES_OTA} \
             ${CFG_LDAC} ${CFG_LHDC} \
             ${BTH_GOOGLE_FEATURE_CFG} \
-            ${SPP_TRACE_CFG} ${SPEECH_TUNING_CFG} \
+            ${SPP_TRACE_CFG} ${SPEECH_TUNING_CFG} ${CFG_KWS} \
             ${BUILD_MAIN_CMD_CFG} ${BT_TPORTS_CFG} ${CFG_LST} ${GEN_LIB} ${LIB_DIR_CFG} ${BTH_VPU_WSD_STANDALONE} ${HIFI_DSP_CFG}"
 
 }
