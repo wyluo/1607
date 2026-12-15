@@ -30,9 +30,9 @@ if ! echo "${PROJECT_LIB_ALIAS_NAME}" | grep -qE "${LIB_ALIAS_NAME_VALID_PATTERN
 fi
 fi
 
-PROJECT_BUILD_PARAMETERS="chip=best1607 tgt=best1607_ibrt decoder=cp_decode_customer enc=2mic ctkd=1 lea=1 aac=1 ldac=1 lhdc=1 compressed_ota=1 drc=hw_drc kws=1"
-PROJECT_SDK_BUILD_PARAMETERS="chip=best1607 tgt=best1607_ibrt decoder=cp_decode_customer enc=2mic ctkd=1 lea=1 aac=1 ldac=1 lhdc=1 compressed_ota=1 drc=hw_drc kws=1 -r"
-PROJECT_CUSTOM_BUILD_PARAMETERS="chip=best1607 tgt=best1607_ibrt decoder=cp_decode_customer enc=2mic ctkd=1 lea=1 aac=1 ldac=1 lhdc=1 compressed_ota=1 drc=hw_drc kws=1"
+PROJECT_BUILD_PARAMETERS="chip=best1607 tgt=best1607_ibrt decoder=cp_decode_customer enc=2mic ctkd=1 lea=1 aac=1 ldac=1 compressed_ota=1 drc=hw_drc kws=1"
+PROJECT_SDK_BUILD_PARAMETERS="chip=best1607 tgt=best1607_ibrt decoder=cp_decode_customer enc=2mic ctkd=1 lea=1 aac=1 ldac=1 compressed_ota=1 drc=hw_drc kws=1 -r"
+PROJECT_CUSTOM_BUILD_PARAMETERS="chip=best1607 tgt=best1607_ibrt decoder=cp_decode_customer enc=2mic ctkd=1 lea=1 aac=1 ldac=1 compressed_ota=1 drc=hw_drc kws=1"
 
 [ -z "$1" ] &&{
     printf_align USAGE:
@@ -242,9 +242,16 @@ for arg in "$@"; do
         build_jobs=*)
         BUILD_JOBS="${arg#*=}"
         ;;
+        trace_buf_size=*)
+        TRACE_BUF_SIZE="${arg#*=}"
+        ;;
+        audio_buf_size=*)
+        AUDIO_BUFFER_SIZE="${arg#*=}"
+        ;;
         drc=*)
         CFG_DRC_CUSTOMER="${arg#*=}"
         ;;
+
         *)
         echo -e "\nInvalid Parameter!!! -> ${arg}\n"
         continue
@@ -278,6 +285,10 @@ LIB_DIR_CFG="BES_LIB_DIR=lib/bes/${CHIPID}/${PROJECT_LIB_ALIAS_NAME}"
 
 # parallel jobs for all make stages (all cores by default; cap via env if needed, e.g. BUILD_JOBS=16 ./this.sh ...)
 BUILD_JOBS=${BUILD_JOBS:-$(nproc)}
+
+TRACE_BUF_SIZE=${TRACE_BUF_SIZE:-"30*1024"}
+
+AUDIO_BUFFER_SIZE=${AUDIO_BUFFER_SIZE:-"80*1024"}
 
 TARGET_DIR="config/"$TARGET_LIST
 TARGET_NAME="$TARGET_LIST"
@@ -405,7 +416,7 @@ U55_CFG_APSRAM="ETHOSU_ARCH=u55 ETHOSU_TEST=1 TFLITE_IF_TEST=1 U55_APSRAM_TEST=1
 BTH_CUSTOMER_CFG="IGNORE_POWER_ON_KEY_DURING_BOOT_UP=1 \
 IS_AUTOPOWEROFF_ENABLED=0 POWER_ON_ENTER_TWS_PAIRING_ENABLED=1 \
 NO_WDT=1 CROSS_CORE_HEAP_SIZE=0x12000 APP_TRACE_RX_ENABLE=1 AUDIO_DEBUG_CMD=1 \
-${BTH_PSAP_SW_CFG} ${BTH_OTA_CFG}"
+${BTH_PSAP_SW_CFG} ${BTH_OTA_CFG} BTC_ROM_RAM_SIZE=0"
 
 BTH_CP_SUBSYS_CFG="CP_SUBSYS_TRC_TO_MCU=1 CP_AS_SUBSYS=1 CROSS_CORE_CP_SUBSYS=1"
 
@@ -428,12 +439,13 @@ CP_CUSTOMER_CFG="${MCPP_CP_CFG} ${CP_PSAP_SW_CFG}"
 cp_subsys_build="T=cp_subsys CHIP=$CHIPID NOAPP=0 NOSTD=0 CHIP_SUBSYS_M55C1=1 CHIP_DMA_CFG_IDX=1 \
 ${CP_DECODE_DECODER_CFG} \
 ${CP_CUSTOMER_CFG} \
+${CFG_A2DP_PROTOCOL} \
 ${GEMINI_CFG} \
 SPEECH_LIB=1"
 
 cp_subsys1_build="T=cp_subsys1 CHIP=$CHIPID ${MCPP_CP1_CFG} CROSS_CORE_CP_SUBSYS1=1 CHIP_SUBSYS_M55C2=1 CP_SUBSYS1_TRC_TO_MCU=1 NOSTD=0 NOAPP=0 USE_MEM_CFG=1"
 
-bth_build_cmd="T=$TARGET_LIST CHIP=$CHIPID ${BTH_DECODE_CP_DECODER_CFG} ${CFG_BLE} ${BTH_CUSTOMER_CFG} ${MCPP_BTH_CFG} ${BTH_SYS_CFG} \
+bth_build_cmd="T=$TARGET_LIST CHIP=$CHIPID ${BTH_DECODE_CP_DECODER_CFG} ${CFG_A2DP_PROTOCOL} ${CFG_BLE} ${BTH_CUSTOMER_CFG} ${MCPP_BTH_CFG} ${BTH_SYS_CFG} \
 ${BTH_CP_SUBSYS_CFG} ${BTH_CP_SUBSYS1_CFG} ${GEMINI_CFG} ${GFPS_CFG} ${CFG_BTRAMRUN} ${CFG_I2C_DEBUG} ${BTH_BLE_PRF_CFG} ${CFG_CLEAN} \
 ${CFG_ALLCLEAN} ${IBRT_RELAY_CFG} ${BT_TPORTS_CFG} ${CFG_DRC} ${TOTA_CFG} \
 CHIP_SUBSYS_M55C0=1 M55C0_AS_MAIN_MCU=1 ${CFG_KWS}"
@@ -538,6 +550,7 @@ cp_subsys1_build="$cp_subsys1_build ${LIB_DIR_CFG}"
 fi
 cp_subsys1_build="$cp_subsys1_build -j${BUILD_JOBS}"
 
+bth_build_cmd="${bth_build_cmd} TRACE_BUF_SIZE=${TRACE_BUF_SIZE} AUDIO_BUFFER_SIZE=${AUDIO_BUFFER_SIZE}"
 if [ -n "$CFG_CLEAN" ]; then
 bth_build_cmd="$bth_build_cmd ${CFG_CLEAN}"
 fi
