@@ -251,7 +251,9 @@ for arg in "$@"; do
         drc=*)
         CFG_DRC_CUSTOMER="${arg#*=}"
         ;;
-
+        gerrit_pick=*)      GERRIT_PICK="${arg#*=}" ;;
+        gerrit_revert=*)    GERRIT_REVERT="${arg#*=}" ;;
+        gerrit_pick_and_revert=*) GERRIT_PICK_REVERT="${arg#*=}" ;;
         *)
         echo -e "\nInvalid Parameter!!! -> ${arg}\n"
         continue
@@ -260,6 +262,67 @@ for arg in "$@"; do
 
     input_param_check "${arg}"
 done
+
+############################ Gerrit build-time cherry-pick (gerrit_pick.sh) start ############################
+# Cherry-pick the gerrit changes listed below before the build, and revert them
+# automatically when the build ends (including failure or INT/TERM interruption).
+# The pick/revert/repo-locate logic lives in gerrit_pick.sh next to this script
+# (generic tool); this script only passes the change URLs.
+# Switches (environment variables, or GERRIT_* args anywhere on the command line):
+#   GERRIT_PICK=0        do not pick before build (forced pick when GERRIT_PICK_REVERT=1, highest priority)
+#   GERRIT_REVERT=0      do not revert after build, keep picks in the working tree (state file is kept;
+#                        leftovers are reverted automatically before the next pick; manual revert also works)
+#   GERRIT_PICK_REVERT=1   validate the pick+revert loop only, no build
+# Combination semantics:
+#   PICK=1 REVERT=1 (default)  pick -> build -> revert
+#   PICK=1 REVERT=0            pick -> build -> keep
+#   PICK=0 REVERT=1            no pick; clean leftover picks before build (idempotent, no-op if none)
+#   PICK=0 REVERT=0            do not touch gerrit, plain build
+GERRIT_PICK_URLS=(
+    "https://partner-gerrit.bestechnic.com/c/p-rc-sdk/bes-rc-sdk/+/26106"
+)
+GERRIT_PICK=${GERRIT_PICK:-0}
+GERRIT_REVERT=${GERRIT_REVERT:-0}
+GERRIT_PICK_REVERT=${GERRIT_PICK_REVERT:-0}
+
+# this script lives in tools/cust/, so the repo root is three levels up
+PROJ_ROOT=$(cd "$SH_DIRECTORY/../.." && pwd)
+GERRIT_PICK_TOOL=${GERRIT_PICK_TOOL:-"$SH_DIRECTORY/gerrit_pick.sh"}
+
+GERRIT_PICK_EFF=$GERRIT_PICK
+[ "$GERRIT_PICK_REVERT" = "1" ] && GERRIT_PICK_EFF=1
+
+if [ "$GERRIT_PICK_EFF" = "1" ]; then
+    # with revert enabled (or TEST mode) install traps: build end/failure/interrupt all revert;
+    # with GERRIT_REVERT=0 no trap is installed and picks stay in the working tree;
+    # save $? first so a revert failure does not mask the original build exit code
+    if [ "$GERRIT_PICK_REVERT" = "1" ] || [ "$GERRIT_REVERT" = "1" ]; then
+        trap 'rc=$?; bash "$GERRIT_PICK_TOOL" revert --root "$PROJ_ROOT"; exit $rc' EXIT
+        trap 'exit 130' INT
+        trap 'exit 143' TERM
+    fi
+    if ! bash "$GERRIT_PICK_TOOL" pick "${GERRIT_PICK_URLS[@]}" --root "$PROJ_ROOT"; then
+        echo "#######################################"
+        echo "######## gerrit cherry-pick failed! build skipped #########"
+        echo "#######################################"
+        exit 1
+    fi
+    echo ""
+    echo "===== gerrit-pick: all changes applied, start build ====="
+    if [ "$GERRIT_PICK_REVERT" = "1" ]; then
+        echo "[gerrit-pick] GERRIT_PICK_REVERT=1 -> skip build and revert now"
+        exit 0
+    fi
+else
+    if [ "$GERRIT_REVERT" = "1" ]; then
+        echo "[gerrit-pick] GERRIT_PICK=0, GERRIT_REVERT=1 -> clean leftover picks before build"
+        bash "$GERRIT_PICK_TOOL" revert --root "$PROJ_ROOT" \
+            || echo "[gerrit-pick] WARNING: revert had failures, build continues with current tree"
+    else
+        echo "[gerrit-pick] GERRIT_PICK=0 GERRIT_REVERT=0 -> skip gerrit pick/revert"
+    fi
+fi
+############################ Gerrit build-time cherry-pick end ############################
 
 [ -z "$CHIPID" ] &&{
     echo The Chip is Null !!!
