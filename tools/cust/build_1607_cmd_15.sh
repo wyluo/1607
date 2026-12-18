@@ -274,10 +274,10 @@ done
 #                        leftovers are reverted automatically before the next pick; manual revert also works)
 #   GERRIT_PICK_REVERT=1   validate the pick+revert loop only, no build
 # Combination semantics:
-#   PICK=1 REVERT=1 (default)  pick -> build -> revert
+#   PICK=1 REVERT=1            pick -> build -> revert
 #   PICK=1 REVERT=0            pick -> build -> keep
 #   PICK=0 REVERT=1            no pick; clean leftover picks before build (idempotent, no-op if none)
-#   PICK=0 REVERT=0            do not touch gerrit, plain build
+#   PICK=0 REVERT=0 (default)  do not touch gerrit, plain build
 GERRIT_PICK_URLS=(
     "https://partner-gerrit.bestechnic.com/c/p-rc-sdk/bes-rc-sdk/+/26106"
 )
@@ -479,7 +479,7 @@ U55_CFG_APSRAM="ETHOSU_ARCH=u55 ETHOSU_TEST=1 TFLITE_IF_TEST=1 U55_APSRAM_TEST=1
 BTH_CUSTOMER_CFG="IGNORE_POWER_ON_KEY_DURING_BOOT_UP=1 \
 IS_AUTOPOWEROFF_ENABLED=0 POWER_ON_ENTER_TWS_PAIRING_ENABLED=1 \
 NO_WDT=1 CROSS_CORE_HEAP_SIZE=0x12000 APP_TRACE_RX_ENABLE=1 AUDIO_DEBUG_CMD=1 \
-${BTH_PSAP_SW_CFG} ${BTH_OTA_CFG} BTC_ROM_RAM_SIZE=0"
+${BTH_PSAP_SW_CFG} ${BTH_OTA_CFG}"
 
 BTH_CP_SUBSYS_CFG="CP_SUBSYS_TRC_TO_MCU=1 CP_AS_SUBSYS=1 CROSS_CORE_CP_SUBSYS=1"
 
