@@ -405,7 +405,7 @@ extern uint32_t __nsc_text_end__[];
 //   <o.30> Interrupt 30  <0=> Secure state <1=> Non-Secure state
 //   <o.31> Interrupt 31  <0=> Secure state <1=> Non-Secure state
 */
-#define NVIC_INIT_ITNS0_VAL      0xFFFE9FFF /* shanhai S, bcm dma and bcm Interrupt is secure */
+#define NVIC_INIT_ITNS0_VAL      0xFFFE9FFF /* crypto1, bcm dma and bcm Interrupt is secure */
 
 /*
 //   </e>

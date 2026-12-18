@@ -297,7 +297,7 @@ extern "C" {
 #define EMMC0_BASE                              SYS_EMMC0_BASE
 #define SEDMA_BASE                              SYS_SEDMA_BASE
 #define SDMMC0_BASE                             SYS_SDMMC_BASE
-#define SHANHAI_BASE                            SYS_SHANHAI_BASE
+#define CRYPTO_BASE                             SYS_CRYPTO_BASE
 #define GAMU_VMEM_BASE                          SYS_GMMU0_BASE
 #define GAMU_VMEM_NC_BASE                       SYS_GMMU0_NC_BASE
 #define SDIO_DEVICE_BASE                        SYS_SDIO_DEVICE_BASE

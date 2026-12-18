@@ -104,7 +104,7 @@ enum CMU_STORAGE_MOD_T {
     CMU_STORAGE_MOD_SDMMC1,
     CMU_STORAGE_MOD_SDIO_SLV,
     CMU_STORAGE_MOD_SEC_ENG,
-    CMU_STORAGE_MOD_SHANHAI,
+    CMU_STORAGE_MOD_CRYPTO,
     CMU_STORAGE_MOD_CRC,
     CMU_STORAGE_MOD_CHS,
     CMU_STORAGE_MOD_SPI_SLAVE,
@@ -519,20 +519,20 @@ void hal_cmu_checksum_clock_disable(void)
     hal_cmu_storage_domain_disable(CMU_STORAGE_MOD_CRC);
 }
 
-void hal_cmu_shanhai_clock_enable(void)
+void hal_cmu_crypto_clock_enable(void)
 {
-    hal_cmu_storage_domain_enable(CMU_STORAGE_MOD_SHANHAI);
+    hal_cmu_storage_domain_enable(CMU_STORAGE_MOD_CRYPTO);
 
-    hal_cmu_clock_enable(HAL_CMU_MOD_X_SH);
-    hal_cmu_reset_clear(HAL_CMU_MOD_X_SH);
+    hal_cmu_clock_enable(HAL_CMU_MOD_X_CRYPTO);
+    hal_cmu_reset_clear(HAL_CMU_MOD_X_CRYPTO);
 }
 
-void hal_cmu_shanhai_clock_disable(void)
+void hal_cmu_crypto_clock_disable(void)
 {
-    hal_cmu_reset_set(HAL_CMU_MOD_X_SH);
-    hal_cmu_clock_disable(HAL_CMU_MOD_X_SH);
+    hal_cmu_reset_set(HAL_CMU_MOD_X_CRYPTO);
+    hal_cmu_clock_disable(HAL_CMU_MOD_X_CRYPTO);
 
-    hal_cmu_storage_domain_disable(CMU_STORAGE_MOD_SHANHAI);
+    hal_cmu_storage_domain_disable(CMU_STORAGE_MOD_CRYPTO);
 }
 
 uint32_t hal_cmu_aon_24m_force_enable(void)
@@ -2990,7 +2990,7 @@ void BOOT_TEXT_FLASH_LOC hal_cmu_sys_module_init(void)
         SYS_XRST_CORE3 |
 #endif
         SYS_XRST_U55 | SYS_XRST_CODEC | SYS_XRST_PSRAM00 |
-        SYS_XRST_WF_TSF | SYS_XRST_WF_DUMP | SYS_XRST_PS1_MMU | SYS_XRST_SH |
+        SYS_XRST_WF_TSF | SYS_XRST_WF_DUMP | SYS_XRST_PS1_MMU | SYS_XRST_CRYPTO |
         SYS_XRST_PSRAM01 | SYS_XRST_CRC | SYS_XRST_CHS | SYS_XRST_CRCCHS |
         0;
     cmu->QRESET_SET = SYS_QRST_VAD | SYS_QRST_SDMMC1 | SYS_QRST_SPI2 | SYS_QRST_SPI3 | SYS_QRST_PWM0 | SYS_QRST_PWM1 | SYS_QRST_PWM2 |

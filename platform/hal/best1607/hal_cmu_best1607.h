@@ -197,7 +197,7 @@ enum HAL_CMU_MOD_ID_T {
     HAL_CMU_MOD_X_WF_TSF,       // 22
     HAL_CMU_MOD_X_WF_DUMP,      // 23
     HAL_CMU_MOD_X_PS1_MMU,      // 24
-    HAL_CMU_MOD_X_SH,           // 25
+    HAL_CMU_MOD_X_CRYPTO,       // 25
     HAL_CMU_MOD_X_AHB3,         // 26
     HAL_CMU_MOD_X_PSRAM01,      // 27
     HAL_CMU_MOD_X_CRC,          // 28

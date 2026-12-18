@@ -141,7 +141,7 @@ struct AONPMU_T {
 #define AON_PMU_EFUSE_TEST_DATA_OUT_MASK                    (0x3 << 0)
 #define AON_PMU_EFUSE_TEST_DATA_OUT_SHIFT                   (0)
 #define AON_PMU_EFUSE_IOMUX_DIS_BIT                         (1 << 2)
-#define AON_PMU_CPU_ACCESS_SHANHAI_DIS                      (1 << 3)
+#define AON_PMU_CPU_ACCESS_CRYPTO_DIS                       (1 << 3)
 
 // reg_020
 #define AON_PMU_PWR_ON_D1_REG(n)                            (((n) & 0xFF) << 0)
@@ -177,7 +177,7 @@ struct AONPMU_T {
 #define AON_PMU_REG_SQ_TIME(n)                              (((n) & 0xF) << 12)
 #define AON_PMU_REG_SQ_TIME_MASK                            (0xF << 12)
 #define AON_PMU_REG_SQ_TIME_SHIFT                           (12)
-#define AON_PMU_SHANHAI_EFUSE_CACHE_EN                      (1 << 16)
+#define AON_PMU_CRYPTO_EFUSE_CACHE_EN                       (1 << 16)
 
 // reg_030
 #define AON_PMU_MODEL_ID(n)                                 (((n) & 0xFFFFFFFF) << 0)

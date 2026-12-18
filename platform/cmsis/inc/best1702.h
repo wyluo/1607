@@ -72,8 +72,8 @@ typedef enum IRQn
     USB_PIN_IRQn                =  12,      /*!< USB Pin Interrupt                  */
     SEC_ENG_IRQn                =  13,      /*!< Security Engine Interrupt          */
     SEDMA_IRQn                  =  14,      /*!< Security Engine DMA Interrupt      */
-    SHANHAI_NS_IRQn             =  15,      /*!< Shanhai NS Interrupt               */
-    SHANHAI_S_IRQn              =  16,      /*!< Shanhai S Interrupt                */
+    CRYPTO0_IRQn                =  15,      /*!< CRYPTO0 Interrupt                  */
+    CRYPTO1_IRQn                =  16,      /*!< CRYPTO1 Interrupt                  */
     PMU_IRQn                    =  17,      /*!< PMU Interrupt                      */
     PMU1_IRQn                   =  18,      /*!< PMU1 Interrupt                     */
     SDMMC0_IRQn                 =  19,      /*!< SDMMC0 Interrupt                   */

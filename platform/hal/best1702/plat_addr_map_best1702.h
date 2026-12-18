@@ -266,11 +266,11 @@ extern "C" {
 #define SYS_SEDMA_BASE                          0x44160000
 #define SYS_SDMMC_BASE                          0x40170000
 #ifdef ARM_CMSE
-#define SYS_SHANHAI_BASE                        0x44180000
+#define SYS_CRYPTO_BASE                         0x44180000
 #define SYS_FLASH0_CTRL_BASE                    0x44190000
 #define SYS_FLASH1_CTRL_BASE                    0x44198000
 #else
-#define SYS_SHANHAI_BASE                        0x40180000
+#define SYS_CRYPTO_BASE                         0x40180000
 #define SYS_FLASH0_CTRL_BASE                    0x40190000
 #define SYS_FLASH1_CTRL_BASE                    0x40198000
 #endif

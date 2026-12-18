@@ -913,8 +913,6 @@ uint32_t hal_cmu_cpudump_get_wf_last_pc_addr(void);
 
 void hal_cmu_qspi_iomux_sel(uint8_t id);
 
-void hal_cmu_shanhai_otp_enable(void);
-
 uint32_t hal_cmu_aon_24m_force_enable(void);
 
 void hal_cmu_aon_24m_restore(uint32_t val);
@@ -948,6 +946,10 @@ void hal_cmu_vad_saradc_clk_div_bypass_disable(void);
 void hal_cmu_flash2_io_enable(void);
 
 void hal_cmu_flash2_io_disable(void);
+
+void hal_cmu_crypto_clock_enable(void);
+
+void hal_cmu_crypto_clock_disable(void);
 
 #ifdef __cplusplus
 }

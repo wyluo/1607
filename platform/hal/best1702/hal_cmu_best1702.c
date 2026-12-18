@@ -3999,13 +3999,6 @@ void hal_cmu_cpudump_select_core(uint32_t core)
     int_unlock(lock);
 }
 
-#ifdef SEC_ENG_OTP_ENABLE
-void BOOT_TEXT_SRAM_LOC hal_cmu_shanhai_otp_enable(void)
-{
-    cmu->SH_OTP |= CMU_SH_OTP_READY;
-}
-#endif
-
 void BOOT_TEXT_SRAM_LOC hal_cmu_boot_flash_reset_pulse(void)
 {
     cmu->ORESET_SET = SYS_ORST_FLASH;

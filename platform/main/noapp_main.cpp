@@ -478,6 +478,10 @@ static void run_test_cases(void)
     sec_eng_test();
 #endif
 
+#ifdef CRYPTO_TEST
+    crypto_test();
+#endif
+
 #ifdef TDM_TEST
     tdm_test();
 #endif

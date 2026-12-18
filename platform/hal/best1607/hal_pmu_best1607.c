@@ -216,12 +216,14 @@ void hal_pmu_set_device_id(unsigned int id)
 BOOT_TEXT_FLASH_LOC
 void hal_pmu_security_cache_enable(void)
 {
-    aonpmu->EFUSE_AUTO_READ = (aonpmu->EFUSE_AUTO_READ & ~AON_PMU_REG_EFUSE_AUTO_READ) | AON_PMU_SHANHAI_EFUSE_CACHE_EN;
+    aonpmu->EFUSE_AUTO_READ = (aonpmu->EFUSE_AUTO_READ & ~AON_PMU_REG_EFUSE_AUTO_READ) |
+        AON_PMU_CRYPTO_EFUSE_CACHE_EN;
 }
 
 void hal_pmu_security_cache_disable(void)
 {
-    aonpmu->EFUSE_AUTO_READ = (aonpmu->EFUSE_AUTO_READ & ~(AON_PMU_REG_EFUSE_AUTO_READ | AON_PMU_SHANHAI_EFUSE_CACHE_EN));
+    aonpmu->EFUSE_AUTO_READ = (aonpmu->EFUSE_AUTO_READ & ~(AON_PMU_REG_EFUSE_AUTO_READ |
+        AON_PMU_CRYPTO_EFUSE_CACHE_EN));
 }
 
 void hal_pmu_root_key_enable(void)
