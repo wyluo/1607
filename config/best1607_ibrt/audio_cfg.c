@@ -188,6 +188,40 @@ const BassEnhancerConfig audio_bass_enhancer_cfg =
     .gain1 = 7.95,  // gain(db)
 };
 
+#ifdef XZX_CODE
+// AUDIO_DYNAMIC_BOOST (audio_process.c) needs this; values from config/best1607_tws/audio_cfg.c.
+// boost_eq[].type is left 0 = IIR_TYPE_LOW_SHELF, as in the reference.
+const DynamicBoostConfig audio_dynamic_boost_cfg = {
+    .debug = 0,
+    .xover_freq = {200},
+    .order = 4,
+    .CT = -40,
+    .CS = 0.18,
+    .WT = -40,
+    .WS = 0.3,
+    .ET = -60,
+    .ES = 0,
+    .attack_time        = 0.0001f,
+    .release_time       = 0.0001f,
+    .makeup_gain        = -6,
+    .delay              = 128,
+    .tav                = 1.0f,
+    .eq_num = 2,
+    .boost_eq = {
+        {
+            .gain = 8,
+            .freq = 66,
+            .Q = 0.5,
+        },
+        {
+            .gain = -1,
+            .freq = 240,
+            .Q = 1.1,
+        },
+    }
+};
+#endif
+
 const VirtualSurroundConfig audio_virtual_surround_cfg =
 {
     .switch_on = false,

@@ -18,4 +18,24 @@ KBUILD_CPPFLAGS += -DXZX_CODE
 # block of config/common.mk, and common.mk expands FLASH_IMAGE_SIZE after that block.
 XZX_FLASH_IMAGE_SIZE = $(if $(filter 1,$(OTA_ENABLE)),$(if $(filter 1,$(FLASH_REMAP) $(USE_MULTI_FLASH)),,$(if $(NEW_IMAGE_FLASH_OFFSET),$(NEW_IMAGE_FLASH_OFFSET)-$(OTA_CODE_OFFSET))))
 FLASH_IMAGE_SIZE ?= $(XZX_FLASH_IMAGE_SIZE)
+
+# A2DP audio process chain (services/audio_process/audio_process.c). It runs only in the main
+# image (M55 core 0, bt_a2dp_player_more_data -> audio_process_run), so cp_subsys stages are
+# left alone. Chain, after the decoder on M55 core 1:
+#   SW gain (volume, AUDIO_OUTPUT_SW_GAIN_BEFORE_DRC) -> bass enhancer -> stereo-to-mono fold
+#   -> dynamic boost -> SW IIR EQ -> DRC -> mono-to-stereo -> DAC: HW DAC IIR EQ
+#   (+ dynamic boost EQ) -> SPK
+# Set with := (target.mk already has ?= 0); a command-line value still wins.
+ifeq ($(T),best1607_ibrt)
+HW_DAC_IIR_EQ_PROCESS := 1
+SW_IIR_EQ_PROCESS := 1
+AUDIO_DRC := 1
+AUDIO_DYNAMIC_BOOST := 1
+AUDIO_BASS_ENHANCER := 1
+# Limiter off. common.mk forces "export AUDIO_LIMITER := 1" with AUDIO_BASS_ENHANCER (the
+# prebuilt bass_enhancer.o does not call limiter_*); override makes that assignment a no-op.
+ifneq ($(origin AUDIO_LIMITER),command line)
+override AUDIO_LIMITER := 0
+endif
+endif
 endif

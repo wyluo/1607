@@ -25,6 +25,9 @@
 #include "hw_dac_iir_limiter.h"
 #include "dynamic_eq.h"
 #include "stereo_process.h"
+#ifdef XZX_CODE
+#include "dynamic_boost.h"
+#endif
 
 #if !defined(__NuttX__)
 

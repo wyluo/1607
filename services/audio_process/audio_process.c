@@ -219,9 +219,23 @@ extern const DynamicEqConfig audio_dynamic_eq_cfg;
 #endif
 
 #ifdef __AUDIO_DYNAMIC_BOOST__
+#ifdef XZX_CODE
+// The prebuilt dynamic_boost_create() allocates with audio_malloc() (the audio heap), not
+// speech_malloc(): state 2388 bytes + 2 * frame_size * 4 (~10.6 KB for AAC, frame_size 1024).
+// Reserve it in the audio heap; the speech heap would never be used.
+#define AUDIO_DYNAMIC_BOOST_NEEDED_SIZE (1024*18)
+#define SPEECH_DYNAMIC_BOOST_NEEDED_SIZE (0)
+#else
 #define SPEECH_DYNAMIC_BOOST_NEEDED_SIZE (1024*18)
+#endif
 #else
 #define SPEECH_DYNAMIC_BOOST_NEEDED_SIZE (0)
+#endif
+
+#ifdef XZX_CODE
+#ifndef AUDIO_DYNAMIC_BOOST_NEEDED_SIZE
+#define AUDIO_DYNAMIC_BOOST_NEEDED_SIZE (0)
+#endif
 #endif
 
 #ifdef __AUDIO_DYNAMIC_EQ__
@@ -263,7 +277,11 @@ StereoSurroundState * stereo_surround_st = NULL;
 #define AUDIO_ALGO_STEREO_IN_NEEDED_SIZE (0)
 #endif
 
+#ifdef XZX_CODE
+#define AUDIO_MEMORY_SIZE (AUDIO_REVERB_NEEDED_SIZE + AUDIO_BASS_ENHANCER_NEEDED_SIZE + AUDIO_NOISE_ADJ_VOLUME_NEEDED_SIZE + AUDIO_STEREO_SORROUNDING_NEEDED_SIZE + AUDIO_ADJ_EQ_REV_NEEDED_SIZE + AUDIO_DYNAMIC_EQ_NEEDED_SIZE + AUDIO_ALGO_STEREO_IN_NEEDED_SIZE + AUDIO_DYNAMIC_BOOST_NEEDED_SIZE)
+#else
 #define AUDIO_MEMORY_SIZE (AUDIO_REVERB_NEEDED_SIZE + AUDIO_BASS_ENHANCER_NEEDED_SIZE + AUDIO_NOISE_ADJ_VOLUME_NEEDED_SIZE + AUDIO_STEREO_SORROUNDING_NEEDED_SIZE + AUDIO_ADJ_EQ_REV_NEEDED_SIZE + AUDIO_DYNAMIC_EQ_NEEDED_SIZE + AUDIO_ALGO_STEREO_IN_NEEDED_SIZE)
+#endif
 
 #define SPEECH_MEMORY_SIZE (SPEECH_DYNAMIC_BOOST_NEEDED_SIZE)
 
@@ -1367,7 +1385,14 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
         curr_dynamic_boost_status = 0xff;
     }
 
+#ifdef XZX_CODE
+    // The prebuilt lib takes 6 args (adds hw_ch_num, the channel count of the buffer that
+    // dynamic_boost_process() gets, and asserts frame_size == pcm_len / hw_ch_num).
+    // audio_process_run() calls it after folding hw_ch_num to sw_ch_num, so pass sw_ch_num.
+    audio_process.dynamic_boost_st = dynamic_boost_create(sample_rate, frame_size, sample_bits, sw_ch_num, sw_ch_num,
+#else
     audio_process.dynamic_boost_st = dynamic_boost_create(sample_rate, frame_size, sample_bits, sw_ch_num,
+#endif
 #ifdef AUDIO_DYNAMIC_BOOST_UPDATE_CFG
         &audio_process.dynamic_boost_cfg
 #else

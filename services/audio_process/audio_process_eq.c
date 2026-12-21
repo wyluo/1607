@@ -342,7 +342,11 @@ int32_t audio_process_eq_set_index(AUDIO_EQ_TYPE_T type, uint32_t index)
     return index;
 }
 
+#ifdef XZX_CODE
+void audio_process_iir_eq_mix(IIR_CFG_T *iir_cfg_mix, AUDIO_EQ_TYPE_T audio_eq_type)
+#else
 void audio_process_iir_eq_mix(IIR_CFG_T *iir_cfg_mix)
+#endif
 {
 #if defined(AUDIO_ADAPTIVE_IIR_EQ)
     iir_cfg_mix->gain0 += audio_eq_hw_dac_iir_adaptive_eq_cfg.gain0;
@@ -376,6 +380,14 @@ void audio_process_iir_eq_mix(IIR_CFG_T *iir_cfg_mix)
 #endif
 
 #ifdef __AUDIO_DYNAMIC_BOOST__
+#if defined(XZX_CODE) && defined(__SW_IIR_EQ_PROCESS__) && defined(__HW_DAC_IIR_EQ_PROCESS__)
+    // With both SW IIR and HW DAC IIR on, mix the dynamic boost EQ into the HW DAC IIR only.
+    // Mixing it into both applies the boost twice. Its EQ compensation is set against the
+    // HW DAC IIR cfg (dynamic_boost_set_new_eq_compensation()).
+    if (audio_eq_type != AUDIO_EQ_TYPE_HW_DAC_IIR) {
+        return;
+    }
+#endif
     iir_cfg_mix->gain0 += g_audio_dynamcic_boost_eq_running.gain0;
     iir_cfg_mix->gain1 += g_audio_dynamcic_boost_eq_running.gain1;
     ASSERT(iir_cfg_mix->num + g_audio_dynamcic_boost_eq_running.num <= IIR_PARAM_NUM, "[%s] %d exceeds maximum EQ band number!",
@@ -422,7 +434,11 @@ int audio_eq_set_cfg_full(const FIR_CFG_T *fir_cfg,
 #elif defined(AUDIO_ADAPTIVE_EQ) || defined(AUDIO_EQ_MC) || defined(__AUDIO_DYNAMIC_BOOST__)
                     IIR_CFG_T iir_cfg_mix;
                     memcpy(&iir_cfg_mix, iir_cfg, sizeof(IIR_CFG_T));
+#ifdef XZX_CODE
+                    audio_process_iir_eq_mix(&iir_cfg_mix, AUDIO_EQ_TYPE_SW_IIR);
+#else
                     audio_process_iir_eq_mix(&iir_cfg_mix);
+#endif
                     iir_set_cfg(&iir_cfg_mix);
 #else
                     iir_set_cfg(iir_cfg);
@@ -507,7 +523,11 @@ int audio_eq_set_cfg_full(const FIR_CFG_T *fir_cfg,
 #if defined(AUDIO_ADAPTIVE_EQ) || defined(AUDIO_EQ_MC) || defined(__AUDIO_DYNAMIC_BOOST__)
                     IIR_CFG_T iir_cfg_mix;
                     memcpy(&iir_cfg_mix, iir_cfg, sizeof(IIR_CFG_T));
+#ifdef XZX_CODE
+                    audio_process_iir_eq_mix(&iir_cfg_mix, AUDIO_EQ_TYPE_HW_DAC_IIR);
+#else
                     audio_process_iir_eq_mix(&iir_cfg_mix);
+#endif
 #if defined(__IIR_EQ_PROCESS_LR_2CH__)
                     hw_iir_cfg_dac = hw_codec_iir_get_cfg(sample_rate_hw_dac_iir,iir_cfg_mix);
                     memcpy(&(hw_iir_cfg_dac_total.iir_filtes_l),&(hw_iir_cfg_dac->iir_filtes_l),sizeof(HW_CODEC_IIR_FILTERS_T));
@@ -672,13 +692,23 @@ uint32_t bt_audio_set_dynamcic_boost_eq_cfg(IIR_CFG_T *iir_cfg)
     TRACE(0, "[%s]", __func__);
     memcpy(&g_audio_dynamcic_boost_eq_running, iir_cfg, sizeof(IIR_CFG_T));
 #ifdef __SW_IIR_EQ_PROCESS__
+#if defined(XZX_CODE) && defined(__HW_DAC_IIR_EQ_PROCESS__)
+    // The dynamic boost EQ is mixed into the HW DAC IIR only (audio_process_iir_eq_mix()):
+    // the SW IIR cfg does not change, so do not reload it.
+#else
         audio_eq_set_cfg(NULL, audio_eq_sw_iir_cfg_list[audio_process_eq_get_index(AUDIO_EQ_TYPE_SW_IIR)], AUDIO_EQ_TYPE_SW_IIR);
 #endif
+#endif
 #ifdef __HW_DAC_IIR_EQ_PROCESS__
+#if defined(XZX_CODE) && !defined(__IIR_EQ_PROCESS_LR_2CH__)
+    // audio_eq_hw_dac_iir_cfg_list2 only exists with IIR_EQ_PROCESS_LR_2CH
+    audio_eq_set_cfg(NULL, audio_eq_hw_dac_iir_cfg_list[audio_process_eq_get_index(AUDIO_EQ_TYPE_HW_DAC_IIR)], AUDIO_EQ_TYPE_HW_DAC_IIR);
+#else
     audio_eq_set_cfg_full(NULL, NULL,
                     audio_eq_hw_dac_iir_cfg_list[audio_process_eq_get_index(AUDIO_EQ_TYPE_HW_DAC_IIR)],
                     audio_eq_hw_dac_iir_cfg_list2[audio_process_eq_get_index(AUDIO_EQ_TYPE_HW_DAC_IIR)],
                     AUDIO_EQ_TYPE_HW_DAC_IIR);
+#endif
 #endif
 
     return 0;
