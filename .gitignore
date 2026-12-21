@@ -4,3 +4,4 @@ out/
 aos-docs/
 .clangd
 compile_commands.json
+*.md
