@@ -5,3 +5,5 @@ aos-docs/
 .clangd
 compile_commands.json
 *.md
+*.pdf
+*.html
