@@ -490,6 +490,14 @@ then
 main_mcu_decode_customer;
 fi
 
+# XZX_CODE begin: pass the XZX project config to every build stage (included at the top of config/common.mk)
+XZX_CFG_ARG="XZX_CFG=config/best1607_ibrt/xzx_cfg.mk"
+[ -n "${bootloader_build}" ] && bootloader_build="${bootloader_build} ${XZX_CFG_ARG}"
+[ -n "${cp_subsys_build}" ] && cp_subsys_build="${cp_subsys_build} ${XZX_CFG_ARG}"
+[ -n "${cp_subsys1_build}" ] && cp_subsys1_build="${cp_subsys1_build} ${XZX_CFG_ARG}"
+[ -n "${bth_build_cmd}" ] && bth_build_cmd="${bth_build_cmd} ${XZX_CFG_ARG}"
+# XZX_CODE end
+
 ##################################### prebuilt libs pre-check (common) #####################################
 source "$(dirname "$0")/lib_check.sh"
 bes_lib_check "bootloader" "${bootloader_build}"

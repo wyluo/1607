@@ -1,6 +1,13 @@
 
 add_if_exists = $(foreach d,$(1),$(if $(wildcard $(srctree)/$(d)),$(d) ,))
 
+# XZX_CODE begin: XZX project config, passed in by the build command (XZX_CFG=<path of xzx_cfg.mk>,
+# see tools/cust/build_1607_cmd_16.sh); read after config/<T>/target.mk, before the rest of this file
+ifneq ($(XZX_CFG),)
+include $(srctree)/$(XZX_CFG)
+endif
+# XZX_CODE end
+
 # -------------------------------------------
 # CHIP selection
 # -------------------------------------------
