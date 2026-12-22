@@ -64,7 +64,14 @@
 #define HAL_CMD_TX_BUF_SIZE     (100)
 #endif
 
+#ifdef XZX_CODE
+// audio_process_init() registers 11 commands in the cmd_16 build (sw_iir_eq, dac_iir_eq, drc,
+// wdrc, dyeq, limiter, virtualbass, anc_switch, cmd, get_info, ping). With 10 the last one
+// ("ping") was dropped and the PC tool got -2 (0xFFFFFFFE) for it.
+#define HAL_CMD_LIST_NUM    20
+#else
 #define HAL_CMD_LIST_NUM    10
+#endif
 
 #define HAL_CMD_ROUTER_MAX 2
 
@@ -505,6 +512,9 @@ static int hal_cmd_list_add(const char *name, hal_cmd_callback_t callback)
     }
     else
     {
+#ifdef XZX_CODE
+        TRACE(2, "[%s] WARNING: list full (%d), %s is not registered", __func__, HAL_CMD_LIST_NUM, name);
+#endif
         return -1;
     }
 
