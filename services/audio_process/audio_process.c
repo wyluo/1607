@@ -1374,7 +1374,16 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
         &audio_dynamic_eq_cfg
 #endif
     );
+#ifdef XZX_CODE
+#ifdef AUDIO_DYNAMIC_EQ_UPDATE_CFG
+    // EQ tuning: keep the tuned on/off ("dyeq" switch_on) across A2DP stop/start, like the cfg
+    audio_dynamic_eq_switch(audio_process.dynamic_eq_cfg.switch_on);
+#else
     audio_dynamic_eq_switch(audio_dynamic_eq_cfg.switch_on);
+#endif
+#else
+    audio_dynamic_eq_switch(audio_dynamic_eq_cfg.switch_on);
+#endif
 #ifdef AUDIO_DYNAMIC_EQ_UPDATE_CFG
     audio_process.dynamic_eq_update = false;
 #endif

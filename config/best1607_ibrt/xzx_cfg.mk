@@ -23,8 +23,8 @@ FLASH_IMAGE_SIZE ?= $(XZX_FLASH_IMAGE_SIZE)
 # image (M55 core 0, bt_a2dp_player_more_data -> audio_process_run), so cp_subsys stages are
 # left alone. Chain, after the decoder on M55 core 1:
 #   SW gain (volume, AUDIO_OUTPUT_SW_GAIN_BEFORE_DRC) -> bass enhancer -> stereo-to-mono fold
-#   -> dynamic boost -> SW IIR EQ -> DRC -> mono-to-stereo -> DAC: HW DAC IIR EQ
-#   (+ dynamic boost EQ) -> SPK
+#   -> dynamic boost -> dynamic EQ -> SW IIR EQ -> DRC -> limiter -> mono-to-stereo
+#   -> DAC: HW DAC IIR EQ (+ dynamic boost EQ) -> SPK
 # Set with := (target.mk already has ?= 0); a command-line value still wins.
 ifeq ($(T),best1607_ibrt)
 HW_DAC_IIR_EQ_PROCESS := 1
@@ -32,11 +32,10 @@ SW_IIR_EQ_PROCESS := 1
 AUDIO_DRC := 1
 AUDIO_DYNAMIC_BOOST := 1
 AUDIO_BASS_ENHANCER := 1
-# Limiter off. common.mk forces "export AUDIO_LIMITER := 1" with AUDIO_BASS_ENHANCER (the
-# prebuilt bass_enhancer.o does not call limiter_*); override makes that assignment a no-op.
-ifneq ($(origin AUDIO_LIMITER),command line)
-override AUDIO_LIMITER := 0
-endif
+AUDIO_DYNAMIC_EQ := 1
+# Limiter on: last SW stage, catches peaks after the bass enhancer / boosts / DRC.
+# common.mk also forces it with AUDIO_BASS_ENHANCER; set here so it stays on without it.
+AUDIO_LIMITER := 1
 
 # UART EQ tuning (platform/hal/hal_cmd.c, apps/cmd/app_cmd.cpp). The two variables count
 # differently: DEBUG_PORT 1 = UART0, 2 = UART1; PC_CMD_UART_ID 0 = UART0, 1 = UART1.
