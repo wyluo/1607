@@ -37,5 +37,17 @@ AUDIO_BASS_ENHANCER := 1
 ifneq ($(origin AUDIO_LIMITER),command line)
 override AUDIO_LIMITER := 0
 endif
+
+# UART EQ tuning (platform/hal/hal_cmd.c, apps/cmd/app_cmd.cpp). The two variables count
+# differently: DEBUG_PORT 1 = UART0, 2 = UART1; PC_CMD_UART_ID 0 = UART0, 1 = UART1.
+# They must not select the same UART.
+#   log:    UART1, RX P1_6 / TX P1_7
+#   tuning: UART0, RX P2_2 / TX P2_3, 115200 8N1
+# For mass production build with XZX_EQ_TUNING=0: log goes back to UART0, tuning is not built in.
+XZX_EQ_TUNING ?= 1
+ifeq ($(XZX_EQ_TUNING),1)
+DEBUG_PORT := 2
+export PC_CMD_UART_ID := 0
+endif
 endif
 endif

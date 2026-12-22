@@ -113,6 +113,18 @@ extern const hw_dac_limiter_cfg_t * const POSSIBLY_UNUSED hw_dac_iir_limiter_cfg
 extern IIR_CFG_T g_audio_dynamcic_boost_eq_running;
 #endif
 
+#if defined(XZX_CODE) && defined(AUDIO_EQ_HW_DAC_IIR_UPDATE_CFG) && defined(__AUDIO_DYNAMIC_BOOST__) \
+    && !defined(USB_EQ_TUNING) && !defined(__IIR_EQ_PROCESS_LR_2CH__) && !defined(TEST_AUDIO_CUSTOM_EQ)
+// HW DAC IIR tuning together with dynamic boost: the tuned cfg is handed over to the audio
+// thread, which owns audio_eq.hw_dac_iir_cfg and always mixes the dynamic boost EQ into it.
+#define XZX_HW_DAC_IIR_TUNING
+extern int audio_dynamic_boost_set_new_eq_compensation(const IIR_CFG_T *customer_iir_cfg);
+#include "cmsis.h"
+#include "dynamic_boost.h"
+// Leave room for the dynamic boost EQ, see the ASSERT in audio_process_iir_eq_mix()
+#define XZX_HW_DAC_IIR_TUNING_BAND_MAX  (IIR_PARAM_NUM - MAX_BOOST_EQ_NUM)
+#endif
+
 #if defined(__HW_IIR_EQ_PROCESS__)
 extern const IIR_CFG_T * const audio_eq_hw_iir_cfg_list[];
 #endif
@@ -685,6 +697,32 @@ uint32_t audio_process_set_adaptive_fir_eq(FIR_CFG_T *fir_cfg)
 }
 #endif
 
+#ifdef XZX_HW_DAC_IIR_TUNING
+static IIR_CFG_T hw_dac_iir_cfg_pending;
+static volatile bool hw_dac_iir_cfg_pending_flag = false;
+
+// Audio thread: take over the cfg received by audio_eq_hw_dac_iir_callback()
+static bool audio_eq_hw_dac_iir_load_pending(void)
+{
+    uint32_t lock;
+    bool loaded = false;
+
+    if (!hw_dac_iir_cfg_pending_flag) {
+        return false;
+    }
+
+    lock = int_lock();
+    if (hw_dac_iir_cfg_pending_flag) {
+        memcpy(&audio_eq.hw_dac_iir_cfg, &hw_dac_iir_cfg_pending, sizeof(IIR_CFG_T));
+        hw_dac_iir_cfg_pending_flag = false;
+        loaded = true;
+    }
+    int_unlock(lock);
+
+    return loaded;
+}
+#endif
+
 #ifdef AUDIO_DYNAMIC_BOOST
 IIR_CFG_T g_audio_dynamcic_boost_eq_running;
 uint32_t bt_audio_set_dynamcic_boost_eq_cfg(IIR_CFG_T *iir_cfg)
@@ -700,7 +738,10 @@ uint32_t bt_audio_set_dynamcic_boost_eq_cfg(IIR_CFG_T *iir_cfg)
 #endif
 #endif
 #ifdef __HW_DAC_IIR_EQ_PROCESS__
-#if defined(XZX_CODE) && !defined(__IIR_EQ_PROCESS_LR_2CH__)
+#if defined(XZX_HW_DAC_IIR_TUNING)
+    // Mix into the tuned cfg; the built-in one would overwrite the tuning
+    audio_eq_set_cfg(NULL, &audio_eq.hw_dac_iir_cfg, AUDIO_EQ_TYPE_HW_DAC_IIR);
+#elif defined(XZX_CODE) && !defined(__IIR_EQ_PROCESS_LR_2CH__)
     // audio_eq_hw_dac_iir_cfg_list2 only exists with IIR_EQ_PROCESS_LR_2CH
     audio_eq_set_cfg(NULL, audio_eq_hw_dac_iir_cfg_list[audio_process_eq_get_index(AUDIO_EQ_TYPE_HW_DAC_IIR)], AUDIO_EQ_TYPE_HW_DAC_IIR);
 #else
@@ -860,6 +901,9 @@ int audio_process_eq_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sampl
 #endif
 
     hw_codec_iir_open(sample_rate_hw_dac_iir, HW_CODEC_IIR_DAC, CODEC_OUTPUT_DEV);
+#ifdef XZX_HW_DAC_IIR_TUNING
+    audio_eq_hw_dac_iir_load_pending();
+#endif
 #ifdef AUDIO_EQ_HW_DAC_IIR_UPDATE_CFG
 #if defined(__IIR_EQ_PROCESS_LR_2CH__)
     audio_eq_set_cfg_full(NULL, NULL, &audio_eq.hw_dac_iir_cfg, &audio_eq.hw_dac_iir_cfg2, AUDIO_EQ_TYPE_HW_DAC_IIR);
@@ -972,6 +1016,13 @@ SRAM_TEXT_LOC
 int audio_process_eq_run(uint8_t *buf, uint32_t len)
 {
     int POSSIBLY_UNUSED pcm_len = 0;
+
+#ifdef XZX_HW_DAC_IIR_TUNING
+    if (audio_eq_hw_dac_iir_load_pending()) {
+        audio_dynamic_boost_set_new_eq_compensation(&audio_eq.hw_dac_iir_cfg);
+        audio_eq_set_cfg(NULL, &audio_eq.hw_dac_iir_cfg, AUDIO_EQ_TYPE_HW_DAC_IIR);
+    }
+#endif
 
     if(audio_eq.sample_bits == AUD_BITS_16)
     {
@@ -1166,6 +1217,60 @@ int audio_eq_iir_channel_select_callback(uint8_t *buf, uint32_t len)
 #endif
 
 #if defined(AUDIO_EQ_HW_DAC_IIR_UPDATE_CFG) && !defined(USB_EQ_TUNING)
+#ifdef XZX_HW_DAC_IIR_TUNING
+int audio_eq_hw_dac_iir_callback(uint8_t *buf, uint32_t  len)
+{
+    IIR_CFG_T cfg;
+    uint32_t lock;
+
+    TRACE(3,"[%s] len = %d, sizeof(struct) = %d", __func__, len, sizeof(IIR_CFG_T));
+
+    if (len != sizeof(IIR_CFG_T))
+    {
+        return 1;
+    }
+
+    memcpy(&cfg, buf, sizeof(IIR_CFG_T));
+    if (cfg.num < 0 || cfg.num > IIR_PARAM_NUM)
+    {
+        TRACE(0, "[%s] WARNING: invalid band num %d", __func__, cfg.num);
+        return 2;
+    }
+
+    if (cfg.num > XZX_HW_DAC_IIR_TUNING_BAND_MAX)
+    {
+        // Drop the bands that do nothing (0 dB peak/shelf) to make room for the dynamic boost EQ
+        int num = 0;
+        for (int i = 0; i < cfg.num; i++) {
+            if (cfg.param[i].gain == 0.0f && (cfg.param[i].type == IIR_TYPE_PEAK ||
+                cfg.param[i].type == IIR_TYPE_LOW_SHELF || cfg.param[i].type == IIR_TYPE_HIGH_SHELF)) {
+                continue;
+            }
+            cfg.param[num++] = cfg.param[i];
+        }
+        cfg.num = num;
+        if (cfg.num > XZX_HW_DAC_IIR_TUNING_BAND_MAX)
+        {
+            TRACE(0, "[%s] WARNING: %d active bands > %d", __func__, cfg.num, XZX_HW_DAC_IIR_TUNING_BAND_MAX);
+            return 2;
+        }
+    }
+
+    TRACE(0, "num: %d, gain0: %d, gain1: %d (x10)", cfg.num, (int32_t)(cfg.gain0*10), (int32_t)(cfg.gain1*10));
+    for (int i = 0; i < cfg.num; i++) {
+        TRACE(0, "[%d] type: %d, gain: %d, fc: %d, q: %d (x10)", i, (int32_t)cfg.param[i].type,
+            (int32_t)(cfg.param[i].gain*10), (int32_t)(cfg.param[i].fc*10), (int32_t)(cfg.param[i].Q*10));
+    }
+
+    // Applied by the audio thread: on the next frame, or when playback starts
+    lock = int_lock();
+    memcpy(&hw_dac_iir_cfg_pending, &cfg, sizeof(IIR_CFG_T));
+    hw_dac_iir_cfg_pending_flag = true;
+    int_unlock(lock);
+
+    return 0;
+}
+#else
 int audio_eq_hw_dac_iir_callback(uint8_t *buf, uint32_t  len)
 {
     TRACE(3,"[%s] len = %d, sizeof(struct) = %d", __func__, len, sizeof(IIR_CFG_T));
@@ -1288,6 +1393,7 @@ int audio_eq_hw_dac_iir_callback(uint8_t *buf, uint32_t  len)
 
     return 0;
 }
+#endif  // XZX_HW_DAC_IIR_TUNING
 #endif
 
 #ifdef HW_DAC_IIR_LIMITER_UPDATE_CFG
