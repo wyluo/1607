@@ -1740,8 +1740,16 @@ void app_ibrt_init(void)
 #elif defined(POWER_ON_ENTER_FREEMAN_PAIRING_ENABLED)
             bta_tws_enable_freeman_mode(true);
 #elif defined(POWER_ON_ENTER_BOTH_SCAN_MODE)
+#ifdef XZX_CODE
+            // The enhanced TWS UI (preview_ui) owns scan enable and recomputes it from the box state,
+            // so a direct access mode write is overwritten (box defaults to IN_BOX_CLOSED -> scan off).
+            // Report box open, then enter pairing mode (discoverable + connectable for the phone).
+            bta_tws_box_event_entry(BTA_TWS_OPEN);
+            bta_tws_enable_pairing_mode(true);
+#else
             // enter both scan mode
             bes_bt_me_write_access_mode(BTIF_BAM_GENERAL_ACCESSIBLE,0);
+#endif
 #endif
 #endif
 

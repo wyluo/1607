@@ -496,6 +496,8 @@ XZX_CFG_ARG="XZX_CFG=config/best1607_ibrt/xzx_cfg.mk"
 [ -n "${cp_subsys_build}" ] && cp_subsys_build="${cp_subsys_build} ${XZX_CFG_ARG}"
 [ -n "${cp_subsys1_build}" ] && cp_subsys1_build="${cp_subsys1_build} ${XZX_CFG_ARG}"
 [ -n "${bth_build_cmd}" ] && bth_build_cmd="${bth_build_cmd} ${XZX_CFG_ARG}"
+# Main image only: power on enters both scan mode (discoverable + connectable), apps/main/apps.cpp
+[ -n "${bth_build_cmd}" ] && bth_build_cmd="${bth_build_cmd} POWER_ON_ENTER_BOTH_SCAN_MODE=1"
 # XZX_CODE end
 
 ##################################### prebuilt libs pre-check (common) #####################################
