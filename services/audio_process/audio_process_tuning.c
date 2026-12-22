@@ -31,11 +31,52 @@ char *get_version(char *buf, size_t buf_size) {
     return buf;
 }
 
+#ifdef XZX_CODE
+static void get_flow_add(char *buf, size_t buf_size, const char *name)
+{
+    size_t len = strlen(buf);
+    snprintf(buf + len, buf_size - len, "%s%s", len ? "," : "", name);
+}
+#endif
+
 char *get_flow(char *buf, size_t buf_size) {
+#ifdef XZX_CODE
+    // Report only the modules this build has. The PC tool lights up (and sends commands for)
+    // every module listed here; a command the firmware lacks comes back as -2 (0xFFFFFFFE).
+    buf[0] = '\0';
+#ifdef VIRTUAL_SURROUND_UPDATE_CFG
+    get_flow_add(buf, buf_size, "spatial_audio");
+#endif
+#ifdef AUDIO_BASS_ENHANCER_UPDATE_CFG
+    get_flow_add(buf, buf_size, "virtual_bass");
+#endif
+#ifdef AUDIO_DYNAMIC_EQ_UPDATE_CFG
+    get_flow_add(buf, buf_size, "dynamic_eq");
+#endif
+#ifdef __SW_IIR_EQ_PROCESS__
+    get_flow_add(buf, buf_size, "sw_eq");
+#endif
+#ifdef AUDIO_DRC_UPDATE_CFG
+    get_flow_add(buf, buf_size, "sw_drc");
+#endif
+#ifdef AUDIO_LIMITER_UPDATE_CFG
+    get_flow_add(buf, buf_size, "sw_limiter");
+#endif
+#ifdef __HW_DAC_IIR_EQ_PROCESS__
+    get_flow_add(buf, buf_size, "hw_dac_eq");
+#endif
+#ifdef __HW_DAC_IIR_LIMITER__
+    get_flow_add(buf, buf_size, "hw_eq_limiter");
+#endif
+#ifdef HW_DAC_DRC_UPDATE_CFG
+    get_flow_add(buf, buf_size, "hw_drc");
+#endif
+#else
     // enable this in your project!
     snprintf(buf, buf_size, "spatial_audio,virtual_bass,dynamic_eq,sw_eq,sw_drc,sw_limiter,hw_dac_eq,hw_eq_limiter,hw_drc");
     // just light all audio feature!
     // snprintf(buf, buf_size, "res : 1");
+#endif
     return buf;
 }
 
