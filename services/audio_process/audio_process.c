@@ -1408,6 +1408,12 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
 #ifdef __HW_DAC_IIR_EQ_PROCESS__
     // use hw_dac_iir_eq need to set new eq_compensation for dynamic_boost algo
     IIR_CFG_T *customer_iir_cfg = audio_eq_hw_dac_iir_cfg_list[audio_process_eq_get_index(AUDIO_EQ_TYPE_HW_DAC_IIR)];
+#ifdef XZX_CODE
+    // EQ tuning: the running HW DAC IIR cfg is the tuned one, not the built-in one
+    if (audio_eq_get_hw_dac_iir_cfg() != NULL) {
+        customer_iir_cfg = audio_eq_get_hw_dac_iir_cfg();
+    }
+#endif
     dynamic_boost_set_new_eq_compensation(audio_process.dynamic_boost_st, customer_iir_cfg);
 #endif
 

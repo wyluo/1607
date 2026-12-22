@@ -55,7 +55,14 @@
 // #define HAL_CMD_TYPE            0xA0
 
 #define HAL_CMD_RX_BUF_SIZE     (HAL_CMD_PREFIX_SIZE + HAL_CMD_NAME_SIZE + HAL_CMD_CRC_SIZE + HAL_CMD_LEN_SIZE + HAL_CMD_DATA_MAX_SIZE)
+#ifdef XZX_CODE
+// The "get_info" reply is up to 512 bytes (MAX_OUTPUT_LEN in audio_process_tuning.c).
+#define HAL_CMD_RES_PAYLOAD_MAX (512)
+// prefix + crc + name + payload len + payload
+#define HAL_CMD_TX_BUF_SIZE     (HAL_CMD_PREFIX_SIZE + HAL_CMD_CRC_SIZE + HAL_CMD_NAME_SIZE + HAL_CMD_LEN_SIZE + HAL_CMD_RES_PAYLOAD_MAX)
+#else
 #define HAL_CMD_TX_BUF_SIZE     (100)
+#endif
 
 #define HAL_CMD_LIST_NUM    10
 
@@ -63,7 +70,11 @@
 
 typedef struct {
     uint32_t len;
+#ifdef XZX_CODE
+    uint8_t  data[HAL_CMD_RES_PAYLOAD_MAX];
+#else
     uint8_t  data[HAL_CMD_TX_BUF_SIZE - 13];
+#endif
 }hal_cmd_res_payload_t;
 
 typedef struct{
@@ -369,6 +380,14 @@ static int hal_cmd_rx_process(void)
 
 void hal_cmd_set_res_playload(const uint8_t* data, int len)
 {
+#ifdef XZX_CODE
+    if (data == NULL || len < 0) {
+        len = 0;
+    } else if (len > (int)sizeof(hal_cmd.res_payload.data)) {
+        TRACE(0, "[%s] WARNING: len %d is cut to %d", __func__, len, (int)sizeof(hal_cmd.res_payload.data));
+        len = sizeof(hal_cmd.res_payload.data);
+    }
+#endif
     hal_cmd.res_payload.len = len;
     memcpy(hal_cmd.res_payload.data, data, len);
 }
