@@ -30,6 +30,9 @@
 #include "a2dp_decoder_internal.h"
 #include "app_audio.h"
 #include "app_a2dp.h"
+#ifdef XZX_CODE
+#include "hal_timer.h"
+#endif
 
 #ifdef A2DP_LHDC_ON
 #include "lhdcBesCCUtil.h"
@@ -78,6 +81,11 @@ extern bool is_doing_pre_fill;
 #define A2DP_WAITING_PCM_MS_PER_ROUND               (2)
 #define CC_DECODER_TEMP_BUFFER_SIZE                 (8 * 1024)
 #define A2DP_DECODER_CC_TIMEROUT_MS                 (2000)
+#ifdef XZX_CODE
+// Longer than APP_BT_STREAM_TRIGGER_TIMEROUT (3500 ms), so that the trigger
+// checker gets the first chance to recover a failed retrigger.
+#define A2DP_PCM_OVERFLOW_RETRIGGER_GUARD_MS        (4000)
+#endif
 /************************private type defination****************************/
 typedef struct
 {
@@ -512,6 +520,28 @@ static void a2dp_decoder_bth_deinit_wait_rsp_timeout_handler(uint8_t*, uint16_t)
     ASSERT(false, "wait for a2dp deinit rsp from off bth core time out!");
 }
 
+#ifdef XZX_CODE
+// Every frame lost in an overflow burst used to request a retrigger (STOP + START),
+// which filled the app_audio mailbox and ended in the "osMailAlloc error" assert.
+// Skip the request while a retrigger is on process. The time limit keeps a stale
+// on process flag from blocking the recovery forever.
+static void a2dp_decoder_bth_pcm_overflow_retrigger(void)
+{
+    static uint32_t last_req_ticks = 0;
+    uint32_t curr_ticks = hal_sys_timer_get();
+
+    if (a2dp_audio_retrigger_is_on_process() &&
+        (HWTICKS_TO_MS(curr_ticks - last_req_ticks) < A2DP_PCM_OVERFLOW_RETRIGGER_GUARD_MS))
+    {
+        TRACE(0, "pcm overflow: retrigger on process, skip");
+        return;
+    }
+
+    last_req_ticks = curr_ticks;
+    app_ibrt_if_force_audio_retrigger(RETRIGGER_BY_LOCAL_PCM_BUF_OVERFLOW);
+}
+#endif
+
 static void a2dp_decoder_bth_fed_pcm_data_received_handler(uint8_t* param, uint16_t len)
 {
     uint16_t unitOfInfo = sizeof(a2dp_decoder_cc_media_data_t);
@@ -535,7 +565,11 @@ static void a2dp_decoder_bth_fed_pcm_data_received_handler(uint8_t* param, uint1
             CC_DECODE_LOG_E("local a2dp pcm cache overflow: %u",
                 LengthOfCQueue(&a2dp_decoder_cc_bth_env.cachedPcmDataQ)/
                 sizeof(a2dp_decoder_cc_media_data_t));
+#ifdef XZX_CODE
+            a2dp_decoder_bth_pcm_overflow_retrigger();
+#else
             app_ibrt_if_force_audio_retrigger(RETRIGGER_BY_LOCAL_PCM_BUF_OVERFLOW);
+#endif
         }
         param += unitOfInfo;
     }
