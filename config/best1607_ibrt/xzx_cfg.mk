@@ -43,7 +43,7 @@ AUDIO_LIMITER := 1
 #   log:    UART1, RX P1_6 / TX P1_7
 #   tuning: UART0, RX P2_2 / TX P2_3, 115200 8N1
 # For mass production build with XZX_EQ_TUNING=0: log goes back to UART0, tuning is not built in.
-XZX_EQ_TUNING ?= 1
+XZX_EQ_TUNING ?= 0
 ifeq ($(XZX_EQ_TUNING),1)
 DEBUG_PORT := 2
 export PC_CMD_UART_ID := 0
