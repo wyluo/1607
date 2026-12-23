@@ -635,6 +635,12 @@ void audio_virtual_bass_switch(bool onoff)
 void audio_virtual_bass_set_freq(bool onoff)
 {
     TRACE(0,"%s onoff = %d",__func__,onoff);
+#if defined(XZX_CODE) && (defined(__AUDIO_DRC__) || defined(__AUDIO_LIMITER__))
+    // This replaces the A2DP normal freq set by the player. 104M/52M is not enough
+    // for the whole process chain, so keep the 208M that DRC/limiter need.
+    stereo_surround_freq_controller(APP_SYSFREQ_208M);
+    return;
+#endif
      if(onoff == 1){
 #if defined(__VIRTUAL_SURROUND__)
         if (audio_process.sample_rate > AUD_SAMPRATE_48000) {
