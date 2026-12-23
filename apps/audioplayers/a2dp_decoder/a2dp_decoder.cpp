@@ -4348,7 +4348,12 @@ void app_audio_set_a2dp_freq(uint32_t freq)
 {
     enum APP_SYSFREQ_FREQ_T configuredFreq = (enum APP_SYSFREQ_FREQ_T)freq;
 
+#ifdef XZX_CODE
+    // 104M is a minimum here, do not lower a higher request (DRC/limiter need 208M)
+    if ((isInPostChoppingPeriod) && (APP_SYSFREQ_32K != freq) && (freq < APP_SYSFREQ_104M))
+#else
     if ((isInPostChoppingPeriod) && (APP_SYSFREQ_32K != freq))
+#endif
     {
         configuredFreq = APP_SYSFREQ_104M;
     }

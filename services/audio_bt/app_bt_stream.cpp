@@ -2158,6 +2158,12 @@ static enum APP_SYSFREQ_FREQ_T sbc_player_reselect_freq(
                 enum APP_SYSFREQ_FREQ_T old_freq, uint8_t codec_type, enum AUD_SAMPRATE_T sample_rate)
 {
 #ifdef A2DP_DECODER_CROSS_CORE
+#if defined(XZX_CODE) && (defined(__AUDIO_DRC__) || defined(__AUDIO_LIMITER__))
+    // The audio process chain still runs on this core with the cross-core decoder.
+    // The returns below skip the DRC/limiter 208M request further down, which
+    // overloads the CPU and ends in the app_audio "osMailAlloc error" assert.
+    return APP_SYSFREQ_208M;
+#endif
 #if defined(BT_SVC_MODULE_IBRT_ENABLED)
 #if defined(IBRT_UI)
     if ((app_ibrt_conn_support_max_mobile_dev() == 2) &&
