@@ -31,6 +31,12 @@ XZX_FACTORY_DATA_SECTION_SIZE ?= 0x1000
 XZX_FLASH_IMAGE_SIZE = $(if $(filter 1,$(OTA_ENABLE)),$(if $(filter 1,$(FLASH_REMAP) $(USE_MULTI_FLASH)),,$(if $(NEW_IMAGE_FLASH_OFFSET),$(NEW_IMAGE_FLASH_OFFSET)-$(OTA_CODE_OFFSET))))
 FLASH_IMAGE_SIZE ?= $(XZX_FLASH_IMAGE_SIZE)
 
+# ota_copy bootloader log: same baud rate as the main image (BES: 1152000). The single wire download
+# UART has its own DOWNLOAD_UART_BAUD_RATE.
+ifeq ($(T),prod_test/ota_copy)
+export TRACE_BAUD_RATE := 3000000
+endif
+
 # A2DP audio process chain (services/audio_process/audio_process.c). It runs only in the main
 # image (M55 core 0, bt_a2dp_player_more_data -> audio_process_run), so cp_subsys stages are
 # left alone. Chain, after the decoder on M55 core 1:
@@ -63,6 +69,12 @@ AUDIO_DYNAMIC_EQ := 1
 # Limiter on: last SW stage, catches peaks after the bass enhancer / boosts / DRC.
 # common.mk also forces it with AUDIO_BASS_ENHANCER; set here so it stays on without it.
 AUDIO_LIMITER := 1
+
+# Log UART (UART0, or UART1 with XZX_EQ_TUNING=1). BES: 32*1024 / 1152000.
+# TRACE_BUF_SIZE must stay below 64K (uint16_t wptr / rptr in hal_trace.c). 3M is the highest rate
+# with the default UART clock divider (24M crystal x 2 / 16).
+export TRACE_BUF_SIZE := 50*1024
+export TRACE_BAUD_RATE := 3000000
 
 # UART EQ tuning (platform/hal/hal_cmd.c, apps/cmd/app_cmd.cpp). The two variables count
 # differently: DEBUG_PORT 1 = UART0, 2 = UART1; PC_CMD_UART_ID 0 = UART0, 1 = UART1.
