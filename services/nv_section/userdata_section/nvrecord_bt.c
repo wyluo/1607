@@ -426,7 +426,11 @@ static void nv_record_pairing_info_reset(nvrec_btdevicerecord* pPairingInfo, boo
     if (resetVol)
     {
         pPairingInfo->device_vol.a2dp_vol = default_dac_volume;
+#if defined(XZX_CODE) && defined(XZX_HFP_VOLUME_DEFAULT)
+        pPairingInfo->device_vol.hfp_vol = XZX_HFP_VOLUME_DEFAULT;
+#else
         pPairingInfo->device_vol.hfp_vol = default_dac_volume;
+#endif
         pPairingInfo->device_plf.hfp_act = false;
         pPairingInfo->device_plf.a2dp_abs_vol = bes_bt_a2dp_local_vol_to_bt_vol(default_dac_volume);
         pPairingInfo->device_plf.a2dp_act = false;

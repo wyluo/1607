@@ -478,7 +478,11 @@ static void fill_am_attributes(bt_am_attributes_t *attributes)
 #endif
 
 #ifdef BT_HFP_SUPPORT
+#if defined(XZX_CODE) && defined(XZX_HFP_VOLUME_DEFAULT)
+    attributes->hfp_default_volume = bta_unsigned_range_value_map(XZX_HFP_VOLUME_DEFAULT, min_vol, max_vol, 0, MAX_HFP_VOL);
+#else
     attributes->hfp_default_volume = bta_unsigned_range_value_map(default_vol, min_vol, max_vol, 0, MAX_HFP_VOL);
+#endif
 #endif
 
     attributes->a2dp_force_use_the_codec = BT_A2DP_CODEC_TYPE_INVALID;

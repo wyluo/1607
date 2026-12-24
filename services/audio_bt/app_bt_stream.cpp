@@ -4854,8 +4854,13 @@ void app_bt_stream_a2dpvolume_reset(void)
 
 void app_bt_stream_hfpvolume_reset(void)
 {
+#if defined(XZX_CODE) && defined(XZX_HFP_VOLUME_DEFAULT)
+    btdevice_volume_p->hfp_vol = XZX_HFP_VOLUME_DEFAULT;
+    current_btdevice_volume.hfp_vol = XZX_HFP_VOLUME_DEFAULT;
+#else
     btdevice_volume_p->hfp_vol = hal_codec_get_default_dac_volume_index();
     current_btdevice_volume.hfp_vol = hal_codec_get_default_dac_volume_index();
+#endif
 }
 
 void app_bt_stream_volume_ptr_update(uint8_t *bdAddr)
@@ -5485,7 +5490,11 @@ APP_RESAMPLE_BUF_ALLOC_CALLBACK app_resample_set_buf_alloc_callback(APP_RESAMPLE
 int app_bt_stream_init(void)
 {
     default_stream_volume.a2dp_vol = hal_codec_get_default_dac_volume_index();
+#if defined(XZX_CODE) && defined(XZX_HFP_VOLUME_DEFAULT)
+    default_stream_volume.hfp_vol = XZX_HFP_VOLUME_DEFAULT;
+#else
     default_stream_volume.hfp_vol = hal_codec_get_default_dac_volume_index();
+#endif
     stream_local_volume = hal_codec_get_default_dac_volume_index();
 #ifdef AUDIO_LINEIN
     stream_linein_volume = hal_codec_get_default_dac_volume_index();

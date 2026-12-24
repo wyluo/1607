@@ -37,6 +37,14 @@ AUDIO_DYNAMIC_EQ := 1
 # common.mk also forces it with AUDIO_BASS_ENHANCER; set here so it stays on without it.
 AUDIO_LIMITER := 1
 
+# Default A2DP volume: max (level 16 = 0 dB in codec_dac_vol[], applied by the SW gain).
+# target.mk already asks for 16 but does not export it, so platform/hal/Makefile (sub-make) fell
+# back to its own default of 10 (-18 dB). Used for newly paired phones only: a paired phone keeps
+# the volume in its NV record, and the phone can still change it with AVRCP absolute volume.
+export AUDIO_OUTPUT_VOLUME_DEFAULT := 16
+# HFP shares that default in BES code. Keep calls at the level used so far.
+KBUILD_CPPFLAGS += -DXZX_HFP_VOLUME_DEFAULT=10
+
 # UART EQ tuning (platform/hal/hal_cmd.c, apps/cmd/app_cmd.cpp). The two variables count
 # differently: DEBUG_PORT 1 = UART0, 2 = UART1; PC_CMD_UART_ID 0 = UART0, 1 = UART1.
 # They must not select the same UART.
