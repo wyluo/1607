@@ -34,7 +34,6 @@
 
 #define ACTION_DELAY_MS         300
 
-extern "C" const char sys_build_info[];
 extern "C" void system_get_info(uint8_t *fw_rev_0, uint8_t *fw_rev_1, uint8_t *fw_rev_2, uint8_t *fw_rev_3);
 
 static uspp_parser_t s_parser;
@@ -182,21 +181,10 @@ static bool ops_busy(void)
            ota_is_in_progress();
 }
 
-static void ops_fw_version(uint8_t ver[4])
+// First three parts of fwRevInfoInFlash (apps.cpp); it skips a NULL part
+static void ops_fw_version(uint8_t ver[USPP_FW_VER_LEN])
 {
-    system_get_info(&ver[0], &ver[1], &ver[2], &ver[3]);
-}
-
-// "BUILD_DATE=Dec 23 2026 10:00:00" in utils/build_info/build_info.c, which is rebuilt every time
-static void ops_build_date(char date[USPP_BUILD_DATE_LEN])
-{
-    static const char key[] = "BUILD_DATE=";
-    const char *p = strstr(sys_build_info, key);
-
-    memset(date, 0, USPP_BUILD_DATE_LEN);
-    if (p) {
-        strncpy(date, p + sizeof(key) - 1, USPP_BUILD_DATE_LEN);
-    }
+    system_get_info(&ver[0], &ver[1], &ver[2], NULL);
 }
 
 static void ops_bt_addr(uint8_t addr[6])
@@ -349,7 +337,6 @@ static const uspp_ops_t s_ops = {
     .side = xzx_side_get,
     .busy = ops_busy,
     .fw_version = ops_fw_version,
-    .build_date = ops_build_date,
     .bt_addr = ops_bt_addr,
     .bt_name = bt_get_local_name,
     .factory_mode = ops_factory_mode,

@@ -32,8 +32,7 @@ uint32_t uspp_crc32(const uint8_t *d, uint32_t len)
 // The values of the example frames
 static uint8_t m_side(void) { return g_side; }
 static bool m_busy(void) { return g_busy; }
-static void m_ver(uint8_t v[4]) { memcpy(v, "\x01\x00\x00\x03", 4); }
-static void m_date(char d[20]) { memcpy(d, "Dec 23 2026 10:00:00", 20); }
+static void m_ver(uint8_t v[USPP_FW_VER_LEN]) { memcpy(v, "\x01\x00\x03", 3); }
 static void m_addr(uint8_t a[6]) { memcpy(a, "\x66\x55\x44\x33\x22\x11", 6); }
 static const char *m_name(void) { return "TW24"; }
 static void m_factory(bool on) { (void)on; }
@@ -83,7 +82,7 @@ static uspp_status_t m_set(uint8_t id, const uint8_t *v, uint8_t len)
 }
 
 static const uspp_ops_t ops = {
-    m_side, m_busy, m_ver, m_date, m_addr, m_name, m_factory, m_get, m_set, m_mode, m_sched,
+    m_side, m_busy, m_ver, m_addr, m_name, m_factory, m_get, m_set, m_mode, m_sched,
 };
 
 static void on_frame(const uspp_frame_t *f, void *ctx)

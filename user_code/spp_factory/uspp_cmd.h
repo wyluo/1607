@@ -76,15 +76,14 @@ typedef enum {
 #define USPP_SIDE_RIGHT         1
 #define USPP_SIDE_UNKNOWN       2
 
-#define USPP_BUILD_DATE_LEN     20
+#define USPP_FW_VER_LEN         3           // x.x.x
 #define USPP_NAME_MAX           32
 #define USPP_PROP_VALUE_MAX     64
 
 typedef struct {
     uint8_t (*side)(void);
     bool (*busy)(void);                 // call or OTA ongoing
-    void (*fw_version)(uint8_t ver[4]);
-    void (*build_date)(char date[USPP_BUILD_DATE_LEN]);
+    void (*fw_version)(uint8_t ver[USPP_FW_VER_LEN]);
     void (*bt_addr)(uint8_t addr[6]);   // low byte first
     const char *(*bt_name)(void);
     void (*factory_mode)(bool enter);

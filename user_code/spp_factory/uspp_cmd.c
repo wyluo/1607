@@ -59,9 +59,7 @@ static uint32_t get_info(uint8_t *out)
     *p++ = (uint8_t)USPP_MAX_PAYLOAD;
     *p++ = (uint8_t)(USPP_MAX_PAYLOAD >> 8);
     s_ops->fw_version(p);
-    p += 4;
-    s_ops->build_date((char *)p);
-    p += USPP_BUILD_DATE_LEN;
+    p += USPP_FW_VER_LEN;
     s_ops->bt_addr(p);
     p += 6;
     *p++ = s_ops->side();
