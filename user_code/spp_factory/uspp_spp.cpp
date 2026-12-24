@@ -186,10 +186,12 @@ bool uspp_spp_send(const uint8_t *data, uint16_t len)
         return false;
     }
     ret = bta_spp_write(s_spp.handle, data, len);
-    if (ret != BT_STS_SUCCESS) {
+    // PENDING: queued, sent by the BT thread
+    if (ret != BT_STS_SUCCESS && ret != BT_STS_PENDING) {
         TRACE(0, "[USPP] tx %d failed: %d", len, ret);
+        return false;
     }
-    return ret == BT_STS_SUCCESS;
+    return true;
 }
 
 bool uspp_spp_get_remote(bt_bdaddr_t *addr)
