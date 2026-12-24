@@ -1,0 +1,6 @@
+# TW24 user code (non-BES), main image only, built when XZX_CODE=1 (config/best1607_ibrt/xzx_cfg.mk)
+obj-y := board/
+
+ifeq ($(XZX_SPP_FACTORY),1)
+obj-y += spp_factory/
+endif

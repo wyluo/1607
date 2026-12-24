@@ -950,6 +950,30 @@ static int codec_dac_dc_do_calib_use_comp(void)
 }
 #endif
 
+#ifdef XZX_CODE
+static bool codec_dac_dc_calib_failed = false;
+
+bool codec_dac_dc_calib_is_failed(void)
+{
+    return codec_dac_dc_calib_failed;
+}
+
+// Not stored in NV, so the next boot calibrates again
+static void codec_dac_dc_use_no_compensation(void)
+{
+    uint32_t num;
+    struct HAL_CODEC_DAC_DRE_CALIB_CFG_T *cfg = hal_codec_dac_dre_get_calib_cfg(&num);
+
+    for (uint32_t i = 0; i < num; i++) {
+        cfg[i].ana_dc_l = 0;
+        cfg[i].ana_dc_r = 0;
+        // RAM only: hal_codec_dac_dre_setup_calib_param() needs bit0 to set the gain of each step
+        cfg[i].valid |= DAC_DC_SET_VALID_CH((1 << 0) | (1 << 2));
+    }
+    codec_dac_dc_calib_failed = true;
+}
+#endif
+
 int codec_dac_dc_auto_load(bool open_af, bool reboot, bool init_nv)
 {
     static int done = 0;
@@ -975,7 +999,7 @@ int codec_dac_dc_auto_load(bool open_af, bool reboot, bool init_nv)
 #if defined(AUDIO_ANA_DC_CALIB_USE_COMP) || defined(AUDIO_ANA_DC_CALIB_USE_SDM1B)
         r |= codec_dac_dc_do_calib_use_comp();
 #endif
-#ifdef AUDIO_OUTPUT_ERROR_LARGE_DC
+#if defined(AUDIO_OUTPUT_ERROR_LARGE_DC) || defined(XZX_CODE)
         if (r) {
             TRACE(1, "%s: calib DAC DC again !!", __func__);
             r = codec_dac_dc_do_calib(NULL);
@@ -993,7 +1017,12 @@ int codec_dac_dc_auto_load(bool open_af, bool reboot, bool init_nv)
                 pmu_reboot();
             }
         } else {
+#ifdef XZX_CODE
+            TRACE(1, "%s: calib DAC DC failed !!", __func__);
+            codec_dac_dc_use_no_compensation();
+#else
             ASSERT(false, "%s: calib DAC DC failed !!", __func__);
+#endif
         }
     }
     time = hal_sys_timer_get() - time;

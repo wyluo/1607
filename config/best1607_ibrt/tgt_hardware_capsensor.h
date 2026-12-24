@@ -27,7 +27,11 @@ extern "C" {
 #else
 #define CAP_SAMP_FS          50  /* ms */
 #endif
+#ifdef XZX_CODE
+#define CAP_CHNUM            4   /* TW24: PAD0, PAD1, REF0, REF1 on CDC_CHAN0..3 */
+#else
 #define CAP_CHNUM            8   /* channel numbers, CAP_USED_TOUCH_NUM+CAP_USED_WEAR_NUM */
+#endif
 #define CAP_REPNUM           1   /* rep numbers */
 #define CAP_CLK_DIV          20  /* clk_samp_fs = clk/(CAP_CLK_DIV+2): 591K = 13M/(CAP_CLK_DIV + 2) */
 

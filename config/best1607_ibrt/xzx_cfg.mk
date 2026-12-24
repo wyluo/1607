@@ -10,6 +10,18 @@ export XZX_CODE ?= 1
 ifeq ($(XZX_CODE),1)
 KBUILD_CPPFLAGS += -DXZX_CODE
 
+# Headers included by BES files: user_code/board/xzx_side.h, and user_code/spp_factory/xzx_hook.h
+# (its hooks are empty unless XZX_SPP_FACTORY).
+KBUILD_CPPFLAGS += -Iuser_code/board -Iuser_code/spp_factory
+
+# New flash sections at the front of the tail area, so every BES section keeps its address
+# (scripts/link/tail_section.lds.S, passed by LDS_SECTION_FLAGS in config/common.mk):
+#   0x7F7000 xzx_user_data     4K main + 4K backup (the size is one copy)
+#   0x7F9000 xzx_factory_data  4K
+# All build stages need the same values.
+XZX_USER_DATA_SECTION_SIZE ?= 0x1000
+XZX_FACTORY_DATA_SECTION_SIZE ?= 0x1000
+
 # Limit the app image to [OTA_CODE_OFFSET, NEW_IMAGE_FLASH_OFFSET), so an oversized image fails at
 # link time ("flash code size too large") instead of overlapping the OTA download area.
 # Only for OTA builds without FLASH_REMAP / USE_MULTI_FLASH: BES has its own checks for remap, and
@@ -27,6 +39,21 @@ FLASH_IMAGE_SIZE ?= $(XZX_FLASH_IMAGE_SIZE)
 #   -> DAC: HW DAC IIR EQ (+ dynamic boost EQ) -> SPK
 # Set with := (target.mk already has ?= 0); a command-line value still wins.
 ifeq ($(T),best1607_ibrt)
+# TW24 code. user_code/board (left / right by GPIO34) is always built.
+core-y += user_code/
+
+# Factory test over SPP (docs/tw24/tw24_spp.md), XZX_SPP_FACTORY=0 leaves it out
+export XZX_SPP_FACTORY ?= 1
+ifeq ($(XZX_SPP_FACTORY),1)
+KBUILD_CPPFLAGS += -DXZX_SPP_FACTORY
+endif
+
+# Discoverable after power on, see app_ibrt_init() in apps/main/apps.cpp
+export POWER_ON_ENTER_BOTH_SCAN_MODE := 1
+
+# TW24 only wires HP_LP / HP_LN: calibrate the left DAC only
+export AUDIO_OUTPUT_DC_CALIB_DUAL_CHAN := 0
+
 HW_DAC_IIR_EQ_PROCESS := 1
 SW_IIR_EQ_PROCESS := 1
 AUDIO_DRC := 1

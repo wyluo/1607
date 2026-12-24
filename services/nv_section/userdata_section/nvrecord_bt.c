@@ -1031,6 +1031,10 @@ bool nvrec_dev_localname_addr_init(dev_addr_name *dev)
         bt_set_local_name(classics_bt_name);
         bt_set_local_address(dev->btd_addr);
 
+#ifdef XZX_CODE
+        // The BLE name is the same as the BT name
+        dev->ble_name = classics_bt_name;
+#endif
         if (dev->ble_name != NULL)
         {
             name_len = strlen(dev->ble_name);

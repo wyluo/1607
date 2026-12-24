@@ -86,6 +86,9 @@ Audio Flow:
 #include "bts_tws_api.h"
 #endif
 #include "dynamic_eq.h"
+#ifdef XZX_CODE
+#include "xzx_hook.h"
+#endif
 
 #ifdef AUDIO_PROCESS_STEREO_INPUT
 #include "audio_process_ch_select.h"
@@ -813,6 +816,12 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
         ASSERT(0, "[%s] bits(%d) is invalid", __func__, audio_process.sample_bits);
     }
 
+#ifdef XZX_CODE
+    // Factory test: skip bass enhancer, dynamic boost, dynamic EQ and DRC; audio_process_eq_run() skips
+    // the SW IIR and flattens the HW DAC IIR. Volume and limiter stay on.
+    const bool eq_bypass = xzx_eq_bypass_is_on();
+#endif
+
 #ifdef AUDIO_PROCESS_STEREO_INPUT
     audio_process_ch_select_pre_dump(buf, pcm_len / 2, audio_process.sample_bits);
 #endif
@@ -839,6 +848,9 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
             TRACE(0,"%s warning, BASS_ENHANCER is not created",__func__);
         }
     }
+#ifdef XZX_CODE
+    if (!eq_bypass)
+#endif
     bass_enhancer_process(audio_process.bass_st, buf, pcm_len);
 #endif
 
@@ -932,6 +944,9 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
     }
 
     int vol_level = app_bt_stream_local_volume_get();
+#ifdef XZX_CODE
+    if (!eq_bypass)
+#endif
     dynamic_boost_process(audio_process.dynamic_boost_st, buf, pcm_len, vol_level);
 
     if(dynamic_boost_get_eq_update_flag(audio_process.dynamic_boost_st) == 1) {
@@ -960,6 +975,9 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
         }
     }
 
+#ifdef XZX_CODE
+    if (!eq_bypass)
+#endif
     dynamic_eq_process(audio_process.dynamic_eq_st, buf, pcm_len);
 #endif
 
@@ -998,6 +1016,9 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
 	}
 #endif
 
+#ifdef XZX_CODE
+    if (!eq_bypass)
+#endif
 	drc_process(audio_process.drc_st, buf, pcm_len);
 #endif
 

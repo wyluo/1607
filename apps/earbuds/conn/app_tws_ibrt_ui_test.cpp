@@ -173,6 +173,9 @@ WEAK void app_ibrt_initialize_nv_role_callback(void *config, void *record_env)
     nvrecord_env->ibrt_mode.mode = ibrt_config->nv_role;
 }
 
+#ifdef XZX_CODE
+#include "xzx_side.h"
+#endif
 int app_ibrt_ui_v2_test_config_load(void *config)
 {
     ibrt_config_t *ibrt_config = (ibrt_config_t *)config;
@@ -241,6 +244,17 @@ int app_ibrt_ui_v2_test_config_load(void *config)
     {
         ibrt_config->audio_chnl_sel = A2DP_AUDIO_CHANNEL_SELECT_RCHNL;
         location = BT_LOCATION_RIGHT;
+    }
+#endif
+
+#ifdef XZX_CODE
+    // TW24: the side is wired on the board (GPIO34), it does not follow the TWS role
+    location = (xzx_side_get() == XZX_SIDE_LEFT) ? BT_LOCATION_LEFT : BT_LOCATION_RIGHT;
+    if (ibrt_config->audio_chnl_sel != A2DP_AUDIO_CHANNEL_SELECT_STEREO)
+    {
+        // paired as TWS
+        ibrt_config->audio_chnl_sel = (location == BT_LOCATION_LEFT) ?
+            A2DP_AUDIO_CHANNEL_SELECT_LCHNL : A2DP_AUDIO_CHANNEL_SELECT_RCHNL;
     }
 #endif
 

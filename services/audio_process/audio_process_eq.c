@@ -113,6 +113,10 @@ extern const hw_dac_limiter_cfg_t * const POSSIBLY_UNUSED hw_dac_iir_limiter_cfg
 extern IIR_CFG_T g_audio_dynamcic_boost_eq_running;
 #endif
 
+#ifdef XZX_CODE
+#include "xzx_hook.h"
+#endif
+
 #if defined(XZX_CODE) && defined(AUDIO_EQ_HW_DAC_IIR_UPDATE_CFG) && defined(__AUDIO_DYNAMIC_BOOST__) \
     && !defined(USB_EQ_TUNING) && !defined(__IIR_EQ_PROCESS_LR_2CH__) && !defined(TEST_AUDIO_CUSTOM_EQ)
 // HW DAC IIR tuning together with dynamic boost: the tuned cfg is handed over to the audio
@@ -561,6 +565,18 @@ int audio_eq_set_cfg_full(const FIR_CFG_T *fir_cfg,
 #endif
 #endif
                 }
+#ifdef XZX_CODE
+                if (xzx_eq_bypass_is_on()) {
+                    static const IIR_CFG_T flat_cfg = {
+                        .gain0 = 0, .gain1 = 0, .num = 1, .param = {{IIR_TYPE_PEAK, 0, 1000, 0.7}},
+                    };
+                    hw_iir_cfg_dac = hw_codec_iir_get_cfg(sample_rate_hw_dac_iir, &flat_cfg);
+#if defined(__IIR_EQ_PROCESS_LR_2CH__)
+                    memcpy(&(hw_iir_cfg_dac_total.iir_filtes_l),&(hw_iir_cfg_dac->iir_filtes_l),sizeof(HW_CODEC_IIR_FILTERS_T));
+                    memcpy(&(hw_iir_cfg_dac_total.iir_filtes_r),&(hw_iir_cfg_dac->iir_filtes_l),sizeof(HW_CODEC_IIR_FILTERS_T));
+#endif
+                }
+#endif
 #if defined(__IIR_EQ_PROCESS_LR_2CH__)
                 // ASSERT(hw_iir_cfg_dac_total != NULL, "[%s] codec IIR parameter error!", __func__);
                 hw_codec_iir_set_cfg(&hw_iir_cfg_dac_total, sample_rate_hw_dac_iir, HW_CODEC_IIR_DAC);
@@ -1017,6 +1033,20 @@ int audio_process_eq_run(uint8_t *buf, uint32_t len)
 {
     int POSSIBLY_UNUSED pcm_len = 0;
 
+#ifdef XZX_CODE
+    // EQ bypass of the factory test: reload the HW DAC IIR on a change, flat or the normal cfg
+    static bool eq_bypass = false;
+    if (eq_bypass != xzx_eq_bypass_is_on()) {
+        eq_bypass = !eq_bypass;
+        TRACE(0, "[EQ] bypass=%d", eq_bypass);
+#ifdef XZX_HW_DAC_IIR_TUNING
+        audio_eq_set_cfg(NULL, &audio_eq.hw_dac_iir_cfg, AUDIO_EQ_TYPE_HW_DAC_IIR);
+#elif defined(__HW_DAC_IIR_EQ_PROCESS__)
+        audio_process_set_eq_mode(AUDIO_EQ_TYPE_HW_DAC_IIR, audio_process_eq_get_index(AUDIO_EQ_TYPE_HW_DAC_IIR));
+#endif
+    }
+#endif
+
 #ifdef XZX_HW_DAC_IIR_TUNING
     if (audio_eq_hw_dac_iir_load_pending()) {
         audio_dynamic_boost_set_new_eq_compensation(&audio_eq.hw_dac_iir_cfg);
@@ -1039,6 +1069,9 @@ int audio_process_eq_run(uint8_t *buf, uint32_t len)
 
 
 #ifdef __SW_IIR_EQ_PROCESS__
+#ifdef XZX_CODE
+    if (!eq_bypass)
+#endif
     iir_run(buf, pcm_len);
 #endif
 

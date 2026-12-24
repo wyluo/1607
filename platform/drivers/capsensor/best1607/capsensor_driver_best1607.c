@@ -96,7 +96,11 @@ uint16_t capsensor_samp_fs_get(void)
 
 uint8_t capsensor_ch_map_get(void)
 {
+#ifdef XZX_CODE
+    return (CAP_CH0 | CAP_CH1 | CAP_CH2 | CAP_CH3);
+#else
     return (CAP_CH0 | CAP_CH1 | CAP_CH2 | CAP_CH3 | CAP_CH4 | CAP_CH5 | CAP_CH6 | CAP_CH7);
+#endif
 }
 
 void capsensor_gpio_init(void)

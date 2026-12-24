@@ -19,6 +19,9 @@
 #include "app_thread.h"
 #include "app_key.h"
 #include "hal_trace.h"
+#ifdef XZX_CODE
+#include "xzx_hook.h"
+#endif
 
 #define APP_KEY_TRACE(s,...) //TRACE(s, ##__VA_ARGS__)
 
@@ -42,6 +45,12 @@ static int key_event_process(uint32_t key_code, uint8_t key_event)
 {
     uint32_t app_keyevt;
     APP_MESSAGE_BLOCK msg;
+
+#ifdef XZX_CODE
+    if (xzx_key_event_hook(key_code, key_event)) {
+        return 0;
+    }
+#endif
 
     if (key_event_cnt>KEY_EVENT_CNT_LIMIT){
         return 0;

@@ -46,6 +46,9 @@ static void capsensor_thread(const void *arg);
 osThreadDef(capsensor_thread, osPriorityHigh, 1, (1024 * 2), "capsensor_thread");
 static osThreadId capsensor_thread_id = NULL;
 
+#ifdef XZX_CODE
+#include "xzx_hook.h"
+#endif
 static struct capsensor_sample_data capsense_sample_buff[CAP_CHNUM*CAP_REPNUM]={0};
 static capsensor_click_event_func_type capsensor_click_event_cb = NULL;
 
@@ -515,6 +518,13 @@ static void capsensor_thread(const void *arg)
 #endif
 #ifdef CAPSENSOR_SPP_SERVER
                 capsensor_check_mem_data(capsense_sample_buff, (CAP_CHNUM * CAP_REPNUM), touch_event, touch_d_value[0], touch_d_value[1], touch_pos[0], touch_pos[1], touch_pos[2], touch_pos[3], touch_pos[4]);
+#endif
+#ifdef XZX_CODE
+                uint32_t xzx_sdm[CAP_CHNUM];
+                for (uint32_t i = 0; i < CAP_CHNUM; i++) {
+                    xzx_sdm[i] = capsense_sample_buff[i * CAP_REPNUM].sdm;
+                }
+                xzx_cap_frame_hook(xzx_sdm, CAP_CHNUM);
 #endif
 #ifdef CAPSENSOR_FAC_CALCULATE
                 capsensor_factory_calculate(capsense_sample_buff, (CAP_CHNUM * CAP_REPNUM));

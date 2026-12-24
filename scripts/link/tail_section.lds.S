@@ -89,7 +89,17 @@
 #endif
 #define SECTION_SIZE(s)						((CONCAT_NAME(s, _SECTION_SIZE) + SECTION_ALIGN(s) - 1) & ~(SECTION_ALIGN(s) - 1))
 
+	/* XZX_CODE: xzx_user_data (main + backup) and xzx_factory_data, in front of all other tail sections */
+#ifdef XZX_USER_DATA_SECTION_SIZE
+#define XZX_USER_DATA_SECTION_LOC			0
+#define XZX_FACTORY_DATA_SECTION_LOC		0
+#define XZX_SECTIONS_SIZE					(SECTION_SIZE(XZX_USER_DATA) * 2 + SECTION_SIZE(XZX_FACTORY_DATA))
+#else
+#define XZX_SECTIONS_SIZE					0
+#endif
+
 	__flash_tail_sec_start = ORIGIN(FLASH_NC) + LENGTH(FLASH_NC) -
+							XZX_SECTIONS_SIZE -
 							SECTION_SIZE_LOC(0, FACTORY) -
 							SECTION_SIZE_LOC(0, RESERVED) -
 							SECTION_SIZE_LOC(0, AUD) -
@@ -153,6 +163,22 @@
 		__dummy_flash1_tail_end = .;
 	} > FLASH1_NC
 	ASSERT(__flash1_tail_sec_start == __dummy_flash1_tail_end, "Bad dummy_flash1_tail")
+#endif
+
+#ifdef XZX_USER_DATA_SECTION_SIZE
+	.xzx_user_data (NOLOAD) :
+	{
+		__xzx_user_data_start = .;
+		. = SECTION_SIZE(XZX_USER_DATA) * 2;
+		__xzx_user_data_end = .;
+	} > FLASH_LOC(XZX_USER_DATA)
+
+	.xzx_factory_data (NOLOAD) :
+	{
+		__xzx_factory_data_start = .;
+		. = SECTION_SIZE(XZX_FACTORY_DATA);
+		__xzx_factory_data_end = .;
+	} > FLASH_LOC(XZX_FACTORY_DATA)
 #endif
 
 #ifndef NORFLASH_FS_ADDR

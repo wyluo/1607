@@ -55,10 +55,18 @@ const TouchConfig cap_touch_config=
 //Wear confign
 const WearConfig cap_wear_config=
 {
+#ifdef XZX_CODE
+    // TW24: PAD0/REF0 = CH0/CH2, PAD1/REF1 = CH1/CH3
+    .wear_detect_channel_0             = WORKING_CH0,
+    .wear_detect_channel_1             = WORKING_CH1,
+    .wear_reference_channel_0          = WORKING_CH2,
+    .wear_reference_channel_1          = WORKING_CH3,
+#else
     .wear_detect_channel_0             = WORKING_CH4,
     .wear_detect_channel_1             = WORKING_CH6,
     .wear_reference_channel_0          = WORKING_CH1,
     .wear_reference_channel_1          = WORKING_CH3,
+#endif
     .cap_wear_threshold_high1          = CAP_WEAR_THRESHOLD_HIGH1,
     .cap_wear_threshold_high2          = CAP_WEAR_THRESHOLD_HIGH2,
     .cap_wear_threshold_low1           = CAP_WEAR_THRESHOLD_LOW1,

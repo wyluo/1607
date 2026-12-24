@@ -39,6 +39,10 @@ extern "C" {
  */
 
 int codec_dac_dc_auto_load(bool open_af, bool reboot, bool init_nv);
+#ifdef XZX_CODE
+// true: codec_dac_dc_auto_load() failed at this boot, the DAC runs without DC compensation
+bool codec_dac_dc_calib_is_failed(void);
+#endif
 
 int codec_dac_dc_result_check(bool open_af);
 

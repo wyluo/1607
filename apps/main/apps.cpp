@@ -1741,7 +1741,13 @@ void app_ibrt_init(void)
             bta_tws_enable_freeman_mode(true);
 #elif defined(POWER_ON_ENTER_BOTH_SCAN_MODE)
             // enter both scan mode
+#ifdef XZX_CODE
+            // The enhanced TWS UI owns the access mode and overwrites a direct write
+            bta_tws_box_event_entry(BTA_TWS_OPEN);
+            bta_tws_enable_pairing_mode(true);
+#else
             bes_bt_me_write_access_mode(BTIF_BAM_GENERAL_ACCESSIBLE,0);
+#endif
 #endif
 #endif
 

@@ -2279,6 +2279,11 @@ static bool POSSIBLY_UNUSED analog_aud_dac_dc_do_calib_use_sdm1b(uint32_t *ana_d
     TRACE(0, "init [%d, %d]", weight_a, weight_b);
 
     analog_aud_codec_get_sdm1b_val(&dc_l);
+#ifdef XZX_CODE
+    // det_l still holds the value of the last bit test above. If that one was small, the loop below
+    // would stop at once with weight_mid = 0 and report success without any calibration.
+    det_l = target_dc - dc_l;
+#endif
 
     // weight_mid = (weight_a + weight_b) / 2;
     // DAC TO ADC
@@ -2309,7 +2314,12 @@ static bool POSSIBLY_UNUSED analog_aud_dac_dc_do_calib_use_sdm1b(uint32_t *ana_d
     if (ABS(det_l) < DC_DET_GATE_ERR || ch_l_done) {
         success = true;
     } else {
+#ifdef XZX_CODE
+        // Reported by codec_dac_dc_auto_load(), the factory test reads it over SPP
+        TRACE(0, "dac dc calib result = %d EXCEED DC_DET_GATE_ERR = %d", det_l, DC_DET_GATE_ERR);
+#else
         ASSERT(false, "dac dc calib result = %d EXCEED DC_DET_GATE_ERR = %d", det_l, DC_DET_GATE_ERR);
+#endif
     }
 
     analog1607_aud_dc_calib_set_value(0, 0);
@@ -2436,10 +2446,22 @@ _calib_twice:
         if ((codec_dac_dev & MCU_CODEC_DAC_L) && calib_ch_l) {
             cfg->ana_dc_l = (uint16_t)ana_dc_l;
             cfg->valid |= success ? DAC_DC_SET_VALID_CH(1 << 0) : 0;
+#ifdef XZX_CODE
+            if (!success) {
+                cfg->valid &= ~(1 << 0);
+                ret = -1;
+            }
+#endif
         }
         if ((codec_dac_dev & MCU_CODEC_DAC_R) && calib_ch_r) {
             cfg->ana_dc_r = (uint16_t)ana_dc_r;
             cfg->valid |= success ? DAC_DC_SET_VALID_CH(1 << 1) : 0;
+#ifdef XZX_CODE
+            if (!success) {
+                cfg->valid &= ~(1 << 1);
+                ret = -1;
+            }
+#endif
         }
         analog1607_aud_dc_calib_set_value(0, 0);
         hal_codec_dac_dc_offset_enable(0, 0);

@@ -58,6 +58,10 @@
 #include "ai_spp.h"
 #endif
 
+#ifdef XZX_CODE
+#include "xzx_hook.h"
+#endif
+
 #ifdef FINDMY_ENABLED
 #include "findmy_internal.h"
 #endif
@@ -818,6 +822,10 @@ void app_bta_init(void)
 #endif /* BLE_HOST_SUPPORT || __GATT_OVER_BR_EDR__*/
 
     bta_sep_codec_config_init();
+
+#ifdef XZX_CODE
+    xzx_factory_init();
+#endif
 
     app_bta_cmd_init();
 }
