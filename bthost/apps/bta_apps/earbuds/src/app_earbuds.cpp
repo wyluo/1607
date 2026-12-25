@@ -60,6 +60,7 @@
 
 #ifdef XZX_CODE
 #include "xzx_hook.h"
+#include "xzx_ble_adv.h"
 #endif
 
 #ifdef FINDMY_ENABLED
@@ -825,6 +826,7 @@ void app_bta_init(void)
 
 #ifdef XZX_CODE
     xzx_factory_init();
+    xzx_ble_adv_init();
 #endif
 
     app_bta_cmd_init();

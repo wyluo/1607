@@ -10,9 +10,9 @@ export XZX_CODE ?= 1
 ifeq ($(XZX_CODE),1)
 KBUILD_CPPFLAGS += -DXZX_CODE
 
-# Headers included by BES files: user_code/board/xzx_side.h, and user_code/spp_factory/xzx_hook.h
+# Headers included by BES files: user_code/board/xzx_side.h, user_code/ble_adv/xzx_ble_adv.h, and user_code/spp_factory/xzx_hook.h
 # (its hooks are empty unless XZX_SPP_FACTORY).
-KBUILD_CPPFLAGS += -Iuser_code/board -Iuser_code/spp_factory
+KBUILD_CPPFLAGS += -Iuser_code/board -Iuser_code/ble_adv -Iuser_code/spp_factory
 
 # New flash sections at the front of the tail area, so every BES section keeps its address
 # (scripts/link/tail_section.lds.S, passed by LDS_SECTION_FLAGS in config/common.mk):
@@ -45,7 +45,8 @@ endif
 #   -> DAC: HW DAC IIR EQ (+ dynamic boost EQ) -> SPK
 # Set with := (target.mk already has ?= 0); a command-line value still wins.
 ifeq ($(T),best1607_ibrt)
-# TW24 code. user_code/board (left / right by GPIO34) is always built.
+# TW24 code. user_code/board (left / right by GPIO34) and user_code/ble_adv (BLE advertising for
+# OTA over TOTA v2) are always built.
 core-y += user_code/
 
 # Factory test over SPP (docs/tw24/tw24_spp.md), XZX_SPP_FACTORY=0 leaves it out
