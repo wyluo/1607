@@ -61,6 +61,7 @@
 #ifdef XZX_CODE
 #include "xzx_hook.h"
 #include "xzx_ble_adv.h"
+#include "xzx_case_comm.h"
 #include "a2dp_decoder.h"   // a2dp_audio_stereo_set_mix()
 #endif
 
@@ -828,6 +829,7 @@ void app_bta_init(void)
 #ifdef XZX_CODE
     xzx_factory_init();
     xzx_ble_adv_init();
+    xzx_case_comm_init();
 #endif
 
     app_bta_cmd_init();

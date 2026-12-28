@@ -135,6 +135,9 @@ SRAM_TEXT_LOC int get_ibrt_ch(void){
 }
 #endif
 
+#ifdef XZX_CODE
+#include "xzx_side.h"
+#endif
 WEAK void app_ibrt_initialize_nv_role_callback(void *config, void *record_env)
 {
     TRACE(1, "%s", __func__);
@@ -170,12 +173,20 @@ WEAK void app_ibrt_initialize_nv_role_callback(void *config, void *record_env)
     }
 #endif
 
+#ifdef XZX_CODE
+    // Paired: right = master, left = slave. The BES rule above only compares the first address byte
+    // and makes both earbuds slave if it is equal. Same rule in user_code/case_comm/xzx_case_comm.cpp.
+    static const uint8_t no_peer[BT_BD_ADDR_LEN] = {0};
+    if (memcmp(ibrt_config->peer_addr.address, no_peer, BT_BD_ADDR_LEN))
+    {
+        ibrt_config->nv_role = (xzx_side_get() == XZX_SIDE_RIGHT) ? BT_IBRT_MASTER : BT_IBRT_SLAVE;
+    }
+#endif
+
     nvrecord_env->ibrt_mode.mode = ibrt_config->nv_role;
 }
 
 #ifdef XZX_CODE
-#include "xzx_side.h"
-
 // The BES lib sets the side and the audio channel by the TWS role whenever it rewrites the pairing
 // info. Put both back to the GPIO34 side: bta_tws_set_location() sets left / L or right / R.
 static void xzx_side_restore(const char *from)

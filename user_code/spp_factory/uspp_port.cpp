@@ -108,7 +108,7 @@ static void run_action(void)
         hal_sw_bootmode_set(HAL_SW_BOOTMODE_CUSTOM_OP1_AFTER_REBOOT);   // app_bta_bootmode_handler()
         app_reset();
         break;
-#ifdef SINGLE_WIRE_UART_PMU
+#ifdef XZX_SINGLE_LINE_DLD
     case USPP_ACT_SINGLE_LINE_DLD:
         app_single_line_download_mode_enter();
         break;
@@ -325,7 +325,7 @@ static uspp_status_t ops_prop_set(uint8_t id, const uint8_t *value, uint8_t len)
 
 static bool ops_test_mode_supported(uint8_t mode)
 {
-#ifndef SINGLE_WIRE_UART_PMU
+#ifndef XZX_SINGLE_LINE_DLD
     if (mode == USPP_TEST_MODE_SINGLE_LINE_DLD) {
         return false;                   // needs single_wire_upgrade=1
     }

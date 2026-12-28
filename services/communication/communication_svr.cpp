@@ -17,7 +17,7 @@
 #endif
 #include "communication_svr.h"
 #include "communication_sysapi.h"
-#ifdef UARTCOM_DYNAMIC_IOMUX_INDEX
+#if defined(UARTCOM_DYNAMIC_IOMUX_INDEX) || defined(XZX_CODE)
 #include "pmu.h"
 #endif
 
@@ -117,7 +117,9 @@ static const struct HAL_UART_CFG_T uart_cfg = {
     .tx_level = HAL_UART_FIFO_LEVEL_1_2,
     .rx_level = HAL_UART_FIFO_LEVEL_1_2,
     .clk_div = HAL_UART_CLK_DIV_DEFAULT,
-#if defined(CHIP_BEST2300P) || defined(CHIP_BEST2300A)
+#ifdef XZX_CODE
+    .baud = 115200,             // TW24 charging case
+#elif defined(CHIP_BEST2300P) || defined(CHIP_BEST2300A)
     .baud = 1152000,
 #else
     .baud = 921600,
@@ -314,6 +316,13 @@ static void uart_rx_idle_handler(void const *param)
 {
     if (uart_rx_idle_counter++ >= 150)//150 * 100 = 15s
     {
+#ifdef XZX_CODE
+        // In the case: keep receiving. Waking up by the first edge loses the start of the frame.
+        if (pmu_charger_get_status() == PMU_CHARGER_PLUGIN) {
+            uart_rx_idle_counter = 0;
+            return;
+        }
+#endif
         TRACE(1,"[%s] enter...", __func__);
 
         uart_rx_idle_counter = 0;
@@ -513,7 +522,9 @@ static void communication_process(COMMUNICATION_MAIL* mail_p)
         case COMMUNICATION_MSG_RX_DONE:
             TRACE(2,"UART RX status:%d len:%d", mail_p->parms1, mail_p->parms2);
             DUMP8("%02x ", rx_command_block_p->cmd_buf, mail_p->parms2);
+#ifndef XZX_CODE    // binary data, not a string
             TRACE(1,"%s", rx_command_block_p->cmd_buf);
+#endif
 
             if(communication_receive_cb != NULL)
                 (*communication_receive_cb)(rx_command_block_p->cmd_buf, mail_p->parms2);
@@ -638,7 +649,11 @@ void communication_enable_irq(void (* irq_cb)(enum HAL_GPIO_PIN_T pin))
     hal_gpio_pin_set_dir((enum HAL_GPIO_PIN_T)irq_pin, HAL_GPIO_DIR_IN, 0);
 
     gpiocfg.irq_enable = true;
+#ifdef XZX_CODE
+    gpiocfg.irq_debounce = false;   // a low pulse at 115200 is only 9 to 80 us
+#else
     gpiocfg.irq_debounce = true;
+#endif
     gpiocfg.irq_type = HAL_GPIO_IRQ_TYPE_EDGE_SENSITIVE;
     gpiocfg.irq_polarity = HAL_GPIO_IRQ_POLARITY_LOW_FALLING;
     gpiocfg.irq_handler = irq_cb;

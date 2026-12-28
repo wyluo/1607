@@ -10,9 +10,10 @@ export XZX_CODE ?= 1
 ifeq ($(XZX_CODE),1)
 KBUILD_CPPFLAGS += -DXZX_CODE
 
-# Headers included by BES files: user_code/board/xzx_side.h, user_code/ble_adv/xzx_ble_adv.h, and user_code/spp_factory/xzx_hook.h
+# Headers included by BES files: user_code/board/xzx_side.h, user_code/ble_adv/xzx_ble_adv.h,
+# user_code/case_comm/xzx_case_comm.h, and user_code/spp_factory/xzx_hook.h
 # (its hooks are empty unless XZX_SPP_FACTORY).
-KBUILD_CPPFLAGS += -Iuser_code/board -Iuser_code/ble_adv -Iuser_code/spp_factory
+KBUILD_CPPFLAGS += -Iuser_code/board -Iuser_code/ble_adv -Iuser_code/case_comm -Iuser_code/spp_factory
 
 # New flash sections at the front of the tail area, so every BES section keeps its address
 # (scripts/link/tail_section.lds.S, passed by LDS_SECTION_FLAGS in config/common.mk):
@@ -53,6 +54,22 @@ core-y += user_code/
 export XZX_SPP_FACTORY ?= 1
 ifeq ($(XZX_SPP_FACTORY),1)
 KBUILD_CPPFLAGS += -DXZX_SPP_FACTORY
+endif
+
+# Charging case communication (user_code/case_comm), 115200 8N1.
+# XZX_CASE_COMM=0 leaves it out. It uses the UART_COM pin (one wire, half duplex) of the PMU,
+# connected inside the package to UART3 on P7_2 / P7_3 (2720Y / 2720HP, PMU best1813, as on TW24).
+# A 2720W (PMU best1806p) needs UARTCOM_ITN_IOMUX_INDEX=50 and port 4 (UART4, P5_0 / P5_1) instead.
+# single_wire_upgrade=1 of the build script sets SINGLE_WIRE_UART_PMU too, for ota_copy as well. Only
+# then the bootloader can do a single line download (factory test 31), hence the separate macro.
+ifeq ($(SINGLE_WIRE_UART_PMU),1)
+KBUILD_CPPFLAGS += -DXZX_SINGLE_LINE_DLD
+endif
+export XZX_CASE_COMM ?= 1
+ifeq ($(XZX_CASE_COMM),1)
+KBUILD_CPPFLAGS += -DXZX_CASE_COMM
+SINGLE_WIRE_UART_PMU := 1
+export SINGLE_WIRE_UART_PORT := 3
 endif
 
 # Test switch: 1 = BLE advertising uses the public address (the BT address) instead of an RPA
