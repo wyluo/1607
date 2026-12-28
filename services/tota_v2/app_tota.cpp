@@ -62,6 +62,9 @@
 #include "encrypt/aes.h"
 #include "app_tota_audio_EQ.h"
 #include "app_tota_common.h"
+#if defined(XZX_CODE) && defined(BLE_TOTA_ENABLED)
+#include "app_ble_tota.h"
+#endif
 
 #include <map>
 
@@ -366,7 +369,12 @@ static bool app_tota_send_via_datapath(uint8_t * pdata, uint16_t dataLen)
 #endif
 #ifdef BLE_TOTA_ENABLED
         case APP_TOTA_VIA_NOTIFICATION:
+#ifdef XZX_CODE
+            // The first parameter is a connection handle, not a connection index
+            return app_tota_send_notification(ble_tota_env.connhdl, pdata, dataLen);
+#else
             return bes_ble_tota_send_notification(ble_tota_env.connectionIndex, pdata, dataLen);
+#endif
 #endif
 #if (defined(CFG_APP_OTAC) || defined(USB_HID_DIRECT_HEADSET_OTA_ENABLE)) && defined(USB_HID_COMMAND_ENABLE)
         case APP_TOTA_VIA_USB:

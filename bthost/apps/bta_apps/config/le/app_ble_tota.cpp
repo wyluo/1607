@@ -212,7 +212,12 @@ void app_ble_tota_init(void)
     bt_gatts_cfg_t cfg = {.preferred_mtu = TOTA_MAX_TRANS_LEN};
     uint8_t attr_size = 0;
 
+#ifdef XZX_CODE
+    // app_tota_init() (bt_host_thread) has already registered app_tota_event_cb, keep it
+    memset(app_ble_tota_env.ntf_enabled, 0, sizeof(app_ble_tota_env.ntf_enabled));
+#else
     memset(&app_ble_tota_env, 0, sizeof(app_ble_tota_env));
+#endif
 
     bta_gatts_register_service(app_ble_tota_build_attr_list(&attr_size), attr_size, app_ble_tota_server_callback, &cfg);
 }
