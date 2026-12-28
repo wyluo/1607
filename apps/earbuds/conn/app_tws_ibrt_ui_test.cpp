@@ -175,6 +175,19 @@ WEAK void app_ibrt_initialize_nv_role_callback(void *config, void *record_env)
 
 #ifdef XZX_CODE
 #include "xzx_side.h"
+
+// The BES lib sets the side by the TWS role whenever it rewrites the pairing info. Put the GPIO34 side
+// back. Side only: bta_tws_set_location() would also change the audio channel.
+static void xzx_side_restore(const char *from)
+{
+    bt_location_t location = (xzx_side_get() == XZX_SIDE_LEFT) ? BT_LOCATION_LEFT : BT_LOCATION_RIGHT;
+    bool was_left = bts_tws_if_is_local_left_side();
+
+    bts_tws_if_set_local_side(location);
+    TRACE(0, "[XZX_SIDE] %s: nv_role=%d side %s -> %s (GPIO34), audio_chnl=%d", from,
+          bts_tws_if_get_nv_role(), was_left ? "L" : "R",
+          bts_tws_if_is_local_left_side() ? "L" : "R", bts_bt_if_get_audio_chnl_sel());
+}
 #endif
 int app_ibrt_ui_v2_test_config_load(void *config)
 {
@@ -248,17 +261,16 @@ int app_ibrt_ui_v2_test_config_load(void *config)
 #endif
 
 #ifdef XZX_CODE
-    // TW24: the side is wired on the board (GPIO34), it does not follow the TWS role
+    // TW24: the side is wired on the board (GPIO34), it does not follow the TWS role. The audio channel
+    // still does: app_tws_ibrt_start() applies audio_chnl_sel after bta_tws_set_location().
     location = (xzx_side_get() == XZX_SIDE_LEFT) ? BT_LOCATION_LEFT : BT_LOCATION_RIGHT;
-    if (ibrt_config->audio_chnl_sel != A2DP_AUDIO_CHANNEL_SELECT_STEREO)
-    {
-        // paired as TWS
-        ibrt_config->audio_chnl_sel = (location == BT_LOCATION_LEFT) ?
-            A2DP_AUDIO_CHANNEL_SELECT_LCHNL : A2DP_AUDIO_CHANNEL_SELECT_RCHNL;
-    }
 #endif
 
     bta_tws_set_location(location);
+#ifdef XZX_CODE
+    TRACE(0, "[XZX_SIDE] boot: nv_role=%d side=%s (GPIO34), audio_chnl=%d", ibrt_config->nv_role,
+          bts_tws_if_is_local_left_side() ? "L" : "R", ibrt_config->audio_chnl_sel);
+#endif
 
 #if defined(A2DP_SBC_PLC_ENABLED)
     ch_select = ibrt_config->audio_chnl_sel;
@@ -312,6 +324,9 @@ static void app_ibrt_mgr_pairing_mode_test(const char* param, uint32_t len)
     if (nvrecord_env)
     {
         bta_tws_reconfig_nv_role(bts_tws_if_get_nv_role(), (bt_bdaddr_t *)&nvrecord_env->ibrt_mode.record.bdAddr);
+#ifdef XZX_CODE
+        xzx_side_restore(__func__);
+#endif
     }
 
     bta_tws_enable_pairing_mode(true);
@@ -1583,6 +1598,9 @@ static void test_master_tws_pairing(const char* param, uint32_t len)
     {
         bta_tws_box_event_entry(BTA_TWS_OPEN);
         bta_tws_reconfig_nv_role(BT_IBRT_MASTER, &twsMasterBtAddr);
+#ifdef XZX_CODE
+        xzx_side_restore(__func__);
+#endif
     }
 }
 
@@ -1594,6 +1612,9 @@ static void test_slave_tws_pairing(const char* param, uint32_t len)
     {
         bta_tws_box_event_entry(BTA_TWS_OPEN);
         bta_tws_reconfig_nv_role(BT_IBRT_SLAVE, &twsSlaveBtAddr);
+#ifdef XZX_CODE
+        xzx_side_restore(__func__);
+#endif
     }
 }
 
@@ -1604,6 +1625,9 @@ static void master_update_tws_pair_info_test_func(const char* param, uint32_t le
     if(parse_bt_addr(param, &twsSlaveBtAddr, len) == 1)
     {
         bts_tws_if_update_tws_pairing_info(BT_IBRT_MASTER, (uint8_t *)&twsSlaveBtAddr);
+#ifdef XZX_CODE
+        xzx_side_restore(__func__);
+#endif
     }
 }
 
@@ -1614,6 +1638,9 @@ static void slave_update_tws_pair_info_test_func(const char* param, uint32_t len
     if(parse_bt_addr(param, &twsMasterBtAddr, len) == 1)
     {
         bts_tws_if_update_tws_pairing_info(BT_IBRT_SLAVE, (uint8_t *)&twsMasterBtAddr);
+#ifdef XZX_CODE
+        xzx_side_restore(__func__);
+#endif
     }
 }
 

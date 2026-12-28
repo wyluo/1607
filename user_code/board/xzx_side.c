@@ -35,6 +35,10 @@ uint8_t xzx_side_get(void)
 
     side = level ? XZX_SIDE_RIGHT : XZX_SIDE_LEFT;
     done = true;
-    TRACE(0, "[XZX] side=%s, samples=%d, stable=%d", side ? "RIGHT" : "LEFT", i, same);
+    TRACE(0, "[XZX_SIDE] GPIO34 level=%d -> %s, samples=%d, same=%d", level,
+          (side == XZX_SIDE_LEFT) ? "LEFT" : "RIGHT", i, same);
+    if (same < STABLE_CNT) {
+        TRACE(0, "[XZX_SIDE] WARNING: GPIO34 not stable, last level used");
+    }
     return side;
 }
