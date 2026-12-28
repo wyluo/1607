@@ -303,7 +303,13 @@ void ota_ble_adapter_init(void)
         ota_ble_env.connectionIndex =  INVALID_CONNECTION_INDEX;
         ota_ble_env.isNotificationEnabled = false;
         ota_ble_env.mtu = 0;
+#ifdef XZX_CODE
+        // The 1607_16 prebuilt lib has no bes_ble_ota_*(), which only forward to app_ota_*().
+        // app_ota_event_param_t has the same layout and event values as bes_ble_ota_event_param_t.
+        app_ota_event_reg((app_ota_event_callback)ota_ble_event_callback);
+#else
         bes_ble_ota_event_reg(ota_ble_event_callback);
+#endif
 #ifdef CFG_APP_OTAC
         mota_ble_env.connectionIndex = INVALID_CONNECTION_INDEX;
         mota_ble_env.isNotificationEnabled = false;
@@ -419,7 +425,11 @@ static void ota_ble_rx_handler_thread(void const *argument)
                     }
 
                     // TODO: freddie comment: should not send confirm here
+#ifdef XZX_CODE
+                    app_ota_send_rx_cfm(ota_ble_env.connhdl);
+#else
                     bes_ble_ota_send_rx_cfm(rx_event->conidx);
+#endif
                     #endif
                     #else
                         ota_control_handle_local_ble_received_data(tmpData, rx_event->len, rx_event->conidx);

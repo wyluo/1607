@@ -62,6 +62,14 @@ static APP_BLE_OTA_TARGET_ROLE_E app_ble_ota_get_target_role(void)
 #if defined(BT_SVC_MODULE_IBRT_ENABLED)
     bt_ui_role_t role = bta_tws_get_ui_role();
 
+#ifdef XZX_CODE
+    // A single ear has no UI role (0xff), BES code then rejects every OTA write
+    if (role == BT_IBRT_UNKNOWN && bta_tws_get_sync_state() == BTA_TWS_DISCONNECTED)
+    {
+        return APP_BLE_OTA_TARGET_ROLE_STANDALONE;
+    }
+#endif
+
     if (role == BT_IBRT_MASTER)
     {
         return APP_BLE_OTA_TARGET_ROLE_TWS_MASTER;
