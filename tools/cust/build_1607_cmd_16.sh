@@ -64,6 +64,7 @@ PROJECT_CUSTOM_BUILD_PARAMETERS="chip=best1607 tgt=best1607_ibrt decoder=cp_deco
     printf_align "-r",                          "build with the SDK release"
     printf_align "ota=xxx"                      "build with ota=[ 1 | 0 ] enable or disable"
     printf_align "compressed_ota=xxx"           "build with compress_ota=[ 1 | 0 ] enable or disable"
+    printf_align "ble_ota=xxx"                  "BES app OTA type, ble_ota=[ tota | ble ], tota: BLE TOTA OTA 2.0 (default), ble: BLE OTA 2.0"    # XZX_CODE
     printf_align "single_wire_upgrade=xxx"      "build with single_wire_upgrade=[ 1 | 0 ] enable or disable"
     printf_align "lst=1",                       "build with all lst"
     printf_align "decoder=xxx",                 "build with decoder=[ hifi_decode_customer | m55c0_decode_customer | m55c1_decode_customer | cp_decode_customer | main_core_decoder ]"
@@ -107,6 +108,9 @@ input_param_check() {
 
 CFG_OTA_ENABLE=1
 CFG_OTA_COMPRESS_ENABLE=1
+# XZX_CODE begin: BLE OTA channel, see ble_ota= below
+CFG_BLE_OTA=tota
+# XZX_CODE end
 CFG_SINGLE_WIRE_UPGRADE_ENABLE=0
 SINGLE_WIRE_UART_PORT=1
 CFG_BLE_ENABLE=0
@@ -143,6 +147,15 @@ for arg in "$@"; do
         CFG_OTA_ENABLE=1
         CFG_OTA_COMPRESS_ENABLE="${arg#*=}"
         ;;
+        # XZX_CODE begin: tota = "BLE TOTA OTA 2.0" (service 16 x 0x86), ble = "BLE OTA 2.0" (service 16 x 0x66)
+        ble_ota=*)
+        CFG_BLE_OTA="${arg#*=}"
+        if [[ ${CFG_BLE_OTA} != tota && ${CFG_BLE_OTA} != ble ]]; then
+            echo "ble_ota must be tota or ble"
+            exit 1
+        fi
+        ;;
+        # XZX_CODE end
         single_wire_upgrade=*)
         CFG_SINGLE_WIRE_UPGRADE_ENABLE="${arg#*=}"
         ;;
@@ -297,9 +310,12 @@ fi
 if [[ ${CFG_OTA_ENABLE} == 1 ]]; then
 OTA_COPY_OFFSET_CFG="OTA_BOOT_SIZE=0x20000 OTA_CODE_OFFSET=0x22000 OTA_BOOT_INFO_OFFSET=0x20000"
 BTH_OTA_CFG="OTA_CODE_OFFSET=0x22000 OTA_BOOT_INFO_OFFSET=0x20000 OTA_OVER_TOTA_ENABLED=1 BES_OTA=1 COMBO_CUSBIN_IN_FLASH=0 TOTA_v2=1"
-# XZX_CODE begin: OTA uses the stand-alone BLE OTA service (UUID 16 x 0x66, "BLE OTA 2.0" in the BES app), not TOTA
+# XZX_CODE begin: ble_ota=ble selects the stand-alone BLE OTA service ("BLE OTA 2.0" in the BES app), the default is OTA over TOTA
 if [[ ${XZX_CODE:-1} == 1 ]]; then
+if [[ ${CFG_BLE_OTA} == ble ]]; then
 BTH_OTA_CFG="${BTH_OTA_CFG/OTA_OVER_TOTA_ENABLED=1/OTA_OVER_TOTA_ENABLED=0}"
+fi
+echo "XZX: ble_ota=${CFG_BLE_OTA}"
 fi
 # XZX_CODE end
 
