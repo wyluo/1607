@@ -74,6 +74,13 @@ AUDIO_DYNAMIC_EQ := 1
 # common.mk also forces it with AUDIO_BASS_ENHANCER; set here so it stays on without it.
 AUDIO_LIMITER := 1
 
+# A2DP channel: L+R mix while TWS is disconnected, the channel of the physical side (GPIO34) while it
+# is connected. Switched during playback with a one frame fade (a2dp_audio_stereo_set_mix(), called
+# from tws_link_state_changed_handler() in app_earbuds.cpp). The variable only reaches a2dp_decoder.o,
+# so the macro is also defined here for app_earbuds.cpp.
+export A2DP_AUDIO_STEREO_MIX_CTRL := 1
+KBUILD_CPPFLAGS += -DA2DP_AUDIO_STEREO_MIX_CTRL
+
 # Log UART (UART0, or UART1 with XZX_EQ_TUNING=1). BES: 32*1024 / 1152000.
 # TRACE_BUF_SIZE must stay below 64K (uint16_t wptr / rptr in hal_trace.c). 3M is the highest rate
 # with the default UART clock divider (24M crystal x 2 / 16).

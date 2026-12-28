@@ -61,6 +61,7 @@
 #ifdef XZX_CODE
 #include "xzx_hook.h"
 #include "xzx_ble_adv.h"
+#include "a2dp_decoder.h"   // a2dp_audio_stereo_set_mix()
 #endif
 
 #ifdef FINDMY_ENABLED

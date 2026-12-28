@@ -176,14 +176,14 @@ WEAK void app_ibrt_initialize_nv_role_callback(void *config, void *record_env)
 #ifdef XZX_CODE
 #include "xzx_side.h"
 
-// The BES lib sets the side by the TWS role whenever it rewrites the pairing info. Put the GPIO34 side
-// back. Side only: bta_tws_set_location() would also change the audio channel.
+// The BES lib sets the side and the audio channel by the TWS role whenever it rewrites the pairing
+// info. Put both back to the GPIO34 side: bta_tws_set_location() sets left / L or right / R.
 static void xzx_side_restore(const char *from)
 {
     bt_location_t location = (xzx_side_get() == XZX_SIDE_LEFT) ? BT_LOCATION_LEFT : BT_LOCATION_RIGHT;
     bool was_left = bts_tws_if_is_local_left_side();
 
-    bts_tws_if_set_local_side(location);
+    bta_tws_set_location(location);
     TRACE(0, "[XZX_SIDE] %s: nv_role=%d side %s -> %s (GPIO34), audio_chnl=%d", from,
           bts_tws_if_get_nv_role(), was_left ? "L" : "R",
           bts_tws_if_is_local_left_side() ? "L" : "R", bts_bt_if_get_audio_chnl_sel());
@@ -261,9 +261,12 @@ int app_ibrt_ui_v2_test_config_load(void *config)
 #endif
 
 #ifdef XZX_CODE
-    // TW24: the side is wired on the board (GPIO34), it does not follow the TWS role. The audio channel
-    // still does: app_tws_ibrt_start() applies audio_chnl_sel after bta_tws_set_location().
+    // TW24: the side is wired on the board (GPIO34). Side and audio channel follow it, not the TWS role.
+    // audio_chnl_sel is always L or R, never LRMERGE: the PLC on M55 core 1 uses it as a channel index.
+    // The single ear L+R mix is done in the player, see A2DP_AUDIO_STEREO_MIX_CTRL in xzx_cfg.mk.
     location = (xzx_side_get() == XZX_SIDE_LEFT) ? BT_LOCATION_LEFT : BT_LOCATION_RIGHT;
+    ibrt_config->audio_chnl_sel = (location == BT_LOCATION_LEFT) ?
+        A2DP_AUDIO_CHANNEL_SELECT_LCHNL : A2DP_AUDIO_CHANNEL_SELECT_RCHNL;
 #endif
 
     bta_tws_set_location(location);
