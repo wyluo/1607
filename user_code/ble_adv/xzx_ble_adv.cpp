@@ -10,6 +10,11 @@
 #define ADV_ACTIVITY            BT_BLE_GAP_ADV_ACTIVITY_USER_0
 #define ADV_INTERVAL_MS         100
 #define ADV_LEGACY_MAX          31
+#ifdef XZX_BLE_ADV_PUBLIC
+#define ADV_ADDR_TYPE           BT_BLE_GAP_ADV_PUBLIC_STATIC
+#else
+#define ADV_ADDR_TYPE           BT_BLE_GAP_ADV_RPA
+#endif
 #define ADV_TX_PWR_IDX          4       // highest level, same as app_ble_swift.cpp
 
 #define AD_TYPE_FLAGS           0x01
@@ -76,7 +81,7 @@ static void adv_refresh(void)
     memset(&param, 0, sizeof(param));
     param.actv_user = ADV_ACTIVITY;
     param.adv_user = BT_BLE_GAP_ADV_USER_OTA;
-    param.own_addr_type = BT_BLE_GAP_ADV_RPA;
+    param.own_addr_type = ADV_ADDR_TYPE;
     param.adv_interval_ms = ADV_INTERVAL_MS;
     param.adv_type = BT_GAP_ADV_TYPE_UNDIRECT;
     param.adv_mode = BT_GAP_ADV_MODE_LEGACY;
@@ -86,7 +91,8 @@ static void adv_refresh(void)
     param.scan_rsp_data = scan_rsp;
     param.scan_rsp_data_size = build_scan_rsp(scan_rsp, name);
 
-    TRACE(0, "[XZX_ADV] on, tws=%d role=%d pwr=%d name=%s", tws, role, param.tx_power_dbm, name);
+    TRACE(0, "[XZX_ADV] on, tws=%d role=%d addr_type=%d pwr=%d name=%s", tws, role,
+          param.own_addr_type, param.tx_power_dbm, name);
     // The data is copied before write_info returns
     bta_ble_custom_adv_write_info(&param);
     bta_ble_custom_adv_start(ADV_ACTIVITY);

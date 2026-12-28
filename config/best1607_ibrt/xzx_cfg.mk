@@ -55,6 +55,9 @@ ifeq ($(XZX_SPP_FACTORY),1)
 KBUILD_CPPFLAGS += -DXZX_SPP_FACTORY
 endif
 
+# Test switch: 1 = BLE advertising uses the public address (the BT address) instead of an RPA
+export XZX_BLE_ADV_PUBLIC ?= 0
+
 # Discoverable after power on, see app_ibrt_init() in apps/main/apps.cpp
 export POWER_ON_ENTER_BOTH_SCAN_MODE := 1
 
