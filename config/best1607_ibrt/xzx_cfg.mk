@@ -50,6 +50,13 @@ ifeq ($(T),best1607_ibrt)
 # OTA over TOTA v2) are always built.
 core-y += user_code/
 
+# Debug only: force the side for a board without the GPIO34 strap. Empty = GPIO34 (mass production).
+# XZX_FORCE_SIDE=left or right, one build per earbud. See user_code/board/xzx_side.c.
+export XZX_FORCE_SIDE ?=
+ifneq ($(filter-out left right,$(XZX_FORCE_SIDE)),)
+$(error XZX_FORCE_SIDE must be left, right or empty, not "$(XZX_FORCE_SIDE)")
+endif
+
 # Factory test over SPP (docs/tw24/tw24_spp.md), XZX_SPP_FACTORY=0 leaves it out
 export XZX_SPP_FACTORY ?= 1
 ifeq ($(XZX_SPP_FACTORY),1)

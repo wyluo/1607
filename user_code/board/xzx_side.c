@@ -40,5 +40,10 @@ uint8_t xzx_side_get(void)
     if (same < STABLE_CNT) {
         TRACE(0, "[XZX_SIDE] WARNING: GPIO34 not stable, last level used");
     }
+#ifdef XZX_FORCE_SIDE
+    side = XZX_FORCE_SIDE;
+    TRACE(0, "[XZX_SIDE] WARNING: debug build, side forced to %s, GPIO34 ignored",
+          (side == XZX_SIDE_LEFT) ? "LEFT" : "RIGHT");
+#endif
     return side;
 }
