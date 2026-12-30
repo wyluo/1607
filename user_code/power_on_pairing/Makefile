@@ -15,4 +15,5 @@ ccflags-y += \
     -Iservices/nv_section/userdata_section \
     -Iservices/nv_section/include
 
-ccflags-y += -DXZX_POWER_ON_PAIRING_SEC=$(XZX_POWER_ON_PAIRING_SEC)
+ccflags-y += -DXZX_POWER_ON_PAIRING_SEC=$(XZX_POWER_ON_PAIRING_SEC) \
+    -DXZX_POWER_ON_RECONNECT_SEC=$(XZX_POWER_ON_RECONNECT_SEC)

@@ -4,6 +4,7 @@
 #include "../xzx_power_on_pairing_core.c"
 
 #define MIN5 300000u
+#define SEC15 15000u
 #define CHECK(c) do { if (!(c)) { printf("FAIL %s:%d %s\n", name, __LINE__, #c); exit(1); } } while (0)
 
 typedef struct
@@ -12,6 +13,7 @@ typedef struct
     bool     tick, off, pairing_req;
     struct { power_on_pairing_msg_t msg; uint32_t ms; } q[16];
     int      qn;
+    int      page_on, page_off;     // requests to BES
 } ear_t;
 
 static ear_t ear[2];
@@ -28,6 +30,18 @@ static void set_pairing(bool on)
         ear[!cur].in.pairing_on = on;   // shared by the TWS UI
     }
 }
+static void set_page(bool on)
+{
+    if (on) { ear[cur].page_on++; } else { ear[cur].page_off++; }
+    for (int i = 0; i < 2; i++)     // shared by the TWS UI
+    {
+        if (i == cur || ear[cur].in.tws == POWER_ON_PAIRING_TWS_SYNCED)
+        {
+            ear[i].in.page_pending = on && !ear[i].in.slave;
+            ear[i].in.paging = false;
+        }
+    }
+}
 static void send_msg(power_on_pairing_msg_t m, uint32_t ms)
 {
     ear_t *p = &ear[!cur];
@@ -36,7 +50,7 @@ static void send_msg(power_on_pairing_msg_t m, uint32_t ms)
 static void set_tick(bool on) { ear[cur].tick = on; }
 static void power_off(bool both) { (void)both; ear[cur].off = true; }
 static void log_(const char *w, uint32_t ms) { (void)w; (void)ms; }
-static const power_on_pairing_ops_t ops = {set_pairing, send_msg, set_tick, power_off, log_};
+static const power_on_pairing_ops_t ops = {set_pairing, set_page, send_msg, set_tick, power_off, log_};
 
 static void sel(int i) { memcpy(ctx[cur], &g_pairing, sizeof(g_pairing)); cur = i; memcpy(&g_pairing, ctx[i], sizeof(g_pairing)); }
 static void pump(void)
@@ -56,7 +70,7 @@ static void reset(const char *n, uint32_t t0)
 {
     name = n;
     memset(ear, 0, sizeof(ear));
-    for (int i = 0; i < 2; i++) { sel(i); ear[i].in.now_ms = t0; power_on_pairing_init(&ops, MIN5); }
+    for (int i = 0; i < 2; i++) { sel(i); ear[i].in.now_ms = t0; power_on_pairing_init(&ops, MIN5, SEC15); }
 }
 static void box(int i, bool open) { sel(i); power_on_pairing_on_box(&ear[i].in, open); pump(); }
 static void phone(int i) { sel(i); ear[i].in.links = 1; power_on_pairing_on_phone_connected(&ear[i].in); pump(); }
@@ -79,6 +93,18 @@ static void tws(bool on)    // ear 0 = master
     }
     for (int i = 1; i >= 0; i--) { sel(i); power_on_pairing_on_tws(&ear[i].in); pump(); }
 }
+static power_on_pairing_phase_t phase(int i) { sel(i); return g_pairing.phase; }
+#define RECONNECTING(i) (phase(i) == POWER_ON_PAIRING_PHASE_RECONNECT && !ear[i].in.pairing_on)
+#define PAIRING(i)      (phase(i) == POWER_ON_PAIRING_PHASE_PAIRING && ear[i].in.pairing_on)
+// Lid opened with a record: BES pages the peer for 5 s, then the phone
+static void open_rec(int i)
+{
+    ear[i].in.has_record = true;
+    ear[i].in.page_pending = true;
+    box(i, true);
+    run(5);
+    ear[i].in.paging = true;
+}
 static bool act(int i) { sel(i); return power_on_pairing_is_active(); }
 
 int main(void)
@@ -88,7 +114,10 @@ int main(void)
     run(299); CHECK(!ear[0].off); run(1); CHECK(ear[0].off);
 
     reset("has record", 0);
-    ear[0].in.has_record = true; box(0, true); CHECK(!act(0) && !ear[0].in.pairing_on);
+    open_rec(0); CHECK(RECONNECTING(0));
+    run(1); run(14); CHECK(RECONNECTING(0));        // the 15 s start with the first phone page
+    run(1); CHECK(PAIRING(0) && ear[0].page_off == 1 && !ear[0].in.paging);
+    run(299); CHECK(!ear[0].off && PAIRING(0)); run(1); CHECK(ear[0].off);
     reset("charging", 0);
     ear[0].in.charging = true; box(0, true); CHECK(!act(0));
     reset("factory", 0);
@@ -123,14 +152,24 @@ int main(void)
     box(0, true); box(1, true); run(5); tws(true); run(5); phone(0);
     CHECK(!act(0) && !act(1) && !ear[1].in.pairing_on); run(400); CHECK(!ear[0].off && !ear[1].off);
 
-    reset("master has record, slave stops", 0);
-    ear[0].in.has_record = true; box(1, true); run(5); box(0, true); tws(true);
-    CHECK(!act(0) && !act(1) && !ear[0].in.pairing_on);
+    reset("master has record, slave pairing: slave follows the reconnect", 0);
+    box(1, true); run(100); open_rec(0); run(5); CHECK(PAIRING(1)); tws(true);
+    CHECK(RECONNECTING(0) && RECONNECTING(1));
+    run(11); CHECK(PAIRING(0) && PAIRING(1));
+    run(299); CHECK(!ear[0].off && !ear[1].off); run(1); CHECK(ear[0].off && ear[1].off);
 
     reset("record merged after synced", 0);
     ear[1].in.has_record = true; box(0, true); run(5); box(1, true); tws(true);
     CHECK(act(0)); ear[0].in.has_record = true; run(3);
-    CHECK(!act(0) && !act(1) && !ear[0].in.pairing_on);
+    CHECK(RECONNECTING(0) && RECONNECTING(1) && ear[0].page_on == 0);
+    run(3); CHECK(ear[0].page_on == 1);             // BES did not page by itself
+    ear[0].in.paging = true; run(1); run(14); CHECK(RECONNECTING(0)); run(1);
+    CHECK(PAIRING(0) && PAIRING(1)); run(300); CHECK(ear[0].off && ear[1].off);
+
+    reset("record merged, phone reconnects", 0);
+    ear[1].in.has_record = true; box(0, true); box(1, true); tws(true);
+    ear[0].in.has_record = true; run(3); ear[0].in.paging = true; run(2); phone(0);
+    CHECK(!act(0) && !act(1)); run(400); CHECK(!ear[0].off && !ear[1].off);
 
     reset("record not merged: judged by the master", 0);
     ear[1].in.has_record = true; box(0, true); box(1, true); tws(true);
@@ -164,7 +203,7 @@ int main(void)
     run(289); CHECK(!ear[0].off && !ear[1].off); run(1); CHECK(ear[0].off && ear[1].off);
 
     reset("slave opens after the master was cancelled: does not start", 0);
-    ear[0].in.has_record = true; box(0, true); tws(true); box(1, true);
+    open_rec(0); phone(0); tws(true); box(1, true);
     run(400); CHECK(!act(1) && !ear[1].off && !ear[1].in.pairing_on);
 
     reset("slave opens, master lid closed, TWS connected", 0);
@@ -172,7 +211,74 @@ int main(void)
     run(300); CHECK(ear[1].off && !ear[0].off);
 
     reset("same, but the slave has a record", 0);
-    ear[1].in.has_record = true; tws(true); box(1, true); CHECK(!act(1));
+    ear[1].in.has_record = true; tws(true); box(1, true); CHECK(RECONNECTING(1));
+
+    reset("reconnect: phone connects, the second one is still paged", 0);
+    open_rec(0); run(8); phone(0); CHECK(!act(0) && !ear[0].in.pairing_on && ear[0].page_off == 0);
+    run(400); CHECK(!ear[0].off);
+
+    reset("reconnect: phone comes before the first page", 0);
+    ear[0].in.has_record = true; ear[0].in.page_pending = true; box(0, true); run(2); phone(0);
+    CHECK(!act(0)); run(400); CHECK(!ear[0].off);
+
+    reset("reconnect: phone just connecting at the 15 s, succeeds", 0);
+    open_rec(0); run(10); ear[0].in.links = 1; ear[0].in.paging = false; run(10); CHECK(RECONNECTING(0));
+    phone(0); CHECK(!act(0)); run(400); CHECK(!ear[0].off);
+
+    reset("reconnect: phone just connecting at the 15 s, fails", 0);
+    open_rec(0); run(10); ear[0].in.links = 1; run(10); ear[0].in.links = 0; run(1); CHECK(PAIRING(0));
+
+    reset("reconnect: a link that never completes", 0);
+    open_rec(0); ear[0].in.links = 1; run(46); CHECK(PAIRING(0));
+
+    reset("reconnect: no page ever seen", 0);
+    ear[0].in.has_record = true; box(0, true); run(3); CHECK(ear[0].page_on == 1);
+    ear[0].in.page_pending = false;                 // asked only once
+    run(21); CHECK(RECONNECTING(0)); run(1); CHECK(PAIRING(0) && ear[0].page_on == 1);
+
+    reset("reconnect: lid closed and opened again", 0);
+    open_rec(0); run(5); box(0, false); CHECK(!act(0) && !ear[0].in.page_pending);
+    run(400); CHECK(!ear[0].off && !ear[0].in.pairing_on);
+    ear[0].in.page_pending = true; box(0, true); ear[0].in.paging = true;
+    run(15); CHECK(RECONNECTING(0)); run(1); CHECK(PAIRING(0));
+
+    reset("reconnect: charging", 0);
+    open_rec(0); run(5); ear[0].in.charging = true; run(1); CHECK(!act(0) && ear[0].page_off == 1);
+    run(400); CHECK(!ear[0].off && !ear[0].in.pairing_on);
+
+    reset("pairing after reconnect: phone connects by itself", 0);
+    open_rec(0); run(50); CHECK(PAIRING(0)); phone(0); CHECK(!act(0) && !ear[0].in.pairing_on);
+    run(400); CHECK(!ear[0].off);
+
+    reset("pairing after reconnect: BES pages again, stopped", 0);
+    open_rec(0); run(50); ear[0].in.page_pending = true; run(1);
+    CHECK(PAIRING(0) && ear[0].page_off == 2 && !ear[0].in.page_pending);
+
+    reset("pairing after reconnect: slave opens, master time counts", 0);
+    open_rec(0); run(116); CHECK(PAIRING(0));       // 100 s in pairing
+    open_rec(1); tws(true); CHECK(PAIRING(0) && PAIRING(1));
+    run(194); CHECK(!ear[0].off && !ear[1].off); run(1); CHECK(ear[0].off && ear[1].off);
+
+    reset("tws drops during reconnect, both have a record", 0);
+    open_rec(0); open_rec(1); tws(true); ear[1].in.paging = ear[1].in.page_pending = false;
+    run(1); run(5); tws(false); ear[1].in.page_pending = true; CHECK(RECONNECTING(0) && RECONNECTING(1));
+    run(10); CHECK(PAIRING(0) && PAIRING(1)); run(300); CHECK(ear[0].off && ear[1].off);
+
+    reset("tws drops during reconnect, slave has no record", 0);
+    open_rec(0); box(1, true); tws(true); run(5); CHECK(RECONNECTING(1)); tws(false);
+    run(1); CHECK(RECONNECTING(0) && PAIRING(1));
+
+    reset("tws drops during pairing after reconnect: a record does not matter", 0);
+    open_rec(0); box(1, true); tws(true); run(20); CHECK(PAIRING(1)); ear[1].in.has_record = true;
+    tws(false); run(5); CHECK(PAIRING(0) && PAIRING(1));
+
+    reset("master lid closed during reconnect, slave goes on", 0);
+    open_rec(0); open_rec(1); tws(true); run(5); box(0, false); CHECK(!act(0) && RECONNECTING(1));
+    run(12); CHECK(PAIRING(1)); run(300); CHECK(ear[1].off && !ear[0].off);
+
+    reset("slave phone connected before TWS: master stops", 0);
+    open_rec(0); open_rec(1); phone(1); tws(true); CHECK(!act(0) && !act(1));
+    run(400); CHECK(!ear[0].off && !ear[1].off);
 
     printf("all passed\n");
     return 0;

@@ -36,11 +36,13 @@ enum
 static osTimerId_t g_tick_timer;
 static osTimerId_t g_power_off_timer;
 
-static bool power_on_pairing_has_mobile_record(void)
+// in: also read the page state of the recorded phones, may be NULL
+static bool power_on_pairing_has_mobile_record(power_on_pairing_in_t *in)
 {
     static const uint8_t no_key[16] = {0};
     nvrec_btdevicerecord *list = NULL;
     int num = nv_record_get_paired_dev_list(&list);
+    bool found = false;
 
     for (int i = 0; i < num; i++)
     {
@@ -49,10 +51,21 @@ static bool power_on_pairing_has_mobile_record(void)
         // Same rule as bta_tws_box_event_entry(BTA_TWS_OPEN)
         if (!bts_tws_if_is_tws_addr(rec->bdAddr.address) && memcmp(rec->linkKey, no_key, sizeof(no_key)))
         {
-            return true;
+            bt_bdaddr_t addr = rec->bdAddr;
+            bool paging = false;
+            bool pending = false;
+
+            found = true;
+            if (in == NULL)
+            {
+                break;
+            }
+            bta_tws_get_page_status(&addr, &paging, &pending);
+            in->paging |= paging;
+            in->page_pending |= pending;
         }
     }
-    return false;
+    return found;
 }
 
 static void power_on_pairing_read_state(power_on_pairing_in_t *in)
@@ -67,7 +80,7 @@ static void power_on_pairing_read_state(power_on_pairing_in_t *in)
     in->master = role == BT_IBRT_MASTER;
     in->slave = role == BT_IBRT_SLAVE;
     in->charging = app_battery_is_charging();
-    in->has_record = power_on_pairing_has_mobile_record();
+    in->has_record = power_on_pairing_has_mobile_record(in);
     in->pairing_on = bta_tws_is_pairing_mode_enabled();
     in->blocked = app_factorymode_get() || bta_tws_is_freeman_mode_enabled();
     in->ota = ota_is_in_progress();
@@ -121,6 +134,18 @@ static void power_on_pairing_set_pairing_callback(bool on)
     bta_tws_enable_pairing_mode(on);
 }
 
+static void power_on_pairing_set_page_callback(bool on)
+{
+    if (on)
+    {
+        bta_tws_connect_all_bt_devices(POWER_ON_PAIRING_PAGE_COUNT);
+    }
+    else
+    {
+        bta_tws_clear_all_device_page();
+    }
+}
+
 static void power_on_pairing_send_callback(power_on_pairing_msg_t msg, uint32_t remain_ms)
 {
     power_on_pairing_pkt_t pkt = {(uint8_t)msg, remain_ms};
@@ -156,7 +181,7 @@ static void power_on_pairing_power_off_callback(bool peer_too)
 static void power_on_pairing_log_callback(const char *what, uint32_t remain_ms)
 {
     TRACE(0, "[XZX_PWRON_PAIR] %s, remain=%dms tws=%d role=%d record=%d", what, remain_ms,
-          bta_tws_get_sync_state(), bta_tws_get_ui_role(), power_on_pairing_has_mobile_record());
+          bta_tws_get_sync_state(), bta_tws_get_ui_role(), power_on_pairing_has_mobile_record(NULL));
 }
 
 void xzx_power_on_pairing_init(void)
@@ -164,6 +189,7 @@ void xzx_power_on_pairing_init(void)
     static const power_on_pairing_ops_t ops =
     {
         .set_pairing = power_on_pairing_set_pairing_callback,
+        .set_page = power_on_pairing_set_page_callback,
         .send = power_on_pairing_send_callback,
         .set_tick = power_on_pairing_set_tick_callback,
         .power_off = power_on_pairing_power_off_callback,
@@ -173,7 +199,7 @@ void xzx_power_on_pairing_init(void)
     g_tick_timer = osTimerNew(power_on_pairing_tick_timer_handler, osTimerPeriodic, NULL, NULL);
     g_power_off_timer = osTimerNew(power_on_pairing_power_off_timer_handler, osTimerOnce, NULL, NULL);
     ASSERT(g_tick_timer && g_power_off_timer, "[XZX_PWRON_PAIR] no timer");
-    power_on_pairing_init(&ops, XZX_POWER_ON_PAIRING_SEC * 1000);
+    power_on_pairing_init(&ops, XZX_POWER_ON_PAIRING_SEC * 1000, XZX_POWER_ON_RECONNECT_SEC * 1000);
 }
 
 void xzx_power_on_pairing_box_changed(bta_tws_box_state_t box_state)
