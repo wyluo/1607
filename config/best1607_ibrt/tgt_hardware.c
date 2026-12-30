@@ -138,6 +138,18 @@ const CODEC_DAC_VOL_T codec_dac_vol[TGT_VOLUME_LEVEL_QTY] = {
     -99, -45, -42, -39, -36, -33, -30, -27, -24, -21, -18, -15, -12, -9, -6, -3, 0,
 };
 
+#ifdef XZX_CODE
+// Used while music / a call is played (CODEC_DAC_MULTI_VOLUME_TABLE), codec_dac_vol for everything else.
+// Level 0 (mute) ... 16 in dB, both start with the values of codec_dac_vol.
+const CODEC_DAC_VOL_T codec_dac_a2dp_vol[TGT_VOLUME_LEVEL_QTY] = {
+    -99, -45, -42, -39, -36, -33, -30, -27, -24, -21, -18, -15, -12, -9, -6, -3, 0,
+};
+
+const CODEC_DAC_VOL_T codec_dac_hfp_vol[TGT_VOLUME_LEVEL_QTY] = {
+    -99, -45, -42, -39, -36, -33, -30, -27, -24, -21, -18, -15, -12, -9, -6, -3, 0,
+};
+#endif
+
 // Dev mother board VMIC1 <---> CHIP VMIC2
 // Dev mother board VMIC2 <---> CHIP VMIC1
 #ifndef VMIC_MAP_CFG

@@ -30,6 +30,7 @@ typedef enum
     //new customer cmd add here
 #ifdef XZX_CODE
     APP_IBRT_CUSTOM_CMD_XZX_POWER_ON_PAIRING = APP_IBRT_CMD_BASE|APP_IBRT_CUSTOM_CMD_PREFIX|0x03,    // user_code/power_on_pairing
+    APP_IBRT_CUSTOM_CMD_XZX_MFB_KEY = APP_IBRT_CMD_BASE|APP_IBRT_CUSTOM_CMD_PREFIX|0x04,             // user_code/mfb_key
 #endif
 } app_ibrt_custom_cmd_code_e;
 

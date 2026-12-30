@@ -21,6 +21,7 @@
 #include "bts_core_if.h"
 #ifdef XZX_CODE
 #include "xzx_power_on_pairing.h"
+#include "xzx_mfb_key.h"
 #endif
 
 #if defined(IBRT)
@@ -59,6 +60,14 @@ static const bt_tws_cmd_instance_t g_ibrt_custom_cmd_handler_table[]=
         APP_IBRT_CUSTOM_CMD_XZX_POWER_ON_PAIRING,               "TWS_CMD_XZX_POWER_ON_PAIRING",
         xzx_power_on_pairing_tws_cmd_send,
         xzx_power_on_pairing_tws_cmd_received,                  0,
+        app_ibrt_custom_cmd_rsp_timeout_handler_null,           app_ibrt_custom_cmd_rsp_handler_null,
+        app_ibrt_custom_cmd_tx_done_handler_null,
+        0
+    },
+    {
+        APP_IBRT_CUSTOM_CMD_XZX_MFB_KEY,                        "TWS_CMD_XZX_MFB_KEY",
+        xzx_mfb_key_tws_cmd_send,
+        xzx_mfb_key_tws_cmd_received,                           0,
         app_ibrt_custom_cmd_rsp_timeout_handler_null,           app_ibrt_custom_cmd_rsp_handler_null,
         app_ibrt_custom_cmd_tx_done_handler_null,
         0

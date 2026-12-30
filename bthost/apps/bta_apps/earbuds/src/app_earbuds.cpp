@@ -60,6 +60,7 @@
 
 #ifdef XZX_CODE
 #include "xzx_power_on_pairing.h"
+#include "xzx_mfb_key.h"
 #endif
 
 #ifdef FINDMY_ENABLED
@@ -346,6 +347,12 @@ static void a2dp_audio_state_changed_handler(const bt_bdaddr_t *addr, bt_a2dp_au
 {
     uint8_t device_id = bta_get_device_id_by_addr(addr);
     TRACE(0, "custom_ui d(%x)a2dp_audio %d reason %d", device_id, state, error_code);
+#ifdef XZX_CODE
+    if (state == BT_A2DP_AUDIO_STATE_STARTED)
+    {
+        xzx_mfb_key_music_started();
+    }
+#endif
 }
 
 static void hfp_connection_state_changed_handler(const bt_bdaddr_t *addr, bt_hfp_conn_state_t state, uint8_t error_code)

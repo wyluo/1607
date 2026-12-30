@@ -703,7 +703,7 @@ static void app_poweron_scan(APP_KEY_STATUS *status, void *param)
 }
 #endif
 
-#ifdef __ENGINEER_MODE_SUPPORT__
+#if defined(__ENGINEER_MODE_SUPPORT__) && !defined(XZX_CODE)   // XZX: no key enters the factory mode
 #if !defined(BLE_ONLY_ENABLED)
 static void app_poweron_factorymode(APP_KEY_STATUS *status, void *param)
 {
@@ -753,7 +753,9 @@ const  APP_KEY_HANDLE  pwron_key_handle_cfg[] = {
     {{APP_KEY_CODE_PWR,APP_KEY_EVENT_INITUP},           "power on: normal"     , app_poweron_normal, NULL},
 #if !defined(BLE_ONLY_ENABLED)
     {{APP_KEY_CODE_PWR,APP_KEY_EVENT_INITLONGPRESS},    "power on: both scan"  , app_poweron_scan  , NULL},
+#ifndef XZX_CODE
     {{APP_KEY_CODE_PWR,APP_KEY_EVENT_INITLONGLONGPRESS},"power on: factory mode", app_poweron_factorymode  , NULL},
+#endif
 #endif
     {{APP_KEY_CODE_PWR,APP_KEY_EVENT_INITFINISHED},     "power on: finished"   , app_poweron_finished  , NULL},
 };
@@ -1269,7 +1271,7 @@ void app_key_init(void)
 }
 void app_key_init_on_charging(void)
 {
-#ifdef APP_KEY_ENABLE
+#if defined(APP_KEY_ENABLE) && !defined(XZX_CODE)   // XZX: no key enters USB download or OTA while charging
     uint8_t i = 0;
     static const APP_KEY_HANDLE  key_cfg[] = {
         {{APP_KEY_CODE_PWR,APP_KEY_EVENT_REPEAT},"ota function key",app_ota_key_handler, NULL},

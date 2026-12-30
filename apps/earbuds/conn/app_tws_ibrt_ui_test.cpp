@@ -105,6 +105,9 @@
 #endif
 
 #include "audio_player_adapter.h"
+#ifdef XZX_CODE
+#include "xzx_mfb_key.h"
+#endif
 
 #ifdef VOICE_SERVER
 #include "app_voice_server_player.h"
@@ -2278,6 +2281,7 @@ void app_ibrt_raw_ui_test_key(APP_KEY_STATUS *status, void *param)
     }
 }
 
+#ifndef XZX_CODE   // XZX: key table in user_code/mfb_key
 const APP_KEY_HANDLE  app_ibrt_ui_v2_test_key_cfg[] =
 {
 #ifdef __AI_VOICE__
@@ -2307,10 +2311,13 @@ const APP_KEY_HANDLE  app_ibrt_ui_v2_test_key_cfg[] =
     {{APP_KEY_CODE_FN3,APP_KEY_EVENT_CLICK},"app_ibrt_service_test_key", app_tws_ibrt_test_key_io_event, NULL},
     {{APP_KEY_CODE_FN3,APP_KEY_EVENT_DOUBLECLICK},"app_ibrt_service_test_key", app_tws_ibrt_test_key_io_event, NULL},
 };
+#endif
 
 void app_tws_ibrt_raw_ui_test_key_init(void)
 {
-#ifdef APP_KEY_ENABLE
+#if defined(XZX_CODE)
+    xzx_mfb_key_init();
+#elif defined(APP_KEY_ENABLE)
     TRACE(0,"app_tws_ibrt_raw_ui_test_key_init");
     app_key_handle_clear();
     for (uint8_t i=0; i<ARRAY_SIZE(app_ibrt_ui_v2_test_key_cfg); i++)

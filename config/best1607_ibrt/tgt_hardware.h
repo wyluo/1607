@@ -210,6 +210,10 @@ extern uint8_t tota_rfcomm_custom_uuid[16];
 #define CODEC_SADC_VOL (12)
 
 extern const CODEC_DAC_VOL_T codec_dac_vol[TGT_VOLUME_LEVEL_QTY];
+#ifdef XZX_CODE
+extern const CODEC_DAC_VOL_T codec_dac_a2dp_vol[TGT_VOLUME_LEVEL_QTY];
+extern const CODEC_DAC_VOL_T codec_dac_hfp_vol[TGT_VOLUME_LEVEL_QTY];
+#endif
 
 #define CFG_AUD_EQ_IIR_NUM_BANDS (4)
 
