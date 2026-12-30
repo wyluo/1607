@@ -28,6 +28,9 @@ typedef enum
     APP_IBRT_CUSTOM_CMD_TEST1 = APP_IBRT_CMD_BASE|APP_IBRT_CUSTOM_CMD_PREFIX|0x01,
     APP_IBRT_CUSTOM_CMD_TEST2 = APP_IBRT_CMD_BASE|APP_IBRT_CUSTOM_CMD_PREFIX|0x02,
     //new customer cmd add here
+#ifdef XZX_CODE
+    APP_IBRT_CUSTOM_CMD_XZX_POWER_ON_PAIRING = APP_IBRT_CMD_BASE|APP_IBRT_CUSTOM_CMD_PREFIX|0x03,    // user_code/power_on_pairing
+#endif
 } app_ibrt_custom_cmd_code_e;
 
 typedef struct

@@ -58,6 +58,10 @@
 #include "ai_spp.h"
 #endif
 
+#ifdef XZX_CODE
+#include "xzx_power_on_pairing.h"
+#endif
+
 #ifdef FINDMY_ENABLED
 #include "findmy_internal.h"
 #endif
@@ -87,7 +91,11 @@
 #define  IBRT_UI_RECONNECT_MOBILE_WAIT_RESPONSE_TIMEOUT             (5000)//5s
 #define  IBRT_UI_NV_SLAVE_RECONNECT_TWS_WAIT_RESPONSE_TIMEOUT       (1000)//ms
 #define  IBRT_UI_NV_MASTER_RECONNECT_TWS_WAIT_RESPONSE_TIMEOUT      (300)//ms
+#ifdef XZX_CODE
+#define  IBRT_UI_DISABLE_BT_SCAN_TIMEOUT                            (300000)//ms, 5min
+#else
 #define  IBRT_UI_DISABLE_BT_SCAN_TIMEOUT                            (150000)//5min
+#endif
 
 /// IBRT_UI_OPEN_RECONNECT_TWS_MAX_TIMES need max than IBRT_UI_DELAY_RECONN_MOBILE_MAX_TIMES
 #define  IBRT_UI_DELAY_RECONN_MOBILE_MAX_TIMES              (3)
@@ -154,6 +162,12 @@ static void bt_link_state_changed_handler(const bt_bdaddr_t *addr, bta_tws_bt_li
 
 #ifdef FINDMY_ENABLED
             findmy_bt_connected_handler(addr);
+#endif
+#ifdef XZX_CODE
+            if (!bta_tws_is_tws_addr(addr))
+            {
+                xzx_power_on_pairing_phone_connected();
+            }
 #endif
         }
         break;
@@ -226,6 +240,10 @@ static void tws_link_state_changed_handler(bta_tws_sync_state_t state, uint8_t r
 #if defined (BIS_SELFSCAN_ENABLED)
     app_bis_selfscan_tws_state_handler(state == BTA_TWS_SYNCED);
 #endif
+
+#ifdef XZX_CODE
+    xzx_power_on_pairing_tws_changed();
+#endif
 }
 
 static void pairing_mode_entered_handler()
@@ -274,6 +292,9 @@ static void peer_box_state_changed_handler(bta_tws_box_state_t box_state)
 static void local_box_state_changed_handler(bta_tws_box_state_t box_state)
 {
     TRACE(0, "custom_ui local_box_state %d", box_state);
+#ifdef XZX_CODE
+    xzx_power_on_pairing_box_changed(box_state);
+#endif
 }
 
 static void roleswitch_blocked_changed_handler(bool blocked)
@@ -284,6 +305,9 @@ static void roleswitch_blocked_changed_handler(bool blocked)
 static void tws_role_switch_state_changed_handler(bt_ui_role_t role, bool reached)
 {
     TRACE(0, "custom_ui tws_role_switch %d %d", role, reached);
+#ifdef XZX_CODE
+    xzx_power_on_pairing_tws_changed();
+#endif
 }
 
 static void disconnect_channels_when_basic_profiles_disconncted(const bt_bdaddr_t *addr)
@@ -774,6 +798,10 @@ void app_bta_init(void)
         .ui_role_switch_state_changed = tws_role_switch_state_changed_handler,
     };
     bta_tws_register_ui_state_changed_hook(BTA_TWS_UX_USER_APP, &ui_state_changed);
+
+#ifdef XZX_CODE
+    xzx_power_on_pairing_init();
+#endif
 
     bta_tws_init(&am_attributes, &tws_attributes);
 

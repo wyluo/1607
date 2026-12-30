@@ -19,6 +19,9 @@
 #include "app_ibrt_customif_cmd.h"
 #include "bts_tws_api.h"
 #include "bts_core_if.h"
+#ifdef XZX_CODE
+#include "xzx_power_on_pairing.h"
+#endif
 
 #if defined(IBRT)
 /*********************external function declaration*************************/
@@ -51,6 +54,16 @@ static const bt_tws_cmd_instance_t g_ibrt_custom_cmd_handler_table[]=
         app_ibrt_customif_test2_cmd_send_tx_done_handler,
         0
     },
+#ifdef XZX_CODE
+    {
+        APP_IBRT_CUSTOM_CMD_XZX_POWER_ON_PAIRING,               "TWS_CMD_XZX_POWER_ON_PAIRING",
+        xzx_power_on_pairing_tws_cmd_send,
+        xzx_power_on_pairing_tws_cmd_received,                  0,
+        app_ibrt_custom_cmd_rsp_timeout_handler_null,           app_ibrt_custom_cmd_rsp_handler_null,
+        app_ibrt_custom_cmd_tx_done_handler_null,
+        0
+    },
+#endif
 };
 
 void app_ibrt_customif_cmd_test(ibrt_custom_cmd_test_t *cmd_test)
