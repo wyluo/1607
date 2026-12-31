@@ -16,6 +16,12 @@ ccflags-y +=  \
 ifeq ($(CAPSENSOR_SPP_SERVER), 1)
 ccflags-y += \
     -Iapps/app_spp
+# XZX_CODE begin: cap sensor debug protocol for the APK
+ifeq ($(XZX_CODE),1)
+ccflags-y += \
+    -Iuser_code/capsensor_spp
+endif
+# XZX_CODE end
 endif
 
 ifeq ($(CHIP_SUBSYS),sensor_hub)

@@ -24,6 +24,9 @@
 #include "capsensor_algorithm.h"
 #ifdef CAPSENSOR_SPP_SERVER
 #include "capsensor_debug_server.h"
+#ifdef XZX_CODE
+#include "xzx_capsensor_spp.h"
+#endif
 #endif
 #if (CHIP_CAPSENSOR_VER < 1)
 #include CHIP_SPECIFIC_HDR(hal_capsensor)
@@ -501,6 +504,9 @@ static void capsensor_thread(const void *arg)
 #endif
 #if defined(CAPSENSOR_WEAR)
                 static uint8_t wear_event = 0;
+#if defined(XZX_CODE) && defined(CAPSENSOR_SPP_SERVER)
+                xzx_capsensor_spp_before_sample();
+#endif
                 status = capsensor_wear_process(capsense_sample_buff, CAP_CHNUM, chan_data_sum, (CAP_CHNUM * CAP_REPNUM));
                 if (status.event != CAP_KEY_EVENT_NONE && wear_event != status.event) {
                     wear_event = status.event;

@@ -147,6 +147,11 @@ Some scripts (e.g. `build_1607_cmd_15.sh`) can cherry-pick Gerrit changes before
   - `xzx_cfg.mk`: long press 1500 ms, repeat 600 ms (BES 500), `CODEC_DAC_MULTI_VOLUME_TABLE := 1` with `codec_dac_a2dp_vol` / `codec_dac_hfp_vol` in `tgt_hardware.c`.
   - Volume keys follow BES: level 0 (mute) to 16, also for calls. The prompt tone at min / max repeats while the key is held, to be changed separately.
 
+- Cap sensor debug over SPP for the APK (`capsensor_debug_wy` branch, main image): `user_code/capsensor_spp/`, built only with `CAPSENSOR_SPP_SERVER=1` (set in `build_1607_cmd_16.sh`, debug only). Protocol: `~/code/code/capsensor_android_apk/docs/spp_protocol.md`, host test: `sh user_code/capsensor_spp/test/run.sh`. Built, not tested on the board yet.
+  - `xzx_capsensor_spp_core.c` is the protocol (no BES dependency), `xzx_capsensor_spp.c` connects it. Requests run in the BT thread, samples in the cap sensor thread. V2 and the original BES format (V1) share one connection, only one of them reports. Both stop at a disconnect (BES kept V1 on).
+  - `capsensor_algorithm.c`: the wear detection uses a RAM copy of `cap_wear_config` (a `#define` in that file). Tuned values are lost at a restart: copy them into `tgt_hardware_capsensor.h` by hand.
+  - Recalibrate must go through `capsensor_wear_start_recalibrate()`. `capsensor_set_calculate_flag(true)` alone restarts the reference filter from 0 and reports a wrong on ear.
+
 ## Git
 - Do not run `git commit` (including `--amend`) or `git push`. Leave changes in the working tree for the user to commit.
 - do not run `git commit` only provide content, written entirely in English:

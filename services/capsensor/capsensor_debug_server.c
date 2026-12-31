@@ -26,6 +26,9 @@
 #include "app_sensor_hub.h"
 #endif
 #include "capsensor_algorithm.h"
+#ifdef XZX_CODE
+#include "xzx_capsensor_spp.h"
+#endif
 
 #if defined(CHIP_SUBSYS_SENS)
 void app_send_spp_capsensor_test_data(uint8_t * ptr, uint16_t len)
@@ -62,8 +65,19 @@ CORE_BRIDGE_TASK_COMMAND_TO_ADD(MCU_SENSOR_HUB_TASK_CMD_SPP_CAPSENSOR_TEST,
 #endif
 
 void spp_server_recv_data_callback(uint8_t *data, uint16_t data_len);
+#ifdef XZX_CODE
+static void spp_server_connection_state_callback(bt_spp_connection_state_t state)
+{
+    TRACE(1, "[XZX_CAP_SPP] connection state:%d", state);
+    xzx_capsensor_spp_on_connection();
+}
+#endif
 static app_spp_server_callback_t app_spp_server_cb = {
+#ifdef XZX_CODE
+    .spp_server_connection_state_cb = spp_server_connection_state_callback,
+#else
     .spp_server_connection_state_cb = NULL,
+#endif
     .spp_server_recv_data_cb = spp_server_recv_data_callback,
     .spp_server_tx_done = NULL,
 };
@@ -79,6 +93,10 @@ void capsensor_check_mem_data_flag_set(uint8_t* data)
 void spp_server_recv_data_callback(uint8_t *data, uint16_t data_len)
 {
     // TRACE(0, "spp_server_recv_data_callback");
+#ifdef XZX_CODE
+    // Also handles the CAPSENSOR_DEBUG command (V1)
+    xzx_capsensor_spp_on_receive(data, data_len);
+#else
     if(data_len < 16)
     {
         return;
@@ -96,8 +114,6 @@ void spp_server_recv_data_callback(uint8_t *data, uint16_t data_len)
             capsensor_dump_flag = 0;
         }
     }
-#ifdef XZX_CODE
-    TRACE(1, "[XZX_CAP_SPP] dump flag:%d", capsensor_dump_flag);
 #endif
 }
 
@@ -193,7 +209,12 @@ void capsensor_check_mem_data(struct capsensor_sample_data * data, int len, uint
     //     TRACE(0, "chan_and_data[%d]=%d", i, chan_and_data[i]);
     // }
 
+#ifdef XZX_CODE
+    xzx_capsensor_spp_after_sample(data);
+    if(xzx_capsensor_spp_is_v1_on())
+#else
     if(capsensor_dump_flag)
+#endif
     {
         // TRACE(0, "capsensor_dump_flag =1, app_tota_send_data");
         capsensor_spp_send_data((uint8_t *)chan_and_data, CAP_CHNUM*8 + 52);
@@ -202,6 +223,9 @@ void capsensor_check_mem_data(struct capsensor_sample_data * data, int len, uint
 
 void app_spp_capsensor_server(void)
 {
+#ifdef XZX_CODE
+    xzx_capsensor_spp_init();
+#endif
     app_spp_server_init(&app_spp_server_cb);
     TRACE(0, "app_spp_server_init success");
 }

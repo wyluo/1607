@@ -24,6 +24,20 @@
 
 #define CAP_TICKS_TO_MS(tick)    TICKS_TO_MS(tick)
 
+#if defined(XZX_CODE) && defined(CAPSENSOR_SPP_SERVER)
+// The wear detection runs from a RAM copy that can be tuned over SPP.
+static WearConfig g_wear_config;
+static bool g_wear_recalibrate = false;
+static bool g_wear_baseline_valid = false;
+
+static void capsensor_wear_load_default_config(void)
+{
+    g_wear_config = cap_wear_config;
+}
+// From here on, cap_wear_config in this file is the RAM copy.
+#define cap_wear_config g_wear_config
+#endif
+
 enum CAPSENSOR_USER_T {
     capsensor_user_slide_ch0 = (1 << 0),
     capsensor_user_slide_ch1 = (1 << 1),
@@ -286,6 +300,32 @@ void capsensor_get_offear_rootcase(int* m_offear_rootcase)
     *m_offear_rootcase = offear_rootcase;
 }
 
+#if defined(XZX_CODE) && defined(CAPSENSOR_SPP_SERVER)
+void capsensor_wear_set_config(const WearConfig *config, bool on_ear_delay)
+{
+    g_wear_config = *config;
+    on_ear_delay_enable = on_ear_delay;
+    if (!on_ear_delay)
+    {
+        // Otherwise a delay that is running blocks the on ear detection
+        on_ear_delay_flag = 0;
+        on_ear_delay_count1 = 0;
+        ear_wait_state = 0;
+    }
+}
+
+void capsensor_wear_start_recalibrate(void)
+{
+    g_wear_recalibrate = true;
+    g_wear_baseline_valid = false;
+}
+
+bool capsensor_wear_is_baseline_valid(void)
+{
+    return g_wear_baseline_valid;
+}
+#endif
+
 /***************************************************************************
  * @brief calcuate offset processing function
  *
@@ -375,6 +415,9 @@ int calcuate_ch_adc_sum(struct capsensor_sample_data * data, int ch_num, uint32_
  ***************************************************************************/
 void capsensor_wear_config_init(void)  //detect channel: 2,3 //ref channel: 0,1
 {
+#if defined(XZX_CODE) && defined(CAPSENSOR_SPP_SERVER)
+    capsensor_wear_load_default_config();
+#endif
     wear_data_index[0] = cap_wear_config.wear_reference_channel_0;
     wear_data_index[1] = cap_wear_config.wear_reference_channel_1;
     wear_data_index[2] = cap_wear_config.wear_detect_channel_0;
@@ -582,6 +625,48 @@ CAP_KEY_STATUS capsensor_wear_process(struct capsensor_sample_data * data, int c
     int threshold_high[CAP_DETECT_WEAR_NUM] = {cap_wear_config.cap_wear_threshold_high1, cap_wear_config.cap_wear_threshold_high2};
     int threshold_low[CAP_DETECT_WEAR_NUM] = {cap_wear_config.cap_wear_threshold_low1, cap_wear_config.cap_wear_threshold_low2};
 
+#if defined(XZX_CODE) && defined(CAPSENSOR_SPP_SERVER)
+    if (g_wear_recalibrate)
+    {
+        // Start again as after power on. capsensor_set_calculate_flag() alone is not enough: cap_ref would restart
+        // from 0 without the initial average (wrong on ear), and the old history would pull the new offset back.
+        g_wear_recalibrate = false;
+        calculate_offset_value(NULL, false, 0, NULL, NULL, NULL);   // only clears its counters
+        calculate_flag = true;
+        initial_offset = CAP_DETECT_BUF_LEN - 1;
+        memset(offset, 0, sizeof(offset));
+        memset(samp_diff, 0, sizeof(samp_diff));
+        memset(cap_detect, 0, sizeof(cap_detect));
+        memset(cap_ref, 0, sizeof(cap_ref));
+        memset(cap_detect0_last, 0, sizeof(cap_detect0_last));
+        memset(cap_detect1_last, 0, sizeof(cap_detect1_last));
+        memset(samp_diff0_last, 0, sizeof(samp_diff0_last));
+        memset(samp_diff1_last, 0, sizeof(samp_diff1_last));
+        memset(cur_offset0_last, 0, sizeof(cur_offset0_last));
+        memset(cur_offset1_last, 0, sizeof(cur_offset1_last));
+        memset(middle_offset0_last, 0, sizeof(middle_offset0_last));
+        memset(middle_offset1_last, 0, sizeof(middle_offset1_last));
+        memset(samp_offset0_last, 0, sizeof(samp_offset0_last));
+        memset(samp_offset1_last, 0, sizeof(samp_offset1_last));
+        ear_on_count = 0;
+        ear_off_count = 0;
+        out_box_count = 0;
+        out_box_flag = false;
+        twopad_count1 = 0;
+        sensor0_off_count = 0;
+        sensor1_off_count = 0;
+        sensor0_offear = false;
+        sensor1_offear = false;
+        on_ear_delay_flag = 0;
+        on_ear_delay_count1 = 0;
+        ear_wait_state = 0;
+        // The calibration clears status.event, so an off ear must be reported now
+        status.event = (ear_state != 0) ? CAP_KEY_EVENT_OFF_EAR : CAP_KEY_EVENT_NONE;
+        ear_state = 0;
+        return status;
+    }
+#endif
+
     calcuate_ch_adc_sum(data, ch_num, chan_data_sum, len);
     CAPSENSOR_TRACE(0, "chan_data_sum1=%d, chan_data_sum3=%d", (chan_data_sum[wear_data_index[1]]), (chan_data_sum[wear_data_index[3]])); //5,6
     CAPSENSOR_TRACE(0, "chan_data_sum0=%d, chan_data_sum2=%d", (chan_data_sum[wear_data_index[0]]), (chan_data_sum[wear_data_index[2]])); //3,4
@@ -619,6 +704,10 @@ CAP_KEY_STATUS capsensor_wear_process(struct capsensor_sample_data * data, int c
             return status;
         }
     }
+
+#if defined(XZX_CODE) && defined(CAPSENSOR_SPP_SERVER)
+    g_wear_baseline_valid = true;
+#endif
 
     cap_ref[0] = (int)((cap_ref[0] * (1 - u_ref)) + (chan_data_sum[wear_data_index[0]] * u_ref));  //DC
     cap_detect[0] = chan_data_sum[wear_data_index[2]];
@@ -1116,6 +1205,9 @@ CAP_KEY_STATUS capsensor_wear_process(struct capsensor_sample_data * data, int c
                 {
                     CAPSENSOR_TRACE(0, "jump judge OK");
                     status.event = CAP_KEY_EVENT_OFF_EAR;
+#ifdef XZX_CODE
+                    offear_rootcase = 2;
+#endif
                     ear_state = 0;
                     ear_wait_state = 0;
                     ear_off_count = 0;
@@ -1147,6 +1239,9 @@ CAP_KEY_STATUS capsensor_wear_process(struct capsensor_sample_data * data, int c
                 {
                     CAPSENSOR_TRACE(0, "jump judge OK");
                     status.event = CAP_KEY_EVENT_OFF_EAR;
+#ifdef XZX_CODE
+                    offear_rootcase = 2;
+#endif
                     ear_state = 0;
                     ear_wait_state = 0;
                     ear_off_count = 0;
@@ -1176,6 +1271,9 @@ CAP_KEY_STATUS capsensor_wear_process(struct capsensor_sample_data * data, int c
                 ear_state = 0;
                 ear_wait_state = 0;
                 status.event = CAP_KEY_EVENT_OFF_EAR;
+#ifdef XZX_CODE
+                offear_rootcase = 3;
+#endif
                 CAPSENSOR_TRACE(1, "cap sensor two pads off ear!!");
             }
         }

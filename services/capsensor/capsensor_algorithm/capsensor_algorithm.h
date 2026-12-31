@@ -117,6 +117,17 @@ void capsensor_get_offset_learn_rootcase(int* m_rootcase0, int* m_rootcase1);
 
 void capsensor_set_twopad_offear_kr(float m_twopad_offear_kr0, float m_twopad_offear_kr1);
 
+#if defined(XZX_CODE) && defined(CAPSENSOR_SPP_SERVER)
+// Cap sensor debug over SPP. Call these from the cap sensor thread.
+void capsensor_wear_set_config(const WearConfig *config, bool on_ear_delay);
+
+// The earphone must not be worn. Off ear is reported first if it was on ear.
+void capsensor_wear_start_recalibrate(void);
+
+// false: just started or recalibrating, offset and diff are not usable
+bool capsensor_wear_is_baseline_valid(void);
+#endif
+
 // Get swipe distance after swipe event is reported.
 float capsensor_get_swipe_distance(void);
 

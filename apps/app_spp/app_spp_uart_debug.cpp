@@ -270,7 +270,12 @@ bool app_spp_server_send_data(uint8_t* ptrData, uint16_t length)
     // TRACE(1, "app spp tx:%d", length);
     ret = bta_spp_write(bth_spp_ctl.pSppDevice->rfcomm_handle, ptrData, length);
 
+#ifdef XZX_CODE
+    // bta_spp_write() returns BT_STS_PENDING when the data is queued
+    if (BT_STS_SUCCESS != ret && BT_STS_PENDING != ret)
+#else
     if (BT_STS_SUCCESS != ret)
+#endif
     {
         // TRACE(1, "BT_STS fail");
         return false;
