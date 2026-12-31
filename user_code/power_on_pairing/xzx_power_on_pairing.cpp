@@ -16,6 +16,15 @@
 #include "xzx_power_on_pairing.h"
 
 #define POWER_ON_PAIRING_POWER_OFF_DELAY_MS  500     // time for the power off message to reach the peer
+#define POWER_ON_PAIRING_PHONE_NUM           4
+
+// A phone that was really connected (encrypted)
+typedef struct
+{
+    bt_bdaddr_t addr;
+    bool used;
+    bool slave;     // link owned by the TWS master, this earphone only follows it
+} power_on_pairing_phone_t;
 
 typedef struct
 {
@@ -29,12 +38,14 @@ enum
     POWER_ON_PAIRING_EVT_BOX,
     POWER_ON_PAIRING_EVT_TWS,
     POWER_ON_PAIRING_EVT_PHONE,
+    POWER_ON_PAIRING_EVT_PHONE_DISCONNECTED,    // param: HCI reason
     POWER_ON_PAIRING_EVT_MSG,        // param: power_on_pairing_msg_t in the low 4 bits, remaining ms above
     POWER_ON_PAIRING_EVT_TICK,
 };
 
 static osTimerId_t g_tick_timer;
 static osTimerId_t g_power_off_timer;
+static power_on_pairing_phone_t g_phones[POWER_ON_PAIRING_PHONE_NUM];
 
 // in: also read the page state of the recorded phones, may be NULL
 static bool power_on_pairing_has_mobile_record(power_on_pairing_in_t *in)
@@ -82,9 +93,13 @@ static void power_on_pairing_read_state(power_on_pairing_in_t *in)
     in->charging = app_battery_is_charging();
     in->has_record = power_on_pairing_has_mobile_record(in);
     in->pairing_on = bta_tws_is_pairing_mode_enabled();
-    in->blocked = app_factorymode_get() || bta_tws_is_freeman_mode_enabled();
+    in->blocked = app_factorymode_get() || bta_tws_is_freeman_mode_enabled() || app_is_power_off_in_progress();
     in->ota = ota_is_in_progress();
     in->links = bes_bt_me_count_link(BT_COUNT_MOBILE_LINK);
+    for (int i = 0; i < POWER_ON_PAIRING_PHONE_NUM; i++)
+    {
+        in->phones += g_phones[i].used && !g_phones[i].slave;
+    }
 }
 
 static void power_on_pairing_event_handler(uint32_t evt, uint32_t param)
@@ -102,6 +117,9 @@ static void power_on_pairing_event_handler(uint32_t evt, uint32_t param)
             break;
         case POWER_ON_PAIRING_EVT_PHONE:
             power_on_pairing_on_phone_connected(&in);
+            break;
+        case POWER_ON_PAIRING_EVT_PHONE_DISCONNECTED:
+            power_on_pairing_on_phone_disconnected(&in, param);
             break;
         case POWER_ON_PAIRING_EVT_MSG:
             power_on_pairing_on_msg(&in, (power_on_pairing_msg_t)(param & 0x0F), param >> 4);
@@ -212,9 +230,75 @@ void xzx_power_on_pairing_tws_changed(void)
     power_on_pairing_post_event(POWER_ON_PAIRING_EVT_TWS, 0);
 }
 
-void xzx_power_on_pairing_phone_connected(void)
+static power_on_pairing_phone_t *power_on_pairing_find_phone(const bt_bdaddr_t *addr, bool add)
 {
-    power_on_pairing_post_event(POWER_ON_PAIRING_EVT_PHONE, 0);
+    power_on_pairing_phone_t *free_phone = NULL;
+
+    for (int i = 0; i < POWER_ON_PAIRING_PHONE_NUM; i++)
+    {
+        if (!g_phones[i].used)
+        {
+            free_phone = &g_phones[i];
+        }
+        else if (!memcmp(&g_phones[i].addr, addr, sizeof(*addr)))
+        {
+            return &g_phones[i];
+        }
+    }
+    if (!add)
+    {
+        return NULL;
+    }
+    if (free_phone == NULL)
+    {
+        free_phone = &g_phones[0];
+    }
+    free_phone->addr = *addr;
+    return free_phone;
+}
+
+void xzx_power_on_pairing_phone_link_changed(const bt_bdaddr_t *addr, bta_tws_bt_link_event_t event,
+                                             bt_ibrt_role_t role, uint8_t reason)
+{
+    power_on_pairing_phone_t *phone;
+
+    if (bta_tws_is_tws_addr(addr))
+    {
+        return;
+    }
+    switch (event)
+    {
+        case BTA_TWS_BT_ENCRYPTED_EVENT:
+        case BTA_TWS_IBRT_CONNECTED_EVENT:
+        case BTA_TWS_IBRT_ROLE_CHANGED_EVENT:
+            phone = power_on_pairing_find_phone(addr, true);
+            phone->slave = role == BT_IBRT_SLAVE;
+            phone->used = true;
+            if (event == BTA_TWS_BT_ENCRYPTED_EVENT)
+            {
+                power_on_pairing_post_event(POWER_ON_PAIRING_EVT_PHONE, 0);
+            }
+            break;
+        case BTA_TWS_BT_CONNECTED_EVENT:        // new link, not encrypted yet
+        case BTA_TWS_BT_DISCONNECTED_EVENT:
+            phone = power_on_pairing_find_phone(addr, false);
+            if (phone == NULL)
+            {
+                break;
+            }
+            phone->used = false;
+            if (event == BTA_TWS_BT_DISCONNECTED_EVENT)
+            {
+                TRACE(0, "[XZX_PWRON_PAIR] phone disconnected, reason=0x%02x slave=%d", reason, phone->slave);
+                if (!phone->slave)
+                {
+                    power_on_pairing_post_event(POWER_ON_PAIRING_EVT_PHONE_DISCONNECTED, reason);
+                }
+            }
+            break;
+        default:
+            break;
+    }
 }
 
 void xzx_power_on_pairing_tws_cmd_send(uint8_t *p_buff, uint16_t length)

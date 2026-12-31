@@ -125,6 +125,9 @@ static void bt_link_state_changed_handler(const bt_bdaddr_t *addr, bta_tws_bt_li
 {
     uint8_t device_id = bta_get_device_id_by_addr(addr);
     TRACE(0, "custom_ui d(%x)bt_link %d role %d reason %d", device_id, event, role, reason);
+#ifdef XZX_CODE
+    xzx_power_on_pairing_phone_link_changed(addr, event, role, reason);
+#endif
 
     switch (event)
     {
@@ -163,12 +166,6 @@ static void bt_link_state_changed_handler(const bt_bdaddr_t *addr, bta_tws_bt_li
 
 #ifdef FINDMY_ENABLED
             findmy_bt_connected_handler(addr);
-#endif
-#ifdef XZX_CODE
-            if (!bta_tws_is_tws_addr(addr))
-            {
-                xzx_power_on_pairing_phone_connected();
-            }
 #endif
         }
         break;

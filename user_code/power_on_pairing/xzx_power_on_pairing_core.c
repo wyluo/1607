@@ -14,11 +14,16 @@ static struct
     uint32_t pairing_ms;
     uint32_t reconnect_ms;
     uint32_t deadline_ms;
+    uint32_t disconnect_ms;
+    uint32_t open_ms;
     power_on_pairing_phase_t phase;
     bool box_open;
     bool wait_page;     // reconnect: no phone paged yet, deadline_ms is the end of the wait
     bool page_asked;    // reconnect: BES had nothing to page, asked once
     bool record_known;  // pairing: a record does not lead to a (new) reconnect
+    bool disconnected;  // idle: a phone disconnected by itself, judged with the next tick
+    bool closing;       // phones were connected when the lid closed, BES disconnects them
+    bool by_lid;        // disconnected: caused by the lid close, not by the phone
     bool peer_active;   // the peer takes part in the same countdown
     bool told;          // master and slave agree on the countdown since TWS connected
     uint8_t record_ticks;
@@ -43,6 +48,7 @@ static void power_on_pairing_start(const power_on_pairing_in_t *in, power_on_pai
     g_pairing.deadline_ms = in->now_ms + remain_ms;
     g_pairing.wait_page = false;
     g_pairing.page_asked = false;
+    g_pairing.disconnected = false;
     g_pairing.record_known = in->has_record;
     g_pairing.record_ticks = 0;
     g_pairing.no_pairing_ticks = 0;
@@ -128,11 +134,13 @@ static void power_on_pairing_tell_slave(const power_on_pairing_in_t *in)
     }
 }
 
-static void power_on_pairing_enter_pairing(const power_on_pairing_in_t *in, const char *why)
+// no_reconnect: phones are not paged, also if a record is found later
+static void power_on_pairing_enter_pairing(const power_on_pairing_in_t *in, bool no_reconnect, const char *why)
 {
     power_on_pairing_start(in, POWER_ON_PAIRING_PHASE_PAIRING, g_pairing.pairing_ms);
+    g_pairing.record_known |= no_reconnect;
     g_pairing.ops->log(why, g_pairing.pairing_ms);
-    if (in->has_record)
+    if (g_pairing.record_known)
     {
         g_pairing.ops->set_page(false);
     }
@@ -165,7 +173,7 @@ static void power_on_pairing_enter_by_record(const power_on_pairing_in_t *in)
     }
     else
     {
-        power_on_pairing_enter_pairing(in, "start");
+        power_on_pairing_enter_pairing(in, false, "start");
     }
 }
 
@@ -185,7 +193,7 @@ static void power_on_pairing_join(const power_on_pairing_in_t *in, power_on_pair
     else
     {
         // Judged by the master's record (PRD), also if this earphone has one
-        g_pairing.ops->log(msg == POWER_ON_PAIRING_MSG_PAIRING ? "join master, pairing after reconnect" :
+        g_pairing.ops->log(msg == POWER_ON_PAIRING_MSG_PAIRING ? "join master, pairing, no reconnect" :
                            in->has_record ? "join master, but has record" : "join master", remain_ms);
         power_on_pairing_start(in, POWER_ON_PAIRING_PHASE_PAIRING, remain_ms);
         g_pairing.record_known = in->has_record || msg == POWER_ON_PAIRING_MSG_PAIRING;
@@ -217,12 +225,15 @@ void power_on_pairing_on_box(const power_on_pairing_in_t *in, bool open)
 
     if (!open)
     {
+        g_pairing.disconnected = false;
+        g_pairing.closing = in->phones != 0;
         if (power_on_pairing_is_active())
         {
             power_on_pairing_cancel_local(in, "cancel: lid closed");
         }
         return;
     }
+    g_pairing.open_ms = in->now_ms;
     if (in->charging || in->blocked || in->links)
     {
         g_pairing.ops->log(in->charging ? "not started: charging" :
@@ -251,6 +262,8 @@ void power_on_pairing_on_tws(const power_on_pairing_in_t *in)
 
 void power_on_pairing_on_phone_connected(const power_on_pairing_in_t *in)
 {
+    g_pairing.disconnected = false;
+    g_pairing.closing = false;
     if (power_on_pairing_is_active())
     {
         power_on_pairing_cancel_all(in, "cancel: phone connected");
@@ -259,6 +272,55 @@ void power_on_pairing_on_phone_connected(const power_on_pairing_in_t *in)
     {
         g_pairing.ops->send(POWER_ON_PAIRING_MSG_CANCEL, 0);
         g_pairing.peer_active = false;
+    }
+}
+
+void power_on_pairing_on_phone_disconnected(const power_on_pairing_in_t *in, uint8_t reason)
+{
+    if (power_on_pairing_is_active())
+    {
+        return;
+    }
+    // The last phone decides. Judged a tick later: then the lid, the charger and the link of the slave are up to date
+    g_pairing.disconnected = reason != POWER_ON_PAIRING_REASON_LINK_LOSS;
+    g_pairing.disconnect_ms = in->now_ms;
+    // The lid can be open again before the phones are gone. A phone that BES kept is not affected later on
+    g_pairing.by_lid = g_pairing.closing && reason == POWER_ON_PAIRING_REASON_LOCAL &&
+                       (!g_pairing.box_open || in->now_ms - g_pairing.open_ms < POWER_ON_PAIRING_REOPEN_MS);
+    g_pairing.ops->set_tick(g_pairing.disconnected);
+}
+
+static bool power_on_pairing_can_start(const power_on_pairing_in_t *in)
+{
+    return g_pairing.box_open && !in->charging && !in->blocked && !in->links;
+}
+
+static void power_on_pairing_disconnected_tick(const power_on_pairing_in_t *in)
+{
+    if (in->links && !in->phones && in->now_ms - g_pairing.disconnect_ms < POWER_ON_PAIRING_LINK_GRACE_MS)
+    {
+        return;     // another phone is just connecting: wait for the result
+    }
+    g_pairing.disconnected = false;
+    g_pairing.ops->set_tick(false);
+    if (in->tws == POWER_ON_PAIRING_TWS_SYNCED && in->slave)
+    {
+        return;     // the master decides
+    }
+    if (power_on_pairing_can_start(in))
+    {
+        if (g_pairing.by_lid)
+        {
+            g_pairing.ops->log("lid opened again before the phone was gone", 0);
+            power_on_pairing_enter_by_record(in);
+            return;
+        }
+        power_on_pairing_enter_pairing(in, true, "phone disconnected, pairing");
+    }
+    else if (in->tws == POWER_ON_PAIRING_TWS_SYNCED && !in->links && !in->blocked)
+    {
+        // LEFT: the slave reconnects if it has a record
+        g_pairing.ops->send(g_pairing.by_lid ? POWER_ON_PAIRING_MSG_LEFT : POWER_ON_PAIRING_MSG_DISCONNECTED, 0);
     }
 }
 
@@ -311,10 +373,15 @@ void power_on_pairing_on_msg(const power_on_pairing_in_t *in, power_on_pairing_m
         case POWER_ON_PAIRING_MSG_LEFT:
             g_pairing.peer_active = false;
             // The master's lid is closed or it is charging: this earphone decides by its own record
-            if (in->slave && !power_on_pairing_is_active() && g_pairing.box_open && !in->charging && !in->blocked &&
-                !in->links)
+            if (in->slave && !power_on_pairing_is_active() && power_on_pairing_can_start(in))
             {
                 power_on_pairing_enter_by_record(in);
+            }
+            break;
+        case POWER_ON_PAIRING_MSG_DISCONNECTED:
+            if (in->slave && !power_on_pairing_is_active() && power_on_pairing_can_start(in))
+            {
+                power_on_pairing_enter_pairing(in, true, "phone disconnected, master not in use, pairing");
             }
             break;
         case POWER_ON_PAIRING_MSG_OPENED:
@@ -347,7 +414,7 @@ static void power_on_pairing_reconnect_tick(const power_on_pairing_in_t *in)
     if (!in->has_record && in->links == 0)
     {
         // e.g. TWS dropped and only the peer has a record, or the phone deleted the pairing
-        power_on_pairing_enter_pairing(in, "no record, pairing");
+        power_on_pairing_enter_pairing(in, false, "no record, pairing");
         return;
     }
     if (g_pairing.wait_page)
@@ -367,7 +434,7 @@ static void power_on_pairing_reconnect_tick(const power_on_pairing_in_t *in)
     {
         if (!power_on_pairing_wait_link(in))
         {
-            power_on_pairing_enter_pairing(in, "reconnect timeout, pairing");
+            power_on_pairing_enter_pairing(in, true, "reconnect timeout, pairing");
         }
         return;
     }
@@ -391,6 +458,14 @@ void power_on_pairing_on_tick(const power_on_pairing_in_t *in)
 
     if (!power_on_pairing_is_active())
     {
+        if (g_pairing.disconnected)
+        {
+            power_on_pairing_disconnected_tick(in);
+        }
+        else
+        {
+            g_pairing.ops->set_tick(false);
+        }
         return;
     }
     if (in->charging)
