@@ -1,4 +1,4 @@
-// Power on reconnect and pairing (docs/prd.md "earphone power on"): state machine, no BES dependency.
+// Power on reconnect and pairing (docs/bt_prd.md "earphone power on"): state machine, no BES dependency.
 // No record: pairing, then power off. With a record: reconnect, pairing, then power off.
 // All functions must be called from one thread.
 #ifndef __XZX_POWER_ON_PAIRING_CORE_H__

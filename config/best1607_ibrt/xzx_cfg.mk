@@ -14,7 +14,7 @@ ifeq ($(T),best1607_ibrt)
 KBUILD_CPPFLAGS += -Iuser_code/power_on_pairing -Iuser_code/mfb_key
 core-y += user_code/
 
-# Power on pairing (user_code/power_on_pairing, docs/prd.md): seconds in pairing mode until power off.
+# Power on pairing (user_code/power_on_pairing, docs/bt_prd.md): seconds in pairing mode until power off.
 # A shorter time is only for tests, e.g. XZX_POWER_ON_PAIRING_SEC=60.
 export XZX_POWER_ON_PAIRING_SEC ?= 300
 # With a mobile/PC record: seconds to reconnect in total, before pairing mode.

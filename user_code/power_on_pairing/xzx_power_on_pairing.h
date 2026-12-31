@@ -1,4 +1,4 @@
-// Power on pairing (docs/prd.md "earphone power on"). Hooks called by BES files.
+// Power on pairing (docs/bt_prd.md "earphone power on"). Hooks called by BES files.
 #ifndef __XZX_POWER_ON_PAIRING_H__
 #define __XZX_POWER_ON_PAIRING_H__
 
