@@ -96,6 +96,9 @@ void spp_server_recv_data_callback(uint8_t *data, uint16_t data_len)
             capsensor_dump_flag = 0;
         }
     }
+#ifdef XZX_CODE
+    TRACE(1, "[XZX_CAP_SPP] dump flag:%d", capsensor_dump_flag);
+#endif
 }
 
 char cap_send_data[128];
@@ -107,7 +110,17 @@ void capsensor_spp_send_data(uint8_t *data, uint16_t data_len)
     cap_send_data[10] = (data_len>>8) & 0xFF;
     memcpy(&cap_send_data[11], data, data_len);
 #ifndef CHIP_SUBSYS_SENS
+#ifdef XZX_CODE
+    // Temporary debug: show the send result about once per second (one frame every 50 ms)
+    static uint32_t tx_count = 0;
+    bool is_sent = app_spp_server_send_data((uint8_t*)cap_send_data, 11+data_len);
+    if ((tx_count++ % 20) == 0)
+    {
+        TRACE(3, "[XZX_CAP_SPP] tx len:%d ok:%d connected:%d", 11+data_len, is_sent, app_spp_server_is_connected());
+    }
+#else
     app_spp_server_send_data((uint8_t*)cap_send_data, 11+data_len);
+#endif
 #else
     app_send_spp_capsensor_test_data((uint8_t*)cap_send_data, 11+data_len);
 #endif

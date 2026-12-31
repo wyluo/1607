@@ -163,6 +163,11 @@ static int app_spp_server_receive_data(const bt_bdaddr_t *remote, bt_spp_callbac
 
     // TRACE(2,"%s rx:%d", __func__, dataLen);
     // DUMP8("%x", pData, dataLen);
+#ifdef XZX_CODE
+    // Temporary debug: show what the app sends
+    TRACE(2, "[XZX_CAP_SPP] rx len:%d cb:%d", param->rx_data_len, (app_spp_server_cb != NULL));
+    DUMP8("%02x ", pData, (param->rx_data_len > 32) ? 32 : param->rx_data_len);
+#endif
 
     if(app_spp_server_cb && app_spp_server_cb->spp_server_recv_data_cb)
     {
