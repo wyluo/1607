@@ -357,6 +357,8 @@ if [ "$CFG_CAPSENSOR_ENABLE" == 1 ];then
 CFG_CAPSENSOR="CAPSENSOR_ENABLE=1 CAPSENSOR_WEAR=1 CAPSENSOR_TOUCH=0 PRESSURE_ENABLE=0 CAPSENSOR_WEAR_USE_ONE_PAD=0"
 # XZX_CODE begin: cap sensor debug over SPP for the BES app (debug only, remove for mass production)
 CFG_CAPSENSOR="${CFG_CAPSENSOR} CAPSENSOR_SPP_SERVER=1"
+# TOTA over SPP uses UUID 16 x 0x88 instead of 0x1101, so an app that searches for 0x1101 finds the cap sensor service
+CFG_CAPSENSOR="${CFG_CAPSENSOR} IS_TOTA_RFCOMM_UUID_CUSTOMIZED=1"
 # XZX_CODE end
 fi
 
